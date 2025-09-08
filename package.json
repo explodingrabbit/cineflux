@@ -6,20 +6,28 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "types:tmdb": "yarn openapi-typescript https://developer.themoviedb.org/openapi/6453cc549c91cf004cd2a015 -o ./types/tmdb.v4.d.ts",
+    "types:database": "yarn supabase gen types typescript --project-id \"agovtwvvcgdmglykxenj\" --schema public > types/database.types.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.7.0",
+    "@supabase/supabase-js": "^2.57.2",
+    "next": "15.5.2",
+    "openapi-fetch": "^0.14.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "next": "15.5.2"
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.2",
-    "@eslint/eslintrc": "^3"
-  }
+    "openapi-typescript": "^7.9.1",
+    "supabase": "2.39.2",
+    "typescript": "^5"
+  },
+  "packageManager": "yarn@4.9.4"
 }
