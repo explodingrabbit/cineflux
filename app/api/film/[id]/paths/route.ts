@@ -61,7 +61,10 @@ export async function GET(
 	};
 
 	// --- Step 3. Ask AI to create roadmap ---
-	const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+	const apiKey = process.env.OPENAI_API_KEY;
+	if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
+	
+	const client = new OpenAI({ apiKey });
 
 	const prompt = `
 You are a film guide for passionate cinephiles.  
