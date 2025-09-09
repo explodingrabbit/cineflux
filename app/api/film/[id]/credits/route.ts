@@ -1,16 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/tmdb/client';
 
-type RouteParams = {
-	params: {
-		id: string;
-	}
-}
-
 export const dynamic = 'force-static';
 
-export const GET = async (_req: NextRequest, { params }: RouteParams) => {
-	const { id } = params;
+export const GET = async (_req: NextRequest, { params }: RouteContext<'/api/film/[id]/credits'>) => {
+	const { id } = await params;
 	if (!id || !/^\d+$/.test(id)) {
 		return NextResponse.json({ error: 'Invalid film id' }, { status: 400 });
 	}

@@ -26,9 +26,9 @@ export const dynamic = 'force-static';
 
 export async function GET(
 	request: Request,
-	{ params }: { params: { id: string } }
+	{ params }: RouteContext<'/api/film/[id]/paths'>
 ) {
-	const { id } = params;
+	const { id } = await params;
 
 	// --- Step 1. Fetch movie details and credits using internal API routes ---
 	const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
