@@ -191,10 +191,31 @@
 	color: #ffffff;
 }
 
-.castGrid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+.castStrip {
+	display: flex;
 	gap: 1.5rem;
+	overflow-x: auto;
+	padding: 0.5rem 0;
+	scrollbar-width: thin;
+	scrollbar-color: #e50914 transparent;
+}
+
+.castStrip::-webkit-scrollbar {
+	height: 6px;
+}
+
+.castStrip::-webkit-scrollbar-track {
+	background: rgba(255, 255, 255, 0.1);
+	border-radius: 3px;
+}
+
+.castStrip::-webkit-scrollbar-thumb {
+	background: #e50914;
+	border-radius: 3px;
+}
+
+.castStrip::-webkit-scrollbar-thumb:hover {
+	background: #ff1e1e;
 }
 
 .castMember {
@@ -207,6 +228,8 @@
 	border-radius: 0.75rem;
 	border: 1px solid rgba(255, 255, 255, 0.1);
 	transition: all 0.2s ease;
+	flex-shrink: 0;
+	min-width: 180px;
 }
 
 .castMember:hover {
@@ -337,13 +360,13 @@
 		justify-content: center;
 	}
 
-	.castGrid {
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	.castStrip {
 		gap: 1rem;
 	}
 
 	.castMember {
 		padding: 0.75rem;
+		min-width: 160px;
 	}
 
 	.overview,
@@ -361,12 +384,137 @@
 		font-size: 1rem;
 	}
 
-	.castGrid {
-		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	.castMember {
+		min-width: 140px;
+		padding: 0.5rem;
 	}
 
 	.overview,
 	.production {
 		padding: 1rem;
+	}
+}
+
+/* Film Paths Styles */
+.paths {
+	margin-top: 2rem;
+	padding: 2rem;
+	background: rgba(255, 255, 255, 0.05);
+	border-radius: 12px;
+	backdrop-filter: blur(10px);
+	border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.paths h2 {
+	font-size: 1.75rem;
+	font-weight: 600;
+	margin-bottom: 1.5rem;
+	color: #ffffff;
+	text-align: center;
+}
+
+.pathsContainer {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 1.5rem;
+	margin-top: 1rem;
+}
+
+.path {
+	background: rgba(255, 255, 255, 0.08);
+	border-radius: 8px;
+	padding: 1.5rem;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.path:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+.pathTitle {
+	font-size: 1.25rem;
+	font-weight: 600;
+	margin-bottom: 0.75rem;
+	color: #ffffff;
+}
+
+.pathExplanation {
+	font-size: 0.95rem;
+	color: #cccccc;
+	margin-bottom: 1.25rem;
+	line-height: 1.5;
+}
+
+.pathFilms {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.pathFilm {
+	padding: 1rem;
+	background: rgba(255, 255, 255, 0.05);
+	border-radius: 6px;
+	border-left: 3px solid #e50914;
+}
+
+.pathFilmInfo {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin-bottom: 0.5rem;
+}
+
+.pathFilmTitle {
+	font-size: 1rem;
+	font-weight: 600;
+	color: #ffffff;
+	margin: 0;
+}
+
+.pathFilmYear {
+	font-size: 0.875rem;
+	color: #999999;
+}
+
+.pathFilmReason {
+	font-size: 0.875rem;
+	color: #cccccc;
+	margin: 0;
+	line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+	.paths {
+		padding: 1.5rem;
+	}
+
+	.pathsContainer {
+		grid-template-columns: 1fr;
+		gap: 1rem;
+	}
+
+	.path {
+		padding: 1.25rem;
+	}
+}
+
+@media (max-width: 480px) {
+	.paths {
+		padding: 1rem;
+	}
+
+	.paths h2 {
+		font-size: 1.5rem;
+	}
+
+	.pathTitle {
+		font-size: 1.125rem;
+	}
+
+	.pathFilm {
+		padding: 0.875rem;
 	}
 }

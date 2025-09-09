@@ -55,12 +55,30 @@ interface Credits {
 	crew: CrewMember[];
 }
 
+interface FilmPath {
+	title: string;
+	films: Array<{
+		title: string;
+		year: string;
+		reason: string;
+	}>;
+	explanation: string;
+}
+
+interface FilmPaths {
+	movie: string;
+	roadmap: {
+		paths: FilmPath[];
+	};
+}
+
 export default function FilmDetailsPage() {
 	const params = useParams();
 	const filmId = params.id as string;
 
 	const [film, setFilm] = useState<FilmDetails | null>(null);
 	const [credits, setCredits] = useState<Credits | null>(null);
+	const [paths, setPaths] = useState<FilmPaths | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -72,10 +90,11 @@ export default function FilmDetailsPage() {
 			setError(null);
 
 			try {
-				// Fetch film details and credits in parallel
-				const [filmResponse, creditsResponse] = await Promise.all([
+				// Fetch film details, credits, and paths in parallel
+				const [filmResponse, creditsResponse, pathsResponse] = await Promise.all([
 					fetch(`/api/film/${filmId}`),
-					fetch(`/api/film/${filmId}/credits`)
+					fetch(`/api/film/${filmId}/credits`),
+					fetch(`/api/film/${filmId}/paths`)
 				]);
 
 				if (!filmResponse.ok) {
@@ -84,12 +103,17 @@ export default function FilmDetailsPage() {
 				if (!creditsResponse.ok) {
 					throw new Error('Failed to fetch film credits');
 				}
+				if (!pathsResponse.ok) {
+					throw new Error('Failed to fetch film paths');
+				}
 
 				const filmData = await filmResponse.json();
 				const creditsData = await creditsResponse.json();
+				const pathsData = await pathsResponse.json();
 
 				setFilm(filmData);
 				setCredits(creditsData);
+				setPaths(pathsData);
 			} catch (err) {
 				setError(err instanceof Error ? err.message : 'An error occurred');
 			} finally {
@@ -266,7 +290,7 @@ export default function FilmDetailsPage() {
 							{topCast.length > 0 && (
 								<section className={styles.cast}>
 									<h2>Cast</h2>
-									<div className={styles.castGrid}>
+									<div className={styles.castStrip}>
 										{topCast.map(member => (
 											<div key={member.id} className={styles.castMember}>
 												<div className={styles.castPhoto}>
@@ -311,14 +335,27 @@ export default function FilmDetailsPage() {
 						</div>
 					)}
 
-					{film.production_companies && film.production_companies.length > 0 && (
-						<section className={styles.production}>
-							<h2>Production</h2>
-							<div className={styles.companies}>
-								{film.production_companies.map(company => (
-									<span key={company.id} className={styles.company}>
-										{company.name}
-									</span>
+
+					{paths && paths.roadmap && paths.roadmap.paths && paths.roadmap.paths.length > 0 && (
+						<section className={styles.paths}>
+							<h2>Explore Similar Films</h2>
+							<div className={styles.pathsContainer}>
+								{paths.roadmap.paths.map((path, index) => (
+									<div key={index} className={styles.path}>
+										<h3 className={styles.pathTitle}>{path.title}</h3>
+										<p className={styles.pathExplanation}>{path.explanation}</p>
+										<div className={styles.pathFilms}>
+											{path.films.map((film, filmIndex) => (
+												<div key={filmIndex} className={styles.pathFilm}>
+													<div className={styles.pathFilmInfo}>
+														<h4 className={styles.pathFilmTitle}>{film.title}</h4>
+														<span className={styles.pathFilmYear}>({film.year})</span>
+													</div>
+													<p className={styles.pathFilmReason}>{film.reason}</p>
+												</div>
+											))}
+										</div>
+									</div>
 								))}
 							</div>
 						</section>
