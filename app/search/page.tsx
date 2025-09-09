@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import styles from './page.module.css';
 
 interface Movie {
@@ -120,7 +121,7 @@ export default function SearchPage() {
 						</h2>
 						<div className={styles.movieGrid}>
 							{results.map((movie) => (
-								<div key={movie.id} className={styles.movieCard}>
+								<Link key={movie.id} href={`/film/${movie.id}`} className={styles.movieCard}>
 									<div className={styles.posterContainer}>
 										<Image
 											src={getPosterUrl(movie.poster_path)}
@@ -146,7 +147,7 @@ export default function SearchPage() {
 												: movie.overview}
 										</p>
 									</div>
-								</div>
+								</Link>
 							))}
 						</div>
 					</div>
