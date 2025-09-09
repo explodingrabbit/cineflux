@@ -354,22 +354,47 @@ export default function FilmDetailsPage() {
 										<p className={styles.pathExplanation}>{path.explanation}</p>
 										<div className={styles.pathFilmsStrip}>
 											{path.films.map((film, filmIndex) => (
-												<div key={filmIndex} className={styles.pathFilmCard}>
-													<div className={styles.pathFilmPoster}>
-														<Image
-															src={getFilmPosterUrl(film.poster_path || null)}
-															alt={film.title}
-															width={200}
-															height={300}
-															className={styles.pathFilmImage}
-														/>
+												film.id ? (
+													<Link
+														key={filmIndex}
+														href={`/film/${film.id}`}
+														target="_blank"
+														rel="noopener noreferrer"
+														className={styles.pathFilmCard}
+													>
+														<div className={styles.pathFilmPoster}>
+															<Image
+																src={getFilmPosterUrl(film.poster_path || null)}
+																alt={film.title}
+																width={200}
+																height={300}
+																className={styles.pathFilmImage}
+															/>
+														</div>
+														<div className={styles.pathFilmInfo}>
+															<h4 className={styles.pathFilmTitle}>{film.title}</h4>
+															<span className={styles.pathFilmYear}>({film.release_year})</span>
+															<p className={styles.pathFilmReason}>{film.reason}</p>
+														</div>
+													</Link>
+												) : (
+													<div key={filmIndex} className={styles.pathFilmCard}>
+														<div className={styles.pathFilmPoster}>
+															<Image
+																src={getFilmPosterUrl(film.poster_path || null)}
+																alt={film.title}
+																width={200}
+																height={300}
+																className={styles.pathFilmImage}
+															/>
+														</div>
+														<div className={styles.pathFilmInfo}>
+															<h4 className={styles.pathFilmTitle}>{film.title}</h4>
+															<span className={styles.pathFilmYear}>({film.release_year})</span>
+															<p className={styles.pathFilmReason}>{film.reason}</p>
+														</div>
 													</div>
-													<div className={styles.pathFilmInfo}>
-														<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-														<span className={styles.pathFilmYear}>({film.release_year})</span>
-														<p className={styles.pathFilmReason}>{film.reason}</p>
-													</div>
-												</div>
+												)
 											))}
 										</div>
 									</div>
