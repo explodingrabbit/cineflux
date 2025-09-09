@@ -8,6 +8,8 @@ frontend:
         - yarn install
     build:
       commands:
+        - env | grep -e TMDB_ACCESS_TOKEN >> .env.production
+        - env | grep -e OPENAI_API_KEY >> .env.production
         - yarn run build
   artifacts:
     baseDirectory: .next
