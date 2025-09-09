@@ -7,6 +7,8 @@ type RouteParams = {
 	}
 }
 
+export const dynamic = 'force-static';
+
 export const GET = async (_req: NextRequest, { params }: RouteParams) => {
 	const { id } = params;
 	if (!id || !/^\d+$/.test(id)) {
