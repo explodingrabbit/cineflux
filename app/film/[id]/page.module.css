@@ -426,6 +426,7 @@
 	padding: 1.5rem;
 	border: 1px solid rgba(255, 255, 255, 0.1);
 	transition: transform 0.2s ease, box-shadow 0.2s ease;
+	overflow: hidden;
 }
 
 .path:hover {
@@ -447,24 +448,71 @@
 	line-height: 1.5;
 }
 
-.pathFilms {
+.pathFilmsStrip {
 	display: flex;
-	flex-direction: column;
 	gap: 1rem;
+	overflow-x: auto;
+	padding: 0.5rem 0;
+	scrollbar-width: thin;
+	scrollbar-color: #e50914 transparent;
+	-webkit-overflow-scrolling: touch;
+	width: 100%;
 }
 
-.pathFilm {
-	padding: 1rem;
+.pathFilmsStrip::-webkit-scrollbar {
+	height: 6px;
+}
+
+.pathFilmsStrip::-webkit-scrollbar-track {
+	background: rgba(255, 255, 255, 0.1);
+	border-radius: 3px;
+}
+
+.pathFilmsStrip::-webkit-scrollbar-thumb {
+	background: #e50914;
+	border-radius: 3px;
+}
+
+.pathFilmsStrip::-webkit-scrollbar-thumb:hover {
+	background: #ff1e1e;
+}
+
+.pathFilmCard {
+	display: flex;
+	flex-direction: column;
 	background: rgba(255, 255, 255, 0.05);
-	border-radius: 6px;
-	border-left: 3px solid #e50914;
+	border-radius: 8px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	transition: all 0.2s ease;
+	flex-shrink: 0;
+	min-width: 200px;
+	overflow: hidden;
+}
+
+.pathFilmCard:hover {
+	background: rgba(255, 255, 255, 0.1);
+	transform: translateY(-2px);
+	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+.pathFilmPoster {
+	position: relative;
+	width: 200px;
+	height: 300px;
+	flex-shrink: 0;
+}
+
+.pathFilmImage {
+	object-fit: cover;
+	width: 100%;
+	height: 100%;
 }
 
 .pathFilmInfo {
+	padding: 1rem;
 	display: flex;
-	align-items: baseline;
+	flex-direction: column;
 	gap: 0.5rem;
-	margin-bottom: 0.5rem;
 }
 
 .pathFilmTitle {
@@ -472,6 +520,7 @@
 	font-weight: 600;
 	color: #ffffff;
 	margin: 0;
+	line-height: 1.2;
 }
 
 .pathFilmYear {
@@ -480,15 +529,20 @@
 }
 
 .pathFilmReason {
-	font-size: 0.875rem;
+	font-size: 0.8rem;
 	color: #cccccc;
 	margin: 0;
 	line-height: 1.4;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
 }
 
 @media (max-width: 768px) {
 	.paths {
 		padding: 1.5rem;
+		margin: 1rem 0;
 	}
 
 	.pathsContainer {
@@ -498,12 +552,28 @@
 
 	.path {
 		padding: 1.25rem;
+		overflow: hidden;
+	}
+
+	.pathFilmsStrip {
+		gap: 0.875rem;
+	}
+
+	.pathFilmCard {
+		min-width: 180px;
+		flex-shrink: 0;
+	}
+
+	.pathFilmPoster {
+		width: 180px;
+		height: 270px;
 	}
 }
 
 @media (max-width: 480px) {
 	.paths {
 		padding: 1rem;
+		margin: 1rem 0;
 	}
 
 	.paths h2 {
@@ -514,7 +584,24 @@
 		font-size: 1.125rem;
 	}
 
-	.pathFilm {
-		padding: 0.875rem;
+	.pathFilmsStrip {
+		gap: 0.75rem;
+		padding: 0.25rem 0;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.pathFilmCard {
+		min-width: 160px;
+		flex-shrink: 0;
+	}
+
+	.pathFilmPoster {
+		width: 160px;
+		height: 240px;
+	}
+
+	.pathFilmInfo {
+		padding: 0.75rem;
 	}
 }

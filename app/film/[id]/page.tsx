@@ -59,8 +59,11 @@ interface FilmPath {
 	title: string;
 	films: Array<{
 		title: string;
-		year: string;
+		release_year: string;
 		reason: string;
+		id?: number;
+		poster_path?: string | null;
+		backdrop_path?: string | null;
 	}>;
 	explanation: string;
 }
@@ -137,6 +140,11 @@ export default function FilmDetailsPage() {
 	const getProfileUrl = (profilePath: string | null) => {
 		if (!profilePath) return '/placeholder-person.svg';
 		return `https://image.tmdb.org/t/p/w185${profilePath}`;
+	};
+
+	const getFilmPosterUrl = (posterPath: string | null) => {
+		if (!posterPath) return '/placeholder-movie.svg';
+		return `https://image.tmdb.org/t/p/w342${posterPath}`;
 	};
 
 	const formatDate = (dateString: string) => {
@@ -344,14 +352,23 @@ export default function FilmDetailsPage() {
 									<div key={index} className={styles.path}>
 										<h3 className={styles.pathTitle}>{path.title}</h3>
 										<p className={styles.pathExplanation}>{path.explanation}</p>
-										<div className={styles.pathFilms}>
+										<div className={styles.pathFilmsStrip}>
 											{path.films.map((film, filmIndex) => (
-												<div key={filmIndex} className={styles.pathFilm}>
+												<div key={filmIndex} className={styles.pathFilmCard}>
+													<div className={styles.pathFilmPoster}>
+														<Image
+															src={getFilmPosterUrl(film.poster_path || null)}
+															alt={film.title}
+															width={200}
+															height={300}
+															className={styles.pathFilmImage}
+														/>
+													</div>
 													<div className={styles.pathFilmInfo}>
 														<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-														<span className={styles.pathFilmYear}>({film.year})</span>
+														<span className={styles.pathFilmYear}>({film.release_year})</span>
+														<p className={styles.pathFilmReason}>{film.reason}</p>
 													</div>
-													<p className={styles.pathFilmReason}>{film.reason}</p>
 												</div>
 											))}
 										</div>

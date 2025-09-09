@@ -69,6 +69,8 @@ suggest 2-3 interesting "paths" of related films to explore.
 Each path should have a short title, and 3-4 films in order.
 Explain in 1-2 sentences why the path makes sense.
 
+For each film, provide the exact title and release year.
+
 Movie: ${movie.title} (${movie.release_date?.slice(0, 4)})
 Director: ${connections.director}
 Lead Actor: ${connections.leadActor}
@@ -86,6 +88,53 @@ Genres: ${connections.genres.join(", ")}
 	});
 
 	const roadmap = aiRes.choices[0].message?.content ?? '';
+	const parsedRoadmap = JSON.parse(roadmap);
 
-	return NextResponse.json({ movie: movie.title, roadmap: JSON.parse(roadmap) });
+	// --- Step 4. Search for film details to get IDs and poster paths ---
+	const enhancedPaths = await Promise.all(
+		parsedRoadmap.paths.map(async (path: { title: string; films: Array<{ title: string; year: string; reason: string }>; explanation: string }) => {
+			const enhancedFilms = await Promise.all(
+				path.films.map(async (film: { title: string; year: string; reason: string }) => {
+					try {
+						// Search for the film using internal API route with year parameter
+						const searchResponse = await fetch(
+							`${baseUrl}/api/film/search?q=${encodeURIComponent(film.title)}&year=${film.year}`
+						);
+						
+						if (searchResponse.ok) {
+							const searchData = await searchResponse.json();
+							const foundFilm = searchData.results?.[0]; // First result should be the best match
+							
+							if (foundFilm) {
+								return {
+									...film,
+									id: foundFilm.id,
+									poster_path: foundFilm.poster_path,
+									backdrop_path: foundFilm.backdrop_path
+								};
+							}
+						}
+					} catch (error) {
+						console.error(`Error searching for film ${film.title}:`, error);
+					}
+					
+					// Return original film data if search fails
+					return film;
+				})
+			);
+			
+			return {
+				...path,
+				films: enhancedFilms
+			};
+		})
+	);
+
+	return NextResponse.json({ 
+		movie: movie.title, 
+		roadmap: { 
+			...parsedRoadmap, 
+			paths: enhancedPaths 
+		} 
+	});
 }
