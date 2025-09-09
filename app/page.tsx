@@ -15,8 +15,9 @@ export default function Home() {
         />
         <ol>
           <li>
-            Get started by editing <code>app/page.tsx</code>.
+            <a href="/search">Search for movies</a> using our film search.
           </li>
+          <li>Get started by editing <code>app/page.tsx</code>.</li>
           <li>Save and see your changes instantly.</li>
         </ol>
 
