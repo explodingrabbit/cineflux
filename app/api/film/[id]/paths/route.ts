@@ -64,12 +64,17 @@ export async function GET(
 	const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 	const prompt = `
-You are a film guide. Given a starting movie and metadata,
-suggest 2-3 interesting "paths" of related films to explore.
-Each path should have a short title, and 3-4 films in order.
-Explain in 1-2 sentences why the path makes sense.
+You are a film guide for passionate cinephiles.  
+Given a starting movie and its metadata, suggest 2–3 interesting "paths" of related films to explore.  
 
-For each film, provide the exact title and release year.
+Each path should:  
+- Have a short, evocative title.  
+- Contain 3–4 films in a deliberate order (chronological, stylistic, or thematic progression).  
+- Include the exact title and release year for each film.  
+- Explain in 1–2 sentences why the path makes sense, focusing on cinematic style, historical influence, recurring themes, or cultural impact (not just shared actors, genre, or surface details).  
+
+Prioritize connections that a film buff would find insightful — such as influences, innovations in form, thematic obsessions, critical reception, or how one work inspired or reacted to another.  
+
 
 Movie: ${movie.title} (${movie.release_date?.slice(0, 4)})
 Director: ${connections.director}
