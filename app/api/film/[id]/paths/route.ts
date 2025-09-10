@@ -72,9 +72,9 @@ Given a starting movie and its metadata, suggest 2–3 interesting "paths" of re
 
 Each path should:  
 - Have a short, evocative title.  
-- Contain 3–4 films in a deliberate order (chronological, stylistic, or thematic progression).  
+- Contain 3–8 films in a deliberate order (chronological, stylistic, or thematic progression).  
 - Include the exact title and release year for each film.  
-- Explain in 1–2 sentences why the path makes sense, focusing on cinematic style, historical influence, recurring themes, or cultural impact (not just shared actors, genre, or surface details).  
+- Explain in 1–2 short sentences why the path makes sense, focusing on cinematic style, historical influence, recurring themes, or cultural impact (not just shared actors, genre, or surface details).  
 
 Prioritize connections that a film buff would find insightful — such as influences, innovations in form, thematic obsessions, critical reception, or how one work inspired or reacted to another.  
 
