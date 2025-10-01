@@ -415,7 +415,7 @@
 
 .pathsContainer {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	grid-template-rows: auto;
 	gap: 1.5rem;
 	margin-top: 1rem;
 }
@@ -546,7 +546,6 @@
 	}
 
 	.pathsContainer {
-		grid-template-columns: 1fr;
 		gap: 1rem;
 	}
 
