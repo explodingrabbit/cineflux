@@ -2,7 +2,8 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
 
-interface CrewMember {
+// Types for this API route
+export type CrewMember = {
 	id: number;
 	name: string;
 	job: string;
@@ -10,16 +11,37 @@ interface CrewMember {
 	profile_path: string | null;
 }
 
-interface CastMember {
+export type CastMember = {
 	id: number;
 	name: string;
+	character: string;
 	profile_path: string | null;
 	order: number;
 }
 
-interface Credits {
+export type Credits = {
 	cast: CastMember[];
 	crew: CrewMember[];
+}
+
+export type FilmPath = {
+	title: string;
+	films: Array<{
+		title: string;
+		release_year: string;
+		reason: string;
+		id?: number;
+		poster_path?: string | null;
+		backdrop_path?: string | null;
+	}>;
+	explanation: string;
+}
+
+export type FilmPaths = {
+	movie: string;
+	roadmap: {
+		paths: FilmPath[];
+	};
 }
 
 export const dynamic = 'force-static';
@@ -100,13 +122,13 @@ Genres: ${connections.genres.join(", ")}
 
 	// --- Step 4. Search for film details to get IDs and poster paths ---
 	const enhancedPaths = await Promise.all(
-		parsedRoadmap.paths.map(async (path: { title: string; films: Array<{ title: string; year: string; reason: string }>; explanation: string }) => {
+		parsedRoadmap.paths.map(async (path: FilmPath) => {
 			const enhancedFilms = await Promise.all(
-				path.films.map(async (film: { title: string; year: string; reason: string }) => {
+				path.films.map(async (film: { title: string; release_year: string; reason: string }) => {
 					try {
 						// Search for the film using internal API route with year parameter
 						const searchResponse = await fetch(
-							`${baseUrl}/api/film/search?q=${encodeURIComponent(film.title)}&year=${film.year}`
+							`${baseUrl}/api/film/search?q=${encodeURIComponent(film.title)}&year=${film.release_year}`
 						);
 						
 						if (searchResponse.ok) {

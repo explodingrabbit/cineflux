@@ -6,75 +6,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import styles from './page.module.css';
 import { PathFilmCard } from '@/components/PathFilmCard';
-
-interface FilmDetails {
-	id: number;
-	title: string;
-	overview: string;
-	poster_path: string | null;
-	backdrop_path: string | null;
-	release_date: string;
-	vote_average: number;
-	vote_count: number;
-	runtime: number;
-	genres: Array<{
-		id: number;
-		name: string;
-	}>;
-	production_companies: Array<{
-		id: number;
-		name: string;
-		logo_path: string | null;
-	}>;
-	spoken_languages: Array<{
-		english_name: string;
-		iso_639_1: string;
-		name: string;
-	}>;
-	status: string;
-	tagline: string;
-}
-
-interface CastMember {
-	id: number;
-	name: string;
-	character: string;
-	profile_path: string | null;
-	order: number;
-}
-
-interface CrewMember {
-	id: number;
-	name: string;
-	job: string;
-	department: string;
-	profile_path: string | null;
-}
-
-interface Credits {
-	cast: CastMember[];
-	crew: CrewMember[];
-}
-
-interface FilmPath {
-	title: string;
-	films: Array<{
-		title: string;
-		release_year: string;
-		reason: string;
-		id?: number;
-		poster_path?: string | null;
-		backdrop_path?: string | null;
-	}>;
-	explanation: string;
-}
-
-interface FilmPaths {
-	movie: string;
-	roadmap: {
-		paths: FilmPath[];
-	};
-}
+import type { 
+	Credits, 
+	FilmPaths 
+} from '@/app/api/film/[id]/paths/route';
+import type { FilmDetails } from '@/app/api/film/[id]/route';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
@@ -111,9 +47,9 @@ export default function FilmDetailsPage() {
 					throw new Error('Failed to fetch film paths');
 				}
 
-				const filmData = await filmResponse.json();
-				const creditsData = await creditsResponse.json();
-				const pathsData = await pathsResponse.json();
+				const filmData: FilmDetails = await filmResponse.json();
+				const creditsData: Credits = await creditsResponse.json();
+				const pathsData: FilmPaths = await pathsResponse.json();
 
 				setFilm(filmData);
 				setCredits(creditsData);
