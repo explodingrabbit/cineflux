@@ -1,6 +1,8 @@
 // app/api/film/[id]/paths/route.ts
 import { NextResponse } from 'next/server';
-import { generateFilmPaths } from '@/lib/film-paths';
+import { generateFilmPaths, type FilmPaths } from '@/lib/film-paths';
+
+export type { FilmPaths };
 
 export async function GET(
 	request: Request,

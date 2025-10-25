@@ -5,11 +5,11 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import styles from './page.module.css';
-import type { 
-	Credits, 
+import type {
 	FilmPaths 
 } from '@/app/api/film/[id]/paths/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
+import type { Credits } from '@/app/api/film/[id]/credits/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
 
 export default function FilmDetailsPage() {
