@@ -5,12 +5,12 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import styles from './page.module.css';
-import { PathFilmCard } from '@/components/PathFilmCard';
 import type { 
 	Credits, 
 	FilmPaths 
 } from '@/app/api/film/[id]/paths/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
+import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
@@ -287,10 +287,9 @@ export default function FilmDetailsPage() {
 										<p className={styles.pathExplanation}>{path.explanation}</p>
 										<div className={styles.pathFilmsStrip}>
 											{path.films.map((film, filmIndex) => (
-												<PathFilmCard
+												<EnhancedPathFilmCard
 													key={filmIndex}
 													film={film}
-													index={filmIndex}
 												/>
 											))}
 										</div>

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import styles from './PathFilmCard.module.css';
 
-interface PathFilm {
+export type PathFilm = {
 	title: string;
 	release_year: string;
 	reason: string;
@@ -11,9 +11,8 @@ interface PathFilm {
 	backdrop_path?: string | null;
 }
 
-interface PathFilmCardProps {
+type PathFilmCardProps = {
 	film: PathFilm;
-	index: number;
 }
 
 const getFilmPosterUrl = (posterPath: string | null) => {
@@ -21,50 +20,42 @@ const getFilmPosterUrl = (posterPath: string | null) => {
 	return `https://image.tmdb.org/t/p/w342${posterPath}`;
 };
 
-export const PathFilmCard = ({ film, index }: PathFilmCardProps) => {
+const PathFilmContent = ({ film }: PathFilmCardProps) => (
+	<>
+		<div className={styles.pathFilmPoster}>
+			<Image
+				src={getFilmPosterUrl(film.poster_path || null)}
+				alt={film.title}
+				width={200}
+				height={300}
+				className={styles.pathFilmImage}
+			/>
+		</div>
+		<div className={styles.pathFilmInfo}>
+			<h4 className={styles.pathFilmTitle}>{film.title}</h4>
+			<span className={styles.pathFilmYear}>({film.release_year})</span>
+			<p className={styles.pathFilmReason}>{film.reason}</p>
+		</div>
+	</>
+);
+
+export const PathFilmCard = ({ film }: PathFilmCardProps) => {
 	if (film.id) {
 		return (
 			<Link
-				key={index}
 				href={`/film/${film.id}`}
 				target="_blank"
 				rel="noopener noreferrer"
 				className={styles.pathFilmCard}
 			>
-				<div className={styles.pathFilmPoster}>
-					<Image
-						src={getFilmPosterUrl(film.poster_path || null)}
-						alt={film.title}
-						width={200}
-						height={300}
-						className={styles.pathFilmImage}
-					/>
-				</div>
-				<div className={styles.pathFilmInfo}>
-					<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-					<span className={styles.pathFilmYear}>({film.release_year})</span>
-					<p className={styles.pathFilmReason}>{film.reason}</p>
-				</div>
+				<PathFilmContent film={film} />
 			</Link>
 		);
 	}
 
 	return (
-		<div key={index} className={styles.pathFilmCard}>
-			<div className={styles.pathFilmPoster}>
-				<Image
-					src={getFilmPosterUrl(film.poster_path || null)}
-					alt={film.title}
-					width={200}
-					height={300}
-					className={styles.pathFilmImage}
-				/>
-			</div>
-			<div className={styles.pathFilmInfo}>
-				<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-				<span className={styles.pathFilmYear}>({film.release_year})</span>
-				<p className={styles.pathFilmReason}>{film.reason}</p>
-			</div>
+		<div className={styles.pathFilmCard}>
+			<PathFilmContent film={film} />
 		</div>
 	);
 };

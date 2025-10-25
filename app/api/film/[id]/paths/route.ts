@@ -121,7 +121,7 @@ Genres: ${connections.genres.join(", ")}
 	const parsedRoadmap = JSON.parse(roadmap);
 
 	// --- Step 4. Search for film details to get IDs and poster paths ---
-	const enhancedPaths = await Promise.all(
+	/* const enhancedPaths = await Promise.all(
 		parsedRoadmap.paths.map(async (path: FilmPath) => {
 			const enhancedFilms = await Promise.all(
 				path.films.map(async (film: { title: string; release_year: string; reason: string }) => {
@@ -158,13 +158,13 @@ Genres: ${connections.genres.join(", ")}
 				films: enhancedFilms
 			};
 		})
-	);
+	); */
 
 	return NextResponse.json({ 
 		movie: movie.title, 
 		roadmap: { 
 			...parsedRoadmap, 
-			paths: enhancedPaths 
+			//paths: enhancedPaths 
 		} 
 	});
 }
