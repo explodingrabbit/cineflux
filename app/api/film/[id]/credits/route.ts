@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getMovieCredits, type Credits } from '@/lib/tmdb/movie';
+import { getFilmCredits, type Credits } from '@/lib/tmdb/film';
 
 // Re-export types for API consumers
 export type { Credits };
@@ -8,10 +8,10 @@ export const GET = async (_req: NextRequest, { params }: RouteContext<'/api/film
 	const { id } = await params;
 	
 	try {
-		const credits = await getMovieCredits(id);
+		const credits = await getFilmCredits(id);
 		return NextResponse.json(credits, { status: 200 });
 	} catch (error) {
-		console.error('Error fetching movie credits:', error);
+		console.error('Error fetching film credits:', error);
 		
 		if (error instanceof Error && error.message === 'Invalid film id') {
 			return NextResponse.json({ error: 'Invalid film id' }, { status: 400 });

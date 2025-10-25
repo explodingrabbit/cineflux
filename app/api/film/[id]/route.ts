@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getMovieDetails, type FilmDetails } from '@/lib/tmdb/movie';
+import { getFilmDetails, type FilmDetails } from '@/lib/tmdb/film';
 
 // Re-export types for API consumers
 export type { FilmDetails };
@@ -8,10 +8,10 @@ export const GET = async (_req: NextRequest, { params }: RouteContext<'/api/film
 	const { id } = await params;
 	
 	try {
-		const movie = await getMovieDetails(id);
-		return NextResponse.json(movie, { status: 200 });
+		const film = await getFilmDetails(id);
+		return NextResponse.json(film, { status: 200 });
 	} catch (error) {
-		console.error('Error fetching movie details:', error);
+		console.error('Error fetching film details:', error);
 		
 		if (error instanceof Error && error.message === 'Invalid film id') {
 			return NextResponse.json({ error: 'Invalid film id' }, { status: 400 });

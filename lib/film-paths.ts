@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { getMovieData, type CrewMember } from '@/lib/tmdb/movie';
+import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 
 export type FilmPath = {
 	title: string;
@@ -22,7 +22,7 @@ export type FilmPaths = {
 }
 
 // Re-export types for convenience
-export type { FilmDetails as Movie, Credits, CrewMember, CastMember } from '@/lib/tmdb/movie';
+export type { FilmDetails, Credits, CrewMember, CastMember } from '@/lib/tmdb/film';
 
 // In-memory cache for film paths
 const pathCache = new Map<string, { data: FilmPaths; timestamp: number }>();
@@ -51,7 +51,7 @@ export async function generateFilmPaths(
 	}
 
 	// --- Step 1. Fetch movie details and credits directly from TMDB ---
-	const { movie, credits } = await getMovieData(movieId);
+	const { film: movie, credits } = await getFilmData(movieId);
 
 	// --- Step 2. Build raw connections ---
 	const director = credits.crew.find(

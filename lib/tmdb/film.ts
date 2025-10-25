@@ -53,8 +53,8 @@ export type Credits = {
 /**
  * Fetches movie details from TMDB API
  */
-export async function getMovieDetails(movieId: string): Promise<FilmDetails> {
-	if (!movieId || !/^\d+$/.test(movieId)) {
+export async function getFilmDetails(filmId: string): Promise<FilmDetails> {
+	if (!filmId || !/^\d+$/.test(filmId)) {
 		throw new Error('Invalid film id');
 	}
 
@@ -62,7 +62,7 @@ export async function getMovieDetails(movieId: string): Promise<FilmDetails> {
 	
 	const { data, error, response } = await client.GET('/3/movie/{movie_id}', {
 		params: {
-			path: { movie_id: Number(movieId) }
+			path: { movie_id: Number(filmId) }
 		}
 	});
 
@@ -77,8 +77,8 @@ export async function getMovieDetails(movieId: string): Promise<FilmDetails> {
 /**
  * Fetches movie credits from TMDB API
  */
-export async function getMovieCredits(movieId: string): Promise<Credits> {
-	if (!movieId || !/^\d+$/.test(movieId)) {
+export async function getFilmCredits(filmId: string): Promise<Credits> {
+	if (!filmId || !/^\d+$/.test(filmId)) {
 		throw new Error('Invalid film id');
 	}
 
@@ -86,7 +86,7 @@ export async function getMovieCredits(movieId: string): Promise<Credits> {
 	
 	const { data, error, response } = await client.GET('/3/movie/{movie_id}/credits', {
 		params: {
-			path: { movie_id: Number(movieId) }
+			path: { movie_id: Number(filmId) }
 		}
 	});
 
@@ -101,14 +101,14 @@ export async function getMovieCredits(movieId: string): Promise<Credits> {
 /**
  * Fetches both movie details and credits in parallel
  */
-export async function getMovieData(movieId: string): Promise<{
-	movie: FilmDetails;
+export async function getFilmData(filmId: string): Promise<{
+	film: FilmDetails;
 	credits: Credits;
 }> {
-	const [movie, credits] = await Promise.all([
-		getMovieDetails(movieId),
-		getMovieCredits(movieId)
+	const [film, credits] = await Promise.all([
+		getFilmDetails(filmId),
+		getFilmCredits(filmId)
 	]);
 
-	return { movie, credits };
+	return { film, credits };
 }
