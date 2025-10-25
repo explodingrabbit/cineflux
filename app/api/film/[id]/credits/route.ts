@@ -1,28 +1,28 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/lib/tmdb/client';
+import { getMovieCredits, type Credits } from '@/lib/tmdb/movie';
 
-export const dynamic = 'force-static';
+// Re-export types for API consumers
+export type { Credits };
 
 export const GET = async (_req: NextRequest, { params }: RouteContext<'/api/film/[id]/credits'>) => {
 	const { id } = await params;
-	if (!id || !/^\d+$/.test(id)) {
-		return NextResponse.json({ error: 'Invalid film id' }, { status: 400 });
-	}
-
-	// Prefer typed client with bearer token when available
-	const client = createClient();
+	
 	try {
-		const { data, error, response } = await client.GET('/3/movie/{movie_id}/credits', {
-			params: {
-				path: { movie_id: Number(id) }
-			}
-		});
-		if (error) {
-			const status = (response as Response | undefined)?.status ?? 502;
-			return NextResponse.json({ error: 'Upstream TMDB error', details: error }, { status });
-		}
-		return NextResponse.json(data, { status: 200 });
+		const credits = await getMovieCredits(id);
+		return NextResponse.json(credits, { status: 200 });
 	} catch (error) {
-		return NextResponse.json({ error: 'Failed to fetch film credits', details: String(error) }, { status: 500 });
+		console.error('Error fetching movie credits:', error);
+		
+		if (error instanceof Error && error.message === 'Invalid film id') {
+			return NextResponse.json({ error: 'Invalid film id' }, { status: 400 });
+		}
+		
+		return NextResponse.json(
+			{ 
+				error: 'Failed to fetch film credits', 
+				details: error instanceof Error ? error.message : String(error) 
+			}, 
+			{ status: 500 }
+		);
 	}
 }
