@@ -24,32 +24,7 @@ export type FilmPaths = {
 // Re-export types for convenience
 export type { FilmDetails, Credits, CrewMember, CastMember } from '@/lib/tmdb/film';
 
-// In-memory cache for film paths
-const pathCache = new Map<string, { data: FilmPaths; timestamp: number }>();
-const CACHE_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
-
-export async function generateFilmPaths(
-	movieId: string,
-	options?: {
-		useCache?: boolean;
-		openaiApiKey?: string;
-	}
-): Promise<FilmPaths> {
-	const { useCache = true, openaiApiKey } = options || {};
-
-	// Check cache first if enabled
-	if (useCache) {
-		const cacheKey = `film-paths-${movieId}`;
-		const cached = pathCache.get(cacheKey);
-
-		if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-			console.log(`Cache hit for film ${movieId}`);
-			return cached.data;
-		}
-
-		console.log(`Cache miss for film ${movieId}, generating new paths...`);
-	}
-
+export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
 	// --- Step 1. Fetch movie details and credits directly from TMDB ---
 	const { film: movie, credits } = await getFilmData(movieId);
 
@@ -66,7 +41,7 @@ export async function generateFilmPaths(
 	};
 
 	// --- Step 2. Ask AI to create roadmap ---
-	const apiKey = openaiApiKey || process.env.OPENAI_API_KEY;
+	const apiKey = process.env.OPENAI_API_KEY;
 	if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
 	
 	const client = new OpenAI({ apiKey });
@@ -148,28 +123,6 @@ Genres: ${connections.genres.join(", ")}
 		} 
 	};
 
-	// Cache the result if caching is enabled
-	if (useCache) {
-		const cacheKey = `film-paths-${movieId}`;
-		pathCache.set(cacheKey, { data: result, timestamp: Date.now() });
-	}
-
 	return result;
 }
 
-// Helper function to clear cache (useful for testing or manual cache invalidation)
-export function clearFilmPathsCache(movieId?: string): void {
-	if (movieId) {
-		pathCache.delete(`film-paths-${movieId}`);
-	} else {
-		pathCache.clear();
-	}
-}
-
-// Helper function to get cache stats
-export function getCacheStats(): { size: number; keys: string[] } {
-	return {
-		size: pathCache.size,
-		keys: Array.from(pathCache.keys())
-	};
-}
