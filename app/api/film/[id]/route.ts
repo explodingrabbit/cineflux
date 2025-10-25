@@ -10,13 +10,7 @@ export const GET = async (_req: NextRequest, { params }: RouteContext<'/api/film
 	try {
 		const film = await getFilmDetails(id);
 		return NextResponse.json(film, { status: 200 });
-	} catch (error) {
-		console.error('Error fetching film details:', error);
-		
-		if (error instanceof Error && error.message === 'Invalid film id') {
-			return NextResponse.json({ error: 'Invalid film id' }, { status: 400 });
-		}
-		
+	} catch (error) {		
 		return NextResponse.json(
 			{ 
 				error: 'Failed to fetch film', 

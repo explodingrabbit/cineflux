@@ -9,74 +9,44 @@ export interface SearchFilmsParams {
 	year?: string;
 }
 
-export type SearchFilmsResult = {
-	data: MovieSearchResponse;
-	error?: never;
-} | {
-	data?: never;
-	error: {
-		message: string;
-		status: number;
-		details?: unknown;
-	};
-}
+export type SearchFilmsResult = MovieSearchResponse;
 
 export async function searchFilms({ query, year }: SearchFilmsParams): Promise<SearchFilmsResult> {
 	if (!query || query.trim().length === 0) {
-		return {
-			error: {
-				message: 'Query parameter "q" is required',
-				status: 400
-			}
-		};
+		throw new Error('Query parameter "q" is required');
 	}
 
 	// Prefer typed client with bearer token when available
 	const client = createClient();
-	try {
-		const searchParams: {
-			query: string;
-			include_adult: boolean;
-			language: string;
-			page: number;
-			year?: string;
-		} = {
-			query: query.trim(),
-			include_adult: false,
-			language: 'en-US',
-			page: 1
-		};
+	
+	const searchParams: {
+		query: string;
+		include_adult: boolean;
+		language: string;
+		page: number;
+		year?: string;
+	} = {
+		query: query.trim(),
+		include_adult: false,
+		language: 'en-US',
+		page: 1
+	};
 
-		// Add year parameter if provided
-		if (year && year.trim().length > 0) {
-			searchParams.year = year.trim();
-		}
-
-		const { data, error, response } = await client.GET('/3/search/movie', {
-			params: {
-				query: searchParams
-			}
-		});
-		
-		if (error) {
-			const status = (response as Response | undefined)?.status ?? 502;
-			return {
-				error: {
-					message: 'Upstream TMDB error',
-					status,
-					details: error
-				}
-			};
-		}
-		
-		return { data };
-	} catch (error) {
-		return {
-			error: {
-				message: 'Failed to search films',
-				status: 500,
-				details: String(error)
-			}
-		};
+	// Add year parameter if provided
+	if (year && year.trim().length > 0) {
+		searchParams.year = year.trim();
 	}
+
+	const { data, error, response } = await client.GET('/3/search/movie', {
+		params: {
+			query: searchParams
+		}
+	});
+	
+	if (error) {
+		const status = (response as Response | undefined)?.status ?? 502;
+		throw new Error(`TMDB API error: ${status} - ${JSON.stringify(error)}`);
+	}
+	
+	return data;
 }
