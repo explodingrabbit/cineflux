@@ -97,10 +97,47 @@ Genres: ${connections.genres.join(", ")}
 			{ role: "user", content: prompt }
 		],
 		temperature: 0.7,
-		response_format: { type: "json_object" } // forces valid JSON
+		functions: [{
+			name: "generate_film_paths",
+			description: "Generate film exploration paths",
+			parameters: {
+				type: "object",
+				properties: {
+					paths: {
+						type: "array",
+						minItems: 2,
+						maxItems: 3,
+						items: {
+							type: "object",
+							properties: {
+								title: { type: "string", minLength: 1, maxLength: 100 },
+								films: {
+									type: "array",
+									minItems: 3,
+									maxItems: 8,
+									items: {
+										type: "object",
+										properties: {
+											title: { type: "string", minLength: 1 },
+											release_year: { type: "string", pattern: "^\\d{4}$" },
+											reason: { type: "string", minLength: 10, maxLength: 200 }
+										},
+										required: ["title", "release_year", "reason"]
+									}
+								},
+								explanation: { type: "string", minLength: 20, maxLength: 300 }
+							},
+							required: ["title", "films", "explanation"]
+						}
+					}
+				},
+				required: ["paths"]
+			}
+		}],
+		function_call: { name: "generate_film_paths" }
 	});
 
-	const roadmap = aiRes.choices[0].message?.content ?? '';
+	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsedRoadmap = JSON.parse(roadmap);
 
 	// Prepare the response
