@@ -14,8 +14,8 @@
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.2",
     "next": "15.5.5",
-    "openai": "^5.20.0",
-    "openapi-fetch": "^0.14.0",
+    "openai": "^6.9.1",
+    "openapi-fetch": "^0.15.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "swr": "^2.3.6"
@@ -27,7 +27,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.2",
-    "openapi-typescript": "^7.9.1",
+    "openapi-typescript": "^7.10.1",
     "supabase": "2.39.2",
     "typescript": "^5"
   },

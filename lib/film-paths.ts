@@ -47,16 +47,24 @@ export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
 	const client = new OpenAI({ apiKey });
 
 	const prompt = `
-You are a film guide for passionate cinephiles.  
-Given a starting movie and its metadata, suggest 2–3 interesting "paths" of related films to explore.  
+You are a cinephile film curator.
+Given a starting film, identify its key themes, moods, formal qualities, and narrative patterns.
+Then propose curated film suggestions grouped into 3–6 thematic categories.
 
-Each path should:  
-- Have a short, evocative title.  
-- Contain 3–8 films in a deliberate order (chronological, stylistic, or thematic progression).  
-- Include the exact title and release year for each film.  
-- Explain in 1–2 short sentences why the path makes sense, focusing on cinematic style, historical influence, recurring themes, or cultural impact (not just shared actors, genre, or surface details).  
+For each category:
 
-Prioritize connections that a film buff would find insightful — such as influences, innovations in form, thematic obsessions, critical reception, or how one work inspired or reacted to another.  
+Give the grouping a short, evocative title.
+
+Write 1–2 sentences explaining how this theme relates to the starting film.
+
+Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
+
+The categories should be distinct (e.g., psychodrama, environmental dread, outsider vs. locals, masculinity under pressure, surreal breakdowns).
+
+At the end, provide an optional section:
+“Closest Matches” — 3–5 films that most directly align with the starting film.
+
+Do not repeat the starting film’s plot. Focus on insight, comparison, and meaningful curation.
 
 
 Movie: ${movie.title} (${movie.release_date?.slice(0, 4)})
@@ -66,7 +74,7 @@ Genres: ${connections.genres.join(", ")}
 `;
 
 	const aiRes = await client.chat.completions.create({
-		model: "gpt-4o-mini",
+		model: "gpt-5.1",
 		messages: [
 			{ role: "system", content: "You generate JSON film roadmaps only." },
 			{ role: "user", content: prompt }
