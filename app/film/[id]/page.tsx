@@ -17,7 +17,7 @@ export default function FilmDetailsPage() {
 	const filmId = params.id as string;
 
 	const [film, setFilm] = useState<FilmDetails | null>(null);
-	const [credits, setCredits] = useState<Credits | null>(null);
+	const [/* credits */, setCredits] = useState<Credits | null>(null);
 	const [paths, setPaths] = useState<FilmPaths | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -74,10 +74,10 @@ export default function FilmDetailsPage() {
 		return `https://image.tmdb.org/t/p/w1280${backdropPath}`;
 	};
 
-	const getProfileUrl = (profilePath: string | null) => {
+	/* const getProfileUrl = (profilePath: string | null) => {
 		if (!profilePath) return '/placeholder-person.svg';
 		return `https://image.tmdb.org/t/p/w185${profilePath}`;
-	};
+	}; */
 
 
 	const formatDate = (dateString: string) => {
@@ -131,11 +131,11 @@ export default function FilmDetailsPage() {
 	}
 
 	const backdropUrl = getBackdropUrl(film.backdrop_path);
-	const topCast = credits?.cast.slice(0, 10) || [];
+	/* const topCast = credits?.cast.slice(0, 10) || [];
 	const directors = credits?.crew.filter(member => member.job === 'Director') || [];
 	const writers = credits?.crew.filter(member =>
 		member.job === 'Writer' || member.job === 'Screenplay' || member.job === 'Story'
-	) || [];
+	) || []; */
 
 	return (
 		<div className={styles.page}>
@@ -219,14 +219,14 @@ export default function FilmDetailsPage() {
 				</div>
 
 				<div className={styles.filmContent}>
-					{film.overview && (
+					{/* {film.overview && (
 						<section className={styles.overview}>
 							<h2>Plot Summary</h2>
 							<p>{film.overview}</p>
 						</section>
-					)}
+					)} */}
 
-					{credits && (
+					{/* {credits && (
 						<div className={styles.credits}>
 							{topCast.length > 0 && (
 								<section className={styles.cast}>
@@ -274,7 +274,7 @@ export default function FilmDetailsPage() {
 								</section>
 							)}
 						</div>
-					)}
+					)} */}
 
 
 					{paths && paths.roadmap && paths.roadmap.paths && paths.roadmap.paths.length > 0 && (
