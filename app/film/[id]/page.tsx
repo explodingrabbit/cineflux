@@ -20,7 +20,9 @@ export default function FilmDetailsPage() {
 	const [/* credits */, setCredits] = useState<Credits | null>(null);
 	const [paths, setPaths] = useState<FilmPaths | null>(null);
 	const [loading, setLoading] = useState(true);
+	const [pathsLoading, setPathsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [pathsError, setPathsError] = useState<string | null>(null);
 
 	useEffect(() => {
 		const fetchFilmData = async () => {
@@ -31,10 +33,9 @@ export default function FilmDetailsPage() {
 
 			try {
 				// Fetch film details, credits, and paths in parallel
-				const [filmResponse, creditsResponse, pathsResponse] = await Promise.all([
+				const [filmResponse, creditsResponse] = await Promise.all([
 					fetch(`/api/film/${filmId}`),
-					fetch(`/api/film/${filmId}/credits`),
-					fetch(`/api/film/${filmId}/paths`)
+					fetch(`/api/film/${filmId}/credits`)
 				]);
 
 				if (!filmResponse.ok) {
@@ -43,17 +44,11 @@ export default function FilmDetailsPage() {
 				if (!creditsResponse.ok) {
 					throw new Error('Failed to fetch film credits');
 				}
-				if (!pathsResponse.ok) {
-					throw new Error('Failed to fetch film paths');
-				}
-
 				const filmData: FilmDetails = await filmResponse.json();
 				const creditsData: Credits = await creditsResponse.json();
-				const pathsData: FilmPaths = await pathsResponse.json();
 
 				setFilm(filmData);
 				setCredits(creditsData);
-				setPaths(pathsData);
 			} catch (err) {
 				setError(err instanceof Error ? err.message : 'An error occurred');
 			} finally {
@@ -62,6 +57,33 @@ export default function FilmDetailsPage() {
 		};
 
 		fetchFilmData();
+	}, [filmId]);
+
+	useEffect(() => {
+		const fetchPaths = async () => {
+			if (!filmId) return;
+
+			setPaths(null);
+			setPathsLoading(true);
+			setPathsError(null);
+
+			try {
+				const response = await fetch(`/api/film/${filmId}/paths`);
+
+				if (!response.ok) {
+					throw new Error('Failed to fetch film paths');
+				}
+
+				const data: FilmPaths = await response.json();
+				setPaths(data);
+			} catch (err) {
+				setPathsError(err instanceof Error ? err.message : 'Unable to load similar films right now.');
+			} finally {
+				setPathsLoading(false);
+			}
+		};
+
+		fetchPaths();
 	}, [filmId]);
 
 	const getPosterUrl = (posterPath: string | null) => {
@@ -277,9 +299,23 @@ export default function FilmDetailsPage() {
 					)} */}
 
 
-					{paths && paths.roadmap && paths.roadmap.paths && paths.roadmap.paths.length > 0 && (
-						<section className={styles.paths}>
-							<h2>Explore Similar Films</h2>
+					<section className={styles.paths}>
+						<h2>Explore Similar Films</h2>
+
+						{pathsLoading && (
+							<div className={styles.pathsStatus}>
+								<div className={styles.pathsSpinner} />
+								<p>Finding the perfect film paths...</p>
+							</div>
+						)}
+
+						{!pathsLoading && pathsError && (
+							<div className={styles.pathsStatus}>
+								<p className={styles.pathsError}>{pathsError}</p>
+							</div>
+						)}
+
+						{!pathsLoading && !pathsError && paths && paths.roadmap && paths.roadmap.paths && paths.roadmap.paths.length > 0 && (
 							<div className={styles.pathsContainer}>
 								{paths.roadmap.paths.map((path, index) => (
 									<div key={index} className={styles.path}>
@@ -296,8 +332,8 @@ export default function FilmDetailsPage() {
 									</div>
 								))}
 							</div>
-						</section>
-					)}
+						)}
+					</section>
 				</div>
 			</div>
 		</div>
