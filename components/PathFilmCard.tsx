@@ -44,8 +44,6 @@ export const PathFilmCard = ({ film }: PathFilmCardProps) => {
 		return (
 			<Link
 				href={`/film/${film.id}`}
-				target="_blank"
-				rel="noopener noreferrer"
 				className={styles.pathFilmCard}
 			>
 				<PathFilmContent film={film} />

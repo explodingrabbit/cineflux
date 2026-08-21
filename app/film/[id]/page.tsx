@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
@@ -9,6 +10,8 @@ import type {
 	FilmPaths
 } from '@/app/api/film/[id]/paths/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
+import FilmHistoryStrip from '@/components/FilmHistoryStrip';
+import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 
 export default function FilmDetailsPage() {
@@ -40,6 +43,13 @@ export default function FilmDetailsPage() {
 	const error = filmFetchError
 		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
 		: null;
+		
+	const { history, addEntry } = useFilmHistory();
+
+	useEffect(() => {
+		if (!film) return;
+		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path });
+	}, [film, addEntry]);
 
 	const getPosterUrl = (posterPath: string | null) => {
 		if (!posterPath) return '/placeholder-movie.svg';
@@ -74,6 +84,7 @@ export default function FilmDetailsPage() {
 	if (loading) {
 		return (
 			<div className={styles.page}>
+				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.loading}>
 					<p>Loading film details...</p>
 				</div>
@@ -84,6 +95,7 @@ export default function FilmDetailsPage() {
 	if (error) {
 		return (
 			<div className={styles.page}>
+				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.error}>
 					<p>Error: {error}</p>
 					<Link href="/search" className={styles.backLink}>
@@ -97,6 +109,7 @@ export default function FilmDetailsPage() {
 	if (!film) {
 		return (
 			<div className={styles.page}>
+				<FilmHistoryStrip history={history} />
 				<div className={styles.error}>
 					<p>Film not found</p>
 					<Link href="/search" className={styles.backLink}>
@@ -116,6 +129,7 @@ export default function FilmDetailsPage() {
 
 	return (
 		<div className={styles.page}>
+			<FilmHistoryStrip history={history} currentId={film?.id} />
 			{backdropUrl && (
 				<div className={styles.backdrop}>
 					<Image
