@@ -41,25 +41,6 @@
 	margin: 0 auto;
 }
 
-.backLink {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	color: #ffffff;
-	text-decoration: none;
-	font-size: 1rem;
-	margin-bottom: 2rem;
-	padding: 0.5rem 1rem;
-	border: 1px solid rgba(255, 255, 255, 0.2);
-	border-radius: 0.5rem;
-	transition: all 0.2s ease;
-}
-
-.backLink:hover {
-	background: rgba(255, 255, 255, 0.1);
-	border-color: rgba(255, 255, 255, 0.4);
-}
-
 .filmHeader {
 	display: flex;
 	gap: 2rem;
@@ -334,10 +315,6 @@
 	font-size: 1.25rem;
 	color: #ffffff;
 	margin: 0 0 1rem 0;
-}
-
-.error .backLink {
-	margin-top: 1rem;
 }
 
 /* Responsive Design */

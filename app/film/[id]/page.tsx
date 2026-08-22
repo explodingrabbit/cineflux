@@ -4,13 +4,12 @@ import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
-import Link from 'next/link';
 import styles from './page.module.css';
 import type {
 	FilmPaths
 } from '@/app/api/film/[id]/paths/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
-import FilmHistoryStrip from '@/components/FilmHistoryStrip';
+import FilmHeaderBar from '@/components/FilmHeaderBar';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 
@@ -84,7 +83,7 @@ export default function FilmDetailsPage() {
 	if (loading) {
 		return (
 			<div className={styles.page}>
-				<FilmHistoryStrip history={history} currentId={film?.id} />
+				<FilmHeaderBar history={history} currentId={film?.id} />
 				<div className={styles.loading}>
 					<p>Loading film details...</p>
 				</div>
@@ -95,12 +94,9 @@ export default function FilmDetailsPage() {
 	if (error) {
 		return (
 			<div className={styles.page}>
-				<FilmHistoryStrip history={history} currentId={film?.id} />
+				<FilmHeaderBar history={history} currentId={film?.id} />
 				<div className={styles.error}>
 					<p>Error: {error}</p>
-					<Link href="/search" className={styles.backLink}>
-						← Back to Search
-					</Link>
 				</div>
 			</div>
 		);
@@ -109,12 +105,9 @@ export default function FilmDetailsPage() {
 	if (!film) {
 		return (
 			<div className={styles.page}>
-				<FilmHistoryStrip history={history} />
+				<FilmHeaderBar history={history} />
 				<div className={styles.error}>
 					<p>Film not found</p>
-					<Link href="/search" className={styles.backLink}>
-						← Back to Search
-					</Link>
 				</div>
 			</div>
 		);
@@ -129,7 +122,7 @@ export default function FilmDetailsPage() {
 
 	return (
 		<div className={styles.page}>
-			<FilmHistoryStrip history={history} currentId={film?.id} />
+			<FilmHeaderBar history={history} currentId={film?.id} />
 			{backdropUrl && (
 				<div className={styles.backdrop}>
 					<Image
@@ -144,10 +137,6 @@ export default function FilmDetailsPage() {
 			)}
 
 			<div className={styles.content}>
-				<Link href="/search" className={styles.backLink}>
-					← Back to Search
-				</Link>
-
 				<div className={styles.filmHeader}>
 					<div className={styles.posterContainer}>
 						<Image
