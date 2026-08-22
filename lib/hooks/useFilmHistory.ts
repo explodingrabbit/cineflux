@@ -8,45 +8,71 @@ export type FilmHistoryEntry = {
 	poster_path: string | null;
 };
 
-const STORAGE_KEY = 'cineflux:film-history-v1';
-const MAX_HISTORY_LENGTH = 20;
+type FilmHistoryState = {
+	entries: FilmHistoryEntry[];
+	currentIndex: number;
+};
 
-const readHistory = (): FilmHistoryEntry[] => {
+const STORAGE_KEY = 'cineflux:film-history-v2'; // v2: shape changed from a bare array to {entries, currentIndex}
+const MAX_HISTORY_LENGTH = 20;
+const EMPTY_STATE: FilmHistoryState = { entries: [], currentIndex: -1 };
+
+const readHistory = (): FilmHistoryState => {
 	try {
 		const raw = window.sessionStorage.getItem(STORAGE_KEY);
-		const parsed = raw ? JSON.parse(raw) : [];
-		return Array.isArray(parsed) ? parsed : [];
+		if (!raw) return EMPTY_STATE;
+		const parsed = JSON.parse(raw);
+		if (!parsed || !Array.isArray(parsed.entries) || typeof parsed.currentIndex !== 'number') {
+			return EMPTY_STATE;
+		}
+		return parsed;
 	} catch {
-		return [];
+		return EMPTY_STATE;
 	}
 };
 
-const writeHistory = (entries: FilmHistoryEntry[]) => {
+const writeHistory = (state: FilmHistoryState) => {
 	try {
-		window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+		window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 	} catch {
 		// private mode / quota exceeded — degrade to non-persistent trail
 	}
 };
 
 export const useFilmHistory = () => {
-	const [history, setHistory] = useState<FilmHistoryEntry[]>([]);
+	const [state, setState] = useState<FilmHistoryState>(EMPTY_STATE);
 
 	useEffect(() => {
-		setHistory(readHistory());
+		setState(readHistory());
 	}, []);
 
 	const addEntry = useCallback((entry: FilmHistoryEntry) => {
-		setHistory(prev => {
-			const idx = prev.findIndex(e => e.id === entry.id);
-			let next = idx === -1 ? [...prev, entry] : [...prev.slice(0, idx), entry];
-			if (next.length > MAX_HISTORY_LENGTH) {
-				next = next.slice(next.length - MAX_HISTORY_LENGTH);
+		setState(prev => {
+			const existingIdx = prev.entries.findIndex(e => e.id === entry.id);
+
+			let entries: FilmHistoryEntry[];
+			let currentIndex: number;
+
+			if (existingIdx !== -1) {
+				// Already in the trail — just move the pointer, keep forward entries intact.
+				entries = prev.entries;
+				currentIndex = existingIdx;
+			} else {
+				// A genuinely new film — drop only the abandoned branch past the current position.
+				entries = [...prev.entries.slice(0, prev.currentIndex + 1), entry];
+				currentIndex = entries.length - 1;
+				if (entries.length > MAX_HISTORY_LENGTH) {
+					const overflow = entries.length - MAX_HISTORY_LENGTH;
+					entries = entries.slice(overflow);
+					currentIndex -= overflow;
+				}
 			}
+
+			const next = { entries, currentIndex };
 			writeHistory(next);
 			return next;
 		});
 	}, []);
 
-	return { history, addEntry };
+	return { history: state.entries, addEntry };
 };
