@@ -1,0 +1,41 @@
+import type { FilmPaths } from '@/app/api/film/[id]/paths/route';
+import type { FilmDetails } from '@/app/api/film/[id]/route';
+import type { Credits } from '@/app/api/film/[id]/credits/route';
+import { readCachedFilmPaths, writeCachedFilmPaths } from '@/lib/film-paths-cache';
+
+export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<FilmPaths> => {
+	const cached = readCachedFilmPaths(filmId);
+	if (cached) return cached;
+
+	const response = await fetch(`/api/film/${filmId}/paths`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch film paths');
+	}
+	const data: FilmPaths = await response.json();
+	writeCachedFilmPaths(filmId, data);
+	return data;
+};
+
+export type FilmData = {
+	film: FilmDetails;
+	credits: Credits;
+};
+
+export const fetchFilmData = async ([, filmId]: [string, string]): Promise<FilmData> => {
+	// Fetch film details and credits in parallel
+	const [filmResponse, creditsResponse] = await Promise.all([
+		fetch(`/api/film/${filmId}`),
+		fetch(`/api/film/${filmId}/credits`)
+	]);
+
+	if (!filmResponse.ok) {
+		throw new Error('Failed to fetch film details');
+	}
+	if (!creditsResponse.ok) {
+		throw new Error('Failed to fetch film credits');
+	}
+
+	const film: FilmDetails = await filmResponse.json();
+	const credits: Credits = await creditsResponse.json();
+	return { film, credits };
+};
