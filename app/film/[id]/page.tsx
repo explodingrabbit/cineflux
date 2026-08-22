@@ -11,6 +11,7 @@ import type {
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import type { Credits } from '@/app/api/film/[id]/credits/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
+import { readCachedFilmPaths, writeCachedFilmPaths } from '@/lib/film-paths-cache';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
@@ -63,10 +64,17 @@ export default function FilmDetailsPage() {
 		const fetchPaths = async () => {
 			if (!filmId) return;
 
-			setPaths(null);
 			setPathsLoading(true);
 			setPathsError(null);
 
+			const cached = readCachedFilmPaths(filmId);
+			if (cached) {
+				setPaths(cached);
+				setPathsLoading(false);
+				return;
+			}
+
+			setPaths(null);
 			try {
 				const response = await fetch(`/api/film/${filmId}/paths`);
 
@@ -76,6 +84,7 @@ export default function FilmDetailsPage() {
 
 				const data: FilmPaths = await response.json();
 				setPaths(data);
+				writeCachedFilmPaths(filmId, data);
 			} catch (err) {
 				setPathsError(err instanceof Error ? err.message : 'Unable to load similar films right now.');
 			} finally {
