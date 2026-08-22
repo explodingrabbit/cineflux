@@ -1,99 +1,84 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
+import useSWR from 'swr';
 import Image from 'next/image';
 import Link from 'next/link';
 import styles from './page.module.css';
 import type {
-	FilmPaths 
+	FilmPaths
 } from '@/app/api/film/[id]/paths/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import type { Credits } from '@/app/api/film/[id]/credits/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
 import { readCachedFilmPaths, writeCachedFilmPaths } from '@/lib/film-paths-cache';
 
+const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<FilmPaths> => {
+	const cached = readCachedFilmPaths(filmId);
+	if (cached) return cached;
+
+	const response = await fetch(`/api/film/${filmId}/paths`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch film paths');
+	}
+	const data: FilmPaths = await response.json();
+	writeCachedFilmPaths(filmId, data);
+	return data;
+};
+
+type FilmData = {
+	film: FilmDetails;
+	credits: Credits;
+};
+
+const fetchFilmData = async ([, filmId]: [string, string]): Promise<FilmData> => {
+	// Fetch film details and credits in parallel
+	const [filmResponse, creditsResponse] = await Promise.all([
+		fetch(`/api/film/${filmId}`),
+		fetch(`/api/film/${filmId}/credits`)
+	]);
+
+	if (!filmResponse.ok) {
+		throw new Error('Failed to fetch film details');
+	}
+	if (!creditsResponse.ok) {
+		throw new Error('Failed to fetch film credits');
+	}
+
+	const film: FilmDetails = await filmResponse.json();
+	const credits: Credits = await creditsResponse.json();
+	return { film, credits };
+};
+
 export default function FilmDetailsPage() {
 	const params = useParams();
 	const filmId = params.id as string;
 
-	const [film, setFilm] = useState<FilmDetails | null>(null);
-	const [/* credits */, setCredits] = useState<Credits | null>(null);
-	const [paths, setPaths] = useState<FilmPaths | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [pathsLoading, setPathsLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const [pathsError, setPathsError] = useState<string | null>(null);
+	const { data: paths, error: pathsFetchError, isLoading: pathsLoading } = useSWR<FilmPaths>(
+		filmId ? ['film-paths', filmId] : null,
+		fetchFilmPaths,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+			dedupingInterval: 60000,
+		}
+	);
+	const pathsError = pathsFetchError
+		? (pathsFetchError instanceof Error ? pathsFetchError.message : 'Unable to load similar films right now.')
+		: null;
 
-	useEffect(() => {
-		const fetchFilmData = async () => {
-			if (!filmId) return;
-
-			setLoading(true);
-			setError(null);
-
-			try {
-				// Fetch film details, credits, and paths in parallel
-				const [filmResponse, creditsResponse] = await Promise.all([
-					fetch(`/api/film/${filmId}`),
-					fetch(`/api/film/${filmId}/credits`)
-				]);
-
-				if (!filmResponse.ok) {
-					throw new Error('Failed to fetch film details');
-				}
-				if (!creditsResponse.ok) {
-					throw new Error('Failed to fetch film credits');
-				}
-				const filmData: FilmDetails = await filmResponse.json();
-				const creditsData: Credits = await creditsResponse.json();
-
-				setFilm(filmData);
-				setCredits(creditsData);
-			} catch (err) {
-				setError(err instanceof Error ? err.message : 'An error occurred');
-			} finally {
-				setLoading(false);
-			}
-		};
-
-		fetchFilmData();
-	}, [filmId]);
-
-	useEffect(() => {
-		const fetchPaths = async () => {
-			if (!filmId) return;
-
-			setPathsLoading(true);
-			setPathsError(null);
-
-			const cached = readCachedFilmPaths(filmId);
-			if (cached) {
-				setPaths(cached);
-				setPathsLoading(false);
-				return;
-			}
-
-			setPaths(null);
-			try {
-				const response = await fetch(`/api/film/${filmId}/paths`);
-
-				if (!response.ok) {
-					throw new Error('Failed to fetch film paths');
-				}
-
-				const data: FilmPaths = await response.json();
-				setPaths(data);
-				writeCachedFilmPaths(filmId, data);
-			} catch (err) {
-				setPathsError(err instanceof Error ? err.message : 'Unable to load similar films right now.');
-			} finally {
-				setPathsLoading(false);
-			}
-		};
-
-		fetchPaths();
-	}, [filmId]);
+	const { data: filmData, error: filmFetchError, isLoading: loading } = useSWR<FilmData>(
+		filmId ? ['film-details', filmId] : null,
+		fetchFilmData,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+		}
+	);
+	const film = filmData?.film ?? null;
+	const error = filmFetchError
+		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
+		: null;
 
 	const getPosterUrl = (posterPath: string | null) => {
 		if (!posterPath) return '/placeholder-movie.svg';
