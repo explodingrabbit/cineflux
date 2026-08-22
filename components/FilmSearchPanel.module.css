@@ -14,10 +14,13 @@
 	color: #ffffff;
 	width: 100%;
 	max-width: 800px;
+	overscroll-behavior: contain;
 }
 
 .panel::backdrop {
 	background: rgba(0, 0, 0, 0.6);
+	overflow: hidden;
+	overscroll-behavior: contain;
 }
 
 .input {
