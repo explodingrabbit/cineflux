@@ -9,7 +9,9 @@ import styles from './FilmSearchPanel.module.css';
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
 
 type FilmSearchPanelProps = {
-	onNavigate: () => void;
+	isOpen: boolean;
+	onClose: () => void;
+	topOffset: number;
 };
 
 const RESULT_LIMIT = 8;
@@ -19,17 +21,39 @@ const getThumbUrl = (posterPath: string | null | undefined) => {
 	return `https://image.tmdb.org/t/p/w92${posterPath}`;
 };
 
-export default function FilmSearchPanel({ onNavigate }: FilmSearchPanelProps) {
+export default function FilmSearchPanel({ isOpen, onClose, topOffset }: FilmSearchPanelProps) {
 	const [query, setQuery] = useState('');
 	const [results, setResults] = useState<SearchMovie[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const dialogRef = useRef<HTMLDialogElement>(null);
+
+	// Drive the native dialog imperatively — showModal()/close() are the only way
+	// to get real modal behavior (top-layer + ::backdrop + focus containment);
+	// the `open` attribute alone would open it non-modally.
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		if (isOpen && !dialog.open) dialog.showModal();
+		if (!isOpen && dialog.open) dialog.close();
+	}, [isOpen]);
+
+	// The dialog's native `close` event is the single source of truth for
+	// "this closed" — fired by Escape, our own outside-click handler below,
+	// or a result being clicked — so it's what syncs isSearchOpen back in the parent.
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const handleClose = () => onClose();
+		dialog.addEventListener('close', handleClose);
+		return () => dialog.removeEventListener('close', handleClose);
+	}, [onClose]);
 
 	useEffect(() => {
-		inputRef.current?.focus();
-	}, []);
+		if (isOpen) inputRef.current?.focus();
+	}, [isOpen]);
 
 	useEffect(() => {
 		if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -63,8 +87,26 @@ export default function FilmSearchPanel({ onNavigate }: FilmSearchPanelProps) {
 		};
 	}, [query]);
 
+	// Native dialogs don't close on backdrop click by default; the standard
+	// recipe is a geometry check on the dialog's own click handler, since the
+	// ::backdrop click still dispatches with the dialog as the effective target.
+	const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+		const rect = dialogRef.current?.getBoundingClientRect();
+		if (!rect) return;
+		const inside =
+			e.clientX >= rect.left && e.clientX <= rect.right &&
+			e.clientY >= rect.top && e.clientY <= rect.bottom;
+		if (!inside) dialogRef.current?.close();
+	};
+
 	return (
-		<div className={styles.panel} role="dialog" aria-modal="true" aria-label="Search films">
+		<dialog
+			ref={dialogRef}
+			className={styles.panel}
+			style={{ top: topOffset }}
+			aria-label="Search films"
+			onClick={handleBackdropClick}
+		>
 			<input
 				ref={inputRef}
 				type="text"
@@ -83,7 +125,11 @@ export default function FilmSearchPanel({ onNavigate }: FilmSearchPanelProps) {
 					<ul className={styles.resultList}>
 						{results.map(movie => (
 							<li key={movie.id}>
-								<Link href={`/film/${movie.id}`} className={styles.resultItem} onClick={onNavigate}>
+								<Link
+									href={`/film/${movie.id}`}
+									className={styles.resultItem}
+									onClick={() => dialogRef.current?.close()}
+								>
 									<Image
 										src={getThumbUrl(movie.poster_path)}
 										alt={movie.title ?? ''}
@@ -99,6 +145,6 @@ export default function FilmSearchPanel({ onNavigate }: FilmSearchPanelProps) {
 					</ul>
 				)}
 			</div>
-		</div>
+		</dialog>
 	);
 }

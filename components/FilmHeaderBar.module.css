@@ -1,7 +1,7 @@
 .headerBar {
 	position: sticky;
 	top: 0;
-	z-index: 30;
+	z-index: 10;
 }
 
 .topRow {
@@ -36,11 +36,4 @@
 
 .searchToggle:hover {
 	background: rgba(255, 255, 255, 0.15);
-}
-
-.searchBackdrop {
-	position: fixed;
-	inset: 0;
-	background: rgba(0, 0, 0, 0.6);
-	z-index: 25;
 }
