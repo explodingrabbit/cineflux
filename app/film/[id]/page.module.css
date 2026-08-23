@@ -375,11 +375,8 @@
 /* Film Paths Styles */
 .paths {
 	margin-top: 2rem;
-	padding: 2rem;
-	background: rgba(255, 255, 255, 0.05);
 	border-radius: 12px;
 	backdrop-filter: blur(10px);
-	border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .paths h2 {
@@ -387,7 +384,7 @@
 	font-weight: 600;
 	margin-bottom: 1.5rem;
 	color: #ffffff;
-	text-align: center;
+	text-align: left;
 }
 
 .pathsContainer {
@@ -398,10 +395,6 @@
 }
 
 .path {
-	background: rgba(255, 255, 255, 0.08);
-	border-radius: 8px;
-	padding: 1.5rem;
-	border: 1px solid rgba(255, 255, 255, 0.1);
 	transition: transform 0.2s ease, box-shadow 0.2s ease;
 	overflow: hidden;
 }
@@ -490,7 +483,6 @@
 
 @media (max-width: 768px) {
 	.paths {
-		padding: 1.5rem;
 		margin: 1rem 0;
 	}
 
@@ -499,7 +491,6 @@
 	}
 
 	.path {
-		padding: 1.25rem;
 		overflow: hidden;
 	}
 
@@ -511,7 +502,6 @@
 
 @media (max-width: 480px) {
 	.paths {
-		padding: 1rem;
 		margin: 1rem 0;
 	}
 
