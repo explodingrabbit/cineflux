@@ -31,5 +31,5 @@
     "supabase": "2.39.2",
     "typescript": "^5"
   },
-  "packageManager": "yarn@4.9.4"
+  "packageManager": "yarn@4.18.0"
 }
