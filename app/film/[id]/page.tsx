@@ -3,7 +3,6 @@
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
-import Link from 'next/link';
 import styles from './page.module.css';
 import type {
 	FilmPaths
@@ -86,9 +85,6 @@ export default function FilmDetailsPage() {
 			<div className={styles.page}>
 				<div className={styles.error}>
 					<p>Error: {error}</p>
-					<Link href="/search" className={styles.backLink}>
-						← Back to Search
-					</Link>
 				</div>
 			</div>
 		);
@@ -99,9 +95,6 @@ export default function FilmDetailsPage() {
 			<div className={styles.page}>
 				<div className={styles.error}>
 					<p>Film not found</p>
-					<Link href="/search" className={styles.backLink}>
-						← Back to Search
-					</Link>
 				</div>
 			</div>
 		);
@@ -130,10 +123,6 @@ export default function FilmDetailsPage() {
 			)}
 
 			<div className={styles.content}>
-				<Link href="/search" className={styles.backLink}>
-					← Back to Search
-				</Link>
-
 				<div className={styles.filmHeader}>
 					<div className={styles.posterContainer}>
 						<Image

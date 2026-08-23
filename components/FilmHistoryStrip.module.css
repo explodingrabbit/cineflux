@@ -1,0 +1,48 @@
+.historyStrip {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 1rem;
+	padding-right: 60px;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+	flex: 1;
+	min-width: 0;
+}
+
+.historyItem {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	flex-shrink: 0;
+	padding: 0.25rem 0.5rem;
+	border-radius: 6px;
+	border: 1px solid transparent;
+	text-decoration: none;
+	color: #cccccc;
+	transition: background 0.15s ease, border-color 0.15s ease;
+	scroll-margin-inline: 60px;
+}
+
+.historyItem:hover {
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.historyItemActive {
+	border-color: #e50914;
+	background: rgba(229, 9, 20, 0.15);
+	color: #ffffff;
+}
+
+.historyThumb {
+	border-radius: 4px;
+	object-fit: cover;
+	flex-shrink: 0;
+}
+
+.historyTitle {
+	font-size: 0.8rem;
+	max-width: 120px;
+	overflow: hidden;
+	text-wrap: pretty;
+}

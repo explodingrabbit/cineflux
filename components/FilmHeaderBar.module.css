@@ -1,0 +1,48 @@
+.headerBar {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+}
+
+.topRow {
+	position: relative;
+	min-height: 3.5rem;
+	display: flex;
+	align-items: center;
+	background: rgba(10, 10, 10, 0.92);
+	backdrop-filter: blur(6px);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.search {
+	position: absolute;
+	inset-inline-end: 0;
+	inset-block: 0;
+	width: 60px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 12px;
+	background: rgba(10, 10, 10, 0.3);
+	backdrop-filter: blur(6px);
+}
+
+.searchToggle {
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	background: rgba(255, 255, 255, 0.05);
+	color: #ffffff;
+	font-size: 1.1rem;
+	line-height: 1;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.searchToggle:hover {
+	background: rgba(255, 255, 255, 0.15);
+}
