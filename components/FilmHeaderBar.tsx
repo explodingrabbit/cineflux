@@ -1,17 +1,35 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useParams } from 'next/navigation';
+import useSWR from 'swr';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import FilmSearchPanel from './FilmSearchPanel';
-import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
+import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import styles from './FilmHeaderBar.module.css';
 
-type FilmHeaderBarProps = {
-	history: FilmHistoryEntry[];
-	currentId?: number;
-};
+export default function FilmHeaderBar() {
+	const params = useParams();
+	const filmId = params.id as string;
 
-export default function FilmHeaderBar({ history, currentId }: FilmHeaderBarProps) {
+	const { data: filmData } = useSWR<FilmData>(
+		filmId ? ['film-details', filmId] : null,
+		fetchFilmData,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+		}
+	);
+	const film = filmData?.film ?? null;
+
+	const { history, addEntry } = useFilmHistory();
+
+	useEffect(() => {
+		if (!film) return;
+		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path });
+	}, [film, addEntry]);
+
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [panelTop, setPanelTop] = useState(0);
 	const topRowRef = useRef<HTMLDivElement>(null);
@@ -61,7 +79,7 @@ export default function FilmHeaderBar({ history, currentId }: FilmHeaderBarProps
 	return (
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
-				<FilmHistoryStrip history={history} currentId={currentId} />
+				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<button
 					type="button"
 					className={styles.searchToggle}

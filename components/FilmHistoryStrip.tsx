@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
@@ -14,6 +17,20 @@ const getThumbUrl = (posterPath: string | null) => {
 };
 
 export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
+	const currentItemRef = useRef<HTMLAnchorElement>(null);
+
+	useEffect(() => {
+		// `history` gets the new film appended one render after `currentId`
+		// itself updates (a separate effect upstream does the appending), so
+		// depend on both — otherwise this can fire while the matching entry
+		// (and thus the ref) doesn't exist yet, then never fire again once it does.
+		currentItemRef.current?.scrollIntoView({
+			behavior: 'smooth',
+			inline: 'nearest',
+			block: 'nearest',
+		});
+	}, [currentId, history]);
+
 	if (history.length < 2) return null;
 
 	return (
@@ -23,6 +40,7 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 				return (
 					<Link
 						key={entry.id}
+						ref={isCurrent ? currentItemRef : undefined}
 						href={`/film/${entry.id}`}
 						className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
 						aria-current={isCurrent ? 'page' : undefined}
