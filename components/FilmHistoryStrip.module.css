@@ -42,8 +42,7 @@
 
 .historyTitle {
 	font-size: 0.8rem;
-	white-space: nowrap;
 	max-width: 120px;
 	overflow: hidden;
-	text-overflow: ellipsis;
+	text-wrap: pretty;
 }
