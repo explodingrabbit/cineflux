@@ -3,7 +3,7 @@
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.5rem 1rem;
-	padding-right: 3.5rem;
+	padding-right: 60px;
 	overflow-x: auto;
 	-webkit-overflow-scrolling: touch;
 	flex: 1;
@@ -21,6 +21,7 @@
 	text-decoration: none;
 	color: #cccccc;
 	transition: background 0.15s ease, border-color 0.15s ease;
+	scroll-margin-inline: 60px;
 }
 
 .historyItem:hover {

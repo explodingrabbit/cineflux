@@ -80,18 +80,20 @@ export default function FilmHeaderBar() {
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
-				<button
-					type="button"
-					className={styles.searchToggle}
-					aria-label={isSearchOpen ? 'Close search' : 'Search for a film'}
-					aria-expanded={isSearchOpen}
-					onClick={() => {
-						if (!isSearchOpen) scrollYRef.current = window.scrollY;
-						setIsSearchOpen(open => !open);
-					}}
-				>
-					{isSearchOpen ? '✕' : '🔍'}
-				</button>
+				<div className={styles.search}>
+					<button
+						type="button"
+						className={styles.searchToggle}
+						aria-label={isSearchOpen ? 'Close search' : 'Search for a film'}
+						aria-expanded={isSearchOpen}
+						onClick={() => {
+							if (!isSearchOpen) scrollYRef.current = window.scrollY;
+							setIsSearchOpen(open => !open);
+						}}
+					>
+						{isSearchOpen ? '✕' : '🔍'}
+					</button>
+				</div>
 			</div>
 			<FilmSearchPanel
 				isOpen={isSearchOpen}
