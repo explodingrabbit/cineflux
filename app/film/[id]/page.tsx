@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
@@ -39,6 +40,12 @@ export default function FilmDetailsPage() {
 	const error = filmFetchError
 		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
 		: null;
+
+	useEffect(() => {
+		if (!film) return;
+		const year = film.release_date ? new Date(film.release_date).getFullYear() : null;
+		document.title = year ? `${film.title} (${year})` : film.title;
+	}, [film]);
 
 	const getPosterUrl = (posterPath: string | null) => {
 		if (!posterPath) return '/placeholder-movie.svg';
