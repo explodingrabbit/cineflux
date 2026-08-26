@@ -27,7 +27,7 @@ export default function FilmHeaderBar() {
 
 	useEffect(() => {
 		if (!film) return;
-		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path });
+		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path, release_date: film.release_date });
 	}, [film, addEntry]);
 
 	const [isSearchOpen, setIsSearchOpen] = useState(false);

@@ -33,7 +33,7 @@ const PathFilmContent = ({ film }: PathFilmCardProps) => (
 		</div>
 		<div className={styles.pathFilmInfo}>
 			<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-			<span className={styles.pathFilmYear}>({film.release_year})</span>
+			<span className={styles.pathFilmYear}>{film.release_year}</span>
 			{/* <p className={styles.pathFilmReason}>{film.reason}</p> */}
 		</div>
 	</>

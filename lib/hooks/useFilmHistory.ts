@@ -6,6 +6,7 @@ export type FilmHistoryEntry = {
 	id: number;
 	title: string;
 	poster_path: string | null;
+	release_date: string | null;
 };
 
 type FilmHistoryState = {

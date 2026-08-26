@@ -68,7 +68,14 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 							height={69}
 							className={styles.historyThumb}
 						/>
-						<span className={styles.historyTitle}>{entry.title}</span>
+						<span className={styles.historyTitle}>
+							<span>{entry.title}</span>
+							{entry.release_date && (
+								<span className={styles.historyYear}>
+									{new Date(entry.release_date).getFullYear()}
+								</span>
+							)}
+						</span>
 					</Link>
 				);
 			})}
