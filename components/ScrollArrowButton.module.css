@@ -1,0 +1,44 @@
+.arrow {
+	/* Screen size is a poor proxy for "should this be clickable arrows or
+	   native swipe" — a touchscreen laptop can be desktop-width, and a
+	   mouse-driven window can be narrow. Only show these for input that's
+	   actually pointer-driven with hover support; touch devices (any
+	   screen size) keep relying on native swipe/scroll. */
+	display: none;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 2;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 255, 255, 0.45);
+	background: rgba(0, 0, 0, 0.88);
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+	color: #ffffff;
+	font-size: 1.25rem;
+	line-height: 1;
+	cursor: pointer;
+	align-items: center;
+	justify-content: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.arrow {
+		display: flex;
+	}
+}
+
+.arrow:hover {
+	background: #000000;
+	border-color: rgba(255, 255, 255, 0.7);
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.left {
+	left: var(--scroll-arrow-left-inset, 0.5rem);
+}
+
+.right {
+	right: var(--scroll-arrow-right-inset, 0.5rem);
+}

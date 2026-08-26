@@ -1,3 +1,13 @@
+.historyStripWrapper {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	/* Clears the search toggle button's reserved 60px zone (see
+	   FilmHeaderBar.module.css's .search), which .historyStrip's own
+	   padding-right already keeps history items clear of. */
+	--scroll-arrow-right-inset: calc(60px + 0.5rem);
+}
+
 .historyStrip {
 	display: flex;
 	align-items: center;
@@ -7,8 +17,7 @@
 	overflow-x: auto;
 	overflow-y: hidden;
 	-webkit-overflow-scrolling: touch;
-	flex: 1;
-	min-width: 0;
+	width: 100%;
 }
 
 .historyItem {

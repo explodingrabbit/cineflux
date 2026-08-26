@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
+import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
+import ScrollArrowButton from './ScrollArrowButton';
 import styles from './FilmHistoryStrip.module.css';
 
 type FilmHistoryStripProps = {
@@ -18,6 +20,7 @@ const getThumbUrl = (posterPath: string | null) => {
 
 export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
+	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>([history.length]);
 
 	useEffect(() => {
 		// `history` gets the new film appended one render after `currentId`
@@ -25,7 +28,7 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// depend on both — otherwise this can fire while the matching entry
 		// (and thus the ref) doesn't exist yet, then never fire again once it does.
 		const item = currentItemRef.current;
-		const container = item?.parentElement;
+		const container = containerRef.current;
 		if (!item || !container) return;
 
 		// Scroll the strip's own scrollLeft directly instead of
@@ -45,41 +48,55 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		} else if (itemRight > viewRight) {
 			container.scrollTo({ left: itemRight - container.clientWidth, behavior: 'smooth' });
 		}
-	}, [currentId, history]);
+	}, [currentId, history, containerRef]);
 
 	if (history.length < 2) return null;
 
 	return (
-		<nav className={styles.historyStrip} aria-label="Recently viewed films">
-			{history.map(entry => {
-				const isCurrent = entry.id === currentId;
-				return (
-					<Link
-						key={entry.id}
-						ref={isCurrent ? currentItemRef : undefined}
-						href={`/film/${entry.id}`}
-						className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
-						aria-current={isCurrent ? 'page' : undefined}
-					>
-						<Image
-							src={getThumbUrl(entry.poster_path)}
-							alt={entry.title}
-							width={46}
-							height={69}
-							className={styles.historyThumb}
-						/>
-						<span className={styles.historyTitle}>
-							<span className={styles.historyTitleText}>{entry.title}</span>
-							{entry.release_date && (
-								<span className={styles.historyYear}>
-									{new Date(entry.release_date).getFullYear()}
-								</span>
-							)}
-						</span>
-					</Link>
-				);
-			})}
-		</nav>
+		<div className={styles.historyStripWrapper}>
+			<ScrollArrowButton
+				direction="left"
+				visible={!atStart}
+				onClick={() => scrollByPage('left')}
+				label="Scroll history left"
+			/>
+			<nav ref={containerRef} className={styles.historyStrip} aria-label="Recently viewed films">
+				{history.map(entry => {
+					const isCurrent = entry.id === currentId;
+					return (
+						<Link
+							key={entry.id}
+							ref={isCurrent ? currentItemRef : undefined}
+							href={`/film/${entry.id}`}
+							className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
+							aria-current={isCurrent ? 'page' : undefined}
+						>
+							<Image
+								src={getThumbUrl(entry.poster_path)}
+								alt={entry.title}
+								width={46}
+								height={69}
+								className={styles.historyThumb}
+							/>
+							<span className={styles.historyTitle}>
+								<span className={styles.historyTitleText}>{entry.title}</span>
+								{entry.release_date && (
+									<span className={styles.historyYear}>
+										{new Date(entry.release_date).getFullYear()}
+									</span>
+								)}
+							</span>
+						</Link>
+					);
+				})}
+			</nav>
+			<ScrollArrowButton
+				direction="right"
+				visible={!atEnd}
+				onClick={() => scrollByPage('right')}
+				label="Scroll history right"
+			/>
+		</div>
 	);
 };
 

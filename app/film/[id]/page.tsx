@@ -9,6 +9,7 @@ import type {
 	FilmPaths
 } from '@/app/api/film/[id]/paths/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
+import HorizontalScrollRow from '@/components/HorizontalScrollRow';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 
 export default function FilmDetailsPage() {
@@ -220,14 +221,14 @@ export default function FilmDetailsPage() {
 									<div key={index} className={styles.path}>
 										<h3 className={styles.pathTitle}>{path.title}</h3>
 										<p className={styles.pathExplanation}>{path.explanation}</p>
-										<div className={styles.pathFilmsStrip}>
+										<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[path.films.length]}>
 											{path.films.map((film, filmIndex) => (
 												<EnhancedPathFilmCard
 													key={filmIndex}
 													film={film}
 												/>
 											))}
-										</div>
+										</HorizontalScrollRow>
 									</div>
 								))}
 							</div>
