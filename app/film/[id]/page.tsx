@@ -122,6 +122,9 @@ export default function FilmDetailsPage() {
 	}
 
 	const backdropUrl = getBackdropUrl(film.backdrop_path);
+	// Captured outside the paths.map below since its own callback param is
+	// also named `film`, shadowing this outer one.
+	const currentFilmId = film.id;
 
 	return (
 		<div className={styles.page}>
@@ -226,6 +229,7 @@ export default function FilmDetailsPage() {
 												<EnhancedPathFilmCard
 													key={filmIndex}
 													film={film}
+													currentFilmId={currentFilmId}
 												/>
 											))}
 										</HorizontalScrollRow>
