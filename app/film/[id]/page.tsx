@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
@@ -41,6 +41,32 @@ export default function FilmDetailsPage() {
 	const error = filmFetchError
 		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
 		: null;
+
+	// This page's dynamic segment persists as the same component instance across
+	// /film/[id] navigations (only re-rendering with new params). Next's own
+	// "scroll new page into view" heuristic isn't reliable here — with the
+	// sticky FilmHeaderBar and the sticky .detailColumn both still visible
+	// after navigating, it can conclude the top of the "new" page is already
+	// in view and skip resetting scroll. Do it ourselves for forward
+	// navigations, but not for back/forward (popstate), which the browser
+	// already restores correctly on its own.
+	const isPopNavigation = useRef(false);
+
+	useEffect(() => {
+		const onPopState = () => {
+			isPopNavigation.current = true;
+		};
+		window.addEventListener('popstate', onPopState);
+		return () => window.removeEventListener('popstate', onPopState);
+	}, []);
+
+	useEffect(() => {
+		if (isPopNavigation.current) {
+			isPopNavigation.current = false;
+			return;
+		}
+		window.scrollTo(0, 0);
+	}, [filmId]);
 
 	useEffect(() => {
 		if (!film) return;
