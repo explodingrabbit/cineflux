@@ -5,6 +5,7 @@
 	padding: 0.5rem 1rem;
 	padding-right: 60px;
 	overflow-x: auto;
+	overflow-y: hidden;
 	-webkit-overflow-scrolling: touch;
 	flex: 1;
 	min-width: 0;

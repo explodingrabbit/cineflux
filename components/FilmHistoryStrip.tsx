@@ -24,11 +24,27 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// itself updates (a separate effect upstream does the appending), so
 		// depend on both — otherwise this can fire while the matching entry
 		// (and thus the ref) doesn't exist yet, then never fire again once it does.
-		currentItemRef.current?.scrollIntoView({
-			behavior: 'smooth',
-			inline: 'nearest',
-			block: 'nearest',
-		});
+		const item = currentItemRef.current;
+		const container = item?.parentElement;
+		if (!item || !container) return;
+
+		// Scroll the strip's own scrollLeft directly instead of
+		// item.scrollIntoView(): scrollIntoView walks up every scrollable
+		// ancestor (including the window), and combined with this strip
+		// living in a `position: sticky` header that can nudge the whole
+		// page's vertical scroll by a few pixels. This strip only ever
+		// needs to scroll horizontally.
+		const margin = 60; // matches .historyItem's scroll-margin-inline, keeps items clear of the search button overlay
+		const itemLeft = item.offsetLeft - margin;
+		const itemRight = item.offsetLeft + item.offsetWidth + margin;
+		const viewLeft = container.scrollLeft;
+		const viewRight = viewLeft + container.clientWidth;
+
+		if (itemLeft < viewLeft) {
+			container.scrollTo({ left: itemLeft, behavior: 'smooth' });
+		} else if (itemRight > viewRight) {
+			container.scrollTo({ left: itemRight - container.clientWidth, behavior: 'smooth' });
+		}
 	}, [currentId, history]);
 
 	if (history.length < 2) return null;
