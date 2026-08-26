@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
@@ -37,9 +37,36 @@ export default function FilmDetailsPage() {
 		}
 	);
 	const film = filmData?.film ?? null;
+	const directors = filmData?.credits.crew.filter(member => member.job === 'Director') ?? [];
 	const error = filmFetchError
 		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
 		: null;
+
+	// This page's dynamic segment persists as the same component instance across
+	// /film/[id] navigations (only re-rendering with new params). Next's own
+	// "scroll new page into view" heuristic isn't reliable here — with the
+	// sticky FilmHeaderBar and the sticky .detailColumn both still visible
+	// after navigating, it can conclude the top of the "new" page is already
+	// in view and skip resetting scroll. Do it ourselves for forward
+	// navigations, but not for back/forward (popstate), which the browser
+	// already restores correctly on its own.
+	const isPopNavigation = useRef(false);
+
+	useEffect(() => {
+		const onPopState = () => {
+			isPopNavigation.current = true;
+		};
+		window.addEventListener('popstate', onPopState);
+		return () => window.removeEventListener('popstate', onPopState);
+	}, []);
+
+	useEffect(() => {
+		if (isPopNavigation.current) {
+			isPopNavigation.current = false;
+			return;
+		}
+		window.scrollTo(0, 0);
+	}, [filmId]);
 
 	useEffect(() => {
 		if (!film) return;
@@ -55,20 +82,6 @@ export default function FilmDetailsPage() {
 	const getBackdropUrl = (backdropPath: string | null) => {
 		if (!backdropPath) return null;
 		return `https://image.tmdb.org/t/p/w1280${backdropPath}`;
-	};
-
-	/* const getProfileUrl = (profilePath: string | null) => {
-		if (!profilePath) return '/placeholder-person.svg';
-		return `https://image.tmdb.org/t/p/w185${profilePath}`;
-	}; */
-
-
-	const formatDate = (dateString: string) => {
-		return new Date(dateString).toLocaleDateString('en-US', {
-			year: 'numeric',
-			month: 'long',
-			day: 'numeric'
-		});
 	};
 
 	const formatRuntime = (minutes: number) => {
@@ -108,11 +121,6 @@ export default function FilmDetailsPage() {
 	}
 
 	const backdropUrl = getBackdropUrl(film.backdrop_path);
-	/* const topCast = credits?.cast.slice(0, 10) || [];
-	const directors = credits?.crew.filter(member => member.job === 'Director') || [];
-	const writers = credits?.crew.filter(member =>
-		member.job === 'Writer' || member.job === 'Screenplay' || member.job === 'Story'
-	) || []; */
 
 	return (
 		<div className={styles.page}>
@@ -130,129 +138,69 @@ export default function FilmDetailsPage() {
 			)}
 
 			<div className={styles.content}>
-				<div className={styles.filmHeader}>
-					<div className={styles.posterContainer}>
-						<Image
-							src={getPosterUrl(film.poster_path)}
-							alt={film.title}
-							width={300}
-							height={450}
-							className={styles.poster}
-						/>
-					</div>
-
-					<div className={styles.filmInfo}>
-						<h1 className={styles.title}>{film.title}</h1>
-
-						{film.tagline && (
-							<p className={styles.tagline}>{film.tagline}</p>
-						)}
-
-						<div className={styles.metaInfo}>
-							<div className={styles.rating}>
-								<span className={styles.ratingValue}>
-									⭐ {film.vote_average.toFixed(1)}
-								</span>
-								<span className={styles.ratingCount}>
-									({film.vote_count.toLocaleString()} votes)
-								</span>
+				<div className={styles.detailLayout}>
+					<div className={styles.detailColumn}>
+						<div className={styles.detailColumnInner}>
+							<div className={styles.posterContainer}>
+								<Image
+									src={getPosterUrl(film.poster_path)}
+									alt={film.title}
+									width={300}
+									height={450}
+									className={styles.poster}
+								/>
 							</div>
 
-							<div className={styles.details}>
-								{film.release_date && (
-									<span className={styles.releaseDate}>
-										{formatDate(film.release_date)}
-									</span>
-								)}
-
-								{film.runtime > 0 && (
-									<span className={styles.runtime}>
-										{formatRuntime(film.runtime)}
-									</span>
-								)}
-
-								{film.status && (
-									<span className={styles.status}>
-										{film.status}
-									</span>
-								)}
-							</div>
-
-							{film.genres && film.genres.length > 0 && (
-								<div className={styles.genres}>
-									{film.genres.map(genre => (
-										<span key={genre.id} className={styles.genre}>
-											{genre.name}
+							<div className={styles.filmInfo}>
+								<h1 className={styles.title}>
+									{film.title}
+									{film.release_date && (
+										<span className={styles.titleYear}>
+											{new Date(film.release_date).getFullYear()}
 										</span>
-									))}
+									)}
+								</h1>
+
+								{directors.length > 0 && (
+									<p className={styles.director}>
+										Directed by {directors.map(d => d.name).join(', ')}
+									</p>
+								)}
+
+								{film.tagline && (
+									<p className={styles.tagline}>{film.tagline}</p>
+								)}
+
+								<div className={styles.metaInfo}>
+									<div className={styles.rating}>
+										{film.runtime > 0 && (
+											<span className={styles.runtime}>
+												{formatRuntime(film.runtime)}
+											</span>
+										)}
+										<span className={styles.ratingValue}>
+											⭐ {film.vote_average.toFixed(1)}
+										</span>
+										<span className={styles.ratingCount}>
+											({film.vote_count.toLocaleString()})
+										</span>
+									</div>
+
+									{film.genres && film.genres.length > 0 && (
+										<div className={styles.genres}>
+											{film.genres.map(genre => (
+												<span key={genre.id} className={styles.genre}>
+													{genre.name}
+												</span>
+											))}
+										</div>
+									)}
 								</div>
-							)}
+							</div>
 						</div>
 					</div>
-				</div>
 
-				<div className={styles.filmContent}>
-					{/* {film.overview && (
-						<section className={styles.overview}>
-							<h2>Plot Summary</h2>
-							<p>{film.overview}</p>
-						</section>
-					)} */}
-
-					{/* {credits && (
-						<div className={styles.credits}>
-							{topCast.length > 0 && (
-								<section className={styles.cast}>
-									<h2>Cast</h2>
-									<div className={styles.castStrip}>
-										{topCast.map(member => (
-											<div key={member.id} className={styles.castMember}>
-												<div className={styles.castPhoto}>
-													<Image
-														src={getProfileUrl(member.profile_path)}
-														alt={member.name}
-														width={100}
-														height={150}
-														className={styles.profileImage}
-													/>
-												</div>
-												<div className={styles.castInfo}>
-													<h3 className={styles.castName}>{member.name}</h3>
-													<p className={styles.castCharacter}>{member.character}</p>
-												</div>
-											</div>
-										))}
-									</div>
-								</section>
-							)}
-
-							{(directors.length > 0 || writers.length > 0) && (
-								<section className={styles.crew}>
-									<h2>Crew</h2>
-									<div className={styles.crewList}>
-										{directors.length > 0 && (
-											<div className={styles.crewGroup}>
-												<h3>Director{directors.length > 1 ? 's' : ''}</h3>
-												<p>{directors.map(d => d.name).join(', ')}</p>
-											</div>
-										)}
-
-										{writers.length > 0 && (
-											<div className={styles.crewGroup}>
-												<h3>Writer{writers.length > 1 ? 's' : ''}</h3>
-												<p>{writers.map(w => w.name).join(', ')}</p>
-											</div>
-										)}
-									</div>
-								</section>
-							)}
-						</div>
-					)} */}
-
-
-					<section className={styles.paths}>
-						<h2>Explore Similar Films</h2>
-
+					<div className={styles.pathsColumn}>
 						{pathsLoading && (
 							<div className={styles.pathsStatus}>
 								<div className={styles.pathsSpinner} />
@@ -284,7 +232,7 @@ export default function FilmDetailsPage() {
 								))}
 							</div>
 						)}
-					</section>
+					</div>
 				</div>
 			</div>
 		</div>

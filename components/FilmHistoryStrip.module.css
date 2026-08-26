@@ -42,8 +42,23 @@
 }
 
 .historyTitle {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
 	font-size: 0.8rem;
 	max-width: 120px;
 	overflow: hidden;
 	text-wrap: pretty;
+}
+
+.historyTitleText {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+}
+
+.historyYear {
+	color: #999999;
+	font-size: 0.75rem;
 }
