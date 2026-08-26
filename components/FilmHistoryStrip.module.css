@@ -51,6 +51,13 @@
 	text-wrap: pretty;
 }
 
+.historyTitleText {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+}
+
 .historyYear {
 	color: #999999;
 	font-size: 0.75rem;
