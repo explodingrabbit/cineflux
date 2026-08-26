@@ -38,7 +38,15 @@ export default function FilmHeaderBar() {
 	useEffect(() => {
 		const el = topRowRef.current;
 		if (!el) return;
-		const updateTop = () => setPanelTop(el.getBoundingClientRect().bottom);
+		const updateTop = () => {
+			const bottom = el.getBoundingClientRect().bottom;
+			setPanelTop(bottom);
+			// Exposed so other routes (e.g. the film detail page's sticky
+			// column) can dock below the header without duplicating this
+			// measurement — .topRow's height varies with FilmHistoryStrip,
+			// which only renders once there's 2+ films of history.
+			document.documentElement.style.setProperty('--film-header-height', `${bottom}px`);
+		};
 		updateTop();
 		const observer = new ResizeObserver(updateTop);
 		observer.observe(el);
