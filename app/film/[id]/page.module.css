@@ -44,13 +44,44 @@
 /* Details left (sticky) / paths right, matching wireframe 3a */
 .detailLayout {
 	display: flex;
-	gap: 3.5rem;
-	align-items: flex-start;
+	gap: 5rem;
+	/* stretch (rather than flex-start) so .detailColumn's background fills
+	   the full height of the row, matching .pathsColumn's height. When
+	   .pathsColumn is short, this simply matches .detailColumn's own
+	   content height instead — no artificial extra scroll room is added
+	   just to give the sticky sidebar something to hold against. */
+	align-items: stretch;
 }
 
 .detailColumn {
+	position: relative;
 	width: 300px;
 	flex-shrink: 0;
+	padding: 1.5rem;
+}
+
+/* The background is a separate layer so it can bleed past .content's own
+   padding/max-width to the true screen edges, while .detailColumn's own
+   box (and its padding) keeps laying out its children normally. */
+.detailColumn::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	background: rgba(255, 255, 255, 0.05);
+	border-radius: 0 1rem 1rem 0;
+	/* Cancels .content's 2rem top/bottom padding so the panel reaches the
+	   top and bottom of the screen. */
+	top: -2rem;
+	bottom: -2rem;
+	/* Far enough left to always reach past the true viewport edge
+	   regardless of .content's centering/max-width; html/body's
+	   overflow-x: clip trims it there. Right stays flush with
+	   .detailColumn's own edge — no bleed into the gap before .pathsColumn. */
+	left: -9999px;
+	right: 0;
+}
+
+.detailColumnInner {
 	/* --film-header-height is measured live by FilmHeaderBar (it grows once
 	   FilmHistoryStrip has entries to show); the static fallback only
 	   applies before that measurement effect has run. The added 2rem keeps
@@ -353,11 +384,25 @@
 		   stacked, leaving the horizontal-scroll strip inside it with
 		   nothing to overflow against. */
 		align-items: stretch;
-		gap: 2.5rem;
+		gap: 3.5rem;
 	}
 
 	.detailColumn {
 		width: 100%;
+	}
+
+	.detailColumn::before {
+		/* Stacked layout: bleed left+right (full width) and top, but keep
+		   the bottom flush with .detailColumn's own edge so the gap to
+		   .pathsColumn below it is preserved. */
+		top: -1rem; /* matches .content's mobile padding */
+		bottom: 0;
+		left: -9999px;
+		right: -9999px;
+		border-radius: 0 0 1rem 1rem;
+	}
+
+	.detailColumnInner {
 		position: static;
 		flex-direction: row;
 		align-items: center;
@@ -396,6 +441,10 @@
 
 @media (max-width: 480px) {
 	.detailColumn {
+		padding: 1rem;
+	}
+
+	.detailColumnInner {
 		gap: 0.75rem;
 	}
 

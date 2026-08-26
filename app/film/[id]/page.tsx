@@ -140,60 +140,62 @@ export default function FilmDetailsPage() {
 			<div className={styles.content}>
 				<div className={styles.detailLayout}>
 					<div className={styles.detailColumn}>
-						<div className={styles.posterContainer}>
-							<Image
-								src={getPosterUrl(film.poster_path)}
-								alt={film.title}
-								width={300}
-								height={450}
-								className={styles.poster}
-							/>
-						</div>
+						<div className={styles.detailColumnInner}>
+							<div className={styles.posterContainer}>
+								<Image
+									src={getPosterUrl(film.poster_path)}
+									alt={film.title}
+									width={300}
+									height={450}
+									className={styles.poster}
+								/>
+							</div>
 
-						<div className={styles.filmInfo}>
-							<h1 className={styles.title}>
-								{film.title}
-								{film.release_date && (
-									<span className={styles.titleYear}>
-										{new Date(film.release_date).getFullYear()}
-									</span>
-								)}
-							</h1>
-
-							{directors.length > 0 && (
-								<p className={styles.director}>
-									Directed by {directors.map(d => d.name).join(', ')}
-								</p>
-							)}
-
-							{film.tagline && (
-								<p className={styles.tagline}>{film.tagline}</p>
-							)}
-
-							<div className={styles.metaInfo}>
-								<div className={styles.rating}>
-									{film.runtime > 0 && (
-										<span className={styles.runtime}>
-											{formatRuntime(film.runtime)}
+							<div className={styles.filmInfo}>
+								<h1 className={styles.title}>
+									{film.title}
+									{film.release_date && (
+										<span className={styles.titleYear}>
+											{new Date(film.release_date).getFullYear()}
 										</span>
 									)}
-									<span className={styles.ratingValue}>
-										⭐ {film.vote_average.toFixed(1)}
-									</span>
-									<span className={styles.ratingCount}>
-										({film.vote_count.toLocaleString()})
-									</span>
-								</div>
+								</h1>
 
-								{film.genres && film.genres.length > 0 && (
-									<div className={styles.genres}>
-										{film.genres.map(genre => (
-											<span key={genre.id} className={styles.genre}>
-												{genre.name}
-											</span>
-										))}
-									</div>
+								{directors.length > 0 && (
+									<p className={styles.director}>
+										Directed by {directors.map(d => d.name).join(', ')}
+									</p>
 								)}
+
+								{film.tagline && (
+									<p className={styles.tagline}>{film.tagline}</p>
+								)}
+
+								<div className={styles.metaInfo}>
+									<div className={styles.rating}>
+										{film.runtime > 0 && (
+											<span className={styles.runtime}>
+												{formatRuntime(film.runtime)}
+											</span>
+										)}
+										<span className={styles.ratingValue}>
+											⭐ {film.vote_average.toFixed(1)}
+										</span>
+										<span className={styles.ratingCount}>
+											({film.vote_count.toLocaleString()})
+										</span>
+									</div>
+
+									{film.genres && film.genres.length > 0 && (
+										<div className={styles.genres}>
+											{film.genres.map(genre => (
+												<span key={genre.id} className={styles.genre}>
+													{genre.name}
+												</span>
+											))}
+										</div>
+									)}
+								</div>
 							</div>
 						</div>
 					</div>
