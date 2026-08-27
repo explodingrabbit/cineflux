@@ -141,8 +141,10 @@ export default function FilmSearchPanel({
 										height={60}
 										className={styles.resultThumb}
 									/>
-									<span className={styles.resultTitle}>{movie.title}</span>
-									<span className={styles.resultYear}>{movie.release_date?.slice(0, 4)}</span>
+									<span className={styles.resultTitleGroup}>
+										<span className={styles.resultTitle}>{movie.title}</span>
+										<span className={styles.resultYear}>{movie.release_date?.slice(0, 4)}</span>
+									</span>
 								</Link>
 							</li>
 						))}

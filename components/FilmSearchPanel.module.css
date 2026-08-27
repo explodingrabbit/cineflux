@@ -88,11 +88,19 @@
 	flex-shrink: 0;
 }
 
-.resultTitle {
+.resultTitleGroup {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
 	flex: 1;
+	min-width: 0;
+}
+
+.resultTitle {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	min-width: 0;
 }
 
 .resultYear {
