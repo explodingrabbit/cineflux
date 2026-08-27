@@ -25,6 +25,9 @@
 	padding: 12px;
 	background: rgba(10, 10, 10, 0.3);
 	backdrop-filter: blur(6px);
+	/* Above the history tiles (z-index: 1) so it's never covered while
+	   the strip scrolls. */
+	z-index: 2;
 }
 
 .searchToggle {

@@ -40,8 +40,8 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// needs to scroll horizontally.
 		// Matches .historyItem's scroll-margin-left/right, keeping items
 		// clear of the logo zone and the search button overlay.
-		const LEFT_MARGIN = 168;
-		const RIGHT_MARGIN = 60;
+		const LEFT_MARGIN = /* 168 */ 64;
+		const RIGHT_MARGIN = 64;
 		const itemLeft = item.offsetLeft - LEFT_MARGIN;
 		const itemRight = item.offsetLeft + item.offsetWidth + RIGHT_MARGIN;
 		const viewLeft = container.scrollLeft;
