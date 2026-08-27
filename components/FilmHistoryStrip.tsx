@@ -6,6 +6,7 @@ import Image from 'next/image';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import ScrollArrowButton from './ScrollArrowButton';
+import CinefluxLogo from './CinefluxLogo';
 import styles from './FilmHistoryStrip.module.css';
 
 type FilmHistoryStripProps = {
@@ -37,9 +38,12 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// living in a `position: sticky` header that can nudge the whole
 		// page's vertical scroll by a few pixels. This strip only ever
 		// needs to scroll horizontally.
-		const margin = 60; // matches .historyItem's scroll-margin-inline, keeps items clear of the search button overlay
-		const itemLeft = item.offsetLeft - margin;
-		const itemRight = item.offsetLeft + item.offsetWidth + margin;
+		// Matches .historyItem's scroll-margin-left/right, keeping items
+		// clear of the logo zone and the search button overlay.
+		const LEFT_MARGIN = 168;
+		const RIGHT_MARGIN = 60;
+		const itemLeft = item.offsetLeft - LEFT_MARGIN;
+		const itemRight = item.offsetLeft + item.offsetWidth + RIGHT_MARGIN;
 		const viewLeft = container.scrollLeft;
 		const viewRight = viewLeft + container.clientWidth;
 
@@ -50,10 +54,11 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		}
 	}, [currentId, history, containerRef]);
 
-	if (history.length < 2) return null;
-
 	return (
 		<div className={styles.historyStripWrapper}>
+			<div className={styles.logoZone} aria-hidden="true">
+				<CinefluxLogo className={styles.logo} />
+			</div>
 			<ScrollArrowButton
 				direction="left"
 				visible={!atStart}

@@ -9,9 +9,11 @@ import styles from './FilmSearchPanel.module.css';
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
 
 type FilmSearchPanelProps = {
-	isOpen: boolean;
-	onClose: () => void;
-	topOffset: number;
+	variant?: 'modal' | 'inline';
+	// Only meaningful for variant="modal".
+	isOpen?: boolean;
+	onClose?: () => void;
+	topOffset?: number;
 };
 
 const RESULT_LIMIT = 8;
@@ -21,7 +23,13 @@ const getThumbUrl = (posterPath: string | null | undefined) => {
 	return `https://image.tmdb.org/t/p/w92${posterPath}`;
 };
 
-export default function FilmSearchPanel({ isOpen, onClose, topOffset }: FilmSearchPanelProps) {
+export default function FilmSearchPanel({
+	variant = 'modal',
+	isOpen = false,
+	onClose = () => {},
+	topOffset = 0,
+}: FilmSearchPanelProps) {
+	const isModal = variant === 'modal';
 	const [query, setQuery] = useState('');
 	const [results, setResults] = useState<SearchMovie[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -34,26 +42,28 @@ export default function FilmSearchPanel({ isOpen, onClose, topOffset }: FilmSear
 	// to get real modal behavior (top-layer + ::backdrop + focus containment);
 	// the `open` attribute alone would open it non-modally.
 	useEffect(() => {
+		if (!isModal) return;
 		const dialog = dialogRef.current;
 		if (!dialog) return;
 		if (isOpen && !dialog.open) dialog.showModal();
 		if (!isOpen && dialog.open) dialog.close();
-	}, [isOpen]);
+	}, [isModal, isOpen]);
 
 	// The dialog's native `close` event is the single source of truth for
 	// "this closed" — fired by Escape, our own outside-click handler below,
 	// or a result being clicked — so it's what syncs isSearchOpen back in the parent.
 	useEffect(() => {
+		if (!isModal) return;
 		const dialog = dialogRef.current;
 		if (!dialog) return;
 		const handleClose = () => onClose();
 		dialog.addEventListener('close', handleClose);
 		return () => dialog.removeEventListener('close', handleClose);
-	}, [onClose]);
+	}, [isModal, onClose]);
 
 	useEffect(() => {
-		if (isOpen) inputRef.current?.focus();
-	}, [isOpen]);
+		if (isModal && isOpen) inputRef.current?.focus();
+	}, [isModal, isOpen]);
 
 	useEffect(() => {
 		if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -99,14 +109,8 @@ export default function FilmSearchPanel({ isOpen, onClose, topOffset }: FilmSear
 		if (!inside) dialogRef.current?.close();
 	};
 
-	return (
-		<dialog
-			ref={dialogRef}
-			className={styles.panel}
-			style={{ top: topOffset }}
-			aria-label="Search films"
-			onClick={handleBackdropClick}
-		>
+	const body = (
+		<>
 			<input
 				ref={inputRef}
 				type="text"
@@ -145,6 +149,26 @@ export default function FilmSearchPanel({ isOpen, onClose, topOffset }: FilmSear
 					</ul>
 				)}
 			</div>
-		</dialog>
+		</>
+	);
+
+	if (isModal) {
+		return (
+			<dialog
+				ref={dialogRef}
+				className={styles.panel}
+				style={{ top: topOffset }}
+				aria-label="Search films"
+				onClick={handleBackdropClick}
+			>
+				{body}
+			</dialog>
+		);
+	}
+
+	return (
+		<section className={styles.inlinePanel} aria-label="Search films">
+			{body}
+		</section>
 	);
 }

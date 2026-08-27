@@ -6,6 +6,27 @@
 	   FilmHeaderBar.module.css's .search), which .historyStrip's own
 	   padding-right already keeps history items clear of. */
 	--scroll-arrow-right-inset: calc(60px + 0.5rem);
+	/* Clears .logoZone below, which .historyStrip's own padding-left
+	   already keeps history items clear of. */
+	--scroll-arrow-left-inset: calc(168px + 0.5rem);
+}
+
+.logoZone {
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: 0;
+	width: 168px;
+	display: flex;
+	align-items: center;
+	padding: 0 1rem;
+	pointer-events: none;
+}
+
+.logo {
+	height: 28px;
+	width: auto;
+	color: #ffffff;
+	opacity: 0.9;
 }
 
 .historyStrip {
@@ -13,7 +34,12 @@
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.5rem 1rem;
+	padding-left: 168px;
 	padding-right: 60px;
+	/* Fixed so the strip's height never changes based on whether there's
+	   film history to show (see .logoZone above) — matches this strip's
+	   own auto-height when populated: 69px thumbnail + 0.5rem top/bottom padding. */
+	height: 85px;
 	overflow-x: auto;
 	overflow-y: hidden;
 	-webkit-overflow-scrolling: touch;
@@ -31,7 +57,8 @@
 	text-decoration: none;
 	color: #cccccc;
 	transition: background 0.15s ease, border-color 0.15s ease;
-	scroll-margin-inline: 60px;
+	scroll-margin-left: 168px;
+	scroll-margin-right: 60px;
 }
 
 .historyItem:hover {
