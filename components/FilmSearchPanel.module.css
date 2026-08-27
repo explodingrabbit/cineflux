@@ -4,21 +4,20 @@
 	left: 0;
 	right: 0;
 	margin: 0 auto;
-	border: none;
-	background: rgba(10, 10, 10, 0.97);
-	backdrop-filter: blur(6px);
-	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+	border: 1px solid var(--color-line);
+	border-top: none;
+	background: var(--color-surface);
 	padding: 1rem;
 	max-height: calc(100vh - 1rem);
 	overflow-y: auto;
-	color: #ffffff;
+	color: var(--color-text);
 	width: 100%;
 	max-width: 800px;
 	overscroll-behavior: contain;
 }
 
 .panel::backdrop {
-	background: rgba(0, 0, 0, 0.6);
+	background: rgba(1, 1, 1, 0.72);
 	overflow: hidden;
 	overscroll-behavior: contain;
 }
@@ -26,11 +25,11 @@
 .inlinePanel {
 	position: relative;
 	margin: 0 auto;
-	background: rgba(10, 10, 10, 0.97);
-	border: 1px solid rgba(255, 255, 255, 0.1);
-	border-radius: 0.75rem;
+	background: var(--color-surface);
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-md);
 	padding: 1rem;
-	color: #ffffff;
+	color: var(--color-text);
 	width: 100%;
 	max-width: 800px;
 }
@@ -38,16 +37,21 @@
 .input {
 	width: 100%;
 	padding: 0.75rem 1rem;
-	border-radius: 0.5rem;
-	border: 1px solid rgba(255, 255, 255, 0.2);
-	background: rgba(255, 255, 255, 0.05);
-	color: #ffffff;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-line);
+	background: var(--color-raised);
+	color: var(--color-text);
 	font-size: 1rem;
 }
 
 .input:focus {
 	outline: none;
-	border-color: #e50914;
+	border-color: var(--color-accent);
+	box-shadow: 0 0 0 3px rgba(0, 172, 193, 0.18);
+}
+
+.inputError {
+	border-color: var(--color-error);
 }
 
 .results {
@@ -57,7 +61,12 @@
 }
 
 .status {
-	color: #999999;
+	color: var(--color-muted);
+	padding: 0.5rem 0.25rem;
+}
+
+.statusError {
+	color: var(--color-error-text);
 	padding: 0.5rem 0.25rem;
 }
 
@@ -73,17 +82,17 @@
 	align-items: center;
 	gap: 0.75rem;
 	padding: 0.5rem;
-	border-radius: 0.5rem;
+	border-radius: var(--radius-sm);
 	text-decoration: none;
-	color: #ffffff;
+	color: var(--color-text);
 }
 
 .resultItem:hover {
-	background: rgba(255, 255, 255, 0.08);
+	background: var(--color-raised);
 }
 
 .resultThumb {
-	border-radius: 4px;
+	border-radius: var(--radius-xs);
 	object-fit: cover;
 	flex-shrink: 0;
 }
@@ -104,7 +113,7 @@
 }
 
 .resultYear {
-	color: #999999;
+	color: var(--color-muted);
 	font-size: 0.875rem;
 	flex-shrink: 0;
 }

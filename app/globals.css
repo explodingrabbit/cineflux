@@ -1,13 +1,29 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-accent: #00acc1;
+  --color-violet: #6200ea;
+  --color-green: #00e676;
+  --color-orange: #ff6d00;
+  --color-error: #d50000;
+  --color-error-text: #ff8a80;
+
+  --color-ink: #010101;
+  --color-base: #151515;
+  --color-surface: #1e1e1e;
+  --color-raised: #252525;
+  --color-line: #393939;
+  --color-muted: #8f8f8f;
+  --color-muted-weak: #656565;
+  --color-text: #f2f2f2;
+  --color-text-secondary: #d9d9d9;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-full: 999px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 html,
@@ -17,11 +33,47 @@ body {
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  position: relative;
+  color: var(--color-text);
+  background: var(--color-base);
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Projector wash — a single grey (not coloured) light source anchored above
+   the fold, shared by every page. Negative z-index puts it above body's own
+   background but below all normal in-flow page content. */
+body::before {
+  content: '';
+  position: fixed;
+  top: -280px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1600px;
+  height: 900px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(57, 57, 57, 0.65) 0%,
+    rgba(57, 57, 57, 0.22) 38%,
+    rgba(21, 21, 21, 0) 70%
+  );
+}
+
+/* Grain — a tiled fractal-noise tile at low opacity, laid over the wash on
+   every screen so the grey ramp reads as projected film rather than a flat
+   panel. Generated inline so no binary asset needs to ship for it. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 * {
@@ -33,10 +85,4 @@ body {
 a {
   color: inherit;
   text-decoration: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
 }
