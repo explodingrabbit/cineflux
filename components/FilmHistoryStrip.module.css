@@ -94,7 +94,8 @@
 	   per-item background left the flex gaps between tiles unoccluded,
 	   so the logo could still peek through as the strip scrolled. Kept off
 	   the spacers above so it doesn't dim the logo/search zones at rest. */
-	background: var(--color-ink);
+	background: hsla(from var(--color-ink) h s l / .6);
+    backdrop-filter: blur(6px);
 }
 
 .historyItem {

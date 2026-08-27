@@ -22,7 +22,8 @@
 	align-items: center;
 	justify-content: center;
 	padding: 12px;
-	background: var(--color-ink);
+	background: hsla(from var(--color-ink) h s l / .6);
+    backdrop-filter: blur(6px);
 	/* Above the history tiles (z-index: 1) so it's never covered while
 	   the strip scrolls. */
 	z-index: 2;
