@@ -21,12 +21,21 @@ export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = []) => {
 		if (!el) return;
 		update();
 		el.addEventListener('scroll', update, { passive: true });
-		const observer = new ResizeObserver(update);
-		observer.observe(el);
+		// Catches the container's own box resizing (e.g. viewport resize).
+		const resizeObserver = new ResizeObserver(update);
+		resizeObserver.observe(el);
+		// Catches its *content* changing size — e.g. EnhancedPathFilmCard
+		// children each resolve their own async fetch and mount well after
+		// this effect's initial update() runs, growing scrollWidth without
+		// ever changing el's own (overflow-clipped) box size, which is all
+		// ResizeObserver above ever sees.
+		const mutationObserver = new MutationObserver(update);
+		mutationObserver.observe(el, { childList: true, subtree: true });
 		window.addEventListener('resize', update);
 		return () => {
 			el.removeEventListener('scroll', update);
-			observer.disconnect();
+			resizeObserver.disconnect();
+			mutationObserver.disconnect();
 			window.removeEventListener('resize', update);
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
