@@ -3,21 +3,99 @@
 	flex: 1;
 	min-width: 0;
 	/* Clears the search toggle button's reserved 60px zone (see
-	   FilmHeaderBar.module.css's .search), which .historyStrip's own
-	   padding-right already keeps history items clear of. */
+	   FilmHeaderBar.module.css's .search), which .historySpacerRight
+	   already keeps history items clear of. */
 	--scroll-arrow-right-inset: calc(60px + 0.5rem);
+	/* Left arrow stays at the wrapper's own left edge (the default
+	   0.5rem inset from ScrollArrowButton.module.css) rather than
+	   clearing .logoZone — it sits above the logo (z-index: 2 vs 0). */
+}
+
+.logoZone {
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: 0;
+	width: 168px;
+	display: flex;
+	align-items: center;
+	padding: 0 1rem;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.logo {
+	height: 28px;
+	width: auto;
+	color: #ffffff;
+	opacity: 0.9;
 }
 
 .historyStrip {
+	position: relative;
+	/* Above .logoZone (z-index: 0) so history tiles scroll over the logo,
+	   not under it. */
+	z-index: 1;
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0.5rem 1rem;
-	padding-right: 60px;
+	/* No horizontal padding here on purpose: a scrolling flex container's
+	   own end-padding isn't reliably included in scrollWidth (a known
+	   cross-browser quirk), which silently capped how far the last item
+	   could ever be scrolled. .historySpacerLeft/Right below are real flex
+	   children instead, so their width always counts. */
+	padding: 0.5rem 0;
+	/* Fixed so the strip's height never changes based on whether there's
+	   film history to show (see .logoZone above) — matches this strip's
+	   own auto-height when populated: 69px thumbnail + 0.5rem top/bottom padding. */
+	height: 85px;
 	overflow-x: auto;
 	overflow-y: hidden;
 	-webkit-overflow-scrolling: touch;
 	width: 100%;
+	/* The ScrollArrowButtons are the intended scroll affordance — hide the
+	   native scrollbar rather than show both. */
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.historyStrip::-webkit-scrollbar {
+	display: none;
+}
+
+.historySpacerLeft {
+	flex: 0 0 168px;
+}
+
+.historySpacerRight {
+	/* Must exceed the scroll-into-view effect's RIGHT_MARGIN (64px) in
+	   FilmHistoryStrip.tsx — this is the only real scrollable trailing
+	   space (scrollTo clamps to scrollWidth - clientWidth), so if it's
+	   any smaller than that margin, the last item can never scroll far
+	   enough to actually clear the search button. */
+	flex: 0 0 84px;
+}
+
+.historyItemsRow {
+	/* Deliberately not positioned — .historyStrip (nav) must stay the
+	   offsetParent for .historyItem links, since the scroll-into-view
+	   math in FilmHistoryStrip.tsx measures item.offsetLeft against it. */
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	/* Without this, the row (unlike its non-shrinking .historyItem children
+	   and sibling spacers) defaults to flex-shrink: 1 — the outer flex
+	   algorithm can then give it a used width smaller than its content
+	   actually needs, so children overflow its box and .historyStrip's
+	   scrollWidth undercounts the real content, capping how far it can
+	   ever scroll. */
+	flex: 0 0 auto;
+	padding: 0.25rem 0.5rem;
+	border-radius: 8px;
+	/* One continuous backdrop behind the whole row, not per-tile — a
+	   per-item background left the flex gaps between tiles unoccluded,
+	   so the logo could still peek through as the strip scrolled. Kept off
+	   the spacers above so it doesn't dim the logo/search zones at rest. */
+	background: rgba(10, 10, 10, 0.7);
+	backdrop-filter: blur(6px);
 }
 
 .historyItem {
@@ -31,16 +109,17 @@
 	text-decoration: none;
 	color: #cccccc;
 	transition: background 0.15s ease, border-color 0.15s ease;
-	scroll-margin-inline: 60px;
+	scroll-margin-left: 64px;
+	scroll-margin-right: 64px;
 }
 
 .historyItem:hover {
-	background: rgba(255, 255, 255, 0.08);
+	background: rgba(40, 40, 40, 0.8);
 }
 
 .historyItemActive {
 	border-color: #e50914;
-	background: rgba(229, 9, 20, 0.15);
+	background: rgba(229, 9, 20, 0.35);
 	color: #ffffff;
 }
 

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import ScrollArrowButton from './ScrollArrowButton';
+import CinefluxLogo from './CinefluxLogo';
 import styles from './FilmHistoryStrip.module.css';
 
 type FilmHistoryStripProps = {
@@ -37,9 +38,20 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// living in a `position: sticky` header that can nudge the whole
 		// page's vertical scroll by a few pixels. This strip only ever
 		// needs to scroll horizontally.
-		const margin = 60; // matches .historyItem's scroll-margin-inline, keeps items clear of the search button overlay
-		const itemLeft = item.offsetLeft - margin;
-		const itemRight = item.offsetLeft + item.offsetWidth + margin;
+		// Measured via getBoundingClientRect rather than offsetLeft/offsetWidth:
+		// offsetLeft is relative to offsetParent, and .historyItemsRow (which sits
+		// between this item and .historyStrip) has a backdrop-filter, which modern
+		// browsers treat as a containing block — making IT the offsetParent instead
+		// of .historyStrip, and silently breaking offsetLeft-based math. Rect diffs
+		// against the container are immune to that.
+		// Matches .historyItem's scroll-margin-left/right, keeping items
+		// clear of the logo zone and the search button overlay.
+		const LEFT_MARGIN = 64;
+		const RIGHT_MARGIN = 64;
+		const itemRect = item.getBoundingClientRect();
+		const containerRect = container.getBoundingClientRect();
+		const itemLeft = container.scrollLeft + (itemRect.left - containerRect.left) - LEFT_MARGIN;
+		const itemRight = container.scrollLeft + (itemRect.right - containerRect.left) + RIGHT_MARGIN;
 		const viewLeft = container.scrollLeft;
 		const viewRight = viewLeft + container.clientWidth;
 
@@ -50,10 +62,11 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		}
 	}, [currentId, history, containerRef]);
 
-	if (history.length < 2) return null;
-
 	return (
 		<div className={styles.historyStripWrapper}>
+			<div className={styles.logoZone} aria-hidden="true">
+				<CinefluxLogo className={styles.logo} />
+			</div>
 			<ScrollArrowButton
 				direction="left"
 				visible={!atStart}
@@ -61,34 +74,38 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 				label="Scroll history left"
 			/>
 			<nav ref={containerRef} className={styles.historyStrip} aria-label="Recently viewed films">
-				{history.map(entry => {
-					const isCurrent = entry.id === currentId;
-					return (
-						<Link
-							key={entry.id}
-							ref={isCurrent ? currentItemRef : undefined}
-							href={`/film/${entry.id}`}
-							className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
-							aria-current={isCurrent ? 'page' : undefined}
-						>
-							<Image
-								src={getThumbUrl(entry.poster_path)}
-								alt={entry.title}
-								width={46}
-								height={69}
-								className={styles.historyThumb}
-							/>
-							<span className={styles.historyTitle}>
-								<span className={styles.historyTitleText}>{entry.title}</span>
-								{entry.release_date && (
-									<span className={styles.historyYear}>
-										{new Date(entry.release_date).getFullYear()}
-									</span>
-								)}
-							</span>
-						</Link>
-					);
-				})}
+				<div className={styles.historySpacerLeft} aria-hidden="true" />
+				<div className={styles.historyItemsRow}>
+					{history.map(entry => {
+						const isCurrent = entry.id === currentId;
+						return (
+							<Link
+								key={entry.id}
+								ref={isCurrent ? currentItemRef : undefined}
+								href={`/film/${entry.id}`}
+								className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
+								aria-current={isCurrent ? 'page' : undefined}
+							>
+								<Image
+									src={getThumbUrl(entry.poster_path)}
+									alt={entry.title}
+									width={46}
+									height={69}
+									className={styles.historyThumb}
+								/>
+								<span className={styles.historyTitle}>
+									<span className={styles.historyTitleText}>{entry.title}</span>
+									{entry.release_date && (
+										<span className={styles.historyYear}>
+											{new Date(entry.release_date).getFullYear()}
+										</span>
+									)}
+								</span>
+							</Link>
+						);
+					})}
+				</div>
+				<div className={styles.historySpacerRight} aria-hidden="true" />
 			</nav>
 			<ScrollArrowButton
 				direction="right"

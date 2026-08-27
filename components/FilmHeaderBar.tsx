@@ -104,6 +104,7 @@ export default function FilmHeaderBar() {
 				</div>
 			</div>
 			<FilmSearchPanel
+				variant="modal"
 				isOpen={isSearchOpen}
 				onClose={() => setIsSearchOpen(false)}
 				topOffset={panelTop}
