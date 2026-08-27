@@ -6,8 +6,8 @@ export default function SearchPage() {
 		<div className={styles.page}>
 			<main className={styles.main}>
 				<div className={styles.header}>
-					<h1 className={styles.title}>Search Films</h1>
-					<p className={styles.subtitle}>Discover your next favorite movie</p>
+					<h1 className={styles.title}>Tell us a film you like</h1>
+					<p className={styles.subtitle}>We&rsquo;ll suggest other films you might like</p>
 				</div>
 				<FilmSearchPanel variant="inline" />
 			</main>

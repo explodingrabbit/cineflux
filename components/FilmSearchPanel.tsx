@@ -116,7 +116,7 @@ export default function FilmSearchPanel({
 				type="text"
 				value={query}
 				onChange={(e) => setQuery(e.target.value)}
-				placeholder="Search for a film..."
+				placeholder="Enter film title"
 				className={styles.input}
 			/>
 			<div className={styles.results}>
