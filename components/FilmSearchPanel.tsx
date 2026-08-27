@@ -117,11 +117,11 @@ export default function FilmSearchPanel({
 				value={query}
 				onChange={(e) => setQuery(e.target.value)}
 				placeholder="Enter film title"
-				className={styles.input}
+				className={`${styles.input} ${error ? styles.inputError : ''}`}
 			/>
 			<div className={styles.results}>
 				{loading && <p className={styles.status}>Searching...</p>}
-				{!loading && error && <p className={styles.status}>Error: {error}</p>}
+				{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
 				{!loading && !error && query.trim() && results.length === 0 && (
 					<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
 				)}

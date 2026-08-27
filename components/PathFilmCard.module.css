@@ -1,20 +1,21 @@
 .pathFilmCard {
 	display: flex;
 	flex-direction: column;
-	background: rgba(255, 255, 255, 0.05);
-	border-radius: 8px;
-	border: 1px solid rgba(255, 255, 255, 0.1);
+	gap: 12px;
+	background: transparent;
+	border-radius: var(--radius-md);
+	border: 1px solid transparent;
 	transition: all 0.2s ease;
 	flex-shrink: 0;
-	width: 200px;
-	min-width: 200px;
-	overflow: hidden;
+	width: 216px;
+	min-width: 216px;
+	padding: 8px;
 }
 
 .pathFilmCard:hover {
-	background: rgba(255, 255, 255, 0.1);
-	transform: translateY(-2px);
-	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+	background: var(--color-raised);
+	border-color: var(--color-line);
+	transform: translateY(-3px);
 }
 
 .pathFilmPoster {
@@ -22,6 +23,9 @@
 	width: 200px;
 	height: 300px;
 	flex-shrink: 0;
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
 }
 
 .pathFilmImage {
@@ -31,7 +35,6 @@
 }
 
 .pathFilmInfo {
-	padding: 1rem;
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
@@ -39,21 +42,21 @@
 
 .pathFilmTitle {
 	font-size: 1rem;
-	font-weight: 600;
-	color: #ffffff;
+	font-weight: 700;
+	color: var(--color-text);
 	margin: 0;
-	line-height: 1.2;
+	line-height: 1.25;
 	overflow-wrap: break-word;
 }
 
 .pathFilmYear {
 	font-size: 0.875rem;
-	color: #999999;
+	color: var(--color-muted);
 }
 
 .pathFilmReason {
 	font-size: 0.8rem;
-	color: #cccccc;
+	color: var(--color-text-secondary);
 	margin: 0;
 	line-height: 1.4;
 	display: -webkit-box;
@@ -65,8 +68,8 @@
 /* Responsive Design */
 @media (max-width: 768px) {
 	.pathFilmCard {
-		width: 180px;
-		min-width: 180px;
+		width: 196px;
+		min-width: 196px;
 		flex-shrink: 0;
 	}
 
@@ -78,17 +81,13 @@
 
 @media (max-width: 480px) {
 	.pathFilmCard {
-		width: 160px;
-		min-width: 160px;
+		width: 176px;
+		min-width: 176px;
 		flex-shrink: 0;
 	}
 
 	.pathFilmPoster {
 		width: 160px;
 		height: 240px;
-	}
-
-	.pathFilmInfo {
-		padding: 0.75rem;
 	}
 }

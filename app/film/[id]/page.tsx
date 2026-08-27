@@ -80,11 +80,6 @@ export default function FilmDetailsPage() {
 		return `https://image.tmdb.org/t/p/w500${posterPath}`;
 	};
 
-	const getBackdropUrl = (backdropPath: string | null) => {
-		if (!backdropPath) return null;
-		return `https://image.tmdb.org/t/p/w1280${backdropPath}`;
-	};
-
 	const formatRuntime = (minutes: number) => {
 		const hours = Math.floor(minutes / 60);
 		const mins = minutes % 60;
@@ -121,26 +116,12 @@ export default function FilmDetailsPage() {
 		);
 	}
 
-	const backdropUrl = getBackdropUrl(film.backdrop_path);
 	// Captured outside the paths.map below since its own callback param is
 	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
 
 	return (
 		<div className={styles.page}>
-			{backdropUrl && (
-				<div className={styles.backdrop}>
-					<Image
-						src={backdropUrl}
-						alt={film.title}
-						fill
-						className={styles.backdropImage}
-						priority
-					/>
-					<div className={styles.backdropOverlay} />
-				</div>
-			)}
-
 			<div className={styles.content}>
 				<div className={styles.detailLayout}>
 					<div className={styles.detailColumn}>
@@ -183,7 +164,7 @@ export default function FilmDetailsPage() {
 											</span>
 										)}
 										<span className={styles.ratingValue}>
-											⭐ {film.vote_average.toFixed(1)}
+											{film.vote_average.toFixed(1)}
 										</span>
 										<span className={styles.ratingCount}>
 											({film.vote_count.toLocaleString()})
