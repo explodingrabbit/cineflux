@@ -6,9 +6,9 @@
 	   FilmHeaderBar.module.css's .search), which .historySpacerRight
 	   already keeps history items clear of. */
 	--scroll-arrow-right-inset: calc(60px + 0.5rem);
-	/* Clears .logoZone below, which .historySpacerLeft already keeps
-	   history items clear of. */
-	--scroll-arrow-left-inset: calc(168px + 0.5rem);
+	/* Left arrow stays at the wrapper's own left edge (the default
+	   0.5rem inset from ScrollArrowButton.module.css) rather than
+	   clearing .logoZone — it sits above the logo (z-index: 2 vs 0). */
 }
 
 .logoZone {
@@ -51,6 +51,14 @@
 	overflow-y: hidden;
 	-webkit-overflow-scrolling: touch;
 	width: 100%;
+	/* The ScrollArrowButtons are the intended scroll affordance — hide the
+	   native scrollbar rather than show both. */
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.historyStrip::-webkit-scrollbar {
+	display: none;
 }
 
 .historySpacerLeft {
