@@ -20,7 +20,7 @@
 .content {
 	position: relative;
 	z-index: 1;
-	padding: 2rem;
+	padding-inline: 2rem;
 	max-width: 1800px;
 	margin: 0 auto;
 }
@@ -28,7 +28,7 @@
 /* Details left (sticky) / paths right, matching wireframe 3a */
 .detailLayout {
 	display: flex;
-	gap: 5rem;
+	gap: 3rem;
 	/* stretch (rather than flex-start) so .detailColumn's background fills
 	   the full height of the row, matching .pathsColumn's height. When
 	   .pathsColumn is short, this simply matches .detailColumn's own
@@ -42,6 +42,7 @@
 	width: 300px;
 	flex-shrink: 0;
 	padding: 1.5rem;
+	padding-inline-end: 3rem;
 }
 
 /* The background is a separate layer so it can bleed past .content's own
@@ -53,7 +54,6 @@
 	z-index: -1;
 	background: var(--color-surface);
 	border-right: 1px solid var(--color-line);
-	border-radius: 0 1rem 1rem 0;
 	/* Cancels .content's 2rem top/bottom padding so the panel reaches the
 	   top and bottom of the screen. */
 	top: -2rem;
@@ -352,6 +352,7 @@
 @media (max-width: 768px) {
 	.content {
 		padding: 1rem;
+		padding-block-start: 0;
 	}
 
 	.detailLayout {
@@ -362,7 +363,7 @@
 		   stacked, leaving the horizontal-scroll strip inside it with
 		   nothing to overflow against. */
 		align-items: stretch;
-		gap: 3.5rem;
+		gap: 0;
 	}
 
 	.detailColumn {
@@ -457,6 +458,7 @@
 .pathsColumn {
 	flex: 1;
 	min-width: 0;
+	padding-block: 2rem;
 }
 
 .pathsContainer {
