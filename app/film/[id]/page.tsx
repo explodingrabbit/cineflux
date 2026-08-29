@@ -9,8 +9,7 @@ import styles from './page.module.css';
 import type {
 	FilmPaths
 } from '@/app/api/film/[id]/paths/route';
-import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
-import HorizontalScrollRow from '@/components/HorizontalScrollRow';
+import PathSection from '@/components/PathSection';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
@@ -216,24 +215,7 @@ export default function FilmDetailsPage() {
 						{!pathsLoading && !pathsError && paths && paths.roadmap && paths.roadmap.paths && paths.roadmap.paths.length > 0 && (
 							<div className={styles.pathsContainer}>
 								{paths.roadmap.paths.map((path, index) => (
-									<div key={index} className={styles.path}>
-										<div className={styles.pathHeader}>
-											<h3 className={styles.pathTitle}>{path.title}</h3>
-											<span className={styles.pathCount}>
-												{path.films.length} {path.films.length === 1 ? 'film' : 'films'}
-											</span>
-										</div>
-										<p className={styles.pathExplanation}>{path.explanation}</p>
-										<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[path.films.length]}>
-											{path.films.map((film, filmIndex) => (
-												<EnhancedPathFilmCard
-													key={filmIndex}
-													film={film}
-													currentFilmId={currentFilmId}
-												/>
-											))}
-										</HorizontalScrollRow>
-									</div>
+									<PathSection key={index} path={path} currentFilmId={currentFilmId} />
 								))}
 							</div>
 						)}
