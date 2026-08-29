@@ -15,7 +15,6 @@ type FilmHistoryState = {
 };
 
 const STORAGE_KEY = 'cineflux:film-history-v2'; // v2: shape changed from a bare array to {entries, currentIndex}
-const MAX_HISTORY_LENGTH = 20;
 const EMPTY_STATE: FilmHistoryState = { entries: [], currentIndex: -1 };
 
 const readHistory = (): FilmHistoryState => {
@@ -81,25 +80,20 @@ export const useFilmHistory = () => {
 		setStore(prev => {
 			const existingIdx = prev.entries.findIndex(e => e.id === entry.id);
 
-			let entries: FilmHistoryEntry[];
-			let currentIndex: number;
-
 			if (existingIdx !== -1) {
-				// Already in the trail — just move the pointer, keep forward entries intact.
-				entries = prev.entries;
-				currentIndex = existingIdx;
-			} else {
-				// A genuinely new film — drop only the abandoned branch past the current position.
-				entries = [...prev.entries.slice(0, prev.currentIndex + 1), entry];
-				currentIndex = entries.length - 1;
-				if (entries.length > MAX_HISTORY_LENGTH) {
-					const overflow = entries.length - MAX_HISTORY_LENGTH;
-					entries = entries.slice(overflow);
-					currentIndex -= overflow;
-				}
+				// Already in the trail — just move the pointer, leave its position untouched.
+				return { entries: prev.entries, currentIndex: existingIdx };
 			}
 
-			return { entries, currentIndex };
+			// A genuinely new film always lands right after the currently
+			// selected one — history is never truncated or dropped to make room.
+			const insertAt = prev.currentIndex + 1;
+			const entries = [
+				...prev.entries.slice(0, insertAt),
+				entry,
+				...prev.entries.slice(insertAt),
+			];
+			return { entries, currentIndex: insertAt };
 		});
 	}, []);
 
