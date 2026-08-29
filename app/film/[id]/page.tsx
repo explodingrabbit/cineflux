@@ -4,12 +4,14 @@ import { useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
+import { X } from '@phosphor-icons/react';
 import styles from './page.module.css';
 import type {
 	FilmPaths
 } from '@/app/api/film/[id]/paths/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
 import HorizontalScrollRow from '@/components/HorizontalScrollRow';
+import LoadingIndicator from '@/components/LoadingIndicator';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 
@@ -93,7 +95,7 @@ export default function FilmDetailsPage() {
 		return (
 			<div className={styles.page}>
 				<div className={styles.loading}>
-					<p>Loading film details...</p>
+					<LoadingIndicator message="Loading film details..." />
 				</div>
 			</div>
 		);
@@ -195,7 +197,7 @@ export default function FilmDetailsPage() {
 									className={styles.forgetButton}
 									onClick={handleForget}
 								>
-									<span aria-hidden="true">✕</span>
+									<X size={16} weight="bold" aria-hidden="true" />
 									Forget this film
 								</button>
 							</div>
@@ -203,12 +205,7 @@ export default function FilmDetailsPage() {
 					</div>
 
 					<div className={styles.pathsColumn}>
-						{pathsLoading && (
-							<div className={styles.pathsStatus}>
-								<div className={styles.pathsSpinner} />
-								<p>Finding the perfect film paths...</p>
-							</div>
-						)}
+						{pathsLoading && <LoadingIndicator message="Finding the perfect film paths..." />}
 
 						{!pathsLoading && pathsError && (
 							<div className={styles.pathsStatus}>
@@ -220,7 +217,12 @@ export default function FilmDetailsPage() {
 							<div className={styles.pathsContainer}>
 								{paths.roadmap.paths.map((path, index) => (
 									<div key={index} className={styles.path}>
-										<h3 className={styles.pathTitle}>{path.title}</h3>
+										<div className={styles.pathHeader}>
+											<h3 className={styles.pathTitle}>{path.title}</h3>
+											<span className={styles.pathCount}>
+												{path.films.length} {path.films.length === 1 ? 'film' : 'films'}
+											</span>
+										</div>
 										<p className={styles.pathExplanation}>{path.explanation}</p>
 										<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[path.films.length]}>
 											{path.films.map((film, filmIndex) => (

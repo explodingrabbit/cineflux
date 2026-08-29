@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
+import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import FilmSearchPanel from './FilmSearchPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
@@ -107,7 +108,9 @@ export default function FilmHeaderBar() {
 							setIsSearchOpen(open => !open);
 						}}
 					>
-						{isSearchOpen ? '✕' : '🔍'}
+						{isSearchOpen
+							? <X size={18} weight="bold" />
+							: <MagnifyingGlass size={18} weight="bold" />}
 					</button>
 				</div>
 			</div>
