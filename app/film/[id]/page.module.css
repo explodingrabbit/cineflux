@@ -86,6 +86,7 @@
 
 .posterContainer {
 	width: 100%;
+	align-self: flex-start;
 }
 
 .poster {
@@ -175,6 +176,29 @@
 	font-size: 0.8rem;
 	font-weight: 600;
 	color: var(--color-text-secondary);
+}
+
+.forgetButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	width: 100%;
+	margin-top: 0.5rem;
+	padding: 0.75rem;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-orange);
+	background: transparent;
+	color: var(--color-orange);
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.forgetButton:hover {
+	background: var(--color-orange);
+	color: var(--color-ink);
 }
 
 .overview {

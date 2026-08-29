@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
 import styles from './page.module.css';
@@ -11,10 +11,13 @@ import type {
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
 import HorizontalScrollRow from '@/components/HorizontalScrollRow';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
+import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
+	const router = useRouter();
 	const filmId = params.id as string;
+	const { removeEntry } = useFilmHistory();
 
 	const { data: paths, error: pathsFetchError, isLoading: pathsLoading } = useSWR<FilmPaths>(
 		filmId ? ['film-paths', filmId] : null,
@@ -120,6 +123,11 @@ export default function FilmDetailsPage() {
 	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
 
+	const handleForget = () => {
+		const adjacent = removeEntry(currentFilmId);
+		router.push(adjacent ? `/film/${adjacent.id}` : '/search');
+	};
+
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
@@ -181,6 +189,15 @@ export default function FilmDetailsPage() {
 										</div>
 									)}
 								</div>
+
+								<button
+									type="button"
+									className={styles.forgetButton}
+									onClick={handleForget}
+								>
+									<span aria-hidden="true">✕</span>
+									Forget this film
+								</button>
 							</div>
 						</div>
 					</div>
