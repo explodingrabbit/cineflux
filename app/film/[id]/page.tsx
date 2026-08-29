@@ -195,6 +195,7 @@ export default function FilmDetailsPage() {
 									className={styles.forgetButton}
 									onClick={handleForget}
 								>
+									<span aria-hidden="true">✕</span>
 									Forget this film
 								</button>
 							</div>
