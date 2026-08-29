@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
+import { X } from '@phosphor-icons/react';
 import styles from './page.module.css';
 import type {
 	FilmPaths
@@ -195,7 +196,7 @@ export default function FilmDetailsPage() {
 									className={styles.forgetButton}
 									onClick={handleForget}
 								>
-									<span aria-hidden="true">✕</span>
+									<X size={16} weight="bold" aria-hidden="true" />
 									Forget this film
 								</button>
 							</div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 import styles from './ScrollArrowButton.module.css';
 
 type ScrollArrowButtonProps = {
@@ -19,7 +20,9 @@ export const ScrollArrowButton = ({ direction, onClick, visible, label }: Scroll
 			aria-label={label}
 			className={`${styles.arrow} ${direction === 'left' ? styles.left : styles.right}`}
 		>
-			{direction === 'left' ? '‹' : '›'}
+			{direction === 'left'
+				? <CaretLeft size={24} weight="bold" />
+				: <CaretRight size={24} weight="bold" />}
 		</button>
 	);
 };

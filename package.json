@@ -11,6 +11,7 @@
     "types:database": "yarn supabase gen types typescript --project-id \"agovtwvvcgdmglykxenj\" --schema public > types/database.types.ts"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.2",
     "next": "15.5.5",

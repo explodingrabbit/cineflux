@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { X } from '@phosphor-icons/react';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import ScrollArrowButton from './ScrollArrowButton';
@@ -97,7 +98,7 @@ export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistorySt
 										onRemove(entry.id);
 									}}
 								>
-									✕
+									<X size={12} weight="bold" aria-hidden="true" />
 								</button>
 								<Image
 									src={getThumbUrl(entry.poster_path)}
