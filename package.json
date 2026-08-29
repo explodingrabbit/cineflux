@@ -11,6 +11,8 @@
     "types:database": "yarn supabase gen types typescript --project-id \"agovtwvvcgdmglykxenj\" --schema public > types/database.types.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1121.0",
+    "@aws-sdk/lib-dynamodb": "^3.1121.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.2",
