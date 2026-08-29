@@ -58,6 +58,10 @@
 	margin-top: 0.75rem;
 	max-height: 60vh;
 	overflow-y: auto;
+
+	&:empty {
+		display: none;
+	}
 }
 
 .status {
