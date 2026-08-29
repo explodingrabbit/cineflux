@@ -34,9 +34,15 @@
 	max-width: 800px;
 }
 
+.inputWrapper {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
 .input {
 	width: 100%;
-	padding: 0.75rem 1rem;
+	padding: 0.75rem 2.25rem;
 	border-radius: var(--radius-sm);
 	border: 1px solid var(--color-line);
 	background: var(--color-raised);
@@ -52,6 +58,30 @@
 
 .inputError {
 	border-color: var(--color-error);
+}
+
+.searchIcon {
+	position: absolute;
+	inset-inline-start: 0.75rem;
+	color: var(--color-muted);
+	pointer-events: none;
+}
+
+.clearButton {
+	position: absolute;
+	inset-inline-end: 0.75rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	background: none;
+	padding: 0;
+	color: var(--color-muted);
+	cursor: pointer;
+}
+
+.clearButton:hover {
+	color: var(--color-accent);
 }
 
 .results {

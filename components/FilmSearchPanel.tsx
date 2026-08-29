@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import styles from './FilmSearchPanel.module.css';
 
@@ -111,14 +112,30 @@ export default function FilmSearchPanel({
 
 	const body = (
 		<>
-			<input
-				ref={inputRef}
-				type="text"
-				value={query}
-				onChange={(e) => setQuery(e.target.value)}
-				placeholder="Enter film title"
-				className={`${styles.input} ${error ? styles.inputError : ''}`}
-			/>
+			<div className={styles.inputWrapper}>
+				<MagnifyingGlass size={18} weight="bold" className={styles.searchIcon} />
+				<input
+					ref={inputRef}
+					type="text"
+					value={query}
+					onChange={(e) => setQuery(e.target.value)}
+					placeholder="Enter film title"
+					className={`${styles.input} ${error ? styles.inputError : ''}`}
+				/>
+				{query && (
+					<button
+						type="button"
+						className={styles.clearButton}
+						aria-label="Clear search"
+						onClick={() => {
+							setQuery('');
+							inputRef.current?.focus();
+						}}
+					>
+						<X size={16} weight="bold" />
+					</button>
+				)}
+			</div>
 			<div className={styles.results}>
 				{loading && <p className={styles.status}>Searching...</p>}
 				{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
