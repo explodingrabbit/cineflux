@@ -11,6 +11,7 @@ import type {
 } from '@/app/api/film/[id]/paths/route';
 import EnhancedPathFilmCard from '@/components/EnhancedPathFilmCard';
 import HorizontalScrollRow from '@/components/HorizontalScrollRow';
+import LoadingIndicator from '@/components/LoadingIndicator';
 import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 
@@ -94,7 +95,7 @@ export default function FilmDetailsPage() {
 		return (
 			<div className={styles.page}>
 				<div className={styles.loading}>
-					<p>Loading film details...</p>
+					<LoadingIndicator message="Loading film details..." />
 				</div>
 			</div>
 		);
@@ -204,12 +205,7 @@ export default function FilmDetailsPage() {
 					</div>
 
 					<div className={styles.pathsColumn}>
-						{pathsLoading && (
-							<div className={styles.pathsStatus}>
-								<div className={styles.pathsSpinner} />
-								<p>Finding the perfect film paths...</p>
-							</div>
-						)}
+						{pathsLoading && <LoadingIndicator message="Finding the perfect film paths..." />}
 
 						{!pathsLoading && pathsError && (
 							<div className={styles.pathsStatus}>
