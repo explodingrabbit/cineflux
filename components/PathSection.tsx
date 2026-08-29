@@ -27,7 +27,7 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 			</div>
 			<p className={styles.pathExplanation}>{path.explanation}</p>
 			{isLoading ? (
-				<LoadingIndicator message="Checking films..." />
+				<LoadingIndicator />
 			) : (
 				<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[resolvedFilms.length]}>
 					{resolvedFilms.map(film => (
