@@ -34,6 +34,8 @@ export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number) 
 		}
 	);
 
+	const seenIds = new Set<number>();
+
 	const resolvedFilms = (data ?? []).filter(film => {
 		// Suggestions the roadmap generated but that don't correspond to any
 		// real TMDB title (or that our search couldn't match) never got an id.
@@ -50,6 +52,16 @@ export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number) 
 			);
 			return false;
 		}
+
+		// Different roadmap suggestions (or a title our search matched
+		// differently than expected) can resolve to the same TMDB id.
+		if (seenIds.has(film.id)) {
+			console.info(
+				`[film-suggestions] filtered "${film.title}" (id ${film.id}) — duplicate of an earlier suggestion in this group`
+			);
+			return false;
+		}
+		seenIds.add(film.id);
 
 		return true;
 	});
