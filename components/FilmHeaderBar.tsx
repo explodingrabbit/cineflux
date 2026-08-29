@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import FilmSearchPanel from './FilmSearchPanel';
@@ -11,6 +11,7 @@ import styles from './FilmHeaderBar.module.css';
 
 export default function FilmHeaderBar() {
 	const params = useParams();
+	const router = useRouter();
 	const filmId = params.id as string;
 
 	const { data: filmData } = useSWR<FilmData>(
@@ -23,12 +24,19 @@ export default function FilmHeaderBar() {
 	);
 	const film = filmData?.film ?? null;
 
-	const { history, addEntry } = useFilmHistory();
+	const { history, addEntry, removeEntry } = useFilmHistory();
 
 	useEffect(() => {
 		if (!film) return;
 		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path, release_date: film.release_date });
 	}, [film, addEntry]);
+
+	const handleRemoveFromHistory = (id: number) => {
+		const adjacent = removeEntry(id);
+		if (id === film?.id) {
+			router.push(adjacent ? `/film/${adjacent.id}` : '/search');
+		}
+	};
 
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [panelTop, setPanelTop] = useState(0);
@@ -87,7 +95,7 @@ export default function FilmHeaderBar() {
 	return (
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
-				<FilmHistoryStrip history={history} currentId={film?.id} />
+				<FilmHistoryStrip history={history} currentId={film?.id} onRemove={handleRemoveFromHistory} />
 				<div className={styles.search}>
 					<button
 						type="button"

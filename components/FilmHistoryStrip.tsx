@@ -12,6 +12,7 @@ import styles from './FilmHistoryStrip.module.css';
 type FilmHistoryStripProps = {
 	history: FilmHistoryEntry[];
 	currentId?: number;
+	onRemove: (id: number) => void;
 };
 
 const getThumbUrl = (posterPath: string | null) => {
@@ -19,7 +20,7 @@ const getThumbUrl = (posterPath: string | null) => {
 	return `https://image.tmdb.org/t/p/w154${posterPath}`;
 };
 
-export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
+export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistoryStripProps) => {
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
 	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>([history.length]);
 
@@ -86,6 +87,18 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 								className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
 								aria-current={isCurrent ? 'page' : undefined}
 							>
+								<button
+									type="button"
+									className={styles.historyItemRemove}
+									aria-label={`Remove ${entry.title} from history`}
+									onClick={e => {
+										e.preventDefault();
+										e.stopPropagation();
+										onRemove(entry.id);
+									}}
+								>
+									✕
+								</button>
 								<Image
 									src={getThumbUrl(entry.poster_path)}
 									alt={entry.title}
