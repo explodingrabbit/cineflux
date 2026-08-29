@@ -33,6 +33,15 @@
 	background: var(--color-accent);
 }
 
+/* Matches .searchToggle's size (FilmHeaderBar.module.css) — the other
+   round control sharing the history strip's header row — instead of the
+   full-size arrow, which reads as oversized against the shorter strip. */
+.small {
+	width: 2.25rem;
+	height: 2.25rem;
+	box-shadow: 0 3px 10px rgba(1, 1, 1, 0.6);
+}
+
 .left {
 	left: var(--scroll-arrow-left-inset, 0.5rem);
 }

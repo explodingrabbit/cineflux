@@ -74,6 +74,7 @@ export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistorySt
 				visible={!atStart}
 				onClick={() => scrollByPage('left')}
 				label="Scroll history left"
+				small
 			/>
 			<nav ref={containerRef} className={styles.historyStrip} aria-label="Recently viewed films">
 				<div className={styles.historySpacerLeft} aria-hidden="true" />
@@ -126,6 +127,7 @@ export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistorySt
 				visible={!atEnd}
 				onClick={() => scrollByPage('right')}
 				label="Scroll history right"
+				small
 			/>
 		</div>
 	);
