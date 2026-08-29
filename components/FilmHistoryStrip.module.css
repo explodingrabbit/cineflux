@@ -142,8 +142,8 @@
 }
 
 .historyItemRemove:hover {
-	background: var(--color-orange);
-	color: var(--color-ink);
+	background: var(--color-error);
+	color: var(--color-text);
 }
 
 .historyItem:hover {
