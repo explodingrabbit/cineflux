@@ -19,7 +19,7 @@ const EMPTY_STATE: FilmHistoryState = { entries: [], currentIndex: -1 };
 
 const readHistory = (): FilmHistoryState => {
 	try {
-		const raw = window.sessionStorage.getItem(STORAGE_KEY);
+		const raw = window.localStorage.getItem(STORAGE_KEY);
 		if (!raw) return EMPTY_STATE;
 		const parsed = JSON.parse(raw);
 		if (!parsed || !Array.isArray(parsed.entries) || typeof parsed.currentIndex !== 'number') {
@@ -33,7 +33,7 @@ const readHistory = (): FilmHistoryState => {
 
 const writeHistory = (state: FilmHistoryState) => {
 	try {
-		window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 	} catch {
 		// private mode / quota exceeded — degrade to non-persistent trail
 	}
