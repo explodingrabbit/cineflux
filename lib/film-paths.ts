@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
+import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/dynamodb/film-paths-cache';
 
 export type FilmPath = {
 	title: string;
@@ -25,6 +26,9 @@ export type FilmPaths = {
 export type { FilmDetails, Credits, CrewMember, CastMember } from '@/lib/tmdb/film';
 
 export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
+	const cached = await getCachedFilmPaths(movieId);
+	if (cached) return cached;
+
 	// --- Step 1. Fetch movie details and credits directly from TMDB ---
 	const { film: movie, credits } = await getFilmData(movieId);
 
@@ -124,13 +128,14 @@ Genres: ${connections.genres.join(", ")}
 	const parsedRoadmap = JSON.parse(roadmap);
 
 	// Prepare the response
-	const result: FilmPaths = { 
-		movie: movie.title, 
-		roadmap: { 
-			...parsedRoadmap, 
-		} 
+	const result: FilmPaths = {
+		movie: movie.title,
+		roadmap: {
+			...parsedRoadmap,
+		}
 	};
 
+	await putCachedFilmPaths(movieId, result);
 	return result;
 }
 
