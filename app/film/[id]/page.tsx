@@ -217,7 +217,12 @@ export default function FilmDetailsPage() {
 							<div className={styles.pathsContainer}>
 								{paths.roadmap.paths.map((path, index) => (
 									<div key={index} className={styles.path}>
-										<h3 className={styles.pathTitle}>{path.title}</h3>
+										<div className={styles.pathHeader}>
+											<h3 className={styles.pathTitle}>{path.title}</h3>
+											<span className={styles.pathCount}>
+												{path.films.length} {path.films.length === 1 ? 'film' : 'films'}
+											</span>
+										</div>
 										<p className={styles.pathExplanation}>{path.explanation}</p>
 										<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[path.films.length]}>
 											{path.films.map((film, filmIndex) => (

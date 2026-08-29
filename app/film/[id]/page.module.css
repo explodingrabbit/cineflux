@@ -489,12 +489,24 @@
 	overflow: hidden;
 }
 
+.pathHeader {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+}
+
 .pathTitle {
 	font-size: 1.375rem;
 	font-weight: 700;
-	margin-bottom: 0.75rem;
 	letter-spacing: -0.01em;
 	color: var(--color-text);
+}
+
+.pathCount {
+	flex-shrink: 0;
+	font-size: 0.85rem;
+	color: var(--color-muted);
 }
 
 .pathExplanation {
