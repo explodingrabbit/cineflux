@@ -24,11 +24,10 @@ export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = []) => {
 		// Catches the container's own box resizing (e.g. viewport resize).
 		const resizeObserver = new ResizeObserver(update);
 		resizeObserver.observe(el);
-		// Catches its *content* changing size — e.g. EnhancedPathFilmCard
-		// children each resolve their own async fetch and mount well after
-		// this effect's initial update() runs, growing scrollWidth without
-		// ever changing el's own (overflow-clipped) box size, which is all
-		// ResizeObserver above ever sees.
+		// Catches its *content* changing size — e.g. images loading in and
+		// growing their cards well after this effect's initial update() runs,
+		// growing scrollWidth without ever changing el's own (overflow-clipped)
+		// box size, which is all ResizeObserver above ever sees.
 		const mutationObserver = new MutationObserver(update);
 		mutationObserver.observe(el, { childList: true, subtree: true });
 		window.addEventListener('resize', update);
