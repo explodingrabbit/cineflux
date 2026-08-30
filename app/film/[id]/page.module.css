@@ -35,6 +35,8 @@
 	   content height instead — no artificial extra scroll room is added
 	   just to give the sticky sidebar something to hold against. */
 	align-items: stretch;
+
+	--gutter-width: 3rem;
 }
 
 .detailColumn {
@@ -382,6 +384,8 @@
 		   nothing to overflow against. */
 		align-items: stretch;
 		gap: 0;
+
+		--gutter-width: 1rem;
 	}
 
 	.detailColumn {

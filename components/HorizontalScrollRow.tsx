@@ -22,7 +22,7 @@ export const HorizontalScrollRow = ({ children, className, deps = [] }: Horizont
 				onClick={() => scrollByPage('left')}
 				label="Scroll left"
 			/>
-			<div ref={ref} className={className}>
+			<div ref={ref} className={className} data-at-start={atStart} data-at-end={atEnd}>
 				{children}
 			</div>
 			<ScrollArrowButton
