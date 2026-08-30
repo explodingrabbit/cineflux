@@ -66,6 +66,12 @@ export default function FilmSearchPanel({
 		if (!isModal || isOpen) inputRef.current?.focus();
 	}, [isModal, isOpen]);
 
+	// Reset any leftover query from a previous time the modal was opened —
+	// the inline variant doesn't need this since it only ever mounts fresh.
+	useEffect(() => {
+		if (isModal && isOpen) setQuery('');
+	}, [isModal, isOpen]);
+
 	useEffect(() => {
 		if (debounceRef.current) clearTimeout(debounceRef.current);
 
