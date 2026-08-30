@@ -63,7 +63,7 @@ export default function FilmSearchPanel({
 	}, [isModal, onClose]);
 
 	useEffect(() => {
-		if (isModal && isOpen) inputRef.current?.focus();
+		if (!isModal || isOpen) inputRef.current?.focus();
 	}, [isModal, isOpen]);
 
 	useEffect(() => {
