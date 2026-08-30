@@ -37,6 +37,31 @@
 	margin-inline: calc(var(--gutter-width) * -1);
 	width: auto;
 	padding-inline: var(--gutter-width);
+
+	--fade-start: transparent;
+	--fade-end: transparent;
+	mask-image: linear-gradient(
+		to right,
+		var(--fade-start),
+		black var(--gutter-width),
+		black calc(100% - var(--gutter-width)),
+		var(--fade-end)
+	);
+	-webkit-mask-image: linear-gradient(
+		to right,
+		var(--fade-start),
+		black var(--gutter-width),
+		black calc(100% - var(--gutter-width)),
+		var(--fade-end)
+	);
+}
+
+.pathFilmsStrip[data-at-start='true'] {
+	--fade-start: black;
+}
+
+.pathFilmsStrip[data-at-end='true'] {
+	--fade-end: black;
 }
 
 .pathFilmsStrip::-webkit-scrollbar {
