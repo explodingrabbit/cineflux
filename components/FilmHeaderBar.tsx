@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
@@ -13,7 +13,9 @@ import styles from './FilmHeaderBar.module.css';
 export default function FilmHeaderBar() {
 	const params = useParams();
 	const router = useRouter();
+	const pathname = usePathname();
 	const filmId = params.id as string;
+	const isSearchPage = pathname === '/search';
 
 	const { data: filmData } = useSWR<FilmData>(
 		filmId ? ['film-details', filmId] : null,
@@ -97,22 +99,24 @@ export default function FilmHeaderBar() {
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} onRemove={handleRemoveFromHistory} />
-				<div className={styles.search}>
-					<button
-						type="button"
-						className={styles.searchToggle}
-						aria-label={isSearchOpen ? 'Close search' : 'Search for a film'}
-						aria-expanded={isSearchOpen}
-						onClick={() => {
-							if (!isSearchOpen) scrollYRef.current = window.scrollY;
-							setIsSearchOpen(open => !open);
-						}}
-					>
-						{isSearchOpen
-							? <X size={18} weight="bold" />
-							: <MagnifyingGlass size={18} weight="bold" />}
-					</button>
-				</div>
+				{!isSearchPage && (
+					<div className={styles.search}>
+						<button
+							type="button"
+							className={styles.searchToggle}
+							aria-label={isSearchOpen ? 'Close search' : 'Search for a film'}
+							aria-expanded={isSearchOpen}
+							onClick={() => {
+								if (!isSearchOpen) scrollYRef.current = window.scrollY;
+								setIsSearchOpen(open => !open);
+							}}
+						>
+							{isSearchOpen
+								? <X size={18} weight="bold" />
+								: <MagnifyingGlass size={18} weight="bold" />}
+						</button>
+					</div>
+				)}
 			</div>
 			<FilmSearchPanel
 				variant="modal"
