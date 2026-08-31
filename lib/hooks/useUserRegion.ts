@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'cineflux:user-region-v1';
 const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-const FALLBACK_REGION = 'US';
+const FALLBACK_REGION = 'AU';
 
 type CachedRegion = {
 	country: string;
@@ -50,7 +50,7 @@ const resolveRegionFromCoords = async (latitude: number, longitude: number): Pro
  * Resolves an ISO country code for watch-provider lookups, using the
  * browser's Geolocation API (reverse-geocoded via BigDataCloud) rather than
  * a server-side geo header — this project deploys to AWS Amplify, which
- * doesn't inject one the way Vercel does. Falls back to US on denial/error.
+ * doesn't inject one the way Vercel does. Falls back to AU on denial/error.
  */
 export function useUserRegion(): { region: string; loading: boolean } {
 	const [region, setRegion] = useState<string | null>(null);
