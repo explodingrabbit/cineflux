@@ -86,6 +86,7 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	const hasProviders = providerGroups.length > 0;
 	const watchLink = providers?.link;
 
+	const tmdbUrl = `https://www.themoviedb.org/movie/${tmdbId}`;
 	const imdbUrl = imdbId ? `https://www.imdb.com/title/${imdbId}/` : null;
 	const letterboxdUrl = `https://letterboxd.com/tmdb/${tmdbId}/`;
 
@@ -131,6 +132,10 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 				)}
 
 				<div className={styles.links}>
+					<a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className={styles.linkPill}>
+						TMDB
+						<ArrowSquareOut size={11} weight="bold" aria-hidden="true" />
+					</a>
 					{imdbUrl && (
 						<a href={imdbUrl} target="_blank" rel="noopener noreferrer" className={styles.linkPill}>
 							IMDb
@@ -165,7 +170,8 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 							</span>
 						);
 					})}
-					{hasProviders && (imdbUrl || letterboxdUrl) && <span className={styles.iconDivider} />}
+					{hasProviders && <span className={styles.iconDivider} />}
+					<span className={styles.iconTile}>TM</span>
 					{imdbUrl && <span className={styles.iconTile}>IM</span>}
 					<span className={styles.iconTile}>LB</span>
 					<span className={styles.iconRowSpacer} />
@@ -198,6 +204,10 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 					)}
 
 					<span className={styles.sheetSectionLabel}>More about this film</span>
+					<a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
+						<span>TMDB</span>
+						<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
+					</a>
 					{imdbUrl && (
 						<a href={imdbUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
 							<span>IMDb</span>
