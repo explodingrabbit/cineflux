@@ -11,7 +11,7 @@ import type {
 } from '@/app/api/film/[id]/paths/route';
 import PathSection from '@/components/PathSection';
 import LoadingIndicator from '@/components/LoadingIndicator';
-import WhereToWatch from '@/components/WhereToWatch';
+import FilmLinks from '@/components/FilmLinks';
 import { fetchFilmPaths, fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -216,7 +216,7 @@ export default function FilmDetailsPage() {
 								Forget this film
 							</button>
 
-							<WhereToWatch
+							<FilmLinks
 								providers={watchProviders ?? null}
 								imdbId={film.imdb_id}
 								tmdbId={film.id}

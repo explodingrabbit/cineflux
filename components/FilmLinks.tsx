@@ -3,12 +3,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
-import styles from './WhereToWatch.module.css';
+import styles from './FilmLinks.module.css';
 import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 
-type WhereToWatchProps = {
+type FilmLinksProps = {
 	providers: WatchProviders | null;
 	imdbId: string | null;
 	tmdbId: number;
@@ -45,7 +45,7 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 	);
 };
 
-export default function WhereToWatch({ providers, imdbId, tmdbId, loading }: WhereToWatchProps) {
+export default function FilmLinks({ providers, imdbId, tmdbId, loading }: FilmLinksProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
