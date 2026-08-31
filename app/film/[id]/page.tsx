@@ -220,7 +220,6 @@ export default function FilmDetailsPage() {
 								providers={watchProviders ?? null}
 								imdbId={film.imdb_id}
 								tmdbId={film.id}
-								region={region}
 								loading={watchProvidersLoading || regionLoading}
 							/>
 						</div>

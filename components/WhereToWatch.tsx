@@ -6,12 +6,12 @@ import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import styles from './WhereToWatch.module.css';
 import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
+import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 
 type WhereToWatchProps = {
 	providers: WatchProviders | null;
 	imdbId: string | null;
 	tmdbId: number;
-	region: string;
 	loading: boolean;
 };
 
@@ -19,6 +19,9 @@ const PROVIDER_LOGO_BASE = 'https://image.tmdb.org/t/p/w92';
 
 const sortByPriority = (list?: WatchProvider[]) =>
 	[...(list ?? [])].sort((a, b) => a.display_priority - b.display_priority);
+
+const dedupeByProvider = (list: WatchProvider[]) =>
+	list.filter((p, index) => list.findIndex(other => other.provider_id === p.provider_id) === index);
 
 // TMDB's JustWatch data terms require linking through their own "watch
 // offers" page rather than deep-linking users straight to a provider's
@@ -42,10 +45,11 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 	);
 };
 
-export default function WhereToWatch({ providers, imdbId, tmdbId, region, loading }: WhereToWatchProps) {
+export default function WhereToWatch({ providers, imdbId, tmdbId, loading }: WhereToWatchProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
+	const closeOnBackdropClick = useLightDismissDialog(sheetRef);
 
 	// Resizing past the desktop breakpoint (see .module.css) sets .mobile's
 	// ancestor to display:none, which forces the dialog out of the top layer
@@ -62,9 +66,6 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	}, []);
 
 	if (loading) return null;
-
-	const dedupeByProvider = (list: WatchProvider[]) =>
-		list.filter((p, index) => list.findIndex(other => other.provider_id === p.provider_id) === index);
 
 	// TMDB returns five possible categories; flatrate/rent/buy are the
 	// commonly-known ones but `free` (e.g. a public broadcaster) and `ads`
@@ -86,25 +87,17 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	const hasProviders = providerGroups.length > 0;
 	const watchLink = providers?.link;
 
-	const tmdbUrl = `https://www.themoviedb.org/movie/${tmdbId}`;
-	const imdbUrl = imdbId ? `https://www.imdb.com/title/${imdbId}/` : null;
-	const letterboxdUrl = `https://letterboxd.com/tmdb/${tmdbId}/`;
+	const externalLinks = [
+		{ key: 'tmdb', label: 'TMDB', abbr: 'TM', href: `https://www.themoviedb.org/movie/${tmdbId}` },
+		...(imdbId ? [{ key: 'imdb', label: 'IMDb', abbr: 'IM', href: `https://www.imdb.com/title/${imdbId}/` }] : []),
+		{ key: 'letterboxd', label: 'Letterboxd', abbr: 'LB', href: `https://letterboxd.com/tmdb/${tmdbId}/` },
+	];
 
 	// The same provider can appear in more than one group (e.g. offered both
 	// free and for rent) — fine for the desktop/sheet groups, which are
 	// shown separately, but the compact mobile icon row shows one icon per
 	// provider regardless of group.
 	const allProviders = dedupeByProvider(providerGroups.flatMap(group => group.list));
-
-	// Native <dialog> doesn't light-dismiss on backdrop click by default —
-	// close it when a click lands outside the sheet's own box (i.e. on the
-	// ::backdrop) rather than inside it.
-	const closeOnBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
-		const rect = e.currentTarget.getBoundingClientRect();
-		const insideSheet =
-			e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-		if (!insideSheet) e.currentTarget.close();
-	};
 
 	return (
 		<div className={styles.container}>
@@ -132,20 +125,12 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 				)}
 
 				<div className={styles.links}>
-					<a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className={styles.linkPill}>
-						TMDB
-						<ArrowSquareOut size={11} weight="bold" aria-hidden="true" />
-					</a>
-					{imdbUrl && (
-						<a href={imdbUrl} target="_blank" rel="noopener noreferrer" className={styles.linkPill}>
-							IMDb
+					{externalLinks.map(link => (
+						<a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer" className={styles.linkPill}>
+							{link.label}
 							<ArrowSquareOut size={11} weight="bold" aria-hidden="true" />
 						</a>
-					)}
-					<a href={letterboxdUrl} target="_blank" rel="noopener noreferrer" className={styles.linkPill}>
-						Letterboxd
-						<ArrowSquareOut size={11} weight="bold" aria-hidden="true" />
-					</a>
+					))}
 				</div>
 			</div>
 
@@ -171,9 +156,9 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 						);
 					})}
 					{hasProviders && <span className={styles.iconDivider} />}
-					<span className={styles.iconTile}>TM</span>
-					{imdbUrl && <span className={styles.iconTile}>IM</span>}
-					<span className={styles.iconTile}>LB</span>
+					{externalLinks.map(link => (
+						<span key={link.key} className={styles.iconTile}>{link.abbr}</span>
+					))}
 					<span className={styles.iconRowSpacer} />
 					<CaretRight size={18} weight="bold" color="var(--color-muted)" aria-hidden="true" />
 				</button>
@@ -204,20 +189,12 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 					)}
 
 					<span className={styles.sheetSectionLabel}>More about this film</span>
-					<a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
-						<span>TMDB</span>
-						<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
-					</a>
-					{imdbUrl && (
-						<a href={imdbUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
-							<span>IMDb</span>
+					{externalLinks.map(link => (
+						<a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
+							<span>{link.label}</span>
 							<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
 						</a>
-					)}
-					<a href={letterboxdUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
-						<span>Letterboxd</span>
-						<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
-					</a>
+					))}
 
 					<button type="button" className={styles.closeButton} onClick={() => sheetRef.current?.close()}>
 						Close

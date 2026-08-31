@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
+import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 import styles from './FilmSearchPanel.module.css';
 
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
@@ -38,6 +39,7 @@ export default function FilmSearchPanel({
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const dialogRef = useRef<HTMLDialogElement>(null);
+	const handleBackdropClick = useLightDismissDialog(dialogRef);
 
 	// Drive the native dialog imperatively — showModal()/close() are the only way
 	// to get real modal behavior (top-layer + ::backdrop + focus containment);
@@ -103,18 +105,6 @@ export default function FilmSearchPanel({
 			if (debounceRef.current) clearTimeout(debounceRef.current);
 		};
 	}, [query]);
-
-	// Native dialogs don't close on backdrop click by default; the standard
-	// recipe is a geometry check on the dialog's own click handler, since the
-	// ::backdrop click still dispatches with the dialog as the effective target.
-	const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
-		const rect = dialogRef.current?.getBoundingClientRect();
-		if (!rect) return;
-		const inside =
-			e.clientX >= rect.left && e.clientX <= rect.right &&
-			e.clientY >= rect.top && e.clientY <= rect.bottom;
-		if (!inside) dialogRef.current?.close();
-	};
 
 	const body = (
 		<>
