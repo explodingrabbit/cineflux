@@ -86,3 +86,13 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* Shared native <dialog> backdrop treatment, composed into any modal dialog
+   panel (search panel, where-to-watch sheet, ...) via CSS Modules'
+   `composes: dialogBackdrop from global;` so they stay visually consistent
+   without duplicating the rule per component. */
+.dialogBackdrop::backdrop {
+  background: rgba(1, 1, 1, 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
