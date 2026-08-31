@@ -63,10 +63,18 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 
 	if (loading) return null;
 
-	const flatrate = sortByPriority(providers?.flatrate);
-	const rent = sortByPriority(providers?.rent);
-	const buy = sortByPriority(providers?.buy);
-	const hasProviders = flatrate.length > 0 || rent.length > 0 || buy.length > 0;
+	// TMDB returns five possible categories; flatrate/rent/buy are the
+	// commonly-known ones but `free` (e.g. a public broadcaster) and `ads`
+	// (free with ads, e.g. Tubi/Pluto) are just as real and were previously
+	// dropped entirely since nothing read them.
+	const categories = [
+		{ key: 'flatrate', label: 'Stream', badge: 'SUB', list: sortByPriority(providers?.flatrate) },
+		{ key: 'free', label: 'Free', badge: 'FREE', list: sortByPriority(providers?.free) },
+		{ key: 'ads', label: 'Ads', badge: 'ADS', list: sortByPriority(providers?.ads) },
+		{ key: 'rent', label: 'Rent', badge: undefined, list: sortByPriority(providers?.rent) },
+		{ key: 'buy', label: 'Buy', badge: undefined, list: sortByPriority(providers?.buy) },
+	].filter(category => category.list.length > 0);
+	const hasProviders = categories.length > 0;
 	const watchLink = providers?.link;
 
 	const imdbUrl = imdbId ? `https://www.imdb.com/title/${imdbId}/` : null;
@@ -75,7 +83,7 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	// The same provider can appear under multiple categories (e.g. rent + buy) —
 	// fine for the desktop/sheet groups, which are shown separately, but the
 	// compact mobile row shows one icon per provider regardless of category.
-	const allProviders = [...flatrate, ...rent, ...buy].filter(
+	const allProviders = categories.flatMap(category => category.list).filter(
 		(p, index, list) => list.findIndex(other => other.provider_id === p.provider_id) === index
 	);
 
@@ -95,36 +103,16 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 			<div className={styles.desktop}>
 				{hasProviders && (
 					<div className={styles.groups}>
-						{flatrate.length > 0 && (
-							<div className={styles.group}>
-								<span className={styles.groupLabel}>Stream</span>
+						{categories.map(category => (
+							<div key={category.key} className={styles.group}>
+								<span className={styles.groupLabel}>{category.label}</span>
 								<div className={styles.tileRow}>
-									{flatrate.map(p => (
-										<ProviderTile key={`flatrate-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
+									{category.list.map(p => (
+										<ProviderTile key={`${category.key}-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
 									))}
 								</div>
 							</div>
-						)}
-						{rent.length > 0 && (
-							<div className={styles.group}>
-								<span className={styles.groupLabel}>Rent</span>
-								<div className={styles.tileRow}>
-									{rent.map(p => (
-										<ProviderTile key={`rent-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
-									))}
-								</div>
-							</div>
-						)}
-						{buy.length > 0 && (
-							<div className={styles.group}>
-								<span className={styles.groupLabel}>Buy</span>
-								<div className={styles.tileRow}>
-									{buy.map(p => (
-										<ProviderTile key={`buy-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
-									))}
-								</div>
-							</div>
-						)}
+						))}
 						<p className={styles.attribution}>
 							Streaming data by{' '}
 							<a href={watchLink ?? 'https://www.justwatch.com'} target="_blank" rel="noopener noreferrer">
@@ -189,15 +177,9 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 						<span className={styles.sheetRegion}>{region}</span>
 					</div>
 
-					{flatrate.map(p => (
-						<SheetProviderRow key={`flatrate-${p.provider_id}`} provider={p} watchLink={watchLink} badge="SUB" />
-					))}
-					{rent.map(p => (
-						<SheetProviderRow key={`rent-${p.provider_id}`} provider={p} watchLink={watchLink} />
-					))}
-					{buy.map(p => (
-						<SheetProviderRow key={`buy-${p.provider_id}`} provider={p} watchLink={watchLink} />
-					))}
+					{categories.map(category => category.list.map(p => (
+						<SheetProviderRow key={`${category.key}-${p.provider_id}`} provider={p} watchLink={watchLink} badge={category.badge} />
+					)))}
 
 					{hasProviders && (
 						<p className={styles.attribution}>

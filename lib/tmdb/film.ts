@@ -40,6 +40,8 @@ export type WatchProvider = {
 export type WatchProviders = {
 	link?: string;
 	flatrate?: WatchProvider[];
+	free?: WatchProvider[];
+	ads?: WatchProvider[];
 	rent?: WatchProvider[];
 	buy?: WatchProvider[];
 }
