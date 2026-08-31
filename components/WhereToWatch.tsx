@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import styles from './WhereToWatch.module.css';
@@ -42,7 +42,7 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 };
 
 export default function WhereToWatch({ providers, imdbId, tmdbId, region, loading }: WhereToWatchProps) {
-	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetRef = useRef<HTMLDialogElement>(null);
 
 	if (loading) return null;
 
@@ -61,6 +61,16 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	const allProviders = [...flatrate, ...rent, ...buy].filter(
 		(p, index, list) => list.findIndex(other => other.provider_id === p.provider_id) === index
 	);
+
+	// Native <dialog> doesn't light-dismiss on backdrop click by default —
+	// close it when a click lands outside the sheet's own box (i.e. on the
+	// ::backdrop) rather than inside it.
+	const closeOnBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+		const rect = e.currentTarget.getBoundingClientRect();
+		const insideSheet =
+			e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+		if (!insideSheet) e.currentTarget.close();
+	};
 
 	return (
 		<div className={styles.container}>
@@ -123,7 +133,7 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 
 			{/* Mobile: single icon row that opens a bottom sheet with the full list */}
 			<div className={styles.mobile}>
-				<button type="button" className={styles.iconRow} onClick={() => setSheetOpen(true)}>
+				<button type="button" className={styles.iconRow} onClick={() => sheetRef.current?.showModal()}>
 					{allProviders.map(p => {
 						const logo = p.logo_path ? `${PROVIDER_LOGO_BASE}${p.logo_path}` : null;
 						return (
@@ -141,53 +151,48 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 					<CaretRight size={18} weight="bold" color="var(--color-muted)" aria-hidden="true" />
 				</button>
 
-				{sheetOpen && (
-					<>
-						<div className={styles.backdrop} onClick={() => setSheetOpen(false)} />
-						<div className={styles.sheet}>
-							<div className={styles.sheetHandle} />
-							<div className={styles.sheetHeader}>
-								<span className={styles.groupLabel}>Where to watch</span>
-								<span className={styles.sheetRegion}>{region}</span>
-							</div>
+				<dialog ref={sheetRef} className={styles.sheet} aria-label="Where to watch" onClick={closeOnBackdropClick}>
+					<div className={styles.sheetHandle} />
+					<div className={styles.sheetHeader}>
+						<span className={styles.groupLabel}>Where to watch</span>
+						<span className={styles.sheetRegion}>{region}</span>
+					</div>
 
-							{flatrate.map(p => (
-								<SheetProviderRow key={`flatrate-${p.provider_id}`} provider={p} watchLink={watchLink} badge="SUB" />
-							))}
-							{rent.map(p => (
-								<SheetProviderRow key={`rent-${p.provider_id}`} provider={p} watchLink={watchLink} />
-							))}
-							{buy.map(p => (
-								<SheetProviderRow key={`buy-${p.provider_id}`} provider={p} watchLink={watchLink} />
-							))}
+					{flatrate.map(p => (
+						<SheetProviderRow key={`flatrate-${p.provider_id}`} provider={p} watchLink={watchLink} badge="SUB" />
+					))}
+					{rent.map(p => (
+						<SheetProviderRow key={`rent-${p.provider_id}`} provider={p} watchLink={watchLink} />
+					))}
+					{buy.map(p => (
+						<SheetProviderRow key={`buy-${p.provider_id}`} provider={p} watchLink={watchLink} />
+					))}
 
-							{hasProviders && (
-								<p className={styles.attribution}>
-									Streaming data by{' '}
-									<a href={watchLink ?? 'https://www.justwatch.com'} target="_blank" rel="noopener noreferrer">
-										JustWatch
-									</a>
-								</p>
-							)}
-
-							<span className={styles.sheetSectionLabel}>More about this film</span>
-							{imdbUrl && (
-								<a href={imdbUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
-									<span>IMDb</span>
-									<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
-								</a>
-							)}
-							<a href={letterboxdUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
-								<span>Letterboxd</span>
-								<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
+					{hasProviders && (
+						<p className={styles.attribution}>
+							Streaming data by{' '}
+							<a href={watchLink ?? 'https://www.justwatch.com'} target="_blank" rel="noopener noreferrer">
+								JustWatch
 							</a>
+						</p>
+					)}
 
-							<button type="button" className={styles.closeButton} onClick={() => setSheetOpen(false)}>
-								Close
-							</button>
-						</div>
-					</>
-				)}
+					<span className={styles.sheetSectionLabel}>More about this film</span>
+					{imdbUrl && (
+						<a href={imdbUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
+							<span>IMDb</span>
+							<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
+						</a>
+					)}
+					<a href={letterboxdUrl} target="_blank" rel="noopener noreferrer" className={styles.sheetLinkRow}>
+						<span>Letterboxd</span>
+						<ArrowSquareOut size={16} weight="bold" aria-hidden="true" />
+					</a>
+
+					<button type="button" className={styles.closeButton} onClick={() => sheetRef.current?.close()}>
+						Close
+					</button>
+				</dialog>
 			</div>
 		</div>
 	);
