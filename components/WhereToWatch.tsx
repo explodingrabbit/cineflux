@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import styles from './WhereToWatch.module.css';
@@ -46,6 +46,20 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	const sheetRef = useRef<HTMLDialogElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
+
+	// Resizing past the desktop breakpoint (see .module.css) sets .mobile's
+	// ancestor to display:none, which forces the dialog out of the top layer
+	// without firing its `close` event — `.open` stays true and our onClose
+	// handler never runs, so the scroll lock never releases. Close it
+	// ourselves the moment we cross into desktop territory.
+	useEffect(() => {
+		const desktopBreakpoint = window.matchMedia('(min-width: 769px)');
+		const handleChange = (e: MediaQueryListEvent) => {
+			if (e.matches && sheetRef.current?.open) sheetRef.current.close();
+		};
+		desktopBreakpoint.addEventListener('change', handleChange);
+		return () => desktopBreakpoint.removeEventListener('change', handleChange);
+	}, []);
 
 	if (loading) return null;
 
