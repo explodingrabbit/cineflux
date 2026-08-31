@@ -202,27 +202,6 @@
 	gap: 0.5rem;
 }
 
-.sheetHandle {
-	width: 36px;
-	height: 4px;
-	border-radius: var(--radius-full);
-	background: var(--color-line);
-	align-self: center;
-	margin-bottom: 0.5rem;
-}
-
-.sheetHeader {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-}
-
-.sheetRegion {
-	font-size: 0.7rem;
-	color: var(--color-muted-weak);
-}
-
 .sheetProviderRow {
 	display: flex;
 	align-items: center;

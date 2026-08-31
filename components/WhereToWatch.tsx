@@ -179,12 +179,6 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 					onClick={closeOnBackdropClick}
 					onClose={() => setIsSheetOpen(false)}
 				>
-					<div className={styles.sheetHandle} />
-					<div className={styles.sheetHeader}>
-						<span className={styles.groupLabel}>Where to watch</span>
-						<span className={styles.sheetRegion}>{region}</span>
-					</div>
-
 					{providerGroups.map(group => (
 						<Fragment key={group.key}>
 							<span className={styles.sheetSectionLabel}>{group.label}</span>
