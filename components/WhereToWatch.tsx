@@ -145,6 +145,7 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, loading }: Whe
 						setIsSheetOpen(true);
 					}}
 				>
+					<span className={styles.iconRowLabel}>Links</span>
 					{allProviders.map(p => {
 						const logo = p.logo_path ? `${PROVIDER_LOGO_BASE}${p.logo_path}` : null;
 						return (

@@ -170,6 +170,15 @@
 	flex-shrink: 0;
 }
 
+.iconRowLabel {
+	flex-shrink: 0;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--color-muted);
+}
+
 .iconRowSpacer {
 	flex: 1;
 	min-width: 0.5rem;
