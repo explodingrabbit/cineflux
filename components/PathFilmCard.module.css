@@ -66,12 +66,6 @@
 /* Responsive Design */
 @media (max-width: 768px) {
 	.pathFilmCard {
-		width: 196px;
-	}
-}
-
-@media (max-width: 480px) {
-	.pathFilmCard {
-		width: 176px;
+		width: clamp(140px, 33vw, 216px);
 	}
 }
