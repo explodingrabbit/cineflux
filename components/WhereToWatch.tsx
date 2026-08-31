@@ -63,17 +63,35 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 
 	if (loading) return null;
 
+	const dedupeByProvider = (list: WatchProvider[]) =>
+		list.filter((p, index) => list.findIndex(other => other.provider_id === p.provider_id) === index);
+
 	// TMDB returns five possible categories; flatrate/rent/buy are the
 	// commonly-known ones but `free` (e.g. a public broadcaster) and `ads`
 	// (free with ads, e.g. Tubi/Pluto) are just as real and were previously
 	// dropped entirely since nothing read them.
+	const flatrate = sortByPriority(providers?.flatrate);
+	const free = sortByPriority(providers?.free);
+	const ads = sortByPriority(providers?.ads);
+	const rent = sortByPriority(providers?.rent);
+	const buy = sortByPriority(providers?.buy);
+
+	// The sheet has room to distinguish every category (with an accurate
+	// SUB/FREE/ADS badge per row), but the desktop sidebar doesn't have room
+	// for five separate headers — Free/Ads share a header, as do Rent/Buy,
+	// since the underlying distinction doesn't change where you'd click.
 	const categories = [
-		{ key: 'flatrate', label: 'Stream', badge: 'SUB', list: sortByPriority(providers?.flatrate) },
-		{ key: 'free', label: 'Free', badge: 'FREE', list: sortByPriority(providers?.free) },
-		{ key: 'ads', label: 'Ads', badge: 'ADS', list: sortByPriority(providers?.ads) },
-		{ key: 'rent', label: 'Rent', badge: undefined, list: sortByPriority(providers?.rent) },
-		{ key: 'buy', label: 'Buy', badge: undefined, list: sortByPriority(providers?.buy) },
+		{ key: 'flatrate', label: 'Stream', badge: 'SUB', list: flatrate },
+		{ key: 'free', label: 'Free', badge: 'FREE', list: free },
+		{ key: 'ads', label: 'Ads', badge: 'ADS', list: ads },
+		{ key: 'rent', label: 'Rent', badge: undefined, list: rent },
+		{ key: 'buy', label: 'Buy', badge: undefined, list: buy },
 	].filter(category => category.list.length > 0);
+	const desktopGroups = [
+		{ key: 'free-ads', label: 'Free', list: dedupeByProvider([...free, ...ads]) },
+		{ key: 'flatrate', label: 'Stream', list: flatrate },
+		{ key: 'rent-buy', label: 'Rent or Buy', list: dedupeByProvider([...rent, ...buy]) },
+	].filter(group => group.list.length > 0);
 	const hasProviders = categories.length > 0;
 	const watchLink = providers?.link;
 
@@ -99,16 +117,16 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 
 	return (
 		<div className={styles.container}>
-			{/* Desktop: logo-grid layout, grouped by Stream/Rent/Buy */}
+			{/* Desktop: logo-grid layout, grouped by Stream/Free/Rent-or-Buy */}
 			<div className={styles.desktop}>
 				{hasProviders && (
 					<div className={styles.groups}>
-						{categories.map(category => (
-							<div key={category.key} className={styles.group}>
-								<span className={styles.groupLabel}>{category.label}</span>
+						{desktopGroups.map(group => (
+							<div key={group.key} className={styles.group}>
+								<span className={styles.groupLabel}>{group.label}</span>
 								<div className={styles.tileRow}>
-									{category.list.map(p => (
-										<ProviderTile key={`${category.key}-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
+									{group.list.map(p => (
+										<ProviderTile key={`${group.key}-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
 									))}
 								</div>
 							</div>
