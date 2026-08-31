@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import styles from './WhereToWatch.module.css';
 import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
+import { useScrollLock } from '@/lib/hooks/useScrollLock';
 
 type WhereToWatchProps = {
 	providers: WatchProviders | null;
@@ -43,31 +44,8 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 
 export default function WhereToWatch({ providers, imdbId, tmdbId, region, loading }: WhereToWatchProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
-	const scrollYRef = useRef(0);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
-
-	// Lock background scroll while the sheet is open — same technique
-	// FilmHeaderBar uses for the search panel. Plain `overflow: hidden` snaps
-	// scroll to 0, so pin body to `position: fixed` at the current offset
-	// instead and restore it on close.
-	useEffect(() => {
-		if (!isSheetOpen) return;
-		const scrollY = scrollYRef.current;
-		document.documentElement.style.overflow = 'hidden';
-		document.body.style.position = 'fixed';
-		document.body.style.top = `-${scrollY}px`;
-		document.body.style.left = '0';
-		document.body.style.right = '0';
-
-		return () => {
-			document.documentElement.style.overflow = '';
-			document.body.style.position = '';
-			document.body.style.top = '';
-			document.body.style.left = '';
-			document.body.style.right = '';
-			window.scrollTo(0, scrollY);
-		};
-	}, [isSheetOpen]);
+	const captureScrollPosition = useScrollLock(isSheetOpen);
 
 	if (loading) return null;
 
@@ -162,7 +140,7 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 					type="button"
 					className={styles.iconRow}
 					onClick={() => {
-						scrollYRef.current = window.scrollY;
+						captureScrollPosition();
 						sheetRef.current?.showModal();
 						setIsSheetOpen(true);
 					}}
