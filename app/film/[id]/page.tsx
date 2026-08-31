@@ -11,8 +11,11 @@ import type {
 } from '@/app/api/film/[id]/paths/route';
 import PathSection from '@/components/PathSection';
 import LoadingIndicator from '@/components/LoadingIndicator';
-import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
+import WhereToWatch from '@/components/WhereToWatch';
+import { fetchFilmPaths, fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { useUserRegion } from '@/lib/hooks/useUserRegion';
+import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
@@ -46,6 +49,16 @@ export default function FilmDetailsPage() {
 	const error = filmFetchError
 		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
 		: null;
+
+	const { region, loading: regionLoading } = useUserRegion();
+	const { data: watchProviders, isLoading: watchProvidersLoading } = useSWR<WatchProviders | null>(
+		filmId && !regionLoading ? ['watch-providers', filmId, region] : null,
+		fetchWatchProviders,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+		}
+	);
 
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
@@ -199,6 +212,14 @@ export default function FilmDetailsPage() {
 									<X size={16} weight="bold" aria-hidden="true" />
 									Forget this film
 								</button>
+
+								<WhereToWatch
+									providers={watchProviders ?? null}
+									imdbId={film.imdb_id}
+									tmdbId={film.id}
+									region={region}
+									loading={watchProvidersLoading || regionLoading}
+								/>
 							</div>
 						</div>
 					</div>

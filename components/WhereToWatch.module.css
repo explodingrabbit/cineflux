@@ -1,0 +1,313 @@
+.container {
+	display: flex;
+	flex-direction: column;
+}
+
+.groupLabel {
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--color-muted);
+}
+
+.attribution {
+	font-size: 0.7rem;
+	color: var(--color-muted-weak);
+	margin: 0;
+}
+
+.attribution a {
+	color: var(--color-muted-weak);
+	text-decoration: underline;
+}
+
+.attribution a:hover {
+	color: var(--color-accent);
+}
+
+/* Desktop: logo-grid layout */
+
+.desktop {
+	display: flex;
+	flex-direction: column;
+}
+
+.groups {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	margin-top: 0.5rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--color-line);
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.tileRow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.tile {
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-line);
+	background: var(--color-raised);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.tile:hover {
+	border-color: var(--color-accent);
+	transform: translateY(-2px);
+}
+
+.tileLogo {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.tileLogoFallback,
+.iconTileFallback {
+	font-size: 10px;
+	color: var(--color-muted);
+	text-transform: uppercase;
+}
+
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-top: 0.5rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--color-line);
+}
+
+.linkPill {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.35rem 0.7rem;
+	border-radius: var(--radius-full);
+	border: 1px solid var(--color-line);
+	background: var(--color-raised);
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--color-text-secondary);
+}
+
+.linkPill:hover {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+}
+
+/* Mobile: icon row + flyout sheet */
+
+.mobile {
+	display: none;
+}
+
+.iconRow {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-height: 44px;
+	padding: 0.75rem 0 0;
+	border: none;
+	border-top: 1px solid var(--color-line);
+	background: transparent;
+	color: var(--color-text-secondary);
+	font-family: inherit;
+	cursor: pointer;
+	text-align: left;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.iconRow::-webkit-scrollbar {
+	display: none;
+}
+
+.iconTile {
+	width: 32px;
+	height: 32px;
+	flex-shrink: 0;
+	border-radius: var(--radius-full);
+	border: 1px solid var(--color-line);
+	background: var(--color-raised);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	font-size: 9px;
+	color: var(--color-muted);
+}
+
+.iconTileLogo {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.iconDivider {
+	width: 1px;
+	height: 22px;
+	background: var(--color-line);
+	margin: 0 0.15rem;
+	flex-shrink: 0;
+}
+
+.iconRowSpacer {
+	flex: 1;
+	min-width: 0.5rem;
+}
+
+.backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	background: rgba(1, 1, 1, 0.6);
+	backdrop-filter: blur(2px);
+}
+
+.sheet {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 101;
+	max-height: 80vh;
+	overflow-y: auto;
+	background: var(--color-surface);
+	border-top: 1px solid var(--color-line);
+	border-radius: 20px 20px 0 0;
+	box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+	padding: 0.75rem 1rem 2rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.sheetHandle {
+	width: 36px;
+	height: 4px;
+	border-radius: var(--radius-full);
+	background: var(--color-line);
+	align-self: center;
+	margin-bottom: 0.5rem;
+}
+
+.sheetHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.sheetRegion {
+	font-size: 0.7rem;
+	color: var(--color-muted-weak);
+}
+
+.sheetProviderRow {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 56px;
+	padding: 0.5rem 0;
+	border-bottom: 1px solid var(--color-line);
+	color: inherit;
+	text-decoration: none;
+}
+
+.sheetRowLogo {
+	width: 40px;
+	height: 40px;
+	flex-shrink: 0;
+	border-radius: var(--radius-sm);
+	background: var(--color-raised);
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.sheetRowName {
+	flex: 1;
+	min-width: 0;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: var(--color-text);
+}
+
+.sheetRowBadge {
+	flex-shrink: 0;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	color: var(--color-green);
+}
+
+.sheetSectionLabel {
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--color-muted);
+	padding-top: 0.75rem;
+}
+
+.sheetLinkRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 52px;
+	padding: 0.5rem 0;
+	border-bottom: 1px solid var(--color-line);
+	color: var(--color-text);
+	font-size: 0.95rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.sheetLinkRow svg {
+	color: var(--color-muted);
+}
+
+.closeButton {
+	margin-top: 0.75rem;
+	min-height: 48px;
+	border-radius: var(--radius-md);
+	border: 1px solid var(--color-line);
+	background: var(--color-raised);
+	color: var(--color-text);
+	font-family: inherit;
+	font-size: 0.9rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+@media (max-width: 768px) {
+	.desktop {
+		display: none;
+	}
+
+	.mobile {
+		display: flex;
+		flex-direction: column;
+	}
+}

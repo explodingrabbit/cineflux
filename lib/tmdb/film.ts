@@ -27,6 +27,21 @@ export type FilmDetails = {
 	}>;
 	status: string;
 	tagline: string;
+	imdb_id: string | null;
+}
+
+export type WatchProvider = {
+	provider_id: number;
+	provider_name: string;
+	logo_path: string | null;
+	display_priority: number;
+}
+
+export type WatchProviders = {
+	link?: string;
+	flatrate?: WatchProvider[];
+	rent?: WatchProvider[];
+	buy?: WatchProvider[];
 }
 
 export type CrewMember = {
@@ -96,6 +111,30 @@ export async function getFilmCredits(filmId: string): Promise<Credits> {
 	}
 
 	return data as Credits;
+}
+
+/**
+ * Fetches watch providers (streaming/rent/buy) for a movie in a given region
+ */
+export async function getWatchProviders(filmId: string, region: string): Promise<WatchProviders | null> {
+	if (!filmId || !/^\d+$/.test(filmId)) {
+		throw new Error('Invalid film id');
+	}
+
+	const client = createClient();
+
+	const { data, error, response } = await client.GET('/3/movie/{movie_id}/watch/providers', {
+		params: {
+			path: { movie_id: Number(filmId) }
+		}
+	});
+
+	if (error) {
+		const status = (response as Response | undefined)?.status ?? 502;
+		throw new Error(`TMDB API error: ${status} - ${JSON.stringify(error)}`);
+	}
+
+	return data.results?.[region as keyof typeof data.results] as WatchProviders | undefined ?? null;
 }
 
 /**
