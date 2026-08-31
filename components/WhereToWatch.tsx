@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import styles from './WhereToWatch.module.css';
@@ -43,6 +43,31 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 
 export default function WhereToWatch({ providers, imdbId, tmdbId, region, loading }: WhereToWatchProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
+	const scrollYRef = useRef(0);
+	const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+	// Lock background scroll while the sheet is open — same technique
+	// FilmHeaderBar uses for the search panel. Plain `overflow: hidden` snaps
+	// scroll to 0, so pin body to `position: fixed` at the current offset
+	// instead and restore it on close.
+	useEffect(() => {
+		if (!isSheetOpen) return;
+		const scrollY = scrollYRef.current;
+		document.documentElement.style.overflow = 'hidden';
+		document.body.style.position = 'fixed';
+		document.body.style.top = `-${scrollY}px`;
+		document.body.style.left = '0';
+		document.body.style.right = '0';
+
+		return () => {
+			document.documentElement.style.overflow = '';
+			document.body.style.position = '';
+			document.body.style.top = '';
+			document.body.style.left = '';
+			document.body.style.right = '';
+			window.scrollTo(0, scrollY);
+		};
+	}, [isSheetOpen]);
 
 	if (loading) return null;
 
@@ -133,7 +158,15 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 
 			{/* Mobile: single icon row that opens a bottom sheet with the full list */}
 			<div className={styles.mobile}>
-				<button type="button" className={styles.iconRow} onClick={() => sheetRef.current?.showModal()}>
+				<button
+					type="button"
+					className={styles.iconRow}
+					onClick={() => {
+						scrollYRef.current = window.scrollY;
+						sheetRef.current?.showModal();
+						setIsSheetOpen(true);
+					}}
+				>
 					{allProviders.map(p => {
 						const logo = p.logo_path ? `${PROVIDER_LOGO_BASE}${p.logo_path}` : null;
 						return (
@@ -151,7 +184,13 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 					<CaretRight size={18} weight="bold" color="var(--color-muted)" aria-hidden="true" />
 				</button>
 
-				<dialog ref={sheetRef} className={styles.sheet} aria-label="Where to watch" onClick={closeOnBackdropClick}>
+				<dialog
+					ref={sheetRef}
+					className={styles.sheet}
+					aria-label="Where to watch"
+					onClick={closeOnBackdropClick}
+					onClose={() => setIsSheetOpen(false)}
+				>
 					<div className={styles.sheetHandle} />
 					<div className={styles.sheetHeader}>
 						<span className={styles.groupLabel}>Where to watch</span>
