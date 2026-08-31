@@ -2,6 +2,10 @@
 	min-height: 100vh;
 	color: var(--color-text);
 	position: relative;
+	margin-block-start: calc(var(--film-header-height) * -1);
+    display: flex;
+    justify-content: flex-start;
+    flex-direction: row;
 }
 
 /* Film detail gets an extra darkening layer on top of the shared projector
@@ -22,7 +26,7 @@
 	z-index: 1;
 	padding-inline: 2rem;
 	max-width: 1800px;
-	margin: 0 auto;
+	width: 100%;
 }
 
 /* Details left (sticky) / paths right, matching wireframe 3a */
@@ -35,6 +39,7 @@
 	   content height instead — no artificial extra scroll room is added
 	   just to give the sticky sidebar something to hold against. */
 	align-items: stretch;
+	min-height: 100%;
 
 	--gutter-width: 3rem;
 }
@@ -45,6 +50,7 @@
 	flex-shrink: 0;
 	padding: 1.5rem;
 	padding-inline-end: 3rem;
+	padding-block-start: calc(1.5rem + var(--film-header-height));
 }
 
 /* The background is a separate layer so it can bleed past .content's own
@@ -360,6 +366,7 @@
 	justify-content: center;
 	min-height: 50vh;
 	text-align: center;
+	flex-grow: 1;
 }
 
 .error p {
@@ -368,8 +375,19 @@
 	margin: 0 0 1rem 0;
 }
 
+/* Film Paths */
+.pathsColumn {
+	flex: 1;
+	min-width: 0;
+	padding-block: calc(2rem + var(--film-header-height)) 2rem;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
+	.page {
+		margin-block-start: 0;
+	}
+
 	.content {
 		padding: 1rem;
 		padding-block-start: 0;
@@ -388,8 +406,13 @@
 		--gutter-width: 1rem;
 	}
 
+	.pathsColumn {
+		padding-block: 2rem;
+	}
+
 	.detailColumn {
 		width: 100%;
+		padding-block-start: 1.5rem;
 	}
 
 	.detailColumn::before {
@@ -476,11 +499,11 @@
 	}
 }
 
-/* Film Paths */
-.pathsColumn {
-	flex: 1;
-	min-width: 0;
-	padding-block: 2rem;
+.pathsLoading {
+	flex-grow: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .pathsContainer {
