@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
 import styles from './WhereToWatch.module.css';
@@ -69,41 +69,31 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	// TMDB returns five possible categories; flatrate/rent/buy are the
 	// commonly-known ones but `free` (e.g. a public broadcaster) and `ads`
 	// (free with ads, e.g. Tubi/Pluto) are just as real and were previously
-	// dropped entirely since nothing read them.
+	// dropped entirely since nothing read them. Grouped into three — the
+	// underlying distinction (ads vs fully free; rent vs buy) doesn't change
+	// where you'd click, and this same grouping/order/labeling is shared by
+	// the desktop tile grid and the mobile sheet below.
 	const flatrate = sortByPriority(providers?.flatrate);
 	const free = sortByPriority(providers?.free);
 	const ads = sortByPriority(providers?.ads);
 	const rent = sortByPriority(providers?.rent);
 	const buy = sortByPriority(providers?.buy);
-
-	// The sheet has room to distinguish every category (with an accurate
-	// SUB/FREE/ADS badge per row), but the desktop sidebar doesn't have room
-	// for five separate headers — Free/Ads share a header, as do Rent/Buy,
-	// since the underlying distinction doesn't change where you'd click.
-	const categories = [
-		{ key: 'flatrate', label: 'Stream', badge: 'SUB', list: flatrate },
-		{ key: 'free', label: 'Free', badge: 'FREE', list: free },
-		{ key: 'ads', label: 'Ads', badge: 'ADS', list: ads },
-		{ key: 'rent', label: 'Rent', badge: undefined, list: rent },
-		{ key: 'buy', label: 'Buy', badge: undefined, list: buy },
-	].filter(category => category.list.length > 0);
-	const desktopGroups = [
+	const providerGroups = [
 		{ key: 'free-ads', label: 'Free', list: dedupeByProvider([...free, ...ads]) },
 		{ key: 'flatrate', label: 'Stream', list: flatrate },
 		{ key: 'rent-buy', label: 'Rent or Buy', list: dedupeByProvider([...rent, ...buy]) },
 	].filter(group => group.list.length > 0);
-	const hasProviders = categories.length > 0;
+	const hasProviders = providerGroups.length > 0;
 	const watchLink = providers?.link;
 
 	const imdbUrl = imdbId ? `https://www.imdb.com/title/${imdbId}/` : null;
 	const letterboxdUrl = `https://letterboxd.com/tmdb/${tmdbId}/`;
 
-	// The same provider can appear under multiple categories (e.g. rent + buy) —
-	// fine for the desktop/sheet groups, which are shown separately, but the
-	// compact mobile row shows one icon per provider regardless of category.
-	const allProviders = categories.flatMap(category => category.list).filter(
-		(p, index, list) => list.findIndex(other => other.provider_id === p.provider_id) === index
-	);
+	// The same provider can appear in more than one group (e.g. offered both
+	// free and for rent) — fine for the desktop/sheet groups, which are
+	// shown separately, but the compact mobile icon row shows one icon per
+	// provider regardless of group.
+	const allProviders = dedupeByProvider(providerGroups.flatMap(group => group.list));
 
 	// Native <dialog> doesn't light-dismiss on backdrop click by default —
 	// close it when a click lands outside the sheet's own box (i.e. on the
@@ -117,11 +107,11 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 
 	return (
 		<div className={styles.container}>
-			{/* Desktop: logo-grid layout, grouped by Stream/Free/Rent-or-Buy */}
+			{/* Desktop: logo-grid layout, grouped by Free/Stream/Rent-or-Buy */}
 			<div className={styles.desktop}>
 				{hasProviders && (
 					<div className={styles.groups}>
-						{desktopGroups.map(group => (
+						{providerGroups.map(group => (
 							<div key={group.key} className={styles.group}>
 								<span className={styles.groupLabel}>{group.label}</span>
 								<div className={styles.tileRow}>
@@ -195,9 +185,14 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 						<span className={styles.sheetRegion}>{region}</span>
 					</div>
 
-					{categories.map(category => category.list.map(p => (
-						<SheetProviderRow key={`${category.key}-${p.provider_id}`} provider={p} watchLink={watchLink} badge={category.badge} />
-					)))}
+					{providerGroups.map(group => (
+						<Fragment key={group.key}>
+							<span className={styles.sheetSectionLabel}>{group.label}</span>
+							{group.list.map(p => (
+								<SheetProviderRow key={p.provider_id} provider={p} watchLink={watchLink} />
+							))}
+						</Fragment>
+					))}
 
 					{hasProviders && (
 						<p className={styles.attribution}>
@@ -229,7 +224,7 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, region, loadin
 	);
 }
 
-const SheetProviderRow = ({ provider, watchLink, badge }: { provider: WatchProvider; watchLink?: string; badge?: string }) => {
+const SheetProviderRow = ({ provider, watchLink }: { provider: WatchProvider; watchLink?: string }) => {
 	const logo = provider.logo_path ? `${PROVIDER_LOGO_BASE}${provider.logo_path}` : null;
 	const inner = (
 		<>
@@ -239,7 +234,6 @@ const SheetProviderRow = ({ provider, watchLink, badge }: { provider: WatchProvi
 					: <span className={styles.iconTileFallback}>{provider.provider_name.slice(0, 2)}</span>}
 			</span>
 			<span className={styles.sheetRowName}>{provider.provider_name}</span>
-			{badge && <span className={styles.sheetRowBadge}>{badge}</span>}
 		</>
 	);
 
