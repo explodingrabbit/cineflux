@@ -88,9 +88,9 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, loading }: Whe
 	const watchLink = providers?.link;
 
 	const externalLinks = [
-		{ key: 'tmdb', label: 'TMDB', abbr: 'TM', href: `https://www.themoviedb.org/movie/${tmdbId}` },
-		...(imdbId ? [{ key: 'imdb', label: 'IMDb', abbr: 'IM', href: `https://www.imdb.com/title/${imdbId}/` }] : []),
-		{ key: 'letterboxd', label: 'Letterboxd', abbr: 'LB', href: `https://letterboxd.com/tmdb/${tmdbId}/` },
+		{ key: 'tmdb', label: 'TMDB', logo: '/logos/tmdb.svg', href: `https://www.themoviedb.org/movie/${tmdbId}` },
+		...(imdbId ? [{ key: 'imdb', label: 'IMDb', logo: '/logos/imdb.png', href: `https://www.imdb.com/title/${imdbId}/` }] : []),
+		{ key: 'letterboxd', label: 'Letterboxd', logo: '/logos/letterboxd.png', href: `https://letterboxd.com/tmdb/${tmdbId}/` },
 	];
 
 	// The same provider can appear in more than one group (e.g. offered both
@@ -157,7 +157,9 @@ export default function WhereToWatch({ providers, imdbId, tmdbId, loading }: Whe
 					})}
 					{hasProviders && <span className={styles.iconDivider} />}
 					{externalLinks.map(link => (
-						<span key={link.key} className={styles.iconTile}>{link.abbr}</span>
+						<span key={link.key} className={styles.iconTile}>
+							<Image src={link.logo} alt={link.label} width={32} height={32} className={styles.iconTileLogo} />
+						</span>
 					))}
 					<span className={styles.iconRowSpacer} />
 					<CaretRight size={18} weight="bold" color="var(--color-muted)" aria-hidden="true" />
