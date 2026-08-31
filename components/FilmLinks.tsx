@@ -12,7 +12,6 @@ type FilmLinksProps = {
 	providers: WatchProviders | null;
 	imdbId: string | null;
 	tmdbId: number;
-	loading: boolean;
 };
 
 const PROVIDER_LOGO_BASE = 'https://image.tmdb.org/t/p/w92';
@@ -45,7 +44,7 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 	);
 };
 
-export default function FilmLinks({ providers, imdbId, tmdbId, loading }: FilmLinksProps) {
+export default function FilmLinks({ providers, imdbId, tmdbId }: FilmLinksProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
@@ -64,8 +63,6 @@ export default function FilmLinks({ providers, imdbId, tmdbId, loading }: FilmLi
 		desktopBreakpoint.addEventListener('change', handleChange);
 		return () => desktopBreakpoint.removeEventListener('change', handleChange);
 	}, []);
-
-	if (loading) return null;
 
 	// TMDB returns five possible categories; flatrate/rent/buy are the
 	// commonly-known ones but `free` (e.g. a public broadcaster) and `ads`
