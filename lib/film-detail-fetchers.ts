@@ -1,6 +1,7 @@
 import type { FilmPaths } from '@/app/api/film/[id]/paths/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import type { Credits } from '@/app/api/film/[id]/credits/route';
+import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { readCachedFilmPaths, writeCachedFilmPaths } from '@/lib/film-paths-cache';
 
 export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<FilmPaths> => {
@@ -38,4 +39,14 @@ export const fetchFilmData = async ([, filmId]: [string, string]): Promise<FilmD
 	const film: FilmDetails = await filmResponse.json();
 	const credits: Credits = await creditsResponse.json();
 	return { film, credits };
+};
+
+export const fetchWatchProviders = async (
+	[, filmId, region]: [string, string, string]
+): Promise<WatchProviders | null> => {
+	const response = await fetch(`/api/film/${filmId}/watch-providers?region=${region}`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch watch providers');
+	}
+	return response.json();
 };

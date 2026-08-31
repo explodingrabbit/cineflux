@@ -92,6 +92,16 @@
 	overflow-anchor: none;
 }
 
+/* Wraps just the poster + title/meta block. Split out from
+   .detailColumnInner so the forget button and where-to-watch section (its
+   other children) can stay full-width on mobile instead of being squeezed
+   into whatever's left beside the poster once this switches to a row. */
+.posterRow {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
 .posterContainer {
 	width: 100%;
 	align-self: flex-start;
@@ -192,7 +202,6 @@
 	justify-content: center;
 	gap: 0.5rem;
 	width: 100%;
-	margin-top: 0.5rem;
 	padding: 0.75rem;
 	border-radius: var(--radius-sm);
 	border: 1px solid var(--color-error);
@@ -412,7 +421,8 @@
 
 	.detailColumn {
 		width: 100%;
-		padding-block-start: 1.5rem;
+		padding-block: 1rem;
+    	padding-inline: 0;
 	}
 
 	.detailColumn::before {
@@ -423,11 +433,14 @@
 		bottom: 0;
 		left: -9999px;
 		right: -9999px;
-		border-radius: 0 0 1rem 1rem;
+		border-bottom: 1px solid var(--color-line);
 	}
 
 	.detailColumnInner {
 		position: static;
+	}
+
+	.posterRow {
 		flex-direction: row;
 		align-items: center;
 		gap: 1rem;
@@ -464,11 +477,11 @@
 }
 
 @media (max-width: 480px) {
-	.detailColumn {
-		padding: 1rem;
+	.detailColumnInner {
+		gap: 0.75rem;
 	}
 
-	.detailColumnInner {
+	.posterRow {
 		gap: 0.75rem;
 	}
 

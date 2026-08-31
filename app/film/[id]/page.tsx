@@ -11,8 +11,11 @@ import type {
 } from '@/app/api/film/[id]/paths/route';
 import PathSection from '@/components/PathSection';
 import LoadingIndicator from '@/components/LoadingIndicator';
-import { fetchFilmPaths, fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
+import FilmLinks from '@/components/FilmLinks';
+import { fetchFilmPaths, fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { useUserRegion } from '@/lib/hooks/useUserRegion';
+import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
@@ -46,6 +49,16 @@ export default function FilmDetailsPage() {
 	const error = filmFetchError
 		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
 		: null;
+
+	const { region, loading: regionLoading } = useUserRegion();
+	const { data: watchProviders, isLoading: watchProvidersLoading } = useSWR<WatchProviders | null>(
+		filmId && !regionLoading ? ['watch-providers', filmId, region] : null,
+		fetchWatchProviders,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+		}
+	);
 
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
@@ -135,71 +148,80 @@ export default function FilmDetailsPage() {
 				<div className={styles.detailLayout}>
 					<div className={styles.detailColumn}>
 						<div className={styles.detailColumnInner}>
-							<div className={styles.posterContainer}>
-								<Image
-									src={getPosterUrl(film.poster_path)}
-									alt={film.title}
-									width={300}
-									height={450}
-									className={styles.poster}
-								/>
-							</div>
-
-							<div className={styles.filmInfo}>
-								<h1 className={styles.title}>
-									{film.title}
-									{film.release_date && (
-										<span className={styles.titleYear}>
-											{new Date(film.release_date).getFullYear()}
-										</span>
-									)}
-								</h1>
-
-								{directors.length > 0 && (
-									<p className={styles.director}>
-										Directed by {directors.map(d => d.name).join(', ')}
-									</p>
-								)}
-
-								{film.tagline && (
-									<p className={styles.tagline}>{film.tagline}</p>
-								)}
-
-								<div className={styles.metaInfo}>
-									<div className={styles.rating}>
-										{film.runtime > 0 && (
-											<span className={styles.runtime}>
-												{formatRuntime(film.runtime)}
-											</span>
-										)}
-										<span className={styles.ratingValue}>
-											{film.vote_average.toFixed(1)}
-										</span>
-										<span className={styles.ratingCount}>
-											({film.vote_count.toLocaleString()})
-										</span>
-									</div>
-
-									{film.genres && film.genres.length > 0 && (
-										<div className={styles.genres}>
-											{film.genres.map(genre => (
-												<span key={genre.id} className={styles.genre}>
-													{genre.name}
-												</span>
-											))}
-										</div>
-									)}
+							<div className={styles.posterRow}>
+								<div className={styles.posterContainer}>
+									<Image
+										src={getPosterUrl(film.poster_path)}
+										alt={film.title}
+										width={300}
+										height={450}
+										className={styles.poster}
+									/>
 								</div>
 
-								<button
-									type="button"
-									className={styles.forgetButton}
-									onClick={handleForget}
-								>
-									<X size={16} weight="bold" aria-hidden="true" />
-									Forget this film
-								</button>
+								<div className={styles.filmInfo}>
+									<h1 className={styles.title}>
+										{film.title}
+										{film.release_date && (
+											<span className={styles.titleYear}>
+												{new Date(film.release_date).getFullYear()}
+											</span>
+										)}
+									</h1>
+
+									{directors.length > 0 && (
+										<p className={styles.director}>
+											Directed by {directors.map(d => d.name).join(', ')}
+										</p>
+									)}
+
+									{film.tagline && (
+										<p className={styles.tagline}>{film.tagline}</p>
+									)}
+
+									<div className={styles.metaInfo}>
+										<div className={styles.rating}>
+											{film.runtime > 0 && (
+												<span className={styles.runtime}>
+													{formatRuntime(film.runtime)}
+												</span>
+											)}
+											<span className={styles.ratingValue}>
+												{film.vote_average.toFixed(1)}
+											</span>
+											<span className={styles.ratingCount}>
+												({film.vote_count.toLocaleString()})
+											</span>
+										</div>
+
+										{film.genres && film.genres.length > 0 && (
+											<div className={styles.genres}>
+												{film.genres.map(genre => (
+													<span key={genre.id} className={styles.genre}>
+														{genre.name}
+													</span>
+												))}
+											</div>
+										)}
+									</div>
+								</div>
 							</div>
+
+							<button
+								type="button"
+								className={styles.forgetButton}
+								onClick={handleForget}
+							>
+								<X size={16} weight="bold" aria-hidden="true" />
+								Forget this film
+							</button>
+
+							<FilmLinks
+								providers={watchProviders ?? null}
+								imdbId={film.imdb_id}
+								tmdbId={film.id}
+								loading={watchProvidersLoading || regionLoading}
+							/>
 						</div>
 					</div>
 
