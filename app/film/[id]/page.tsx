@@ -51,7 +51,7 @@ export default function FilmDetailsPage() {
 		: null;
 
 	const { region, loading: regionLoading } = useUserRegion();
-	const { data: watchProviders, isLoading: watchProvidersLoading } = useSWR<WatchProviders | null>(
+	const { data: watchProviders } = useSWR<WatchProviders | null>(
 		filmId && !regionLoading ? ['watch-providers', filmId, region] : null,
 		fetchWatchProviders,
 		{
@@ -220,7 +220,6 @@ export default function FilmDetailsPage() {
 								providers={watchProviders ?? null}
 								imdbId={film.imdb_id}
 								tmdbId={film.id}
-								loading={watchProvidersLoading || regionLoading}
 							/>
 						</div>
 					</div>

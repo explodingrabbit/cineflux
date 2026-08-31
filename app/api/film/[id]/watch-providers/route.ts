@@ -6,7 +6,7 @@ export type { WatchProviders };
 
 export const GET = async (req: NextRequest, { params }: RouteContext<'/api/film/[id]/watch-providers'>) => {
 	const { id } = await params;
-	const region = req.nextUrl.searchParams.get('region') || 'US';
+	const region = req.nextUrl.searchParams.get('region') || 'AU';
 
 	try {
 		const providers = await getWatchProviders(id, region);
