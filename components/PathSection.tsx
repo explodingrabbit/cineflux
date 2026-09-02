@@ -1,11 +1,15 @@
 'use client';
 
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FilmPath } from '@/lib/film-paths';
-import { PathFilmCard } from './PathFilmCard';
+import { PathFilmCard, type HoveredPathFilm } from './PathFilmCard';
+import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
 import styles from './PathSection.module.css';
+
+const HOVER_HIDE_DELAY_MS = 100;
 
 type PathSectionProps = {
 	path: FilmPath;
@@ -14,6 +18,24 @@ type PathSectionProps = {
 
 const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	const { resolvedFilms, isLoading } = useResolvedPathFilms(path.films, currentFilmId);
+	const [hovered, setHovered] = useState<HoveredPathFilm | null>(null);
+	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const handleHoverChange = useCallback((next: HoveredPathFilm | null) => {
+		if (hideTimeoutRef.current) {
+			clearTimeout(hideTimeoutRef.current);
+			hideTimeoutRef.current = null;
+		}
+		if (next) {
+			setHovered(next);
+		} else {
+			hideTimeoutRef.current = setTimeout(() => setHovered(null), HOVER_HIDE_DELAY_MS);
+		}
+	}, []);
+
+	useEffect(() => () => {
+		if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+	}, []);
 
 	return (
 		<div className={styles.path}>
@@ -31,10 +53,11 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 			) : (
 				<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[resolvedFilms.length]}>
 					{resolvedFilms.map(film => (
-						<PathFilmCard key={film.id} film={film} />
+						<PathFilmCard key={film.id} film={film} onHoverChange={handleHoverChange} />
 					))}
 				</HorizontalScrollRow>
 			)}
+			<PathFilmReasonPanel hovered={hovered} />
 		</div>
 	);
 };
