@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { InfoIcon } from '@phosphor-icons/react';
 import type { HoveredPathFilm } from './PathFilmCard';
 import styles from './PathFilmReasonPanel.module.css';
 
@@ -21,7 +22,11 @@ export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {
 			style={style}
 			aria-hidden="true"
 		>
-			{hovered?.reason}
+			<p className={styles.panelLabel}>
+				<InfoIcon size={16} weight="bold" color="var(--color-muted)" aria-hidden="true" />
+				Why this pick
+			</p>
+			<p className={styles.panelReason}>{hovered?.reason}</p>
 		</div>
 	);
 };
