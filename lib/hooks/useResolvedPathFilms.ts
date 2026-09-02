@@ -1,7 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
-import type { PathFilm } from '@/components/PathFilmCard';
+import type { PathFilm, ResolvedPathFilm } from '@/components/PathFilmCard';
 import { SearchFilmsResult } from '@/lib/tmdb/search';
 
 const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
@@ -40,7 +40,7 @@ export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number) 
 
 	const seenIds = new Set<number>();
 
-	const resolvedFilms = (data ?? []).filter(film => {
+	const resolvedFilms = (data ?? []).filter((film): film is ResolvedPathFilm => {
 		// Suggestions the roadmap generated but that don't correspond to any
 		// real TMDB title (or that our search couldn't match) never got an id.
 		if (!film.id) {

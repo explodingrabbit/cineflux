@@ -9,6 +9,7 @@
 	flex-shrink: 0;
 	width: 216px;
 	padding: 8px;
+	anchor-name: var(--card-anchor);
 }
 
 .pathFilmCard:hover {
@@ -50,17 +51,6 @@
 .pathFilmYear {
 	font-size: 0.875rem;
 	color: var(--color-muted);
-}
-
-.pathFilmReason {
-	font-size: 0.8rem;
-	color: var(--color-text-secondary);
-	margin: 0;
-	line-height: 1.4;
-	display: -webkit-box;
-	-webkit-line-clamp: 3;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
 }
 
 /* Responsive Design */
