@@ -2,19 +2,23 @@
 
 import useSWR from 'swr';
 import type { PathFilm } from '@/components/PathFilmCard';
+import { SearchFilmsResult } from '@/lib/tmdb/search';
 
 const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
 	if (film.id && film.poster_path) return film;
 
 	const res = await fetch(`/api/film/search?q=${encodeURIComponent(film.title)}&year=${film.release_year}`);
-	const data = await res.json();
-	const match = data?.results?.[0];
+	const data: SearchFilmsResult | undefined = await res.json();
+	// release_year is not always reliable, so we try to match the title exactly (case-insensitive) instead of filtering by year first.
+	const match = data?.results?.find(result => result.title?.toLowerCase() === film.title.toLowerCase());
 
 	return match ? {
 		...film,
 		id: match.id,
 		poster_path: match.poster_path,
 		backdrop_path: match.backdrop_path,
+		// sometimes the TMDB API returns a release_date that is different from the one in the roadmap suggestion, so we use the release_date from TMDB if available, otherwise we fall back to the release_year from the roadmap suggestion.
+		release_year: match.release_date?.split('-')[0] || film.release_year
 	} : film;
 };
 
