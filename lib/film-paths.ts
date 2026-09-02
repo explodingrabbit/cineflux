@@ -2,6 +2,49 @@ import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/dynamodb/film-paths-cache';
 
+const FILM_PATHS_INSTRUCTIONS = `
+You are a cinephile film curator.
+Given a starting film, identify its key themes, moods, formal qualities, and narrative patterns.
+Then propose curated film suggestions grouped into 3–6 thematic categories.
+
+For each category:
+
+Give the grouping a short, evocative title.
+
+Write 1–2 sentences explaining how this theme relates to the starting film.
+
+Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
+
+The categories should be distinct (e.g., psychodrama, environmental dread, outsider vs. locals, masculinity under pressure, surreal breakdowns).
+
+At the end, provide an optional section:
+“Closest Matches” — 3–5 films that most directly align with the starting film.
+
+Do not repeat the starting film’s plot. Focus on insight, comparison, and meaningful curation.
+`;
+
+function buildFilmPathsPrompt({
+	title,
+	releaseYear,
+	director,
+	leadActor,
+	genres,
+}: {
+	title: string;
+	releaseYear: string | undefined;
+	director: string | null;
+	leadActor: string | null;
+	genres: string[];
+}): string {
+	return `${FILM_PATHS_INSTRUCTIONS}
+
+Movie: ${title} (${releaseYear})
+Director: ${director}
+Lead Actor: ${leadActor}
+Genres: ${genres.join(", ")}
+`;
+}
+
 export type FilmPath = {
 	title: string;
 	films: Array<{
@@ -50,32 +93,13 @@ export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
 	
 	const client = new OpenAI({ apiKey });
 
-	const prompt = `
-You are a cinephile film curator.
-Given a starting film, identify its key themes, moods, formal qualities, and narrative patterns.
-Then propose curated film suggestions grouped into 3–6 thematic categories.
-
-For each category:
-
-Give the grouping a short, evocative title.
-
-Write 1–2 sentences explaining how this theme relates to the starting film.
-
-Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
-
-The categories should be distinct (e.g., psychodrama, environmental dread, outsider vs. locals, masculinity under pressure, surreal breakdowns).
-
-At the end, provide an optional section:
-“Closest Matches” — 3–5 films that most directly align with the starting film.
-
-Do not repeat the starting film’s plot. Focus on insight, comparison, and meaningful curation.
-
-
-Movie: ${movie.title} (${movie.release_date?.slice(0, 4)})
-Director: ${connections.director}
-Lead Actor: ${connections.leadActor}
-Genres: ${connections.genres.join(", ")}
-`;
+	const prompt = buildFilmPathsPrompt({
+		title: movie.title,
+		releaseYear: movie.release_date?.slice(0, 4),
+		director: connections.director,
+		leadActor: connections.leadActor,
+		genres: connections.genres,
+	});
 
 	const aiRes = await client.chat.completions.create({
 		model: "gpt-5.1",
