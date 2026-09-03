@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import type { HoveredPathFilm } from './PathFilmCard';
+import type { SuggestionBasis } from '@/lib/suggestion-types';
 import styles from './PathFilmReasonPanel.module.css';
 
 type PathFilmReasonPanelProps = {
@@ -10,6 +11,11 @@ type PathFilmReasonPanelProps = {
 };
 
 type AnchorPanelStyle = CSSProperties & { '--active-anchor'?: string };
+
+const BASIS_LABELS: Record<SuggestionBasis, string> = {
+	citation_or_influence: 'Cited influence',
+	remake_or_structural_twin: 'Structural twin',
+};
 
 export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {
 	const style = hovered
@@ -25,6 +31,9 @@ export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {
 			<p className={styles.panelLabel}>
 				<InfoIcon size={16} weight="bold" color="var(--color-muted)" aria-hidden="true" />
 				Why this pick
+				{hovered?.basis && (
+					<span className={styles.panelBasis}>{BASIS_LABELS[hovered.basis]}</span>
+				)}
 			</p>
 			<p className={styles.panelReason}>{hovered?.reason}</p>
 		</div>

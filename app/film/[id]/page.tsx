@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { X } from '@phosphor-icons/react';
 import styles from './page.module.css';
 import type {
-	FilmPaths
+	FilmSuggestions
 } from '@/app/api/film/[id]/paths/route';
 import PathSection from '@/components/PathSection';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -23,7 +23,7 @@ export default function FilmDetailsPage() {
 	const filmId = params.id as string;
 	const { removeEntry } = useFilmHistory();
 
-	const { data: paths, error: pathsFetchError, isLoading: pathsLoading } = useSWR<FilmPaths>(
+	const { data: paths, error: pathsFetchError, isLoading: pathsLoading } = useSWR<FilmSuggestions>(
 		filmId ? ['film-paths', filmId] : null,
 		fetchFilmPaths,
 		{
@@ -237,10 +237,10 @@ export default function FilmDetailsPage() {
 							</div>
 						)}
 
-						{!pathsLoading && !pathsError && paths && paths.roadmap && paths.roadmap.paths && paths.roadmap.paths.length > 0 && (
+						{!pathsLoading && !pathsError && paths && paths.groups && paths.groups.length > 0 && (
 							<div className={styles.pathsContainer}>
-								{paths.roadmap.paths.map((path, index) => (
-									<PathSection key={index} path={path} currentFilmId={currentFilmId} />
+								{paths.groups.map((group, index) => (
+									<PathSection key={index} path={group} currentFilmId={currentFilmId} />
 								))}
 							</div>
 						)}

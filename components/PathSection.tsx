@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FilmPath } from '@/lib/film-paths';
+import type { SuggestionGroup } from '@/lib/suggestion-types';
 import { PathFilmCard, type HoveredPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
@@ -12,7 +12,7 @@ import styles from './PathSection.module.css';
 const HOVER_HIDE_DELAY_MS = 100;
 
 type PathSectionProps = {
-	path: FilmPath;
+	path: SuggestionGroup;
 	currentFilmId?: number;
 };
 
@@ -38,7 +38,10 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	}, []);
 
 	return (
-		<div className={styles.path}>
+		<div className={styles.path} data-category={path.category}>
+			{path.category === 'canonical' && (
+				<span className={styles.pathEyebrow}>Canonical</span>
+			)}
 			<div className={styles.pathHeader}>
 				<h3 className={styles.pathTitle}>{path.title}</h3>
 				{!isLoading && (

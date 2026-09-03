@@ -1,11 +1,11 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
-import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/dynamodb/film-paths-cache';
+import type { SuggestionGroup, SuggestionFilm } from '@/lib/suggestion-types';
 
 const FILM_PATHS_INSTRUCTIONS = `
 You are a cinephile film curator.
 Given a starting film, identify its key themes, moods, formal qualities, and narrative patterns.
-Then propose curated film suggestions grouped into 3–6 thematic categories.
+Then propose curated film suggestions grouped into 1–3 thematic categories.
 
 For each category:
 
@@ -45,33 +45,7 @@ Genres: ${genres.join(", ")}
 `;
 }
 
-export type FilmPath = {
-	title: string;
-	films: Array<{
-		title: string;
-		release_year: string;
-		reason: string;
-		id?: number;
-		poster_path?: string | null;
-		backdrop_path?: string | null;
-	}>;
-	explanation: string;
-}
-
-export type FilmPaths = {
-	movie: string;
-	roadmap: {
-		paths: FilmPath[];
-	};
-}
-
-// Re-export types for convenience
-export type { FilmDetails, Credits, CrewMember, CastMember } from '@/lib/tmdb/film';
-
-export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
-	const cached = await getCachedFilmPaths(movieId);
-	if (cached) return cached;
-
+export async function generateThematicGroups(movieId: string): Promise<SuggestionGroup[]> {
 	// --- Step 1. Fetch movie details and credits directly from TMDB ---
 	const { film: movie, credits } = await getFilmData(movieId);
 
@@ -87,10 +61,10 @@ export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
 		genres: movie.genres.map((g: { name: string }) => g.name),
 	};
 
-	// --- Step 2. Ask AI to create roadmap ---
+	// --- Step 3. Ask AI to create roadmap ---
 	const apiKey = process.env.OPENAI_API_KEY;
 	if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
-	
+
 	const client = new OpenAI({ apiKey });
 
 	const prompt = buildFilmPathsPrompt({
@@ -116,7 +90,7 @@ export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
 				properties: {
 					paths: {
 						type: "array",
-						minItems: 2,
+						minItems: 1,
 						maxItems: 3,
 						items: {
 							type: "object",
@@ -149,17 +123,10 @@ export async function generateFilmPaths(movieId: string): Promise<FilmPaths> {
 	});
 
 	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
-	const parsedRoadmap = JSON.parse(roadmap);
+	const parsed = JSON.parse(roadmap) as { paths: Array<Omit<SuggestionGroup, 'category'> & { films: SuggestionFilm[] }> };
 
-	// Prepare the response
-	const result: FilmPaths = {
-		movie: movie.title,
-		roadmap: {
-			...parsedRoadmap,
-		}
-	};
-
-	await putCachedFilmPaths(movieId, result);
-	return result;
+	return parsed.paths.map((group) => ({
+		...group,
+		category: 'thematic' as const,
+	}));
 }
-

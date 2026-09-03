@@ -1,13 +1,13 @@
-import type { FilmPaths } from '@/app/api/film/[id]/paths/route';
+import type { FilmSuggestions } from '@/app/api/film/[id]/paths/route';
 
 // Bump whenever the prompt, JSON schema, or model changes meaningfully —
 // this invalidates every previously cached entry without touching them.
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2; // was 1 — bumped: response shape changed (roadmap.paths -> groups)
 const KEY_PREFIX = 'cineflux:film-paths';
 
-type CachedEntry = { version: number; data: FilmPaths };
+type CachedEntry = { version: number; data: FilmSuggestions };
 
-export function readCachedFilmPaths(filmId: string): FilmPaths | null {
+export function readCachedFilmPaths(filmId: string): FilmSuggestions | null {
 	try {
 		const raw = window.localStorage.getItem(`${KEY_PREFIX}:${filmId}`);
 		if (!raw) return null;
@@ -19,7 +19,7 @@ export function readCachedFilmPaths(filmId: string): FilmPaths | null {
 	}
 }
 
-export function writeCachedFilmPaths(filmId: string, data: FilmPaths): void {
+export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions): void {
 	try {
 		window.localStorage.setItem(
 			`${KEY_PREFIX}:${filmId}`,
