@@ -45,11 +45,11 @@ Genres: ${genres.join(", ")}
 `;
 }
 
-export async function generateThematicGroups(movieId: string): Promise<SuggestionGroup[]> {
-	// --- Step 1. Fetch movie details and credits directly from TMDB ---
-	const { film: movie, credits } = await getFilmData(movieId);
-
-	// --- Step 2. Build raw connections ---
+export async function generateThematicGroups(
+	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
+	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
+): Promise<SuggestionGroup[]> {
+	// --- Step 1. Build raw connections ---
 	const director = credits.crew.find(
 		(c: CrewMember) => c.job === 'Director'
 	);
@@ -61,7 +61,7 @@ export async function generateThematicGroups(movieId: string): Promise<Suggestio
 		genres: movie.genres.map((g: { name: string }) => g.name),
 	};
 
-	// --- Step 3. Ask AI to create roadmap ---
+	// --- Step 2. Ask AI to create roadmap ---
 	const apiKey = process.env.OPENAI_API_KEY;
 	if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
 
