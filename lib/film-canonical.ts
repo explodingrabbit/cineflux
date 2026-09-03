@@ -46,6 +46,7 @@ Director: ${director?.name || 'unknown'}
 Genres: ${movie.genres.map(g => g.name).join(', ')}
 `;
 
+	const startedAt = Date.now();
 	const aiRes = await client.chat.completions.create({
 		model: 'gpt-5.1',
 		messages: [
@@ -84,6 +85,7 @@ Genres: ${movie.genres.map(g => g.name).join(', ')}
 		}],
 		function_call: { name: 'generate_canonical_connections' },
 	});
+	console.info(`[film-suggestions] canonical OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms`);
 
 	const raw = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(raw) as { canonical_connections: SuggestionFilm[] };

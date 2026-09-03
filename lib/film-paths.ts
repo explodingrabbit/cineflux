@@ -75,6 +75,7 @@ export async function generateThematicGroups(
 		genres: connections.genres,
 	});
 
+	const startedAt = Date.now();
 	const aiRes = await client.chat.completions.create({
 		model: "gpt-5.1",
 		messages: [
@@ -121,6 +122,7 @@ export async function generateThematicGroups(
 		}],
 		function_call: { name: "generate_film_paths" }
 	});
+	console.info(`[film-suggestions] thematic OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms`);
 
 	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(roadmap) as { paths: Array<Omit<SuggestionGroup, 'category'> & { films: SuggestionFilm[] }> };
