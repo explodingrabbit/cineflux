@@ -4,19 +4,52 @@ import useSWR from 'swr';
 import type { PathFilm, ResolvedPathFilm } from '@/components/PathFilmCard';
 import { SearchFilmsResult } from '@/lib/tmdb/search';
 
+// Normalizes a film title for loose comparison so AI-suggested titles can be matched
+// against TMDB results despite differences in punctuation, quote glyphs, leading articles,
+// and Unicode compatibility characters (e.g. "Alien³" vs "Alien 3").
+export function normalizeTitle(title: string): string {
+	return title
+		.normalize('NFKD')
+		.replace(/[̀-ͯ]/g, '')
+		.replace(/[‘’‚‛]/g, "'")
+		.replace(/[“”„‟]/g, '"')
+		.replace(/[.,]/g, '')
+		.toLowerCase()
+		.trim()
+		.replace(/^(the|a|an)\s+/, '')
+		.replace(/\s+/g, '');
+}
+
 const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
 	if (film.id && film.poster_path) return film;
 
 	const res = await fetch(`/api/film/search?q=${encodeURIComponent(film.title)}&year=${film.release_year}`);
 	const data: SearchFilmsResult | undefined = await res.json();
-	// release_year is not always reliable, so we try to match the title exactly (case-insensitive) instead of filtering by year first.
-	const match = data?.results?.find(result => result.title?.toLowerCase() === film.title.toLowerCase());
+	// release_year is not always reliable, so we try to match the title (case/punctuation/quote-insensitive)
+	// against either TMDB's display title or its original-language title, instead of filtering by year first.
+	const normalizedTitle = normalizeTitle(film.title);
+	let match = data?.results?.find(
+		result => normalizeTitle(result.title ?? '') === normalizedTitle || normalizeTitle(result.original_title ?? '') === normalizedTitle
+	);
+
+	// Some AI suggestions name a film by an alternate title (e.g. a regional release title) that
+	// shares no text with TMDB's title or original_title at all. When TMDB's own search narrows the
+	// year-scoped query down to a single unambiguous result, trust it rather than dropping the film.
+	if (!match && data?.results?.length === 1) {
+		match = data.results[0];
+		console.info(
+			`[film-suggestions] "${film.title}" (${film.release_year}) matched via single-result fallback -> "${match.title}"`
+		);
+	}
 
 	return match ? {
 		...film,
 		id: match.id,
 		poster_path: match.poster_path,
 		backdrop_path: match.backdrop_path,
+		// The AI may have used a foreign/original or alternate title to name the film (that's how it
+		// matched); once resolved, display TMDB's own title for consistency with the rest of the UI.
+		title: match.title || film.title,
 		// sometimes the TMDB API returns a release_date that is different from the one in the roadmap suggestion, so we use the release_date from TMDB if available, otherwise we fall back to the release_year from the roadmap suggestion.
 		release_year: match.release_date?.split('-')[0] || film.release_year
 	} : film;
