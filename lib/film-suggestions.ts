@@ -10,12 +10,12 @@ export async function generateFilmSuggestions(movieId: string): Promise<FilmSugg
 
 	const { film: movie, credits } = await getFilmData(movieId);
 
-	const [thematicGroups, canonicalGroup] = await Promise.all([
+	const [thematicGroups, canonicalGroups] = await Promise.all([
 		generateThematicGroups(movie, credits),
 		generateCanonicalGroup(movie, credits),
 	]);
 
-	const groups = canonicalGroup ? [...thematicGroups, canonicalGroup] : thematicGroups;
+	const groups = [...thematicGroups, ...canonicalGroups];
 
 	const result: FilmSuggestions = { movie: movie.title, groups };
 

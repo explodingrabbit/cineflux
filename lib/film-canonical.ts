@@ -5,7 +5,7 @@ import type { SuggestionGroup, SuggestionFilm } from '@/lib/suggestion-types';
 export async function generateCanonicalGroup(
 	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
 	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
-): Promise<SuggestionGroup | null> {
+): Promise<SuggestionGroup[]> {
 	const director = credits.crew.find((c: CrewMember) => c.job === 'Director');
 
 	const apiKey = process.env.OPENAI_API_KEY;
@@ -91,13 +91,13 @@ Genres: ${movie.genres.map(g => g.name).join(', ')}
 	const parsed = JSON.parse(raw) as { canonical_connections: SuggestionFilm[] };
 
 	if (!parsed.canonical_connections || parsed.canonical_connections.length === 0) {
-		return null; // no qualifying connection — this is the expected common case
+		return []; // no qualifying connection — this is the expected common case
 	}
 
-	return {
+	return [{
 		category: 'canonical',
 		title: 'Canonical Connections',
 		explanation: `Films widely recognized as direct influences, homages, or structural companions to ${movie.title}.`,
 		films: parsed.canonical_connections,
-	};
+	}];
 }

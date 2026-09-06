@@ -1,6 +1,7 @@
 export type SuggestionCategory = 'thematic' | 'canonical';
-// Future: | 'director' | 'collaborator' — no other changes needed to add these,
-// just a new generator function that returns SuggestionGroup[] or SuggestionGroup | null.
+// Future: | 'director' | 'collaborator' — just a new generator function
+// (AI-based or not) that returns SuggestionGroup[], called from
+// lib/film-suggestions.ts.
 
 export type SuggestionBasis = 'citation_or_influence' | 'remake_or_structural_twin';
 // Only ever present on films inside a 'canonical' category group.
