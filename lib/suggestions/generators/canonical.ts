@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
-import type { SuggestionGroup, SuggestionFilm } from '../suggestion-types';
+import type { SuggestionGroup, SuggestionFilm } from '../types';
 
 export async function generateCanonicalGroup(
 	movie: Awaited<ReturnType<typeof getFilmData>>['film'],

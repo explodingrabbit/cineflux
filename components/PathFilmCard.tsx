@@ -1,7 +1,7 @@
 import { useId, type CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { SuggestionFilm, SuggestionBasis } from '@/lib/suggestions/suggestion-types';
+import type { SuggestionFilm, SuggestionBasis } from '@/lib/suggestions/types';
 import styles from './PathFilmCard.module.css';
 
 export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change

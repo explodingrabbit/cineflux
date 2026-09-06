@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SuggestionGroup } from '@/lib/suggestions/suggestion-types';
+import type { SuggestionGroup } from '@/lib/suggestions/types';
 import { PathFilmCard, type HoveredPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';

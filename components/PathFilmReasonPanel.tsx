@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import type { HoveredPathFilm } from './PathFilmCard';
-import type { SuggestionBasis } from '@/lib/suggestions/suggestion-types';
+import type { SuggestionBasis } from '@/lib/suggestions/types';
 import styles from './PathFilmReasonPanel.module.css';
 
 type PathFilmReasonPanelProps = {

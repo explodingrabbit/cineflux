@@ -1,6 +1,6 @@
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName } from "./client";
-import type { FilmSuggestions } from "@/lib/suggestions/suggestion-types";
+import type { FilmSuggestions } from "@/lib/suggestions/types";
 
 const TABLE = tableName("FilmPathsCache");
 const PROMPT_VERSION = 2; // bump whenever the prompt, schema, or model changes — 2: response shape changed (roadmap.paths -> groups) and canonical connections were added
