@@ -2,7 +2,7 @@ import type { FilmSuggestions } from '@/app/api/film/[id]/paths/route';
 
 // Bump whenever the prompt, JSON schema, or model changes meaningfully —
 // this invalidates every previously cached entry without touching them.
-const CACHE_VERSION = 3; // was 2 — bumped: added the 'echoes' group
+const CACHE_VERSION = 4; // was 3 — bumped: removed the 'canonical' generator/group
 const KEY_PREFIX = 'cineflux:film-paths';
 
 type CachedEntry = { version: number; data: FilmSuggestions };

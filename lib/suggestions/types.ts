@@ -1,13 +1,10 @@
-export type SuggestionCategory = 'thematic' | 'canonical' | 'echoes';
+export type SuggestionCategory = 'thematic' | 'echoes';
 // Future: | 'director' | 'collaborator' — just a new generator function
 // (AI-based or not) that returns SuggestionGroup[], called from
 // lib/suggestions/index.ts.
 
-export type SuggestionBasis =
-	| 'citation_or_influence'
-	| 'remake_or_structural_twin'
-	| 'noted_kinship'; // echoes-only — strict canonical never emits this
-// Only ever present on films inside a 'canonical' or 'echoes' category group.
+export type SuggestionBasis = 'citation_or_influence' | 'remake_or_structural_twin' | 'noted_kinship';
+// Only ever present on films inside an 'echoes' category group.
 
 export type SuggestionFilm = {
 	title: string;

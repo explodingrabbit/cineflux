@@ -70,7 +70,7 @@ Genres: ${genres.join(", ")}
 export async function generateThematicAndEchoesGroups(
 	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
 	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
-): Promise<{ thematicGroups: SuggestionGroup[]; echoesGroup: SuggestionGroup }> {
+): Promise<SuggestionGroup[]> {
 	// --- Step 1. Build raw connections ---
 	const director = credits.crew.find(
 		(c: CrewMember) => c.job === 'Director'
@@ -182,5 +182,7 @@ export async function generateThematicAndEchoesGroups(
 		films: parsed.echoes_and_influences,
 	};
 
-	return { thematicGroups, echoesGroup };
+	// Echoes last — it's the least rigorous section, so position alone
+	// communicates that without needing a label.
+	return [...thematicGroups, echoesGroup];
 }
