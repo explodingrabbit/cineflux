@@ -1,8 +1,8 @@
 // app/api/film/[id]/paths/route.ts
 import { NextResponse } from 'next/server';
-import { generateFilmPaths, type FilmPaths } from '@/lib/film-paths';
+import { generateFilmSuggestions } from '@/lib/suggestions';
 
-export type { FilmPaths };
+export type { FilmSuggestions } from '@/lib/suggestions/types';
 
 export async function GET(
 	request: Request,
@@ -11,11 +11,11 @@ export async function GET(
 	const { id } = await params;
 
 	try {
-		const result = await generateFilmPaths(id);
+		const result = await generateFilmSuggestions(id);
 		return NextResponse.json(result);
 	} catch (error) {
 		return NextResponse.json(
-			{ error: error instanceof Error ? error.message : 'Failed to generate film paths' },
+			{ error: error instanceof Error ? error.message : 'Failed to generate film suggestions' },
 			{ status: 500 }
 		);
 	}

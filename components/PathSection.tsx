@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FilmPath } from '@/lib/film-paths';
+import type { SuggestionGroup } from '@/lib/suggestions/types';
 import { PathFilmCard, type HoveredPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
@@ -12,7 +12,7 @@ import styles from './PathSection.module.css';
 const HOVER_HIDE_DELAY_MS = 100;
 
 type PathSectionProps = {
-	path: FilmPath;
+	path: SuggestionGroup;
 	currentFilmId?: number;
 };
 
@@ -37,8 +37,15 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 		if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
 	}, []);
 
+	// AI-suggested titles that don't resolve against TMDB search (or, for the
+	// echoes category, get filtered as not really being a film — e.g. a
+	// cited novel) are dropped by useResolvedPathFilms. If that empties the
+	// whole group, there's nothing worth showing — render nothing rather
+	// than a header/explanation over an empty strip.
+	if (!isLoading && resolvedFilms.length === 0) return null;
+
 	return (
-		<div className={styles.path}>
+		<div className={styles.path} data-category={path.category}>
 			<div className={styles.pathHeader}>
 				<h3 className={styles.pathTitle}>{path.title}</h3>
 				{!isLoading && (
