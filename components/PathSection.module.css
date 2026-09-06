@@ -15,6 +15,13 @@
 	color: var(--color-accent);
 }
 
+/* Echoes is always present and explicitly the least rigorous section — a
+   muted title (instead of canonical's accent highlight) reflects that
+   without needing its own label. */
+.path[data-category='echoes'] .pathTitle {
+	color: var(--color-text-secondary);
+}
+
 .pathHeader {
 	display: flex;
 	align-items: baseline;

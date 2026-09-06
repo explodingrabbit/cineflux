@@ -15,6 +15,7 @@ type AnchorPanelStyle = CSSProperties & { '--active-anchor'?: string };
 const BASIS_LABELS: Record<SuggestionBasis, string> = {
 	citation_or_influence: 'Cited influence',
 	remake_or_structural_twin: 'Structural twin',
+	noted_kinship: 'Often compared',
 };
 
 export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {

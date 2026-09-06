@@ -1,5 +1,5 @@
 import { getFilmData } from '@/lib/tmdb/film';
-import { generateThematicGroups } from './generators/thematic';
+import { generateThematicAndEchoesGroups } from './generators/thematic';
 import { generateCanonicalGroup } from './generators/canonical';
 import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/dynamodb/film-paths-cache';
 import type { FilmSuggestions } from './types';
@@ -10,12 +10,15 @@ export async function generateFilmSuggestions(movieId: string): Promise<FilmSugg
 
 	const { film: movie, credits } = await getFilmData(movieId);
 
-	const [thematicGroups, canonicalGroups] = await Promise.all([
-		generateThematicGroups(movie, credits),
+	const [{ thematicGroups, echoesGroup }, canonicalGroups] = await Promise.all([
+		generateThematicAndEchoesGroups(movie, credits),
 		generateCanonicalGroup(movie, credits),
 	]);
 
-	const groups = [...thematicGroups, ...canonicalGroups];
+	// Rough trust gradient top to bottom: thematic, then strict canonical
+	// when it exists (rare, high-confidence), then echoes last — it's always
+	// present and explicitly the least rigorous section.
+	const groups = [...thematicGroups, ...canonicalGroups, echoesGroup];
 
 	const result: FilmSuggestions = { movie: movie.title, groups };
 

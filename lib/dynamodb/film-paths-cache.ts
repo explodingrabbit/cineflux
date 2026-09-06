@@ -3,7 +3,7 @@ import { ddb, tableName } from "./client";
 import type { FilmSuggestions } from "@/lib/suggestions/types";
 
 const TABLE = tableName("FilmPathsCache");
-const PROMPT_VERSION = 2; // bump whenever the prompt, schema, or model changes — 2: response shape changed (roadmap.paths -> groups) and canonical connections were added
+const PROMPT_VERSION = 3; // bump whenever the prompt, schema, or model changes — 3: added the 'echoes' group (thematic call now also returns echoes_and_influences)
 
 export async function getCachedFilmPaths(filmId: string): Promise<FilmSuggestions | null> {
 	try {
