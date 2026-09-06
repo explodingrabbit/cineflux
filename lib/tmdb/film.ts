@@ -28,6 +28,7 @@ export type FilmDetails = {
 	status: string;
 	tagline: string;
 	imdb_id: string | null;
+	wikidata_id: string | null;
 }
 
 export type WatchProvider = {
@@ -76,10 +77,11 @@ export async function getFilmDetails(filmId: string): Promise<FilmDetails> {
 	}
 
 	const client = createClient();
-	
+
 	const { data, error, response } = await client.GET('/3/movie/{movie_id}', {
 		params: {
-			path: { movie_id: Number(filmId) }
+			path: { movie_id: Number(filmId) },
+			query: { append_to_response: 'external_ids' }
 		}
 	});
 
@@ -88,7 +90,13 @@ export async function getFilmDetails(filmId: string): Promise<FilmDetails> {
 		throw new Error(`TMDB API error: ${status} - ${JSON.stringify(error)}`);
 	}
 
-	return data as FilmDetails;
+	// append_to_response isn't modeled in the generated response type, so external_ids
+	// (and the wikidata_id within it) need a manual cast.
+	const { external_ids, ...film } = data as unknown as Omit<FilmDetails, 'wikidata_id'> & {
+		external_ids?: { wikidata_id?: string | null };
+	};
+
+	return { ...film, wikidata_id: external_ids?.wikidata_id ?? null };
 }
 
 /**

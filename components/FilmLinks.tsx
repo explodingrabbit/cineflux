@@ -11,6 +11,7 @@ import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 type FilmLinksProps = {
 	providers: WatchProviders | null;
 	imdbId: string | null;
+	wikidataId: string | null;
 	tmdbId: number;
 };
 
@@ -44,7 +45,7 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 	);
 };
 
-export default function FilmLinks({ providers, imdbId, tmdbId }: FilmLinksProps) {
+export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: FilmLinksProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
@@ -84,9 +85,14 @@ export default function FilmLinks({ providers, imdbId, tmdbId }: FilmLinksProps)
 	const hasProviders = providerGroups.length > 0;
 	const watchLink = providers?.link;
 
+	// Wikidata's GoToLinkedPage special page redirects straight to the linked English Wikipedia
+	// article for an item, so no separate Wikidata API lookup is needed to resolve the URL.
+	const wikipediaUrl = wikidataId ? `https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${wikidataId}` : null;
+
 	const externalLinks = [
 		{ key: 'tmdb', label: 'TMDB', logo: '/logos/tmdb.svg', href: `https://www.themoviedb.org/movie/${tmdbId}` },
 		...(imdbId ? [{ key: 'imdb', label: 'IMDb', logo: '/logos/imdb.png', href: `https://www.imdb.com/title/${imdbId}/` }] : []),
+		...(wikipediaUrl ? [{ key: 'wikipedia', label: 'Wikipedia', logo: '/logos/wikipedia.svg', href: wikipediaUrl }] : []),
 		{ key: 'letterboxd', label: 'Letterboxd', logo: '/logos/letterboxd.png', href: `https://letterboxd.com/tmdb/${tmdbId}/` },
 	];
 
