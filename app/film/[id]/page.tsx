@@ -219,6 +219,7 @@ export default function FilmDetailsPage() {
 							<FilmLinks
 								providers={watchProviders ?? null}
 								imdbId={film.imdb_id}
+								wikidataId={film.wikidata_id}
 								tmdbId={film.id}
 							/>
 						</div>
