@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
-import type { SuggestionGroup, SuggestionFilm } from '@/lib/suggestion-types';
+import type { SuggestionGroup, SuggestionFilm } from '../suggestion-types';
 
 const FILM_PATHS_INSTRUCTIONS = `
 You are a cinephile film curator.

@@ -1,8 +1,8 @@
 import { getFilmData } from '@/lib/tmdb/film';
-import { generateThematicGroups } from '@/lib/film-paths';
-import { generateCanonicalGroup } from '@/lib/film-canonical';
+import { generateThematicGroups } from './generators/film-paths';
+import { generateCanonicalGroup } from './generators/film-canonical';
 import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/dynamodb/film-paths-cache';
-import type { FilmSuggestions } from '@/lib/suggestion-types';
+import type { FilmSuggestions } from './suggestion-types';
 
 export async function generateFilmSuggestions(movieId: string): Promise<FilmSuggestions> {
 	const cached = await getCachedFilmPaths(movieId);
