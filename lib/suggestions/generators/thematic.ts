@@ -33,6 +33,12 @@ plot and mood will apply to nearly any film. Treat aesthetic, genre_play,
 and movement_or_context as optional — only reach for them when there's a
 real throughline, never invent one to fill a slot.
 
+Most films genuinely support 3–4 distinct categories, not just the 2
+minimum — treat 3–4 as the normal outcome and only return fewer when the
+material is truly thin for this specific film. Do not stop early just
+because plot and mood are already covered; check whether one of the other
+axes genuinely applies before settling for a short list.
+
 For each category:
 - Give the grouping a short, evocative title (don't just restate the axis name).
 - Set "dimension" to the axis it's built on.
@@ -53,7 +59,9 @@ Favor connections that reflect a real, existing thread of critical or fan
 discussion over ones you are constructing purely from your own analysis — but
 if you're not certain such discussion exists, it's fine to include your best
 judgment of what that discussion would likely be, rather than omitting the
-film. Return at least 2.
+film. Return at least 2, and aim for 4–5 whenever the film has that much
+real critical or fan discussion behind it — don't default to the minimum
+when there's more genuine material available.
 
 For each, note the connection in hedged, attributive language ("often
 mentioned alongside," "some critics have drawn a line between," "frequently
@@ -118,7 +126,7 @@ export async function generateThematicAndEchoesGroups(
 
 	const startedAt = Date.now();
 	const aiRes = await client.chat.completions.create({
-		model: "gpt-5.1",
+		model: "gpt-5.4-mini",
 		messages: [
 			{ role: "system", content: "You generate JSON film roadmaps only." },
 			{ role: "user", content: prompt }
