@@ -3,7 +3,7 @@ import { ddb, tableName } from "./client";
 import type { FilmSuggestions } from "@/lib/suggestions/types";
 
 const TABLE = tableName("FilmPathsCache");
-const PROMPT_VERSION = 4; // bump whenever the prompt, schema, or model changes — 4: removed the 'canonical' generator/group
+const PROMPT_VERSION = 5; // bump whenever the prompt, schema, or model changes — 5: added `dimension` axis to thematic categories, widened paths to 2-4
 
 export async function getCachedFilmPaths(filmId: string): Promise<FilmSuggestions | null> {
 	try {

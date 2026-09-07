@@ -1,26 +1,45 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
-import type { SuggestionGroup, SuggestionFilm } from '../types';
+import type { SuggestionGroup, SuggestionFilm, SuggestionDimension } from '../types';
 
 const FILM_PATHS_INSTRUCTIONS = `
 You are a cinephile film curator.
-Given a starting film, identify its key themes, moods, formal qualities, and narrative patterns.
-Then propose curated film suggestions grouped into 1–3 thematic categories.
+Given a starting film, propose curated film suggestions grouped into 2–4 thematic categories.
+
+Each category must be built around exactly one of these axes. Never use the
+same axis twice in one response — pick whichever axes genuinely apply to
+this film, and skip the ones that don't:
+
+- plot: shared story mechanics or narrative architecture (heist structure,
+  unreliable narrator, slow-burn revenge, mystery-box reveal).
+- mood: shared tone and atmosphere — how it feels to watch, not what
+  happens (melancholic, claustrophobic, whimsical, dread-soaked).
+- character_dynamics: shared relational patterns (mentor/student,
+  ensemble-of-strangers, antihero study, found family, folie à deux).
+- aesthetic: shared visual or formal technique (long takes, high-contrast
+  black and white, practical effects, a distinctive color palette, sound
+  design as storytelling). Only use this when the film has a genuinely
+  distinctive formal signature — don't force it.
+- genre_play: shared genre conventions being honored or subverted (noir
+  tropes played straight, horror rules inverted, western iconography
+  transplanted elsewhere). Only use this when the film takes a clear
+  stance toward its genre.
+- movement_or_context: shared cinematic movement, scene, or national
+  context (same wave, same era of a national cinema). Use sparingly, and
+  describe shared context, not direct influence — direct influence and
+  citation belongs in echoes_and_influences below, not here.
+
+plot and mood will apply to nearly any film. Treat aesthetic, genre_play,
+and movement_or_context as optional — only reach for them when there's a
+real throughline, never invent one to fill a slot.
 
 For each category:
+- Give the grouping a short, evocative title (don't just restate the axis name).
+- Set "dimension" to the axis it's built on.
+- Write 1–2 sentences explaining how this theme relates to the starting film.
+- Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
 
-Give the grouping a short, evocative title.
-
-Write 1–2 sentences explaining how this theme relates to the starting film.
-
-Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
-
-The categories should be distinct (e.g., psychodrama, environmental dread, outsider vs. locals, masculinity under pressure, surreal breakdowns).
-
-At the end, provide an optional section:
-“Closest Matches” — 3–5 films that most directly align with the starting film.
-
-Do not repeat the starting film’s plot. Focus on insight, comparison, and meaningful curation.
+Do not repeat the starting film's plot. Focus on insight, comparison, and meaningful curation.
 
 Separately from the thematic categories above, also identify films that
 critics, cinephiles, or film discussion more broadly have connected to the
@@ -113,12 +132,16 @@ export async function generateThematicAndEchoesGroups(
 				properties: {
 					paths: {
 						type: "array",
-						minItems: 1,
-						maxItems: 3,
+						minItems: 2,
+						maxItems: 4,
 						items: {
 							type: "object",
 							properties: {
 								title: { type: "string", minLength: 1, maxLength: 100 },
+								dimension: {
+									type: "string",
+									enum: ["plot", "mood", "character_dynamics", "aesthetic", "genre_play", "movement_or_context"]
+								},
 								films: {
 									type: "array",
 									minItems: 3,
@@ -135,7 +158,7 @@ export async function generateThematicAndEchoesGroups(
 								},
 								explanation: { type: "string", minLength: 20, maxLength: 300 }
 							},
-							required: ["title", "films", "explanation"]
+							required: ["title", "dimension", "films", "explanation"]
 						}
 					},
 					echoes_and_influences: {
@@ -166,7 +189,7 @@ export async function generateThematicAndEchoesGroups(
 
 	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(roadmap) as {
-		paths: Array<Omit<SuggestionGroup, 'category'> & { films: SuggestionFilm[] }>;
+		paths: Array<{ title: string; dimension: SuggestionDimension; explanation: string; films: SuggestionFilm[] }>;
 		echoes_and_influences: SuggestionFilm[];
 	};
 
@@ -174,6 +197,17 @@ export async function generateThematicAndEchoesGroups(
 		...group,
 		category: 'thematic' as const,
 	}));
+
+	const dimensionCounts = new Map<SuggestionDimension, number>();
+	for (const group of thematicGroups) {
+		if (group.category !== 'thematic') continue;
+		dimensionCounts.set(group.dimension, (dimensionCounts.get(group.dimension) ?? 0) + 1);
+	}
+	for (const [dimension, count] of dimensionCounts) {
+		if (count > 1) {
+			console.warn(`[film-suggestions] dimension "${dimension}" used ${count}x for "${movie.title}" — model ignored the distinct-axis instruction`);
+		}
+	}
 
 	const echoesGroup: SuggestionGroup = {
 		category: 'echoes',
