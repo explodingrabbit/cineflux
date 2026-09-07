@@ -48,3 +48,9 @@ export type FilmSuggestions = {
 	movie: string;
 	groups: SuggestionGroup[];
 };
+
+// Shared by both the localStorage cache (lib/cache/film-paths-browser.ts) and
+// the DynamoDB cache (lib/cache/film-paths-dynamodb.ts) — they cache the same
+// FilmSuggestions data, so a single version keeps them invalidating together.
+// Bump whenever the prompt, JSON schema, or model changes meaningfully.
+export const FILM_PATHS_CACHE_VERSION = 6; // gpt-5.4-mini, strengthened prompt to push the fuller path/echoes range

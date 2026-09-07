@@ -1,6 +1,6 @@
 import { getFilmData } from '@/lib/tmdb/film';
 import { generateThematicAndEchoesGroups } from './generators/thematic';
-import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/dynamodb/film-paths-cache';
+import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/cache/dynamodb';
 import type { FilmSuggestions } from './types';
 
 export async function generateFilmSuggestions(movieId: string): Promise<FilmSuggestions> {
