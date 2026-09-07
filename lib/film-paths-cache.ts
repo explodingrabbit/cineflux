@@ -1,8 +1,8 @@
-import type { FilmSuggestions } from '@/app/api/film/[id]/paths/route';
+import type { FilmSuggestions } from '@/lib/suggestions/types';
 
 // Bump whenever the prompt, JSON schema, or model changes meaningfully —
 // this invalidates every previously cached entry without touching them.
-const CACHE_VERSION = 4; // was 3 — bumped: removed the 'canonical' generator/group
+const CACHE_VERSION = 6; // was 5 — switched to gpt-5.4-mini, strengthened prompt to push the fuller path/echoes range
 const KEY_PREFIX = 'cineflux:film-paths';
 
 type CachedEntry = { version: number; data: FilmSuggestions };
