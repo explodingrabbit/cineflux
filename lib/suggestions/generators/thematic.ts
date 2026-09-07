@@ -219,7 +219,7 @@ export async function generateThematicAndEchoesGroups(
 
 	const echoesGroup: SuggestionGroup = {
 		category: 'echoes',
-		title: 'Echoes & Influences',
+		title: 'Echoes & influences',
 		explanation: `Films that critics and cinephiles have connected to ${movie.title} — some through direct influence, others through noted kinship or discussion, though not all of these are settled film history.`,
 		films: parsed.echoes_and_influences,
 	};
