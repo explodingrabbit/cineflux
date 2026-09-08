@@ -1,2 +1,7 @@
 User-agent: *
 Disallow: /
+
+User-agent: Claude-User
+User-agent: Claude-Code
+User-agent: Claude-Web
+Allow: /
