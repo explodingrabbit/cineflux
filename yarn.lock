@@ -749,6 +749,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@next/third-parties@npm:^16.3.4":
+  version: 16.3.4
+  resolution: "@next/third-parties@npm:16.3.4"
+  dependencies:
+    third-party-capital: "npm:1.0.20"
+  peerDependencies:
+    next: ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0-beta.0
+    react: ^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0
+  checksum: 10c0/6d148a976da0f8e4df53e1820898479324248e33f2b0b233ab1adec0eb28591d45c7b116c0a4ab6684ed6d85e537b0171ca890db1fb40deb7b5b5467cbe88703
+  languageName: node
+  linkType: hard
+
 "@nodelib/fs.scandir@npm:2.1.5":
   version: 2.1.5
   resolution: "@nodelib/fs.scandir@npm:2.1.5"
@@ -1694,6 +1706,7 @@ __metadata:
     "@aws-sdk/client-dynamodb": "npm:^3.1121.0"
     "@aws-sdk/lib-dynamodb": "npm:^3.1121.0"
     "@eslint/eslintrc": "npm:^3"
+    "@next/third-parties": "npm:^16.3.4"
     "@phosphor-icons/react": "npm:^2.1.10"
     "@supabase/ssr": "npm:^0.7.0"
     "@supabase/supabase-js": "npm:^2.57.2"
@@ -4301,6 +4314,13 @@ __metadata:
     mkdirp: "npm:^3.0.1"
     yallist: "npm:^5.0.0"
   checksum: 10c0/d4679609bb2a9b48eeaf84632b6d844128d2412b95b6de07d53d8ee8baf4ca0857c9331dfa510390a0727b550fd543d4d1a10995ad86cdf078423fbb8d99831d
+  languageName: node
+  linkType: hard
+
+"third-party-capital@npm:1.0.20":
+  version: 1.0.20
+  resolution: "third-party-capital@npm:1.0.20"
+  checksum: 10c0/7f45ff156ec9d7e2957a5b39061be22b780ffbd2d93c127252d908e2bff6cdd09f827a95909d457c8096e036f155006a38e355a06ee11cb6d63c7f4b150bbfb0
   languageName: node
   linkType: hard
 
