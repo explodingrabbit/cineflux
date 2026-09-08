@@ -1,6 +1,9 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
+import { estimateCost } from '@/lib/ai-cost';
 import type { SuggestionGroup, SuggestionFilm, SuggestionDimension } from '../types';
+
+const MODEL = "gpt-5.4-mini";
 
 const FILM_PATHS_INSTRUCTIONS = `
 You are a cinephile film curator.
@@ -126,7 +129,7 @@ export async function generateThematicAndEchoesGroups(
 
 	const startedAt = Date.now();
 	const aiRes = await client.chat.completions.create({
-		model: "gpt-5.4-mini",
+		model: MODEL,
 		messages: [
 			{ role: "system", content: "You generate JSON film roadmaps only." },
 			{ role: "user", content: prompt }
@@ -193,7 +196,11 @@ export async function generateThematicAndEchoesGroups(
 		}],
 		function_call: { name: "generate_film_suggestions" }
 	});
-	console.info(`[film-suggestions] thematic+echoes OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms`);
+	const cost = estimateCost(MODEL, aiRes.usage);
+	const costLabel = cost === null ? "cost unknown" : `~$${cost.toFixed(5)}`;
+	console.info(
+		`[film-suggestions] thematic+echoes OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms, ${costLabel}`
+	);
 
 	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(roadmap) as {
