@@ -56,6 +56,25 @@ export const DISPLAY_KIND_LABELS: Record<SuggestionDisplayKind, string> = {
 	echoes: 'Echoes & influences',
 };
 
+// Fixed display order for groups. Generators (e.g. the AI-driven thematic
+// one) don't guarantee a stable ordering, so the UI sorts by this rather
+// than rendering groups in whatever order they arrive.
+const DISPLAY_KIND_ORDER: SuggestionDisplayKind[] = [
+	'plot',
+	'mood',
+	'character_dynamics',
+	'aesthetic',
+	'genre_play',
+	'movement_or_context',
+	'echoes',
+];
+
+export function sortSuggestionGroups(groups: SuggestionGroup[]): SuggestionGroup[] {
+	return [...groups].sort(
+		(a, b) => DISPLAY_KIND_ORDER.indexOf(getDisplayKind(a)) - DISPLAY_KIND_ORDER.indexOf(getDisplayKind(b))
+	);
+}
+
 export type FilmSuggestions = {
 	movie: string;
 	groups: SuggestionGroup[];
