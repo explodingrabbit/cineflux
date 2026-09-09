@@ -44,6 +44,18 @@ export function getDisplayKind(group: SuggestionGroup): SuggestionDisplayKind {
 	return group.category === 'thematic' ? group.dimension : group.category;
 }
 
+// Human-readable label for a group's display kind, used as the eyebrow
+// above a suggestion group's title.
+export const DISPLAY_KIND_LABELS: Record<SuggestionDisplayKind, string> = {
+	plot: 'Plot',
+	mood: 'Mood',
+	character_dynamics: 'Character dynamics',
+	aesthetic: 'Aesthetic',
+	genre_play: 'Genre play',
+	movement_or_context: 'Movement & context',
+	echoes: 'Echoes & influences',
+};
+
 export type FilmSuggestions = {
 	movie: string;
 	groups: SuggestionGroup[];
