@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDisplayKind, type SuggestionGroup } from '@/lib/suggestions/types';
+import { DISPLAY_KIND_LABELS, getDisplayKind, type SuggestionGroup } from '@/lib/suggestions/types';
 import { PathFilmCard, type HoveredPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
@@ -46,12 +46,15 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	return (
 		<div className={styles.path} data-category={getDisplayKind(path)}>
 			<div className={styles.pathHeader}>
-				<h3 className={styles.pathTitle}>{path.title}</h3>
-				{!isLoading && (
-					<span className={styles.pathCount}>
-						{resolvedFilms.length} {resolvedFilms.length === 1 ? 'film' : 'films'}
-					</span>
-				)}
+				<span className={styles.pathEyebrow}>{DISPLAY_KIND_LABELS[getDisplayKind(path)]}</span>
+				<div className={styles.pathHeaderRow}>
+					<h3 className={styles.pathTitle}>{path.title}</h3>
+					{!isLoading && (
+						<span className={styles.pathCount}>
+							{resolvedFilms.length} {resolvedFilms.length === 1 ? 'film' : 'films'}
+						</span>
+					)}
+				</div>
 			</div>
 			<p className={styles.pathExplanation}>{path.explanation}</p>
 			{isLoading ? (

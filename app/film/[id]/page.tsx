@@ -10,6 +10,7 @@ import type {
 	FilmSuggestions
 } from '@/app/api/film/[id]/paths/route';
 import PathSection from '@/components/PathSection';
+import { sortSuggestionGroups } from '@/lib/suggestions/types';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import { fetchFilmPaths, fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
@@ -240,7 +241,7 @@ export default function FilmDetailsPage() {
 
 						{!pathsLoading && !pathsError && paths && paths.groups && paths.groups.length > 0 && (
 							<div className={styles.pathsContainer}>
-								{paths.groups.map((group, index) => (
+								{sortSuggestionGroups(paths.groups).map((group, index) => (
 									<PathSection key={index} path={group} currentFilmId={currentFilmId} />
 								))}
 							</div>

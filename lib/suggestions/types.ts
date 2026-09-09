@@ -44,6 +44,37 @@ export function getDisplayKind(group: SuggestionGroup): SuggestionDisplayKind {
 	return group.category === 'thematic' ? group.dimension : group.category;
 }
 
+// Human-readable label for a group's display kind, used as the eyebrow
+// above a suggestion group's title.
+export const DISPLAY_KIND_LABELS: Record<SuggestionDisplayKind, string> = {
+	plot: 'Plot',
+	mood: 'Mood',
+	character_dynamics: 'Character dynamics',
+	aesthetic: 'Aesthetic',
+	genre_play: 'Genre play',
+	movement_or_context: 'Movement & context',
+	echoes: 'Echoes & influences',
+};
+
+// Fixed display order for groups. Generators (e.g. the AI-driven thematic
+// one) don't guarantee a stable ordering, so the UI sorts by this rather
+// than rendering groups in whatever order they arrive.
+const DISPLAY_KIND_ORDER: SuggestionDisplayKind[] = [
+	'plot',
+	'mood',
+	'character_dynamics',
+	'aesthetic',
+	'genre_play',
+	'movement_or_context',
+	'echoes',
+];
+
+export function sortSuggestionGroups(groups: SuggestionGroup[]): SuggestionGroup[] {
+	return [...groups].sort(
+		(a, b) => DISPLAY_KIND_ORDER.indexOf(getDisplayKind(a)) - DISPLAY_KIND_ORDER.indexOf(getDisplayKind(b))
+	);
+}
+
 export type FilmSuggestions = {
 	movie: string;
 	groups: SuggestionGroup[];
