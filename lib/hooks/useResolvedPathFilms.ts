@@ -3,22 +3,7 @@
 import useSWR from 'swr';
 import type { PathFilm, ResolvedPathFilm } from '@/components/PathFilmCard';
 import { SearchFilmsResult } from '@/lib/tmdb/search';
-
-// Normalizes a film title for loose comparison so AI-suggested titles can be matched
-// against TMDB results despite differences in punctuation, quote glyphs, leading articles,
-// and Unicode compatibility characters (e.g. "Alien³" vs "Alien 3").
-export function normalizeTitle(title: string): string {
-	return title
-		.normalize('NFKD')
-		.replace(/[̀-ͯ]/g, '')
-		.replace(/[‘’‚‛]/g, "'")
-		.replace(/[“”„‟]/g, '"')
-		.replace(/[.,]/g, '')
-		.toLowerCase()
-		.trim()
-		.replace(/^(the|a|an)\s+/, '')
-		.replace(/\s+/g, '');
-}
+import { normalizeTitle } from '@/lib/tmdb/resolve';
 
 const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
 	if (film.id && film.poster_path) return film;

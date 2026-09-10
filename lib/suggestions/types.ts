@@ -104,4 +104,4 @@ export const FILM_PATHS_CACHE_VERSION = 7; // gpt-5.4-mini, removed the echoes &
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 4; // now deterministically drops films on the wrong side of the release date (or duplicated across categories) instead of trusting the prompt alone
+export const FILM_LINEAGE_CACHE_VERSION = 5; // dedup now resolves candidates to a TMDB id first, so the same film named under two different titles (e.g. a regional release title) is caught too, not just an exact string match

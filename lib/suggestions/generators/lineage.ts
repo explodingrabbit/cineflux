@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 import { estimateCost } from '@/lib/ai-cost';
 import { getParameter, SSM_PARAMS } from '@/lib/ssm';
+import { normalizeTitle, resolveTitleToTmdb } from '@/lib/tmdb/resolve';
 import type { SuggestionGroup, SuggestionFilm, LineageRelationship } from '../types';
 
 // Full gpt-5.4, not the -mini used for Thematic. Tested side-by-side on an
@@ -69,7 +70,10 @@ the first three categories, even as a hedge or with a caveat in "reason" —
 if a connection only makes sense in one direction, put it in the category
 for that direction or leave it out, don't include it in the wrong one and
 note the problem in the text. Also never list the same film in more than
-one category — pick the single best-fitting one.
+one category — pick the single best-fitting one. This includes a film
+known under multiple titles (an alternate release title, a regional title,
+a translated title): treat those as one film and pick a single title and
+category for it, not one entry per title.
 
 For every connection, write "reason" in hedged, attributive language
 ("widely considered," "critics have noted," "generally cited as") rather
@@ -194,6 +198,17 @@ export async function generateLineageGroups(
 	const parsed = JSON.parse(call?.arguments ?? '{}') as Record<LineageRelationship, SuggestionFilm[]>;
 
 	const movieYear = parseInt(movie.release_date?.slice(0, 4) ?? '', 10);
+
+	// The same film can be named under two different titles across
+	// categories (e.g. "Mad Max 2" vs. its US release title "The Road
+	// Warrior") — a string-based dedup key can't catch that, so resolve
+	// every candidate to a TMDB id first and dedupe by that when resolution
+	// succeeds, falling back to the normalized title when it doesn't (TMDB
+	// has no entry, or the search errored).
+	const allCandidates = RELATIONSHIP_ORDER.flatMap((relationship) => parsed[relationship] ?? []);
+	const resolutions = await Promise.all(allCandidates.map((film) => resolveTitleToTmdb(film.title, film.release_year)));
+	const resolvedByFilm = new Map(allCandidates.map((film, i) => [film, resolutions[i]]));
+
 	const seenFilms = new Set<string>();
 
 	// Always return all four groups, even empty ones — PathSection already
@@ -201,9 +216,10 @@ export async function generateLineageGroups(
 	// here, and keeping all four keeps the fixed order simple.
 	return RELATIONSHIP_ORDER.map((relationship) => {
 		const films = (parsed[relationship] ?? []).filter((film) => {
-			const key = `${film.title.trim().toLowerCase()}|${film.release_year}`;
+			const resolved = resolvedByFilm.get(film);
+			const key = resolved ? `tmdb:${resolved.id}` : `title:${normalizeTitle(film.title)}|${film.release_year}`;
 			if (seenFilms.has(key)) {
-				console.warn(`[film-suggestions] lineage for "${movie.title}" dropped "${film.title}" (${film.release_year}) from ${relationship} — already used in an earlier category`);
+				console.warn(`[film-suggestions] lineage for "${movie.title}" dropped "${film.title}" (${film.release_year}) from ${relationship} — same film (${resolved ? `tmdb id ${resolved.id}` : 'title match'}) already used in an earlier category`);
 				return false;
 			}
 
