@@ -164,7 +164,7 @@ export async function generateThematicGroups(
 		paths: Array<{ title: string; dimension: SuggestionDimension; explanation: string; films: SuggestionFilm[] }>;
 	};
 
-	const thematicGroups: SuggestionGroup[] = parsed.paths.map((group) => ({
+	const thematicGroups = parsed.paths.map((group) => ({
 		...group,
 		category: 'thematic' as const,
 	}));

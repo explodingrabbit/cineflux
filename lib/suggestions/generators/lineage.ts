@@ -1,0 +1,171 @@
+import OpenAI from 'openai';
+import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
+import { estimateCost } from '@/lib/ai-cost';
+import { getParameter, SSM_PARAMS } from '@/lib/ssm';
+import type { SuggestionGroup, SuggestionFilm, LineageRelationship } from '../types';
+
+const MODEL = "gpt-5.4-mini";
+
+const LINEAGE_INSTRUCTIONS = `
+You are a film historian mapping a film's lineage — its documented and
+plausible connections to other films, and nothing else. Do not mention
+books, real-world events, movements, or filmmakers except as they relate to
+another specific film.
+
+Sort connections into exactly these four categories:
+
+- direct_source: the film directly derives from another — a remake,
+  reworking, or clear direct adaptation of a prior film. Not a shared genre
+  or theme; an actual derivation.
+- direct_influence: a specific earlier film that demonstrably influenced
+  this one — something a critic, the director, or informed consensus has
+  drawn a real line between, not just a film that merely resembles it.
+- cinematic_lineage: earlier films that are part of the broader cinematic
+  development leading to this one — a genre tradition, a director's
+  recurring toolkit, a "school" the film belongs to — without claiming the
+  filmmakers specifically drew on that exact film. This is where a shared
+  tradition belongs; do not inflate it into a direct_influence claim.
+- potential_influence: LATER films this one plausibly influenced, where the
+  connection is reasonable but not well-documented enough to call it
+  direct. Reason forward cautiously — only include a film here if you have
+  real basis to believe the influence plausible, not merely that they share
+  a genre.
+
+An empty category is the correct output when a film genuinely has nothing
+that belongs there — do not invent a connection to avoid returning an empty
+array. This especially applies to direct_source (most films have none) and
+potential_influence (requires real basis, not just genre similarity).
+
+For every connection, write "reason" in hedged, attributive language
+("widely considered," "critics have noted," "generally cited as") rather
+than presenting it as settled fact — except direct_source, which can state
+the derivation plainly since it's the most documentable category.
+
+Do not repeat the starting film's plot. Do not include the starting film
+itself. Do not include remakes or sequels of the starting film unless they
+are themselves a direct_source (i.e. the starting film is the later work).
+`;
+
+function buildLineagePrompt({
+	title,
+	releaseYear,
+	director,
+	genres,
+}: {
+	title: string;
+	releaseYear: string | undefined;
+	director: string | null;
+	genres: string[];
+}): string {
+	return `${LINEAGE_INSTRUCTIONS}
+
+Movie: ${title} (${releaseYear})
+Director: ${director}
+Genres: ${genres.join(", ")}
+`;
+}
+
+const LINEAGE_LABELS: Record<LineageRelationship, { title: string; explanation: (movie: string) => string }> = {
+	direct_source: {
+		title: 'Direct Source',
+		explanation: (movie) => `Films ${movie} directly derives from — a remake, reworking, or direct adaptation.`,
+	},
+	direct_influence: {
+		title: 'Direct Influence',
+		explanation: (movie) => `Specific earlier films with a documented or widely-drawn line to ${movie}.`,
+	},
+	cinematic_lineage: {
+		title: 'Cinematic Lineage',
+		explanation: (movie) => `Films that are part of the broader tradition ${movie} belongs to, without claiming direct influence.`,
+	},
+	potential_influence: {
+		title: 'Potential Influence',
+		explanation: (movie) => `Later films ${movie} may plausibly have influenced — documented lightly, so treat these as suggestive.`,
+	},
+};
+
+// Fixed order regardless of what the model returns keys in, and regardless
+// of which categories are populated — the taxonomy's order is part of its
+// meaning (confidence descending, source → influence → lineage → forward).
+const RELATIONSHIP_ORDER: LineageRelationship[] = [
+	'direct_source',
+	'direct_influence',
+	'cinematic_lineage',
+	'potential_influence',
+];
+
+export async function generateLineageGroups(
+	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
+	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
+): Promise<SuggestionGroup[]> {
+	const director = credits.crew.find((c: CrewMember) => c.job === 'Director');
+
+	const apiKey = await getParameter(SSM_PARAMS.OPENAI_API_KEY);
+	const client = new OpenAI({ apiKey });
+
+	const prompt = buildLineagePrompt({
+		title: movie.title,
+		releaseYear: movie.release_date?.slice(0, 4),
+		director: director?.name || null,
+		genres: movie.genres.map((g: { name: string }) => g.name),
+	});
+
+	const startedAt = Date.now();
+	const aiRes = await client.chat.completions.create({
+		model: MODEL,
+		messages: [
+			{ role: "system", content: "You generate JSON film lineage data only." },
+			{ role: "user", content: prompt },
+		],
+		// Lower than Thematic's 0.7 — lineage claims are closer to
+		// factual/historical territory than Thematic's interpretive
+		// groupings, and hallucinated lineage is a worse failure than a
+		// boring thematic pick.
+		temperature: 0.5,
+		functions: [{
+			name: 'generate_film_lineage',
+			description: "Sort a film's documented and plausible film-to-film connections into four relationship categories by confidence.",
+			parameters: {
+				type: 'object',
+				properties: Object.fromEntries(
+					RELATIONSHIP_ORDER.map((rel) => [rel, {
+						type: 'array',
+						minItems: 0,
+						maxItems: rel === 'direct_source' ? 3 : 6,
+						items: {
+							type: 'object',
+							properties: {
+								title: { type: 'string', minLength: 1 },
+								release_year: { type: 'string', pattern: '^\\d{4}$' },
+								reason: { type: 'string', minLength: 10, maxLength: 200 },
+							},
+							required: ['title', 'release_year', 'reason'],
+						},
+					}])
+				),
+				required: RELATIONSHIP_ORDER,
+			},
+		}],
+		function_call: { name: 'generate_film_lineage' },
+	});
+
+	const cost = estimateCost(MODEL, aiRes.usage);
+	const costLabel = cost === null ? "cost unknown" : `~$${cost.toFixed(5)}`;
+	console.info(
+		`[film-suggestions] lineage OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms, ${costLabel}`
+	);
+
+	const call = aiRes.choices[0]?.message?.function_call;
+	const parsed = JSON.parse(call?.arguments ?? '{}') as Record<LineageRelationship, SuggestionFilm[]>;
+
+	// Always return all four groups, even empty ones — PathSection already
+	// hides a group with zero resolved films, so there's no need to filter
+	// here, and keeping all four keeps the fixed order simple.
+	return RELATIONSHIP_ORDER.map((relationship) => ({
+		category: 'lineage' as const,
+		relationship,
+		title: LINEAGE_LABELS[relationship].title,
+		explanation: LINEAGE_LABELS[relationship].explanation(movie.title),
+		films: parsed[relationship] ?? [],
+	}));
+}

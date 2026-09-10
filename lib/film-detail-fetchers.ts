@@ -1,8 +1,9 @@
 import type { FilmSuggestions } from '@/app/api/film/[id]/paths/route';
+import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import type { Credits } from '@/app/api/film/[id]/credits/route';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
-import { readCachedFilmPaths, writeCachedFilmPaths } from '@/lib/cache/browser';
+import { readCachedFilmPaths, writeCachedFilmPaths, readCachedFilmLineage, writeCachedFilmLineage } from '@/lib/cache/browser';
 
 export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<FilmSuggestions> => {
 	const cached = readCachedFilmPaths(filmId);
@@ -14,6 +15,19 @@ export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<Film
 	}
 	const data: FilmSuggestions = await response.json();
 	writeCachedFilmPaths(filmId, data);
+	return data;
+};
+
+export const fetchFilmLineage = async ([, filmId]: [string, string]): Promise<FilmLineage> => {
+	const cached = readCachedFilmLineage(filmId);
+	if (cached) return cached;
+
+	const response = await fetch(`/api/film/${filmId}/lineage`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch film lineage');
+	}
+	const data: FilmLineage = await response.json();
+	writeCachedFilmLineage(filmId, data);
 	return data;
 };
 
