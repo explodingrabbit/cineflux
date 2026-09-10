@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { generateFilmLineage } from '@/lib/suggestions/lineage';
+import { generateFilmLineage } from '@/lib/suggestions';
 
 export type { FilmLineage } from '@/lib/suggestions/types';
 
