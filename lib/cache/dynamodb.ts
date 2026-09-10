@@ -51,7 +51,7 @@ export async function putCachedFilmLineage(filmId: string, data: FilmLineage): P
 			Item: {
 				filmId,
 				promptVersion: FILM_LINEAGE_CACHE_VERSION,
-				model: "gpt-5.4-mini",
+				model: "gpt-5.4",
 				generatedAt: new Date().toISOString(),
 				lineage: data,
 			},

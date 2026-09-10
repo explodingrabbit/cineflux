@@ -4,11 +4,12 @@ import type { CompletionUsage } from "openai/resources/completions";
 // programmatically, since OpenAI doesn't expose price via the API. Treat
 // this table as needing a manual check whenever a generator's model
 // changes, not as a source of truth that stays correct on its own.
-// Verified 2026-09-08.
+// Verified 2026-09-10.
 type ModelRate = { input: number; output: number; cachedInput?: number };
 
 const AI_PRICING: Record<string, ModelRate> = {
 	"gpt-5.4-mini": { input: 0.75, output: 4.5, cachedInput: 0.075 },
+	"gpt-5.4": { input: 2.5, output: 15, cachedInput: 0.25 },
 };
 
 /**

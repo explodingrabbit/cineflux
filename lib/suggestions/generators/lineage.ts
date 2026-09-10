@@ -4,7 +4,17 @@ import { estimateCost } from '@/lib/ai-cost';
 import { getParameter, SSM_PARAMS } from '@/lib/ssm';
 import type { SuggestionGroup, SuggestionFilm, LineageRelationship } from '../types';
 
-const MODEL = "gpt-5.4-mini";
+// Full gpt-5.4, not the -mini used for Thematic. Tested side-by-side on an
+// obscure title (She Freak, 1967 — documented as loosely remaking/drawing on
+// Nightmare Alley and Freaks): mini knew of "Freaks" but buried it in
+// cinematic_lineage, unable to place the specific documented connection;
+// gpt-5.4 correctly split it into direct_source (Nightmare Alley) and
+// direct_influence (Freaks). No amount of prompt tuning fixed this on mini —
+// it's a knowledge-depth gap, not a categorization-instruction gap. The
+// extra cost (~3.3x mini's per-token rate, see lib/ai-cost.ts) is
+// acceptable here because Lineage is fetched lazily per tab-open and
+// cached per film, unlike Thematic which fires on every page load.
+const MODEL = "gpt-5.4";
 
 const LINEAGE_INSTRUCTIONS = `
 You are a film historian mapping a film's lineage — its documented and
@@ -15,8 +25,12 @@ another specific film.
 Sort connections into exactly these four categories:
 
 - direct_source: the film directly derives from another — a remake,
-  reworking, or clear direct adaptation of a prior film. Not a shared genre
-  or theme; an actual derivation.
+  reworking, or direct adaptation of a prior film's premise, plot, or
+  characters. This includes loose, unofficial, or uncredited remakes, not
+  just formal ones — if the film is documented or widely described as a
+  version of an earlier film, even with different names, setting, or
+  details changed, it belongs here. Not a shared genre or theme; an actual
+  derivation.
 - direct_influence: a specific earlier film that demonstrably influenced
   this one — something a critic, the director, or informed consensus has
   drawn a real line between, not just a film that merely resembles it.
@@ -24,12 +38,24 @@ Sort connections into exactly these four categories:
   development leading to this one — a genre tradition, a director's
   recurring toolkit, a "school" the film belongs to — without claiming the
   filmmakers specifically drew on that exact film. This is where a shared
-  tradition belongs; do not inflate it into a direct_influence claim.
+  tradition belongs; do not inflate it into a direct_influence claim, and
+  do not use it as a hedge for a connection you can actually name — see
+  below.
 - potential_influence: LATER films this one plausibly influenced, where the
   connection is reasonable but not well-documented enough to call it
   direct. Reason forward cautiously — only include a film here if you have
   real basis to believe the influence plausible, not merely that they share
   a genre.
+
+Categorize by the specificity of the connection you actually know, not by
+how confident you are overall. If you know of a specific earlier film
+that's documented or widely described as this film's direct source or a
+direct influence, put it in direct_source or direct_influence even if the
+film is obscure or the documentation is thin — do not downgrade a
+connection you can name into cinematic_lineage just to hedge.
+cinematic_lineage is for when you genuinely cannot point to one specific
+film the connection runs through, not a safer fallback for a specific
+connection you're unsure how to label.
 
 An empty category is the correct output when a film genuinely has nothing
 that belongs there — do not invent a connection to avoid returning an empty
