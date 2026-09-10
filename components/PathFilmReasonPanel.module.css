@@ -46,16 +46,6 @@
 	color: var(--color-muted);
 }
 
-.panelBasis {
-	margin-inline-start: auto;
-	padding: 0.1rem 0.4rem;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-	color: var(--color-accent);
-	font-size: 0.65rem;
-	letter-spacing: 0.02em;
-}
-
 .panelReason {
 	margin: 0;
 }

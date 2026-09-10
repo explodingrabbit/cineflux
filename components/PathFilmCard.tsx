@@ -1,14 +1,14 @@
 import { useId, type CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { SuggestionFilm, SuggestionBasis } from '@/lib/suggestions/types';
+import type { SuggestionFilm } from '@/lib/suggestions/types';
 import styles from './PathFilmCard.module.css';
 
 export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change
 
 export type ResolvedPathFilm = PathFilm & { id: number };
 
-export type HoveredPathFilm = { anchorName: string; reason: string; basis?: SuggestionBasis };
+export type HoveredPathFilm = { anchorName: string; reason: string };
 
 type PathFilmCardProps = {
 	film: ResolvedPathFilm;
@@ -31,7 +31,7 @@ export const PathFilmCard = ({ film, onHoverChange }: PathFilmCardProps) => {
 			href={`/film/${film.id}`}
 			className={styles.pathFilmCard}
 			style={cardStyle}
-			onMouseEnter={() => onHoverChange({ anchorName, reason: film.reason, basis: film.basis })}
+			onMouseEnter={() => onHoverChange({ anchorName, reason: film.reason })}
 			onMouseLeave={() => onHoverChange(null)}
 		>
 			<div className={styles.pathFilmPoster}>
