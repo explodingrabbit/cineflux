@@ -229,7 +229,7 @@ export default function FilmDetailsPage() {
 					<div className={styles.pathsColumn}>
 						{pathsLoading && (
 							<div className={styles.pathsLoading}>
-								<LoadingIndicator message="Finding the perfect film paths..." />
+								<LoadingIndicator message="Finding the perfect film suggestions..." />
 							</div>
 						)}
 

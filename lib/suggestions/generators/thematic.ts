@@ -30,8 +30,7 @@ this film, and skip the ones that don't:
   stance toward its genre.
 - movement_or_context: shared cinematic movement, scene, or national
   context (same wave, same era of a national cinema). Use sparingly, and
-  describe shared context, not direct influence — direct influence and
-  citation belongs in echoes_and_influences below, not here.
+  describe shared context, not direct influence.
 
 plot and mood will apply to nearly any film. Treat aesthetic, genre_play,
 and movement_or_context as optional — only reach for them when there's a
@@ -50,30 +49,6 @@ For each category:
 - Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
 
 Do not repeat the starting film's plot. Focus on insight, comparison, and meaningful curation.
-
-Separately from the thematic categories above, also identify films that
-critics, cinephiles, or film discussion more broadly have connected to the
-starting film — whether through:
-(a) direct citation, acknowledged influence, or remake
-(b) a shared structural device, premise, or narrative architecture
-(c) a stylistic or narrative kinship that's been noted or drawn by some
-    critics or commentators, even if it isn't universal consensus
-
-Favor connections that reflect a real, existing thread of critical or fan
-discussion over ones you are constructing purely from your own analysis — but
-if you're not certain such discussion exists, it's fine to include your best
-judgment of what that discussion would likely be, rather than omitting the
-film. Return at least 2, and aim for 4–5 whenever the film has that much
-real critical or fan discussion behind it — don't default to the minimum
-when there's more genuine material available.
-
-For each, note the connection in hedged, attributive language ("often
-mentioned alongside," "some critics have drawn a line between," "frequently
-cited as an influence on") rather than presenting it as settled fact.
-
-Place these in "echoes_and_influences" — keep this list entirely separate
-from the thematic "paths" above; a film can appear in both if genuinely
-relevant to each.
 `;
 
 function buildFilmPathsPrompt({
@@ -98,7 +73,7 @@ Genres: ${genres.join(", ")}
 `;
 }
 
-export async function generateThematicAndEchoesGroups(
+export async function generateThematicGroups(
 	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
 	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
 ): Promise<SuggestionGroup[]> {
@@ -137,7 +112,7 @@ export async function generateThematicAndEchoesGroups(
 		temperature: 0.7,
 		functions: [{
 			name: "generate_film_suggestions",
-			description: "Generate thematic film suggestion groups and loosely-related historical connections",
+			description: "Generate thematic film suggestion groups",
 			parameters: {
 				type: "object",
 				properties: {
@@ -171,27 +146,9 @@ export async function generateThematicAndEchoesGroups(
 							},
 							required: ["title", "dimension", "films", "explanation"]
 						}
-					},
-					echoes_and_influences: {
-						type: "array",
-						minItems: 2,
-						maxItems: 5,
-						items: {
-							type: "object",
-							properties: {
-								title: { type: "string", minLength: 1 },
-								release_year: { type: "string", pattern: "^\\d{4}$" },
-								basis: {
-									type: "string",
-									enum: ["citation_or_influence", "remake_or_structural_twin", "noted_kinship"]
-								},
-								reason: { type: "string", minLength: 15, maxLength: 180 }
-							},
-							required: ["title", "release_year", "basis", "reason"]
-						}
 					}
 				},
-				required: ["paths", "echoes_and_influences"]
+				required: ["paths"]
 			}
 		}],
 		function_call: { name: "generate_film_suggestions" }
@@ -199,13 +156,12 @@ export async function generateThematicAndEchoesGroups(
 	const cost = estimateCost(MODEL, aiRes.usage);
 	const costLabel = cost === null ? "cost unknown" : `~$${cost.toFixed(5)}`;
 	console.info(
-		`[film-suggestions] thematic+echoes OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms, ${costLabel}`
+		`[film-suggestions] thematic OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms, ${costLabel}`
 	);
 
 	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(roadmap) as {
 		paths: Array<{ title: string; dimension: SuggestionDimension; explanation: string; films: SuggestionFilm[] }>;
-		echoes_and_influences: SuggestionFilm[];
 	};
 
 	const thematicGroups: SuggestionGroup[] = parsed.paths.map((group) => ({
@@ -215,7 +171,6 @@ export async function generateThematicAndEchoesGroups(
 
 	const dimensionCounts = new Map<SuggestionDimension, number>();
 	for (const group of thematicGroups) {
-		if (group.category !== 'thematic') continue;
 		dimensionCounts.set(group.dimension, (dimensionCounts.get(group.dimension) ?? 0) + 1);
 	}
 	for (const [dimension, count] of dimensionCounts) {
@@ -224,14 +179,5 @@ export async function generateThematicAndEchoesGroups(
 		}
 	}
 
-	const echoesGroup: SuggestionGroup = {
-		category: 'echoes',
-		title: 'Echoes & influences',
-		explanation: `Films that critics and cinephiles have connected to ${movie.title} — some through direct influence, others through noted kinship or discussion, though not all of these are settled film history.`,
-		films: parsed.echoes_and_influences,
-	};
-
-	// Echoes last — it's the least rigorous section, so position alone
-	// communicates that without needing a label.
-	return [...thematicGroups, echoesGroup];
+	return thematicGroups;
 }

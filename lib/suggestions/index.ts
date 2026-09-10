@@ -1,5 +1,5 @@
 import { getFilmData } from '@/lib/tmdb/film';
-import { generateThematicAndEchoesGroups } from './generators/thematic';
+import { generateThematicGroups } from './generators/thematic';
 import { getCachedFilmPaths, putCachedFilmPaths } from '@/lib/cache/dynamodb';
 import type { FilmSuggestions } from './types';
 
@@ -10,7 +10,7 @@ export async function generateFilmSuggestions(movieId: string): Promise<FilmSugg
 	const { film: movie, credits } = await getFilmData(movieId);
 
 	const [groups] = await Promise.all([
-		generateThematicAndEchoesGroups(movie, credits),
+		generateThematicGroups(movie, credits),
 		// Add future generators as additional entries here, then flatten
 		// their SuggestionGroup[] results together below.
 	]);
