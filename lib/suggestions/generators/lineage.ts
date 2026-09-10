@@ -62,6 +62,15 @@ that belongs there — do not invent a connection to avoid returning an empty
 array. This especially applies to direct_source (most films have none) and
 potential_influence (requires real basis, not just genre similarity).
 
+direct_source, direct_influence, and cinematic_lineage only ever contain
+films released before the starting film — potential_influence is the only
+category for a film released after it. Never place a later film in one of
+the first three categories, even as a hedge or with a caveat in "reason" —
+if a connection only makes sense in one direction, put it in the category
+for that direction or leave it out, don't include it in the wrong one and
+note the problem in the text. Also never list the same film in more than
+one category — pick the single best-fitting one.
+
 For every connection, write "reason" in hedged, attributive language
 ("widely considered," "critics have noted," "generally cited as") rather
 than presenting it as settled fact — except direct_source, which can state
@@ -184,14 +193,45 @@ export async function generateLineageGroups(
 	const call = aiRes.choices[0]?.message?.function_call;
 	const parsed = JSON.parse(call?.arguments ?? '{}') as Record<LineageRelationship, SuggestionFilm[]>;
 
+	const movieYear = parseInt(movie.release_date?.slice(0, 4) ?? '', 10);
+	const seenFilms = new Set<string>();
+
 	// Always return all four groups, even empty ones — PathSection already
 	// hides a group with zero resolved films, so there's no need to filter
 	// here, and keeping all four keeps the fixed order simple.
-	return RELATIONSHIP_ORDER.map((relationship) => ({
-		category: 'lineage' as const,
-		relationship,
-		title: LINEAGE_LABELS[relationship].title,
-		explanation: LINEAGE_LABELS[relationship].explanation(movie.title),
-		films: parsed[relationship] ?? [],
-	}));
+	return RELATIONSHIP_ORDER.map((relationship) => {
+		const films = (parsed[relationship] ?? []).filter((film) => {
+			const key = `${film.title.trim().toLowerCase()}|${film.release_year}`;
+			if (seenFilms.has(key)) {
+				console.warn(`[film-suggestions] lineage for "${movie.title}" dropped "${film.title}" (${film.release_year}) from ${relationship} — already used in an earlier category`);
+				return false;
+			}
+
+			// The prompt tells the model direct_source/direct_influence/
+			// cinematic_lineage are earlier-only and potential_influence is
+			// later-only, but that's not reliably enforced — observed once
+			// naming a later film as cinematic_lineage with the reason text
+			// "Although later, ignore this". Don't trust wording alone for a
+			// constraint this checkable; drop violations deterministically.
+			const filmYear = parseInt(film.release_year, 10);
+			if (!Number.isNaN(movieYear) && !Number.isNaN(filmYear)) {
+				const isBackwards = relationship === 'potential_influence' ? filmYear < movieYear : filmYear > movieYear;
+				if (isBackwards) {
+					console.warn(`[film-suggestions] lineage for "${movie.title}" (${movieYear}) dropped "${film.title}" (${film.release_year}) from ${relationship} — wrong side of the release date`);
+					return false;
+				}
+			}
+
+			seenFilms.add(key);
+			return true;
+		});
+
+		return {
+			category: 'lineage' as const,
+			relationship,
+			title: LINEAGE_LABELS[relationship].title,
+			explanation: LINEAGE_LABELS[relationship].explanation(movie.title),
+			films,
+		};
+	});
 }

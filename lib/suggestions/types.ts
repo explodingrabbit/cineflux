@@ -104,4 +104,4 @@ export const FILM_PATHS_CACHE_VERSION = 7; // gpt-5.4-mini, removed the echoes &
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 3; // switched to gpt-5.4 (was -mini — mini's factual recall on obscure titles wasn't reliable enough for direct_source/direct_influence), and direct_source now covers loose/unofficial remakes and no longer lets a nameable connection hedge down to cinematic_lineage
+export const FILM_LINEAGE_CACHE_VERSION = 4; // now deterministically drops films on the wrong side of the release date (or duplicated across categories) instead of trusting the prompt alone
