@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1121.0",
+    "@aws-sdk/client-ssm": "^3.1121.0",
     "@aws-sdk/lib-dynamodb": "^3.1121.0",
     "@next/third-parties": "^16.3.4",
     "@phosphor-icons/react": "^2.1.10",

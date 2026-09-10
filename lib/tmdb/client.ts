@@ -1,9 +1,9 @@
 import createOpenapiClient from 'openapi-fetch';
 import type { paths } from '@/types/tmdb.v4';
+import { getParameter, SSM_PARAMS } from '@/lib/ssm';
 
-export const createClient = () => {
-	const token = process.env.TMDB_ACCESS_TOKEN;
-	if (!token) throw new Error('TMDB_ACCESS_TOKEN is not configured');
+export const createClient = async () => {
+	const token = await getParameter(SSM_PARAMS.TMDB_ACCESS_TOKEN);
 
 	return createOpenapiClient<paths>({
 		baseUrl: 'https://api.themoviedb.org',
