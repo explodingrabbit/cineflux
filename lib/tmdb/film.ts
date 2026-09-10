@@ -76,7 +76,7 @@ export async function getFilmDetails(filmId: string): Promise<FilmDetails> {
 		throw new Error('Invalid film id');
 	}
 
-	const client = createClient();
+	const client = await createClient();
 
 	const { data, error, response } = await client.GET('/3/movie/{movie_id}', {
 		params: {
@@ -107,8 +107,8 @@ export async function getFilmCredits(filmId: string): Promise<Credits> {
 		throw new Error('Invalid film id');
 	}
 
-	const client = createClient();
-	
+	const client = await createClient();
+
 	const { data, error, response } = await client.GET('/3/movie/{movie_id}/credits', {
 		params: {
 			path: { movie_id: Number(filmId) }
@@ -131,7 +131,7 @@ export async function getWatchProviders(filmId: string, region: string): Promise
 		throw new Error('Invalid film id');
 	}
 
-	const client = createClient();
+	const client = await createClient();
 
 	const { data, error, response } = await client.GET('/3/movie/{movie_id}/watch/providers', {
 		params: {

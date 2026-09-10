@@ -1,9 +1,9 @@
 import createOpenapiClient from 'openapi-fetch';
 import type { paths } from '@/types/tmdb.v4';
+import { getParameter } from '@/lib/ssm/params';
 
-export const createClient = () => {
-	const token = process.env.TMDB_ACCESS_TOKEN;
-	if (!token) throw new Error('TMDB_ACCESS_TOKEN is not configured');
+export const createClient = async () => {
+	const token = await getParameter('/cineflux/tmdb-access-token');
 
 	return createOpenapiClient<paths>({
 		baseUrl: 'https://api.themoviedb.org',

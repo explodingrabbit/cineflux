@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 import { estimateCost } from '@/lib/ai-cost';
+import { getParameter } from '@/lib/ssm/params';
 import type { SuggestionGroup, SuggestionFilm, SuggestionDimension } from '../types';
 
 const MODEL = "gpt-5.4-mini";
@@ -114,8 +115,7 @@ export async function generateThematicAndEchoesGroups(
 	};
 
 	// --- Step 2. Ask AI to create roadmap ---
-	const apiKey = process.env.OPENAI_API_KEY;
-	if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
+	const apiKey = await getParameter('/cineflux/openai-api-key');
 
 	const client = new OpenAI({ apiKey });
 

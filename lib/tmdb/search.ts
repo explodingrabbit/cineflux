@@ -17,7 +17,7 @@ export async function searchFilms({ query, year }: SearchFilmsParams): Promise<S
 	}
 
 	// Prefer typed client with bearer token when available
-	const client = createClient();
+	const client = await createClient();
 	
 	const searchParams: {
 		query: string;
