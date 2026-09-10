@@ -1,5 +1,11 @@
-import { GetParameterCommand } from "@aws-sdk/client-ssm";
-import { ssm } from "./client";
+import { SSMClient, GetParameterCommand } from "@aws-sdk/client-ssm";
+
+export const SSM_PARAMS = {
+	TMDB_ACCESS_TOKEN: "/cineflux/tmdb-access-token",
+	OPENAI_API_KEY: "/cineflux/openai-api-key",
+} as const;
+
+const ssm = new SSMClient({ region: process.env.AWS_REGION ?? "ap-southeast-2" });
 
 const cache = new Map<string, string>();
 
