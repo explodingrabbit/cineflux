@@ -43,10 +43,17 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	// header/explanation over an empty strip.
 	if (!isLoading && resolvedFilms.length === 0) return null;
 
+	const eyebrow = DISPLAY_KIND_LABELS[getDisplayKind(path)];
+	// Thematic's eyebrow (a fixed axis) and title (a model-written specific
+	// angle) always differ. Lineage has no such second axis — its title is
+	// also a fixed category label — so eyebrow and title end up identical;
+	// showing the same text twice adds nothing, so skip the eyebrow then.
+	const showEyebrow = eyebrow.toLowerCase() !== path.title.toLowerCase();
+
 	return (
 		<div className={styles.path} data-category={getDisplayKind(path)}>
 			<div className={styles.pathHeader}>
-				<span className={styles.pathEyebrow}>{DISPLAY_KIND_LABELS[getDisplayKind(path)]}</span>
+				{showEyebrow && <span className={styles.pathEyebrow}>{eyebrow}</span>}
 				<div className={styles.pathHeaderRow}>
 					<h3 className={styles.pathTitle}>{path.title}</h3>
 					{!isLoading && (

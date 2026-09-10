@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
@@ -9,20 +9,25 @@ import styles from './page.module.css';
 import type {
 	FilmSuggestions
 } from '@/app/api/film/[id]/paths/route';
+import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import PathSection from '@/components/PathSection';
-import { sortSuggestionGroups } from '@/lib/suggestions/types';
+import { sortSuggestionGroups, getDisplayKind } from '@/lib/suggestions/types';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
-import { fetchFilmPaths, fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
+import { fetchFilmPaths, fetchFilmLineage, fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
+
+type SuggestionsTab = 'thematic' | 'lineage';
 
 export default function FilmDetailsPage() {
 	const params = useParams();
 	const router = useRouter();
 	const filmId = params.id as string;
 	const { removeEntry } = useFilmHistory();
+
+	const [activeTab, setActiveTab] = useState<SuggestionsTab>('thematic');
 
 	const { data: paths, error: pathsFetchError, isLoading: pathsLoading } = useSWR<FilmSuggestions>(
 		filmId ? ['film-paths', filmId] : null,
@@ -35,6 +40,21 @@ export default function FilmDetailsPage() {
 	);
 	const pathsError = pathsFetchError
 		? (pathsFetchError instanceof Error ? pathsFetchError.message : 'Unable to load similar films right now.')
+		: null;
+
+	// Gated on activeTab so the OpenAI call behind /lineage doesn't fire
+	// until the user actually opens the tab.
+	const { data: lineage, error: lineageFetchError, isLoading: lineageLoading } = useSWR<FilmLineage>(
+		activeTab === 'lineage' && filmId ? ['film-lineage', filmId] : null,
+		fetchFilmLineage,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+			dedupingInterval: 60000,
+		}
+	);
+	const lineageError = lineageFetchError
+		? (lineageFetchError instanceof Error ? lineageFetchError.message : 'Unable to load film lineage right now.')
 		: null;
 
 	const { data: filmData, error: filmFetchError, isLoading: loading } = useSWR<FilmData>(
@@ -227,24 +247,73 @@ export default function FilmDetailsPage() {
 					</div>
 
 					<div className={styles.pathsColumn}>
-						{pathsLoading && (
-							<div className={styles.pathsLoading}>
-								<LoadingIndicator message="Finding the perfect film suggestions..." />
-							</div>
+						<div className={styles.pathsTabs} role="tablist">
+							<button
+								type="button"
+								role="tab"
+								aria-selected={activeTab === 'thematic'}
+								className={`${styles.pathsTab} ${activeTab === 'thematic' ? styles.pathsTabActive : ''}`}
+								onClick={() => setActiveTab('thematic')}
+							>
+								Suggestions
+							</button>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={activeTab === 'lineage'}
+								className={`${styles.pathsTab} ${activeTab === 'lineage' ? styles.pathsTabActive : ''}`}
+								onClick={() => setActiveTab('lineage')}
+							>
+								Lineage
+							</button>
+						</div>
+
+						{activeTab === 'thematic' && (
+							<>
+								{pathsLoading && (
+									<div className={styles.pathsLoading}>
+										<LoadingIndicator message="Finding the perfect film suggestions..." />
+									</div>
+								)}
+
+								{!pathsLoading && pathsError && (
+									<div className={styles.pathsStatus}>
+										<p className={styles.pathsError}>{pathsError}</p>
+									</div>
+								)}
+
+								{!pathsLoading && !pathsError && paths && paths.groups && paths.groups.length > 0 && (
+									<div className={styles.pathsContainer}>
+										{sortSuggestionGroups(paths.groups).map((group, index) => (
+											<PathSection key={index} path={group} currentFilmId={currentFilmId} />
+										))}
+									</div>
+								)}
+							</>
 						)}
 
-						{!pathsLoading && pathsError && (
-							<div className={styles.pathsStatus}>
-								<p className={styles.pathsError}>{pathsError}</p>
-							</div>
-						)}
+						{activeTab === 'lineage' && (
+							<>
+								{lineageLoading && (
+									<div className={styles.pathsLoading}>
+										<LoadingIndicator message="Tracing this film's lineage..." />
+									</div>
+								)}
 
-						{!pathsLoading && !pathsError && paths && paths.groups && paths.groups.length > 0 && (
-							<div className={styles.pathsContainer}>
-								{sortSuggestionGroups(paths.groups).map((group, index) => (
-									<PathSection key={index} path={group} currentFilmId={currentFilmId} />
-								))}
-							</div>
+								{!lineageLoading && lineageError && (
+									<div className={styles.pathsStatus}>
+										<p className={styles.pathsError}>{lineageError}</p>
+									</div>
+								)}
+
+								{!lineageLoading && !lineageError && lineage && lineage.groups && lineage.groups.length > 0 && (
+									<div className={styles.pathsContainer}>
+										{lineage.groups.map((group) => (
+											<PathSection key={getDisplayKind(group)} path={group} currentFilmId={currentFilmId} />
+										))}
+									</div>
+								)}
+							</>
 						)}
 					</div>
 				</div>
