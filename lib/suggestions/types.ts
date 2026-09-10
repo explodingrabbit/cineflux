@@ -54,10 +54,10 @@ export const DISPLAY_KIND_LABELS: Record<SuggestionDisplayKind, string> = {
 	aesthetic: 'Aesthetic',
 	genre_play: 'Genre play',
 	movement_or_context: 'Movement & context',
-	direct_source: 'Direct Source',
-	direct_influence: 'Direct Influence',
-	cinematic_lineage: 'Cinematic Lineage',
-	potential_influence: 'Potential Influence',
+	direct_source: 'Direct source',
+	direct_influence: 'Direct influence',
+	cinematic_lineage: 'Cinematic lineage',
+	potential_influence: 'Films it may have influenced',
 };
 
 // Fixed display order for groups. Generators (e.g. the AI-driven thematic
@@ -104,4 +104,4 @@ export const FILM_PATHS_CACHE_VERSION = 7; // gpt-5.4-mini, removed the echoes &
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 5; // dedup now resolves candidates to a TMDB id first, so the same film named under two different titles (e.g. a regional release title) is caught too, not just an exact string match
+export const FILM_LINEAGE_CACHE_VERSION = 6; // renamed the "Potential influence" category to "Films it may have influenced" to make its forward direction unambiguous next to the other three (backward-looking) categories

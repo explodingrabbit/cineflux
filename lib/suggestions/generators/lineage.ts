@@ -106,19 +106,19 @@ Genres: ${genres.join(", ")}
 
 const LINEAGE_LABELS: Record<LineageRelationship, { title: string; explanation: (movie: string) => string }> = {
 	direct_source: {
-		title: 'Direct Source',
+		title: 'Direct source',
 		explanation: (movie) => `Films ${movie} directly derives from — a remake, reworking, or direct adaptation.`,
 	},
 	direct_influence: {
-		title: 'Direct Influence',
+		title: 'Direct influence',
 		explanation: (movie) => `Specific earlier films with a documented or widely-drawn line to ${movie}.`,
 	},
 	cinematic_lineage: {
-		title: 'Cinematic Lineage',
+		title: 'Cinematic lineage',
 		explanation: (movie) => `Films that are part of the broader tradition ${movie} belongs to, without claiming direct influence.`,
 	},
 	potential_influence: {
-		title: 'Potential Influence',
+		title: 'Films it may have influenced',
 		explanation: (movie) => `Later films ${movie} may plausibly have influenced — documented lightly, so treat these as suggestive.`,
 	},
 };
