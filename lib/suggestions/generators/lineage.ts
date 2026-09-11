@@ -115,11 +115,11 @@ const LINEAGE_LABELS: Record<LineageRelationship, { title: string; explanation: 
 	},
 	cinematic_lineage: {
 		title: 'In the tradition of',
-		explanation: (movie) => `Films that are part of the broader tradition ${movie} belongs to, without claiming direct influence.`,
+		explanation: (movie) => `Films that are part of the broader tradition ${movie} belongs to.`,
 	},
 	potential_influence: {
 		title: 'May have influenced',
-		explanation: (movie) => `Later films ${movie} may plausibly have influenced — documented lightly, so treat these as suggestive.`,
+		explanation: (movie) => `Later films ${movie} may plausibly have influenced.`,
 	},
 };
 
