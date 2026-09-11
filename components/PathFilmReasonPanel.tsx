@@ -24,7 +24,7 @@ export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {
 		>
 			<p className={styles.panelLabel}>
 				<InfoIcon size={16} weight="bold" color="var(--color-muted)" aria-hidden="true" />
-				Why this pick
+				Why this film
 			</p>
 			<p className={styles.panelReason}>{hovered?.reason}</p>
 		</div>
