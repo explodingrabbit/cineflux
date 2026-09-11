@@ -54,10 +54,10 @@ export const DISPLAY_KIND_LABELS: Record<SuggestionDisplayKind, string> = {
 	aesthetic: 'Aesthetic',
 	genre_play: 'Genre play',
 	movement_or_context: 'Movement & context',
-	direct_source: 'Direct source',
-	direct_influence: 'Direct influence',
-	cinematic_lineage: 'Cinematic lineage',
-	potential_influence: 'Films it may have influenced',
+	direct_source: 'Based on',
+	direct_influence: 'Inspired by',
+	cinematic_lineage: 'In the tradition of',
+	potential_influence: 'May have influenced',
 };
 
 // Fixed display order for groups. Generators (e.g. the AI-driven thematic
@@ -104,4 +104,4 @@ export const FILM_PATHS_CACHE_VERSION = 7; // gpt-5.4-mini, removed the echoes &
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 6; // renamed the "Potential influence" category to "Films it may have influenced" to make its forward direction unambiguous next to the other three (backward-looking) categories
+export const FILM_LINEAGE_CACHE_VERSION = 7; // renamed the four category titles to a consistent verb-phrase pattern (Based on / Inspired by / In the tradition of / May have influenced) so each reads as a sentence continuation of the film's name
