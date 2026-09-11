@@ -1,0 +1,34 @@
+.tabs {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-full);
+	background: var(--color-surface);
+}
+
+.tab {
+	border: none;
+	border-radius: var(--radius-full);
+	padding: 0.45rem 1rem;
+	font-family: inherit;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: var(--color-text-secondary);
+	background: transparent;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
+	color: var(--color-text);
+}
+
+.tabActive {
+	background: var(--tab-active-color);
+	color: var(--color-ink);
+}
+
+.tabActive:hover {
+	color: var(--color-ink);
+}

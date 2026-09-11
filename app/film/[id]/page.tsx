@@ -11,6 +11,7 @@ import type {
 } from '@/app/api/film/[id]/paths/route';
 import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import PathSection from '@/components/PathSection';
+import SegmentedTabs from '@/components/SegmentedTabs';
 import { sortSuggestionGroups, getDisplayKind } from '@/lib/suggestions/types';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
@@ -247,25 +248,16 @@ export default function FilmDetailsPage() {
 					</div>
 
 					<div className={styles.pathsColumn}>
-						<div className={styles.pathsTabs} role="tablist">
-							<button
-								type="button"
-								role="tab"
-								aria-selected={activeTab === 'thematic'}
-								className={`${styles.pathsTab} ${activeTab === 'thematic' ? styles.pathsTabActive : ''}`}
-								onClick={() => setActiveTab('thematic')}
-							>
-								Suggestions
-							</button>
-							<button
-								type="button"
-								role="tab"
-								aria-selected={activeTab === 'lineage'}
-								className={`${styles.pathsTab} ${activeTab === 'lineage' ? styles.pathsTabActive : ''}`}
-								onClick={() => setActiveTab('lineage')}
-							>
-								Lineage
-							</button>
+						<div className={styles.pathsTabsRow}>
+							<h3 className={styles.pathsLeadIn}>Suggestions</h3>
+							<SegmentedTabs
+								value={activeTab}
+								onChange={setActiveTab}
+								options={[
+									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-orange)' },
+									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-accent)' },
+								]}
+							/>
 						</div>
 
 						{activeTab === 'thematic' && (
