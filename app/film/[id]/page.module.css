@@ -512,34 +512,20 @@
 	}
 }
 
-.pathsTabs {
+.pathsTabsRow {
 	display: flex;
-	gap: 1.5rem;
-	border-bottom: 1px solid var(--color-line);
+	align-items: center;
+	gap: 1rem;
+	flex-wrap: wrap;
 	margin-bottom: 2rem;
 }
 
-.pathsTab {
-	background: none;
-	border: none;
-	border-bottom: 2px solid transparent;
-	margin-bottom: -1px;
-	padding: 0.75rem 0.25rem;
-	font-family: inherit;
-	font-size: 1rem;
-	font-weight: 600;
-	color: var(--color-text-secondary);
-	cursor: pointer;
-	transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.pathsTab:hover {
-	color: var(--color-text);
-}
-
-.pathsTabActive {
-	color: var(--color-text);
-	border-bottom-color: var(--color-orange);
+.pathsLeadIn {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--color-muted);
 }
 
 .pathsLoading {

@@ -3,7 +3,7 @@ import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 import { estimateCost } from '@/lib/ai-cost';
 import { getParameter, SSM_PARAMS } from '@/lib/ssm';
 import { normalizeTitle, resolveTitleToTmdb } from '@/lib/tmdb/resolve';
-import type { SuggestionGroup, SuggestionFilm, LineageRelationship } from '../types';
+import { DISPLAY_KIND_LABELS, type SuggestionGroup, type SuggestionFilm, type LineageRelationship } from '../types';
 
 // Full gpt-5.4, not the -mini used for Thematic. Tested side-by-side on an
 // obscure title (She Freak, 1967 — documented as loosely remaking/drawing on
@@ -80,6 +80,20 @@ For every connection, write "reason" in hedged, attributive language
 than presenting it as settled fact — except direct_source, which can state
 the derivation plainly since it's the most documentable category.
 
+For each of the four categories, once you've decided which films belong in
+it, also write:
+- A short, evocative title for the category as it applies to this specific
+  film — 1 short phrase, not a restatement of the category's nature (not
+  "Direct Influences" or "What It's Based On" — name what's actually
+  distinctive about this film's connections in that category).
+- 1–2 sentences explaining those films in relation to the starting film.
+  Match the explanation's confidence to the category: direct_source can
+  state the derivation as fact; direct_influence should stay in the hedged,
+  attributive language already required above; cinematic_lineage must
+  describe a shared tradition or context WITHOUT implying any one film
+  specifically shaped this one; potential_influence must stay speculative
+  about the later films, not treat it as settled.
+
 Do not repeat the starting film's plot. Do not include the starting film
 itself. Do not include remakes or sequels of the starting film unless they
 are themselves a direct_source (i.e. the starting film is the later work).
@@ -103,25 +117,6 @@ Director: ${director}
 Genres: ${genres.join(", ")}
 `;
 }
-
-const LINEAGE_LABELS: Record<LineageRelationship, { title: string; explanation: (movie: string) => string }> = {
-	direct_source: {
-		title: 'Based on',
-		explanation: (movie) => `Films ${movie} directly derives from — a remake, reworking, or direct adaptation.`,
-	},
-	direct_influence: {
-		title: 'Inspired by',
-		explanation: (movie) => `Specific earlier films with a documented or widely-drawn line to ${movie}.`,
-	},
-	cinematic_lineage: {
-		title: 'In the tradition of',
-		explanation: (movie) => `Films that are part of the broader tradition ${movie} belongs to.`,
-	},
-	potential_influence: {
-		title: 'May have influenced',
-		explanation: (movie) => `Later films ${movie} may plausibly have influenced.`,
-	},
-};
 
 // Fixed order regardless of what the model returns keys in, and regardless
 // of which categories are populated — the taxonomy's order is part of its
@@ -168,18 +163,26 @@ export async function generateLineageGroups(
 				type: 'object',
 				properties: Object.fromEntries(
 					RELATIONSHIP_ORDER.map((rel) => [rel, {
-						type: 'array',
-						minItems: 0,
-						maxItems: rel === 'direct_source' ? 3 : 6,
-						items: {
-							type: 'object',
-							properties: {
-								title: { type: 'string', minLength: 1 },
-								release_year: { type: 'string', pattern: '^\\d{4}$' },
-								reason: { type: 'string', minLength: 10, maxLength: 200 },
+						type: 'object',
+						properties: {
+							title: { type: 'string', minLength: 1, maxLength: 100 },
+							explanation: { type: 'string', minLength: 20, maxLength: 300 },
+							films: {
+								type: 'array',
+								minItems: 0,
+								maxItems: rel === 'direct_source' ? 3 : 6,
+								items: {
+									type: 'object',
+									properties: {
+										title: { type: 'string', minLength: 1 },
+										release_year: { type: 'string', pattern: '^\\d{4}$' },
+										reason: { type: 'string', minLength: 10, maxLength: 200 },
+									},
+									required: ['title', 'release_year', 'reason'],
+								},
 							},
-							required: ['title', 'release_year', 'reason'],
 						},
+						required: ['title', 'explanation', 'films'],
 					}])
 				),
 				required: RELATIONSHIP_ORDER,
@@ -195,7 +198,10 @@ export async function generateLineageGroups(
 	);
 
 	const call = aiRes.choices[0]?.message?.function_call;
-	const parsed = JSON.parse(call?.arguments ?? '{}') as Record<LineageRelationship, SuggestionFilm[]>;
+	const parsed = JSON.parse(call?.arguments ?? '{}') as Record<
+		LineageRelationship,
+		{ title: string; explanation: string; films: SuggestionFilm[] }
+	>;
 
 	const movieYear = parseInt(movie.release_date?.slice(0, 4) ?? '', 10);
 
@@ -205,7 +211,7 @@ export async function generateLineageGroups(
 	// every candidate to a TMDB id first and dedupe by that when resolution
 	// succeeds, falling back to the normalized title when it doesn't (TMDB
 	// has no entry, or the search errored).
-	const allCandidates = RELATIONSHIP_ORDER.flatMap((relationship) => parsed[relationship] ?? []);
+	const allCandidates = RELATIONSHIP_ORDER.flatMap((relationship) => parsed[relationship]?.films ?? []);
 	const resolutions = await Promise.all(allCandidates.map((film) => resolveTitleToTmdb(film.title, film.release_year)));
 	const resolvedByFilm = new Map(allCandidates.map((film, i) => [film, resolutions[i]]));
 
@@ -215,7 +221,7 @@ export async function generateLineageGroups(
 	// hides a group with zero resolved films, so there's no need to filter
 	// here, and keeping all four keeps the fixed order simple.
 	return RELATIONSHIP_ORDER.map((relationship) => {
-		const films = (parsed[relationship] ?? []).filter((film) => {
+		const films = (parsed[relationship]?.films ?? []).filter((film) => {
 			const resolved = resolvedByFilm.get(film);
 			const key = resolved ? `tmdb:${resolved.id}` : `title:${normalizeTitle(film.title)}|${film.release_year}`;
 			if (seenFilms.has(key)) {
@@ -245,8 +251,8 @@ export async function generateLineageGroups(
 		return {
 			category: 'lineage' as const,
 			relationship,
-			title: LINEAGE_LABELS[relationship].title,
-			explanation: LINEAGE_LABELS[relationship].explanation(movie.title),
+			title: parsed[relationship]?.title || DISPLAY_KIND_LABELS[relationship],
+			explanation: parsed[relationship]?.explanation || `Films connected to ${movie.title} in this category.`,
 			films,
 		};
 	});

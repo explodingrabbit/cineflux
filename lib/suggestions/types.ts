@@ -44,9 +44,10 @@ export function getDisplayKind(group: SuggestionGroup): SuggestionDisplayKind {
 }
 
 // Human-readable label for a group's display kind, used as the eyebrow
-// above a suggestion group's title. For lineage groups this duplicates the
-// group's own (fixed) title — the eyebrow/title split only carries distinct
-// information for thematic groups, where the title is model-written.
+// above a suggestion group's title. Fixed per enum value for both
+// categories — the title itself is model-written per film for both
+// Thematic and Lineage, so the eyebrow is the one constant anchor a reader
+// can rely on to mean the same thing across every film.
 export const DISPLAY_KIND_LABELS: Record<SuggestionDisplayKind, string> = {
 	plot: 'Plot',
 	mood: 'Mood',
@@ -104,4 +105,4 @@ export const FILM_PATHS_CACHE_VERSION = 7; // gpt-5.4-mini, removed the echoes &
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 7; // renamed the four category titles to a consistent verb-phrase pattern (Based on / Inspired by / In the tradition of / May have influenced) so each reads as a sentence continuation of the film's name
+export const FILM_LINEAGE_CACHE_VERSION = 8; // title and explanation are now model-written per film per category (previously fixed templates) — eyebrow labels stay fixed via DISPLAY_KIND_LABELS

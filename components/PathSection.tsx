@@ -53,10 +53,10 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	if (!isLoading && resolvedFilms.length === 0) return null;
 
 	const eyebrow = DISPLAY_KIND_LABELS[getDisplayKind(path)];
-	// Thematic's eyebrow (a fixed axis) and title (a model-written specific
-	// angle) always differ. Lineage has no such second axis — its title is
-	// also a fixed category label — so eyebrow and title end up identical;
-	// showing the same text twice adds nothing, so skip the eyebrow then.
+	// Title is model-written per film for both Thematic and Lineage now, so
+	// it should always differ from the fixed eyebrow — this is a defensive
+	// fallback for the rare case the model echoes the category label back
+	// verbatim as its title, to avoid showing the same text twice stacked.
 	const showEyebrow = eyebrow.toLowerCase() !== path.title.toLowerCase();
 
 	return (
