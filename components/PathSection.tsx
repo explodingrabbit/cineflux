@@ -17,7 +17,16 @@ type PathSectionProps = {
 };
 
 const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
-	const { resolvedFilms, isLoading } = useResolvedPathFilms(path.films, currentFilmId);
+	const { resolvedFilms: unorderedFilms, isLoading } = useResolvedPathFilms(path.films, currentFilmId);
+	// Display-only — chronological order is meaningful for Lineage (it's
+	// literally what the four categories are organized around) but not for
+	// Thematic, whose curation order is part of the model's output. Sorting
+	// here instead of at generation time means the cached data stays
+	// unaffected by this; re-sort logic can change without invalidating or
+	// regenerating anything.
+	const resolvedFilms = path.category === 'lineage'
+		? [...unorderedFilms].sort((a, b) => parseInt(a.release_year, 10) - parseInt(b.release_year, 10))
+		: unorderedFilms;
 	const [hovered, setHovered] = useState<HoveredPathFilm | null>(null);
 	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
