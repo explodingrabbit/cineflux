@@ -1,37 +1,53 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
-import { buildFilmPath } from '@/lib/film-routes';
+import { X } from '@phosphor-icons/react';
 import styles from './FilmRow.module.css';
 
-const getThumbUrl = (posterPath: string | null | undefined) => {
+type FilmRowProps = {
+	href: string;
+	posterPath?: string | null;
+	title: string;
+	year?: string | number | null;
+	onClick?: () => void;
+	onRemove?: () => void;
+	removeLabel?: string;
+};
+
+const getThumbUrl = (posterPath?: string | null) => {
 	if (!posterPath) return '/placeholder-movie.svg';
 	return `https://image.tmdb.org/t/p/w92${posterPath}`;
 };
 
-type FilmRowProps = {
-	id: number;
-	title: string;
-	posterPath: string | null | undefined;
-	releaseDate: string | null | undefined;
-	onNavigate: () => void;
-};
-
-export default function FilmRow({ id, title, posterPath, releaseDate, onNavigate }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, onClick, onRemove, removeLabel }: FilmRowProps) {
 	return (
-		<li>
-			<Link href={buildFilmPath(id, title)} className={styles.resultItem} onClick={onNavigate}>
-				<Image
-					src={getThumbUrl(posterPath)}
-					alt={title}
-					width={40}
-					height={60}
-					className={styles.resultThumb}
-				/>
-				<span className={styles.resultTitleGroup}>
-					<span className={styles.resultTitle}>{title}</span>
-					<span className={styles.resultYear}>{releaseDate?.slice(0, 4)}</span>
-				</span>
-			</Link>
-		</li>
+		<Link href={href} className={styles.row} onClick={onClick}>
+			<Image
+				src={getThumbUrl(posterPath)}
+				alt={title}
+				width={40}
+				height={60}
+				className={styles.thumb}
+			/>
+			<span className={styles.titleGroup}>
+				<span className={styles.title}>{title}</span>
+				{year && <span className={styles.year}>{year}</span>}
+			</span>
+			{onRemove && (
+				<button
+					type="button"
+					className={styles.remove}
+					aria-label={removeLabel ?? `Remove ${title}`}
+					onClick={e => {
+						e.preventDefault();
+						e.stopPropagation();
+						onRemove();
+					}}
+				>
+					<X size={12} weight="bold" aria-hidden="true" />
+				</button>
+			)}
+		</Link>
 	);
 }

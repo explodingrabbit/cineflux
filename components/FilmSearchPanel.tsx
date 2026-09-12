@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
-import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
+import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import FilmRow from './FilmRow';
 import styles from './FilmSearchPanel.module.css';
+import { buildFilmPath } from '@/lib/film-routes';
 
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
 
@@ -33,8 +34,9 @@ export default function FilmSearchPanel({
 	const [error, setError] = useState<string | null>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
-	const dialogRef = useRef<HTMLDialogElement>(null);
-	const handleBackdropClick = useLightDismissDialog(dialogRef);
+	// Safe to call even in the inline variant, which never renders a <dialog>
+	// — see useControlledDialog for why its effects just no-op there.
+	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { history, allHistory } = useFilmHistory();
 
 	const trimmedQuery = query.trim();
@@ -54,29 +56,6 @@ export default function FilmSearchPanel({
 	// live API results below it.
 	const matchedHistoryIds = new Set(matchedHistory.map(entry => entry.id));
 	const dedupedResults = results.filter(movie => !matchedHistoryIds.has(movie.id));
-
-	// Drive the native dialog imperatively — showModal()/close() are the only way
-	// to get real modal behavior (top-layer + ::backdrop + focus containment);
-	// the `open` attribute alone would open it non-modally.
-	useEffect(() => {
-		if (!isModal) return;
-		const dialog = dialogRef.current;
-		if (!dialog) return;
-		if (isOpen && !dialog.open) dialog.showModal();
-		if (!isOpen && dialog.open) dialog.close();
-	}, [isModal, isOpen]);
-
-	// The dialog's native `close` event is the single source of truth for
-	// "this closed" — fired by Escape, our own outside-click handler below,
-	// or a result being clicked — so it's what syncs isSearchOpen back in the parent.
-	useEffect(() => {
-		if (!isModal) return;
-		const dialog = dialogRef.current;
-		if (!dialog) return;
-		const handleClose = () => onClose();
-		dialog.addEventListener('close', handleClose);
-		return () => dialog.removeEventListener('close', handleClose);
-	}, [isModal, onClose]);
 
 	useEffect(() => {
 		if (!isModal || isOpen) inputRef.current?.focus();
@@ -154,11 +133,11 @@ export default function FilmSearchPanel({
 							{matchedHistory.map(entry => (
 								<FilmRow
 									key={entry.id}
-									id={entry.id}
+									href={buildFilmPath(entry.id, entry.title ?? '')}
 									title={entry.title}
 									posterPath={entry.poster_path}
-									releaseDate={entry.release_date}
-									onNavigate={() => dialogRef.current?.close()}
+									year={entry.release_date?.slice(0, 4)}
+									onClick={() => dialogRef.current?.close()}
 								/>
 							))}
 						</ul>
@@ -182,11 +161,11 @@ export default function FilmSearchPanel({
 								{dedupedResults.map(movie => (
 									<FilmRow
 										key={movie.id}
-										id={movie.id!}
+										href={buildFilmPath(movie.id, movie.title ?? '')}
 										title={movie.title ?? ''}
 										posterPath={movie.poster_path}
-										releaseDate={movie.release_date}
-										onNavigate={() => dialogRef.current?.close()}
+										year={movie.release_date?.slice(0, 4)}
+										onClick={() => dialogRef.current?.close()}
 									/>
 								))}
 							</ul>

@@ -13,15 +13,15 @@
 	border-bottom: 1px solid var(--color-line);
 }
 
-.search {
+.actions {
 	position: absolute;
 	inset-inline-end: 0;
 	inset-block: 0;
-	width: 60px;
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	padding: 12px;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	padding-inline: 12px;
 	background: hsla(from var(--color-ink) h s l / .6);
     backdrop-filter: blur(6px);
 	/* Above the history tiles (z-index: 1) so it's never covered while
@@ -48,4 +48,43 @@
 .searchToggle:hover {
 	border-color: var(--color-accent);
 	color: var(--color-accent);
+}
+
+.watchlistToggle {
+	position: relative;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: var(--radius-full);
+	border: 1px solid var(--color-line);
+	background: var(--color-raised);
+	color: var(--color-orange);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.watchlistToggle:hover {
+	border-color: var(--color-orange);
+}
+
+.watchlistToggleEmpty {
+	color: var(--color-muted);
+}
+
+.watchlistBadge {
+	position: absolute;
+	top: -0.25rem;
+	right: -0.25rem;
+	min-width: 1.1rem;
+	height: 1.1rem;
+	padding-inline: 0.25rem;
+	border-radius: var(--radius-full);
+	background: var(--color-orange);
+	color: var(--color-ink);
+	font-size: 0.65rem;
+	font-weight: 800;
+	line-height: 1.1rem;
+	text-align: center;
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
+import { Star } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -11,6 +12,7 @@ import FilmLinks from '@/components/FilmLinks';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
+import { useWatchlist } from '@/lib/watchlist';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 
 type SuggestionsTab = 'thematic' | 'lineage';
@@ -20,6 +22,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
+	const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
 
@@ -126,6 +129,25 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
+	// Captured outside JSX below since PathSection's own callback param is
+	// also named `film`, shadowing this outer one.
+	const currentFilmId = film.id;
+	const inWatchlist = isInWatchlist(currentFilmId);
+
+	const handleToggleWatchlist = () => {
+		if (inWatchlist) {
+			removeFromWatchlist(currentFilmId);
+			return;
+		}
+		addToWatchlist({
+			filmId: currentFilmId,
+			title: film.title,
+			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+			posterPath: film.poster_path,
+			addedAt: new Date().toISOString(),
+		});
+	};
+
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
@@ -190,6 +212,16 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									</div>
 								</div>
 							</div>
+
+							<button
+								type="button"
+								className={`${styles.watchlistButton} ${inWatchlist ? styles.watchlistButtonActive : ''}`}
+								aria-pressed={inWatchlist}
+								onClick={handleToggleWatchlist}
+							>
+								<Star size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />
+								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
+							</button>
 
 							<FilmLinks
 								providers={watchProviders ?? null}

@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { MagnifyingGlass, Star, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import FilmSearchPanel from './FilmSearchPanel';
+import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { useWatchlist } from '@/lib/watchlist';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
@@ -36,10 +38,12 @@ export default function FilmHeaderBar() {
 		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path, release_date: film.release_date });
 	}, [film, addEntry]);
 
+	const { watchlist } = useWatchlist();
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
+	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
 	const [panelTop, setPanelTop] = useState(0);
 	const topRowRef = useRef<HTMLDivElement>(null);
-	const captureScrollPosition = useScrollLock(isSearchOpen);
+	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen);
 
 	useEffect(() => {
 		const el = topRowRef.current;
@@ -67,8 +71,24 @@ export default function FilmHeaderBar() {
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
-				{!isSearchPage && (
-					<div className={styles.search}>
+				<div className={styles.actions}>
+					<button
+						type="button"
+						className={`${styles.watchlistToggle} ${watchlist.length === 0 ? styles.watchlistToggleEmpty : ''}`}
+						aria-label={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
+						aria-expanded={isWatchlistOpen}
+						onClick={() => {
+							if (!isWatchlistOpen) captureScrollPosition();
+							setIsSearchOpen(false);
+							setIsWatchlistOpen(open => !open);
+						}}
+					>
+						<Star size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />
+						{watchlist.length > 0 && (
+							<span className={styles.watchlistBadge}>{watchlist.length}</span>
+						)}
+					</button>
+					{!isSearchPage && (
 						<button
 							type="button"
 							className={styles.searchToggle}
@@ -76,6 +96,7 @@ export default function FilmHeaderBar() {
 							aria-expanded={isSearchOpen}
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
+								setIsWatchlistOpen(false);
 								setIsSearchOpen(open => !open);
 							}}
 						>
@@ -83,9 +104,14 @@ export default function FilmHeaderBar() {
 								? <X size={18} weight="bold" />
 								: <MagnifyingGlass size={18} weight="bold" />}
 						</button>
-					</div>
-				)}
+					)}
+				</div>
 			</div>
+			<WatchlistPanel
+				isOpen={isWatchlistOpen}
+				onClose={() => setIsWatchlistOpen(false)}
+				topOffset={panelTop}
+			/>
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={isSearchOpen}
