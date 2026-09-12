@@ -2,11 +2,8 @@
 
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
-import styles from '../page.module.css';
 import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
-import PathSection from '@/components/PathSection';
-import { getDisplayKind } from '@/lib/suggestions/types';
-import LoadingIndicator from '@/components/LoadingIndicator';
+import PathsTabPanel from '@/components/PathsTabPanel';
 import { fetchFilmLineage } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 
@@ -30,26 +27,12 @@ export default function FilmLineagePage() {
 		: null;
 
 	return (
-		<>
-			{lineageLoading && (
-				<div className={styles.pathsLoading}>
-					<LoadingIndicator message="Tracing this film's lineage..." />
-				</div>
-			)}
-
-			{!lineageLoading && lineageError && (
-				<div className={styles.pathsStatus}>
-					<p className={styles.pathsError}>{lineageError}</p>
-				</div>
-			)}
-
-			{!lineageLoading && !lineageError && lineage && lineage.groups && lineage.groups.length > 0 && (
-				<div className={styles.pathsContainer}>
-					{lineage.groups.map((group) => (
-						<PathSection key={getDisplayKind(group)} path={group} currentFilmId={Number(filmId)} />
-					))}
-				</div>
-			)}
-		</>
+		<PathsTabPanel
+			isLoading={lineageLoading}
+			error={lineageError}
+			groups={lineage?.groups}
+			currentFilmId={Number(filmId)}
+			loadingMessage="Tracing this film's lineage..."
+		/>
 	);
 }

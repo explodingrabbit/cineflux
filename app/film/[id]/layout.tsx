@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
 import { X } from '@phosphor-icons/react';
-import styles from './page.module.css';
+import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
@@ -222,7 +222,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							<h3 className={styles.pathsLeadIn}>Suggestions</h3>
 							<SegmentedTabs
 								value={activeTab}
-								onChange={(tab) => router.push(buildFilmPath(film.id, film.title, tab === 'lineage' ? 'lineage' : 'theme'), { scroll: false })}
+								onChange={(tab) => router.replace(buildFilmPath(film.id, film.title, tab === 'lineage' ? 'lineage' : 'theme'), { scroll: false })}
 								options={[
 									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-orange)' },
 									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-accent)' },
