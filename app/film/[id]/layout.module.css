@@ -350,7 +350,8 @@
 .pathsLeadIn {
 	margin: 0;
 	font-size: 1.125rem;
-	font-weight: 700;
+	font-weight: 400;
+	text-transform: uppercase;
 	letter-spacing: -0.01em;
 	color: var(--color-muted);
 }
