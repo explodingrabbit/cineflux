@@ -8,10 +8,11 @@ import PathSection from '@/components/PathSection';
 import { sortSuggestionGroups } from '@/lib/suggestions/types';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import { fetchFilmPaths } from '@/lib/film-detail-fetchers';
+import { parseFilmId } from '@/lib/film-routes';
 
 export default function FilmThemePage() {
 	const params = useParams();
-	const filmId = params.id as string;
+	const filmId = parseFilmId(params.id as string);
 
 	const { data: paths, error: pathsFetchError, isLoading: pathsLoading } = useSWR<FilmSuggestions>(
 		filmId ? ['film-paths', filmId] : null,

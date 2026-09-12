@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
+import { buildFilmPath } from '@/lib/film-routes';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 import styles from './FilmSearchPanel.module.css';
 
@@ -143,7 +144,7 @@ export default function FilmSearchPanel({
 						{results.map(movie => (
 							<li key={movie.id}>
 								<Link
-									href={`/film/${movie.id}`}
+									href={buildFilmPath(movie.id!, movie.title)}
 									className={styles.resultItem}
 									onClick={() => dialogRef.current?.close()}
 								>
