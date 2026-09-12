@@ -9,13 +9,15 @@ import FilmSearchPanel from './FilmSearchPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
+import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
 
 export default function FilmHeaderBar() {
 	const params = useParams();
 	const router = useRouter();
 	const pathname = usePathname();
-	const filmId = params.id as string;
+	const rawId = params.id as string | undefined;
+	const filmId = rawId ? parseFilmId(rawId) : rawId;
 	const isSearchPage = pathname === '/search';
 
 	const { data: filmData } = useSWR<FilmData>(
@@ -38,7 +40,7 @@ export default function FilmHeaderBar() {
 	const handleRemoveFromHistory = (id: number) => {
 		const adjacent = removeEntry(id);
 		if (id === film?.id) {
-			router.push(adjacent ? `/film/${adjacent.id}` : '/search');
+			router.push(adjacent ? buildFilmPath(adjacent.id, adjacent.title) : '/search');
 		}
 	};
 

@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { SuggestionFilm } from '@/lib/suggestions/types';
+import { buildFilmPath } from '@/lib/film-routes';
 import styles from './PathFilmCard.module.css';
 
 export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change
@@ -28,7 +29,7 @@ export const PathFilmCard = ({ film, onHoverChange }: PathFilmCardProps) => {
 
 	return (
 		<Link
-			href={`/film/${film.id}`}
+			href={buildFilmPath(film.id, film.title)}
 			className={styles.pathFilmCard}
 			style={cardStyle}
 			onMouseEnter={() => onHoverChange({ anchorName, reason: film.reason })}

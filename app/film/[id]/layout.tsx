@@ -10,6 +10,7 @@ import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
+import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
@@ -20,7 +21,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const params = useParams();
 	const router = useRouter();
 	const pathname = usePathname();
-	const filmId = params.id as string;
+	const filmId = parseFilmId(params.id as string);
 	const { removeEntry } = useFilmHistory();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
@@ -130,7 +131,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 
 	const handleForget = () => {
 		const adjacent = removeEntry(currentFilmId);
-		router.push(adjacent ? `/film/${adjacent.id}` : '/search');
+		router.push(adjacent ? buildFilmPath(adjacent.id, adjacent.title) : '/search');
 	};
 
 	return (
@@ -221,7 +222,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							<h3 className={styles.pathsLeadIn}>Suggestions</h3>
 							<SegmentedTabs
 								value={activeTab}
-								onChange={(tab) => router.push(`/film/${filmId}/${tab === 'lineage' ? 'lineage' : 'theme'}`, { scroll: false })}
+								onChange={(tab) => router.push(buildFilmPath(film.id, film.title, tab === 'lineage' ? 'lineage' : 'theme'), { scroll: false })}
 								options={[
 									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-orange)' },
 									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-accent)' },

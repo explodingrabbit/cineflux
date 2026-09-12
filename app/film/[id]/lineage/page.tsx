@@ -8,10 +8,11 @@ import PathSection from '@/components/PathSection';
 import { getDisplayKind } from '@/lib/suggestions/types';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import { fetchFilmLineage } from '@/lib/film-detail-fetchers';
+import { parseFilmId } from '@/lib/film-routes';
 
 export default function FilmLineagePage() {
 	const params = useParams();
-	const filmId = params.id as string;
+	const filmId = parseFilmId(params.id as string);
 
 	// The OpenAI call behind /lineage only fires once this route is actually
 	// visited, since that's when this component mounts.

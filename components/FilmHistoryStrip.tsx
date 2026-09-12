@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { X } from '@phosphor-icons/react';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
+import { buildFilmPath } from '@/lib/film-routes';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import ScrollArrowButton from './ScrollArrowButton';
 import CinefluxLogo from './CinefluxLogo';
@@ -85,7 +86,7 @@ export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistorySt
 							<Link
 								key={entry.id}
 								ref={isCurrent ? currentItemRef : undefined}
-								href={`/film/${entry.id}`}
+								href={buildFilmPath(entry.id, entry.title)}
 								className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
 								aria-current={isCurrent ? 'page' : undefined}
 							>
