@@ -221,7 +221,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							<h3 className={styles.pathsLeadIn}>Suggestions</h3>
 							<SegmentedTabs
 								value={activeTab}
-								onChange={(tab) => router.push(`/film/${filmId}/${tab === 'lineage' ? 'lineage' : 'theme'}`, { scroll: false })}
+								onChange={(tab) => router.replace(`/film/${filmId}/${tab === 'lineage' ? 'lineage' : 'theme'}`, { scroll: false })}
 								options={[
 									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-orange)' },
 									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-accent)' },
