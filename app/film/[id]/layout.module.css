@@ -93,9 +93,10 @@
 }
 
 /* Wraps just the poster + title/meta block. Split out from
-   .detailColumnInner so the forget button and where-to-watch section (its
-   other children) can stay full-width on mobile instead of being squeezed
-   into whatever's left beside the poster once this switches to a row. */
+   .detailColumnInner so the where-to-watch section
+   (its other children) can stay full-width on mobile instead of being
+   squeezed into whatever's left beside the poster once this switches to
+   a row. */
 .posterRow {
 	display: flex;
 	flex-direction: column;
@@ -194,28 +195,6 @@
 	font-size: 0.8rem;
 	font-weight: 600;
 	color: var(--color-text-secondary);
-}
-
-.forgetButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	width: 100%;
-	padding: 0.75rem;
-	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-error);
-	background: transparent;
-	color: var(--color-error-text);
-	font-size: 0.9rem;
-	font-weight: 600;
-	cursor: pointer;
-	transition: background 0.15s ease, color 0.15s ease;
-}
-
-.forgetButton:hover {
-	background: var(--color-error);
-	color: var(--color-text);
 }
 
 .loading,

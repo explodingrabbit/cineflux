@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 export type FilmHistoryEntry = {
 	id: number;
 	title: string;
 	poster_path: string | null;
 	release_date: string | null;
+	viewedAt: string;
 };
 
 type FilmHistoryState = {
@@ -16,6 +17,44 @@ type FilmHistoryState = {
 
 const STORAGE_KEY = 'cineflux:film-history-v2'; // v2: shape changed from a bare array to {entries, currentIndex}
 const EMPTY_STATE: FilmHistoryState = { entries: [], currentIndex: -1 };
+
+// The strip only shows this many entries, most-recently-viewed first —
+// everything past it stays in storage (for a future full-history recovery
+// path) but is capped out of what renders.
+const MAX_VISIBLE_HISTORY = 10;
+
+// Hard ceiling on how many entries the trail can hold in storage at all —
+// without this, localStorage would grow forever. Pruning happens on write
+// (see pruneStoredHistory below), so it's enforced the next time a film is
+// viewed rather than retroactively on read.
+const MAX_STORED_HISTORY = 300;
+
+// Entries recorded before viewedAt existed have no timestamp — treat them
+// as older than everything else so they're the first to fall out of a cap,
+// rather than backfilling a fake time.
+const viewedAtMs = (entry: FilmHistoryEntry) => Date.parse(entry.viewedAt) || 0;
+
+// Keeps the trail's own order (insertion position, not recency) — only
+// drops whichever entries aren't among the `limit` most recently viewed.
+const keepMostRecent = (entries: FilmHistoryEntry[], limit: number) => {
+	if (entries.length <= limit) return entries;
+	const keepIds = new Set(
+		[...entries]
+			.sort((a, b) => viewedAtMs(b) - viewedAtMs(a))
+			.slice(0, limit)
+			.map(entry => entry.id)
+	);
+	return entries.filter(entry => keepIds.has(entry.id));
+};
+
+const visibleHistory = (entries: FilmHistoryEntry[]) => keepMostRecent(entries, MAX_VISIBLE_HISTORY);
+
+const pruneStoredHistory = (state: FilmHistoryState): FilmHistoryState => {
+	const entries = keepMostRecent(state.entries, MAX_STORED_HISTORY);
+	if (entries.length === state.entries.length) return state;
+	const currentId = state.entries[state.currentIndex]?.id;
+	return { entries, currentIndex: entries.findIndex(entry => entry.id === currentId) };
+};
 
 const readHistory = (): FilmHistoryState => {
 	try {
@@ -68,7 +107,7 @@ const getSnapshot = () => {
 const getServerSnapshot = () => EMPTY_STATE;
 
 const setStore = (updater: (prev: FilmHistoryState) => FilmHistoryState) => {
-	store = updater(store);
+	store = pruneStoredHistory(updater(store));
 	writeHistory(store);
 	listeners.forEach(listener => listener());
 };
@@ -76,21 +115,27 @@ const setStore = (updater: (prev: FilmHistoryState) => FilmHistoryState) => {
 export const useFilmHistory = () => {
 	const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-	const addEntry = useCallback((entry: FilmHistoryEntry) => {
+	const addEntry = useCallback((entry: Omit<FilmHistoryEntry, 'viewedAt'>) => {
 		setStore(prev => {
+			const viewedAt = new Date().toISOString();
 			const existingIdx = prev.entries.findIndex(e => e.id === entry.id);
 
 			if (existingIdx !== -1) {
-				// Already in the trail — just move the pointer, leave its position untouched.
-				return { entries: prev.entries, currentIndex: existingIdx };
+				// Already in the trail — move the pointer and refresh its recency
+				// stamp, but leave its position in the trail untouched.
+				const entries = prev.entries.slice();
+				entries[existingIdx] = { ...entries[existingIdx], viewedAt };
+				return { entries, currentIndex: existingIdx };
 			}
 
 			// A genuinely new film always lands right after the currently
-			// selected one — history is never truncated or dropped to make room.
+			// selected one. The trail can still get pruned afterwards (see
+			// MAX_STORED_HISTORY/pruneStoredHistory), but never to make room
+			// for this specific insert.
 			const insertAt = prev.currentIndex + 1;
 			const entries = [
 				...prev.entries.slice(0, insertAt),
-				entry,
+				{ ...entry, viewedAt },
 				...prev.entries.slice(insertAt),
 			];
 			return { entries, currentIndex: insertAt };
@@ -121,5 +166,11 @@ export const useFilmHistory = () => {
 		return adjacent;
 	}, []);
 
-	return { history: state.entries, addEntry, removeEntry };
+	// Derived and memoized on the underlying entries array so its identity
+	// only changes when the trail actually changes, not on every unrelated
+	// re-render of a consumer (e.g. FilmHistoryStrip's auto-scroll effect
+	// depends on this list).
+	const history = useMemo(() => visibleHistory(state.entries), [state.entries]);
+
+	return { history, addEntry, removeEntry };
 };
