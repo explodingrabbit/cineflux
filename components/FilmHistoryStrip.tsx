@@ -48,7 +48,12 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// Matches .historyItem's scroll-margin-left/right, keeping items
 		// clear of the logo zone and the search button overlay.
 		const LEFT_MARGIN = 64;
-		const RIGHT_MARGIN = 64;
+		// .actions's real width varies by route (see FilmHeaderBar.tsx's
+		// --actions-width, set on an ancestor of this container) — read it
+		// live rather than assuming a fixed width, so the current item
+		// always clears the overlay instead of stopping short under it.
+		const actionsWidth = parseFloat(getComputedStyle(container).getPropertyValue('--actions-width')) || 104;
+		const RIGHT_MARGIN = actionsWidth + 8;
 		const itemRect = item.getBoundingClientRect();
 		const containerRect = container.getBoundingClientRect();
 		const itemLeft = container.scrollLeft + (itemRect.left - containerRect.left) - LEFT_MARGIN;

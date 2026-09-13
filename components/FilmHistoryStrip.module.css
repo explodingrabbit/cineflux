@@ -2,10 +2,14 @@
 	position: relative;
 	flex: 1;
 	min-width: 0;
-	/* Clears the search toggle button's reserved 60px zone (see
-	   FilmHeaderBar.module.css's .search), which .historySpacerRight
-	   already keeps history items clear of. */
-	--scroll-arrow-right-inset: calc(60px + 0.5rem);
+	/* .actions is absolutely positioned and never reserves flex space of
+	   its own, and its real width varies by route (watchlist-only ~60px
+	   vs watchlist+search ~104px) — measured live in FilmHeaderBar.tsx via
+	   ResizeObserver. Fallback uses the larger two-button figure so the
+	   arrow/spacer never under-compensate during the brief pre-hydration
+	   window. */
+	--actions-clear-width: var(--actions-width, 104px);
+	--scroll-arrow-right-inset: calc(var(--actions-clear-width) + 0.5rem);
 	/* Left arrow stays at the wrapper's own left edge (the default
 	   0.5rem inset from ScrollArrowButton.module.css) rather than
 	   clearing .logoZone — it sits above the logo (z-index: 2 vs 0). */
@@ -66,12 +70,12 @@
 }
 
 .historySpacerRight {
-	/* Must exceed the scroll-into-view effect's RIGHT_MARGIN (64px) in
-	   FilmHistoryStrip.tsx — this is the only real scrollable trailing
-	   space (scrollTo clamps to scrollWidth - clientWidth), so if it's
-	   any smaller than that margin, the last item can never scroll far
-	   enough to actually clear the search button. */
-	flex: 0 0 84px;
+	/* Must stay >= --actions-clear-width (above) — this is the only real
+	   scrollable trailing space (scrollTo clamps to scrollWidth -
+	   clientWidth), so anything smaller leaves the last item permanently
+	   stuck partway under .actions with no way to scroll further. +8px is
+	   slack, not load-bearing. */
+	flex: 0 0 calc(var(--actions-clear-width) + 8px);
 }
 
 .historyItemsRow {

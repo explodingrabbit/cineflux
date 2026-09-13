@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useParams, usePathname } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { MagnifyingGlass, Star, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
@@ -43,7 +43,26 @@ export default function FilmHeaderBar() {
 	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
 	const [panelTop, setPanelTop] = useState(0);
 	const topRowRef = useRef<HTMLDivElement>(null);
+	const actionsRef = useRef<HTMLDivElement>(null);
 	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen);
+
+	useLayoutEffect(() => {
+		const el = actionsRef.current;
+		const topRow = topRowRef.current;
+		if (!el || !topRow) return;
+		// .actions is absolutely positioned (see FilmHeaderBar.module.css) so
+		// it never reserves flex space of its own, and its real width varies
+		// by route (the search toggle is hidden on /search) — measure it live
+		// so FilmHistoryStrip can keep its scroll arrow and trailing spacer
+		// clear of it instead of guessing a fixed width.
+		const updateActionsWidth = () => {
+			topRow.style.setProperty('--actions-width', `${el.getBoundingClientRect().width}px`);
+		};
+		updateActionsWidth();
+		const observer = new ResizeObserver(updateActionsWidth);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
 
 	useEffect(() => {
 		const el = topRowRef.current;
@@ -71,7 +90,7 @@ export default function FilmHeaderBar() {
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
-				<div className={styles.actions}>
+				<div className={styles.actions} ref={actionsRef}>
 					<button
 						type="button"
 						className={`${styles.watchlistToggle} ${watchlist.length === 0 ? styles.watchlistToggleEmpty : ''}`}
