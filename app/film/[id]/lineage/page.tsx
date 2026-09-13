@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import PathsTabPanel from '@/components/PathsTabPanel';
+import { sortSuggestionGroups } from '@/lib/suggestions/types';
 import { fetchFilmLineage } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 
@@ -30,7 +31,7 @@ export default function FilmLineagePage() {
 		<PathsTabPanel
 			isLoading={lineageLoading}
 			error={lineageError}
-			groups={lineage?.groups}
+			groups={lineage?.groups ? sortSuggestionGroups(lineage.groups) : undefined}
 			currentFilmId={Number(filmId)}
 			loadingMessage="Tracing this film's lineage..."
 		/>

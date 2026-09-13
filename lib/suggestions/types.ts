@@ -71,10 +71,10 @@ const DISPLAY_KIND_ORDER: SuggestionDisplayKind[] = [
 	'aesthetic',
 	'genre_play',
 	'movement_or_context',
+	'potential_influence',
 	'direct_source',
 	'direct_influence',
 	'cinematic_lineage',
-	'potential_influence',
 ];
 
 export function sortSuggestionGroups(groups: SuggestionGroup[]): SuggestionGroup[] {
