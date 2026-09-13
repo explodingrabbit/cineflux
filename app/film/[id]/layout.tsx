@@ -4,14 +4,12 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
-import { X } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
-import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 
@@ -22,7 +20,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
-	const { removeEntry } = useFilmHistory();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
 
@@ -125,15 +122,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
-	// Captured outside JSX below since PathSection's own callback param is
-	// also named `film`, shadowing this outer one.
-	const currentFilmId = film.id;
-
-	const handleForget = () => {
-		const adjacent = removeEntry(currentFilmId);
-		router.push(adjacent ? buildFilmPath(adjacent.id, adjacent.title) : '/search');
-	};
-
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
@@ -198,15 +186,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									</div>
 								</div>
 							</div>
-
-							<button
-								type="button"
-								className={styles.forgetButton}
-								onClick={handleForget}
-							>
-								<X size={16} weight="bold" aria-hidden="true" />
-								Forget this film
-							</button>
 
 							<FilmLinks
 								providers={watchProviders ?? null}
