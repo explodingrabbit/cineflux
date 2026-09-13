@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { MagnifyingGlass, Star, X } from '@phosphor-icons/react';
+import { Bookmarks, MagnifyingGlass, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import FilmSearchPanel from './FilmSearchPanel';
 import WatchlistPanel from './WatchlistPanel';
@@ -102,7 +102,7 @@ export default function FilmHeaderBar() {
 							setIsWatchlistOpen(open => !open);
 						}}
 					>
-						<Star size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />
+						<Bookmarks size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />
 						{watchlist.length > 0 && (
 							<span className={styles.watchlistBadge}>{watchlist.length}</span>
 						)}

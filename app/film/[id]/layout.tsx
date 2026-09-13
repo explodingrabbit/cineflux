@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
-import { Star } from '@phosphor-icons/react';
+import { BookmarkSimple } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -219,7 +219,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								aria-pressed={inWatchlist}
 								onClick={handleToggleWatchlist}
 							>
-								<Star size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />
+								<BookmarkSimple size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />
 								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
 							</button>
 
