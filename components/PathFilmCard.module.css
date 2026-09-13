@@ -12,7 +12,8 @@
 	anchor-name: var(--card-anchor);
 }
 
-.pathFilmCard:hover {
+.pathFilmCard:hover,
+.pathFilmCard:focus-visible {
 	background: var(--color-raised);
 	border-color: var(--color-line);
 	transform: translateY(-3px);

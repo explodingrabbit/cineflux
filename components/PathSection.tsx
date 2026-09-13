@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DISPLAY_KIND_LABELS, getDisplayKind, type SuggestionGroup } from '@/lib/suggestions/types';
-import { PathFilmCard, type HoveredPathFilm } from './PathFilmCard';
+import { PathFilmCard, type HighlightedPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
 import styles from './PathSection.module.css';
 
-const HOVER_HIDE_DELAY_MS = 100;
+const HIGHLIGHT_HIDE_DELAY_MS = 100;
 
 type PathSectionProps = {
 	path: SuggestionGroup;
@@ -27,18 +27,18 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	const resolvedFilms = path.category === 'lineage'
 		? [...unorderedFilms].sort((a, b) => parseInt(a.release_year, 10) - parseInt(b.release_year, 10))
 		: unorderedFilms;
-	const [hovered, setHovered] = useState<HoveredPathFilm | null>(null);
+	const [highlighted, setHighlighted] = useState<HighlightedPathFilm | null>(null);
 	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	const handleHoverChange = useCallback((next: HoveredPathFilm | null) => {
+	const handleHighlightChange = useCallback((next: HighlightedPathFilm | null) => {
 		if (hideTimeoutRef.current) {
 			clearTimeout(hideTimeoutRef.current);
 			hideTimeoutRef.current = null;
 		}
 		if (next) {
-			setHovered(next);
+			setHighlighted(next);
 		} else {
-			hideTimeoutRef.current = setTimeout(() => setHovered(null), HOVER_HIDE_DELAY_MS);
+			hideTimeoutRef.current = setTimeout(() => setHighlighted(null), HIGHLIGHT_HIDE_DELAY_MS);
 		}
 	}, []);
 
@@ -78,11 +78,11 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 			) : (
 				<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[resolvedFilms.length]}>
 					{resolvedFilms.map(film => (
-						<PathFilmCard key={film.id} film={film} onHoverChange={handleHoverChange} />
+						<PathFilmCard key={film.id} film={film} onHighlightChange={handleHighlightChange} />
 					))}
 				</HorizontalScrollRow>
 			)}
-			<PathFilmReasonPanel hovered={hovered} />
+			<PathFilmReasonPanel highlighted={highlighted} />
 		</div>
 	);
 };

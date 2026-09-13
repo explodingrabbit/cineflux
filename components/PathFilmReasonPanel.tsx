@@ -2,23 +2,23 @@
 
 import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
-import type { HoveredPathFilm } from './PathFilmCard';
+import type { HighlightedPathFilm } from './PathFilmCard';
 import styles from './PathFilmReasonPanel.module.css';
 
 type PathFilmReasonPanelProps = {
-	hovered: HoveredPathFilm | null;
+	highlighted: HighlightedPathFilm | null;
 };
 
 type AnchorPanelStyle = CSSProperties & { '--active-anchor'?: string };
 
-export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {
-	const style = hovered
-		? ({ '--active-anchor': hovered.anchorName } as AnchorPanelStyle)
+export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) => {
+	const style = highlighted
+		? ({ '--active-anchor': highlighted.anchorName } as AnchorPanelStyle)
 		: undefined;
 
 	return (
 		<div
-			className={`${styles.panel} ${hovered ? styles.panelVisible : ''}`}
+			className={`${styles.panel} ${highlighted ? styles.panelVisible : ''}`}
 			style={style}
 			aria-hidden="true"
 		>
@@ -26,7 +26,7 @@ export const PathFilmReasonPanel = ({ hovered }: PathFilmReasonPanelProps) => {
 				<InfoIcon size={16} weight="bold" color="var(--color-muted)" aria-hidden="true" />
 				Why this film
 			</p>
-			<p className={styles.panelReason}>{hovered?.reason}</p>
+			<p className={styles.panelReason}>{highlighted?.reason}</p>
 		</div>
 	);
 };

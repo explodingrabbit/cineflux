@@ -9,11 +9,11 @@ export type PathFilm = SuggestionFilm; // keep the local name so other component
 
 export type ResolvedPathFilm = PathFilm & { id: number };
 
-export type HoveredPathFilm = { anchorName: string; reason: string };
+export type HighlightedPathFilm = { anchorName: string; reason: string };
 
 type PathFilmCardProps = {
 	film: ResolvedPathFilm;
-	onHoverChange: (hovered: HoveredPathFilm | null) => void;
+	onHighlightChange: (highlighted: HighlightedPathFilm | null) => void;
 }
 
 type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
@@ -23,7 +23,7 @@ const getFilmPosterUrl = (posterPath: string | null) => {
 	return `https://image.tmdb.org/t/p/w342${posterPath}`;
 };
 
-export const PathFilmCard = ({ film, onHoverChange }: PathFilmCardProps) => {
+export const PathFilmCard = ({ film, onHighlightChange }: PathFilmCardProps) => {
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
 
@@ -32,8 +32,10 @@ export const PathFilmCard = ({ film, onHoverChange }: PathFilmCardProps) => {
 			href={buildFilmPath(film.id, film.title)}
 			className={styles.pathFilmCard}
 			style={cardStyle}
-			onMouseEnter={() => onHoverChange({ anchorName, reason: film.reason })}
-			onMouseLeave={() => onHoverChange(null)}
+			onMouseEnter={() => onHighlightChange({ anchorName, reason: film.reason })}
+			onMouseLeave={() => onHighlightChange(null)}
+			onFocus={() => onHighlightChange({ anchorName, reason: film.reason })}
+			onBlur={() => onHighlightChange(null)}
 		>
 			<div className={styles.pathFilmPoster}>
 				<Image
