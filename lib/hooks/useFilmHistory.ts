@@ -21,7 +21,7 @@ const EMPTY_STATE: FilmHistoryState = { entries: [], currentIndex: -1 };
 // The strip only shows this many entries, most-recently-viewed first —
 // everything past it stays in storage (for a future full-history recovery
 // path) but is capped out of what renders.
-const MAX_VISIBLE_HISTORY = 20;
+const MAX_VISIBLE_HISTORY = 10;
 
 // Entries recorded before viewedAt existed have no timestamp — treat them
 // as older than everything else so they're the first to fall out of the
