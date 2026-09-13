@@ -102,10 +102,13 @@ export default function FilmHeaderBar() {
 							setIsWatchlistOpen(open => !open);
 						}}
 					>
-						<Bookmarks size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />
-						{watchlist.length > 0 && (
-							<span className={styles.watchlistBadge}>{watchlist.length}</span>
-						)}
+						<span className={styles.actionIconWrap}>
+							<Bookmarks size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />
+							{watchlist.length > 0 && (
+								<span className={styles.watchlistBadge}>{watchlist.length}</span>
+							)}
+						</span>
+						<span className={styles.actionLabel}>Watchlist</span>
 					</button>
 					{!isSearchPage && (
 						<button
@@ -122,6 +125,7 @@ export default function FilmHeaderBar() {
 							{isSearchOpen
 								? <X size={18} weight="bold" />
 								: <MagnifyingGlass size={18} weight="bold" />}
+							<span className={styles.actionLabel}>{isSearchOpen ? 'Close' : 'Search'}</span>
 						</button>
 					)}
 				</div>
