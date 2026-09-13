@@ -13,13 +13,21 @@
 	/* Left arrow stays at the wrapper's own left edge (the default
 	   0.5rem inset from ScrollArrowButton.module.css) rather than
 	   clearing .logoZone — it sits above the logo (z-index: 2 vs 0). */
+	/* Same distance as .historyItem's scroll-margin-left/right and the
+	   LEFT_MARGIN/RIGHT_MARGIN auto-scroll constants in FilmHistoryStrip.tsx
+	   — the blurred zone below matches the region already treated
+	   elsewhere as "not yet clear of the logo/actions overlay". */
+	--edge-blur-width: 64px;
+	/* Centralizes the two 168px literals below (.logoZone,
+	   .historySpacerLeft), parallel to --actions-clear-width above. */
+	--logo-zone-width: 168px;
 }
 
 .logoZone {
 	position: absolute;
 	inset-inline-start: 0;
 	inset-block: 0;
-	width: 168px;
+	width: var(--logo-zone-width);
 	display: flex;
 	align-items: center;
 	padding: 0 1rem;
@@ -59,6 +67,12 @@
 	   native scrollbar rather than show both. */
 	scrollbar-width: none;
 	-ms-overflow-style: none;
+	/* No left-edge mask here: masking this element would also fade
+	   .historyItemsRow's own background/backdrop-filter, which exists
+	   specifically to keep the logo consistently obscured as tiles scroll
+	   over it (see that rule's comment) — fading it back out would reveal
+	   the logo right where it's meant to stay hidden. That row-level blur
+	   is the left edge's blend effect; nothing extra is layered on top of it. */
 }
 
 .historyStrip::-webkit-scrollbar {
@@ -66,7 +80,7 @@
 }
 
 .historySpacerLeft {
-	flex: 0 0 168px;
+	flex: 0 0 var(--logo-zone-width);
 }
 
 .historySpacerRight {
@@ -76,6 +90,27 @@
 	   stuck partway under .actions with no way to scroll further. +8px is
 	   slack, not load-bearing. */
 	flex: 0 0 calc(var(--actions-clear-width) + 8px);
+}
+
+.edgeBlurRight {
+	position: absolute;
+	inset-block: 0;
+	width: var(--edge-blur-width);
+	/* Ends exactly at .actions's left edge, not underneath it — .actions
+	   is opaque and higher z-index, so overlapping it would fully hide
+	   this overlay. */
+	inset-inline-end: var(--actions-clear-width);
+	/* Same z-index as .historyStrip — wins the paint-order tie by coming
+	   after <nav> in the DOM (see FilmHistoryStrip.tsx), so it renders
+	   above the scrolling thumbnails but still below the arrow buttons and
+	   .actions (both z-index: 2, which always wins outright). */
+	z-index: 1;
+	pointer-events: none;
+	background: hsla(from var(--color-ink) h s l / .6);
+	backdrop-filter: blur(6px);
+	mask-image: linear-gradient(to left, black, transparent);
+	-webkit-mask-image: linear-gradient(to left, black, transparent);
+	transition: opacity 0.15s ease;
 }
 
 .historyItemsRow {

@@ -114,6 +114,9 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 				</div>
 				<div className={styles.historySpacerRight} aria-hidden="true" />
 			</nav>
+			{!atEnd && (
+				<div className={styles.edgeBlurRight} aria-hidden="true" />
+			)}
 			<ScrollArrowButton
 				direction="right"
 				visible={!atEnd}
