@@ -23,22 +23,37 @@ const EMPTY_STATE: FilmHistoryState = { entries: [], currentIndex: -1 };
 // path) but is capped out of what renders.
 const MAX_VISIBLE_HISTORY = 10;
 
+// Hard ceiling on how many entries the trail can hold in storage at all —
+// without this, localStorage would grow forever. Pruning happens on write
+// (see pruneStoredHistory below), so it's enforced the next time a film is
+// viewed rather than retroactively on read.
+const MAX_STORED_HISTORY = 300;
+
 // Entries recorded before viewedAt existed have no timestamp — treat them
-// as older than everything else so they're the first to fall out of the
-// visible cap, rather than backfilling a fake time.
+// as older than everything else so they're the first to fall out of a cap,
+// rather than backfilling a fake time.
 const viewedAtMs = (entry: FilmHistoryEntry) => Date.parse(entry.viewedAt) || 0;
 
 // Keeps the trail's own order (insertion position, not recency) — only
-// drops whichever entries aren't among the 20 most recently viewed.
-const visibleHistory = (entries: FilmHistoryEntry[]) => {
-	if (entries.length <= MAX_VISIBLE_HISTORY) return entries;
+// drops whichever entries aren't among the `limit` most recently viewed.
+const keepMostRecent = (entries: FilmHistoryEntry[], limit: number) => {
+	if (entries.length <= limit) return entries;
 	const keepIds = new Set(
 		[...entries]
 			.sort((a, b) => viewedAtMs(b) - viewedAtMs(a))
-			.slice(0, MAX_VISIBLE_HISTORY)
+			.slice(0, limit)
 			.map(entry => entry.id)
 	);
 	return entries.filter(entry => keepIds.has(entry.id));
+};
+
+const visibleHistory = (entries: FilmHistoryEntry[]) => keepMostRecent(entries, MAX_VISIBLE_HISTORY);
+
+const pruneStoredHistory = (state: FilmHistoryState): FilmHistoryState => {
+	const entries = keepMostRecent(state.entries, MAX_STORED_HISTORY);
+	if (entries.length === state.entries.length) return state;
+	const currentId = state.entries[state.currentIndex]?.id;
+	return { entries, currentIndex: entries.findIndex(entry => entry.id === currentId) };
 };
 
 const readHistory = (): FilmHistoryState => {
@@ -92,7 +107,7 @@ const getSnapshot = () => {
 const getServerSnapshot = () => EMPTY_STATE;
 
 const setStore = (updater: (prev: FilmHistoryState) => FilmHistoryState) => {
-	store = updater(store);
+	store = pruneStoredHistory(updater(store));
 	writeHistory(store);
 	listeners.forEach(listener => listener());
 };
@@ -114,7 +129,9 @@ export const useFilmHistory = () => {
 			}
 
 			// A genuinely new film always lands right after the currently
-			// selected one — history is never truncated or dropped to make room.
+			// selected one. The trail can still get pruned afterwards (see
+			// MAX_STORED_HISTORY/pruneStoredHistory), but never to make room
+			// for this specific insert.
 			const insertAt = prev.currentIndex + 1;
 			const entries = [
 				...prev.entries.slice(0, insertAt),
