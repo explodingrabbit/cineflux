@@ -43,6 +43,7 @@
 	background: var(--color-raised);
 	color: var(--color-text);
 	font-size: 1rem;
+	font-family: inherit;
 }
 
 .input:focus {
