@@ -78,11 +78,9 @@ const writeHistory = (state: FilmHistoryState) => {
 	}
 };
 
-// Module-level singleton store, shared by every useFilmHistory() call site
-// (currently FilmHeaderBar and the film detail page), so a mutation from one
-// is immediately visible to the others — FilmHeaderBar is mounted once in
-// the root layout and persists across /film/[id] navigations, so a
-// per-hook-instance useState would leave it stale after a removal elsewhere.
+// Module-level singleton store rather than per-instance useState, so a future
+// second useFilmHistory() call site would see the same state immediately
+// rather than a stale snapshot from before it mounted.
 let store = EMPTY_STATE;
 let hydrated = false;
 const listeners = new Set<() => void>();
@@ -142,35 +140,11 @@ export const useFilmHistory = () => {
 		});
 	}, []);
 
-	const removeEntry = useCallback((id: number): FilmHistoryEntry | null => {
-		let adjacent: FilmHistoryEntry | null = null;
-
-		setStore(prev => {
-			const idx = prev.entries.findIndex(e => e.id === id);
-			if (idx === -1) return prev;
-
-			const entries = prev.entries.filter(e => e.id !== id);
-			// The entry that shifts into the removed slot is the natural
-			// "adjacent" film to land on — falls back to the new last entry
-			// when the removed one was last, or null when now empty.
-			const landingIdx = Math.min(idx, entries.length - 1);
-			adjacent = entries[landingIdx] ?? null;
-
-			let currentIndex = prev.currentIndex;
-			if (idx < prev.currentIndex) currentIndex -= 1;
-			else if (idx === prev.currentIndex) currentIndex = landingIdx;
-
-			return { entries, currentIndex };
-		});
-
-		return adjacent;
-	}, []);
-
 	// Derived and memoized on the underlying entries array so its identity
 	// only changes when the trail actually changes, not on every unrelated
 	// re-render of a consumer (e.g. FilmHistoryStrip's auto-scroll effect
 	// depends on this list).
 	const history = useMemo(() => visibleHistory(state.entries), [state.entries]);
 
-	return { history, addEntry, removeEntry };
+	return { history, addEntry };
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
@@ -9,12 +9,11 @@ import FilmSearchPanel from './FilmSearchPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
-import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
+import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
 
 export default function FilmHeaderBar() {
 	const params = useParams();
-	const router = useRouter();
 	const pathname = usePathname();
 	const rawId = params.id as string | undefined;
 	const filmId = rawId ? parseFilmId(rawId) : rawId;
@@ -30,19 +29,12 @@ export default function FilmHeaderBar() {
 	);
 	const film = filmData?.film ?? null;
 
-	const { history, addEntry, removeEntry } = useFilmHistory();
+	const { history, addEntry } = useFilmHistory();
 
 	useEffect(() => {
 		if (!film) return;
 		addEntry({ id: film.id, title: film.title, poster_path: film.poster_path, release_date: film.release_date });
 	}, [film, addEntry]);
-
-	const handleRemoveFromHistory = (id: number) => {
-		const adjacent = removeEntry(id);
-		if (id === film?.id) {
-			router.push(adjacent ? buildFilmPath(adjacent.id, adjacent.title) : '/search');
-		}
-	};
 
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [panelTop, setPanelTop] = useState(0);
@@ -74,7 +66,7 @@ export default function FilmHeaderBar() {
 	return (
 		<div className={styles.headerBar}>
 			<div className={styles.topRow} ref={topRowRef}>
-				<FilmHistoryStrip history={history} currentId={film?.id} onRemove={handleRemoveFromHistory} />
+				<FilmHistoryStrip history={history} currentId={film?.id} />
 				{!isSearchPage && (
 					<div className={styles.search}>
 						<button
