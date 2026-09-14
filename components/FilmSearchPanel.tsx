@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
@@ -193,7 +193,12 @@ export default function FilmSearchPanel({
 				{trimmedQuery && (
 					<div className={styles.resultSection}>
 						<span className={styles.sectionLabel}>Search results</span>
-						{loading && <p className={styles.status}>Searching...</p>}
+						{loading && (
+							<p className={styles.status} aria-live="polite">
+								<CircleNotch size={16} weight="bold" className={styles.spinner} aria-hidden="true" />
+								<span className={styles.srOnly}>Searching…</span>
+							</p>
+						)}
 						{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
 						{!loading && !error && dedupedResults.length === 0 && (
 							<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
