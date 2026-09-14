@@ -175,7 +175,7 @@ export default function FilmSearchPanel({
 			<div className={styles.results}>
 				{matchedHistory.length > 0 && (
 					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Previously searched</span>
+						<span className={styles.sectionLabel}>Recently viewed</span>
 						<ul className={styles.resultList}>
 							{matchedHistory.map(entry => (
 								<ResultTile
