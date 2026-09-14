@@ -7,9 +7,41 @@ import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
+import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import styles from './FilmSearchPanel.module.css';
 
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
+
+const getThumbUrl = (posterPath: string | null | undefined) => {
+	if (!posterPath) return '/placeholder-movie.svg';
+	return `https://image.tmdb.org/t/p/w92${posterPath}`;
+};
+
+type ResultTileProps = {
+	id: number;
+	title: string;
+	posterPath: string | null | undefined;
+	releaseDate: string | null | undefined;
+	onNavigate: () => void;
+};
+
+const ResultTile = ({ id, title, posterPath, releaseDate, onNavigate }: ResultTileProps) => (
+	<li>
+		<Link href={buildFilmPath(id, title)} className={styles.resultItem} onClick={onNavigate}>
+			<Image
+				src={getThumbUrl(posterPath)}
+				alt={title}
+				width={40}
+				height={60}
+				className={styles.resultThumb}
+			/>
+			<span className={styles.resultTitleGroup}>
+				<span className={styles.resultTitle}>{title}</span>
+				<span className={styles.resultYear}>{releaseDate?.slice(0, 4)}</span>
+			</span>
+		</Link>
+	</li>
+);
 
 type FilmSearchPanelProps = {
 	variant?: 'modal' | 'inline';
@@ -20,11 +52,6 @@ type FilmSearchPanelProps = {
 };
 
 const RESULT_LIMIT = 8;
-
-const getThumbUrl = (posterPath: string | null | undefined) => {
-	if (!posterPath) return '/placeholder-movie.svg';
-	return `https://image.tmdb.org/t/p/w92${posterPath}`;
-};
 
 export default function FilmSearchPanel({
 	variant = 'modal',
@@ -41,6 +68,18 @@ export default function FilmSearchPanel({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const handleBackdropClick = useLightDismissDialog(dialogRef);
+	const { history } = useFilmHistory();
+
+	const trimmedQuery = query.trim();
+	// Most-recently-viewed first — the opposite of the strip's oldest-left
+	// order, since this is a "recent" suggestions list, not a trail.
+	const matchedHistory = [...history]
+		.filter(entry => !trimmedQuery || entry.title.toLowerCase().includes(trimmedQuery.toLowerCase()))
+		.reverse();
+	// A film already surfaced from history shouldn't also show up in the
+	// live API results below it.
+	const matchedHistoryIds = new Set(matchedHistory.map(entry => entry.id));
+	const dedupedResults = results.filter(movie => !matchedHistoryIds.has(movie.id));
 
 	// Drive the native dialog imperatively — showModal()/close() are the only way
 	// to get real modal behavior (top-layer + ::backdrop + focus containment);
@@ -134,35 +173,46 @@ export default function FilmSearchPanel({
 				)}
 			</div>
 			<div className={styles.results}>
-				{loading && <p className={styles.status}>Searching...</p>}
-				{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
-				{!loading && !error && query.trim() && results.length === 0 && (
-					<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
+				{matchedHistory.length > 0 && (
+					<div className={styles.resultSection}>
+						<span className={styles.sectionLabel}>Previously searched</span>
+						<ul className={styles.resultList}>
+							{matchedHistory.map(entry => (
+								<ResultTile
+									key={entry.id}
+									id={entry.id}
+									title={entry.title}
+									posterPath={entry.poster_path}
+									releaseDate={entry.release_date}
+									onNavigate={() => dialogRef.current?.close()}
+								/>
+							))}
+						</ul>
+					</div>
 				)}
-				{!loading && results.length > 0 && (
-					<ul className={styles.resultList}>
-						{results.map(movie => (
-							<li key={movie.id}>
-								<Link
-									href={buildFilmPath(movie.id!, movie.title)}
-									className={styles.resultItem}
-									onClick={() => dialogRef.current?.close()}
-								>
-									<Image
-										src={getThumbUrl(movie.poster_path)}
-										alt={movie.title ?? ''}
-										width={40}
-										height={60}
-										className={styles.resultThumb}
+				{trimmedQuery && (
+					<div className={styles.resultSection}>
+						<span className={styles.sectionLabel}>Search results</span>
+						{loading && <p className={styles.status}>Searching...</p>}
+						{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
+						{!loading && !error && dedupedResults.length === 0 && (
+							<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
+						)}
+						{!loading && !error && dedupedResults.length > 0 && (
+							<ul className={styles.resultList}>
+								{dedupedResults.map(movie => (
+									<ResultTile
+										key={movie.id}
+										id={movie.id!}
+										title={movie.title ?? ''}
+										posterPath={movie.poster_path}
+										releaseDate={movie.release_date}
+										onNavigate={() => dialogRef.current?.close()}
 									/>
-									<span className={styles.resultTitleGroup}>
-										<span className={styles.resultTitle}>{movie.title}</span>
-										<span className={styles.resultYear}>{movie.release_date?.slice(0, 4)}</span>
-									</span>
-								</Link>
-							</li>
-						))}
-					</ul>
+								))}
+							</ul>
+						)}
+					</div>
 				)}
 			</div>
 		</>
