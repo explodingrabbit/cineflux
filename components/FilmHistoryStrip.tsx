@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { X } from '@phosphor-icons/react';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
@@ -14,7 +13,6 @@ import styles from './FilmHistoryStrip.module.css';
 type FilmHistoryStripProps = {
 	history: FilmHistoryEntry[];
 	currentId?: number;
-	onRemove: (id: number) => void;
 };
 
 const getThumbUrl = (posterPath: string | null) => {
@@ -22,7 +20,7 @@ const getThumbUrl = (posterPath: string | null) => {
 	return `https://image.tmdb.org/t/p/w154${posterPath}`;
 };
 
-export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistoryStripProps) => {
+export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
 	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>([history.length]);
 
@@ -90,18 +88,6 @@ export const FilmHistoryStrip = ({ history, currentId, onRemove }: FilmHistorySt
 								className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
 								aria-current={isCurrent ? 'page' : undefined}
 							>
-								<button
-									type="button"
-									className={styles.historyItemRemove}
-									aria-label={`Remove ${entry.title} from history`}
-									onClick={e => {
-										e.preventDefault();
-										e.stopPropagation();
-										onRemove(entry.id);
-									}}
-								>
-									<X size={12} weight="bold" aria-hidden="true" />
-								</button>
 								<Image
 									src={getThumbUrl(entry.poster_path)}
 									alt={entry.title}

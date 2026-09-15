@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
     "types:tmdb": "yarn openapi-typescript https://developer.themoviedb.org/openapi/64542913e1f86100738e227f -o ./types/tmdb.v4.d.ts",
     "types:database": "yarn supabase gen types typescript --project-id \"agovtwvvcgdmglykxenj\" --schema public > types/database.types.ts"
   },
@@ -27,14 +28,20 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/jsdom": "^30",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.2",
+    "jsdom": "^30.0.1",
     "openapi-typescript": "^7.13.0",
     "supabase": "2.39.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.0"
   },
   "packageManager": "yarn@4.18.0"
 }
