@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#
+# Local pre-push hook: runs the test suite before allowing a push that
+# updates refs/heads/main on the remote. Feature-branch pushes are
+# unaffected (no tests run, hook exits immediately).
+#
+# Installed via: git config core.hooksPath hooks
+
+set -eu
+
+protected_ref='refs/heads/main'
+pushing_main=false
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "$protected_ref" ]; then
+    pushing_main=true
+  fi
+done
+
+if [ "$pushing_main" = false ]; then
+  exit 0
+fi
+
+echo ""
+echo "-> Push includes refs/heads/main -- running test suite first (yarn test)..."
+echo ""
+
+if ! yarn test; then
+  echo ""
+  echo "XX  Push to main BLOCKED: the test suite failed."
+  echo "    Fix the failing test(s) and try again, or run 'yarn test' locally to debug."
+  echo "    (Emergency bypass: git push --no-verify -- not recommended.)"
+  echo ""
+  exit 1
+fi
+
+echo ""
+echo "OK  Tests passed. Proceeding with push to main."
+echo ""
+exit 0

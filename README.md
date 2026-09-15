@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Development setup
+
+This repo uses a local git hook to run tests before any push to `main`.
+One-time setup after cloning:
+
+    git config core.hooksPath hooks
+
+Feature branches push normally with no extra checks; pushing to `main`
+runs `yarn test` first and blocks the push if it fails.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
