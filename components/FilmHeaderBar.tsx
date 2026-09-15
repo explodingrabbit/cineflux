@@ -93,7 +93,7 @@ export default function FilmHeaderBar() {
 				<div className={styles.actions} ref={actionsRef}>
 					<button
 						type="button"
-						className={`${styles.watchlistToggle} ${watchlist.length === 0 ? styles.watchlistToggleEmpty : ''}`}
+						className={styles.watchlistToggle}
 						aria-label={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
 						aria-expanded={isWatchlistOpen}
 						onClick={() => {
