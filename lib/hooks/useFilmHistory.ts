@@ -12,11 +12,13 @@ export type FilmHistoryEntry = {
 
 type FilmHistoryState = {
 	// Committed DISPLAY order — oldest first, newest last — not necessarily
-	// an exact sort by `viewedAt` at every instant. A revisit bumps an
-	// entry's `viewedAt` in place without moving it, so the array only gets
-	// fully re-sorted at the next genuinely new film (see `addEntry` below).
-	// That gap between "timestamp" and "position" is what keeps the strip
-	// from reordering under the user mid-browse.
+	// an exact sort by `viewedAt` at every instant. Revisiting a currently
+	// visible entry bumps its `viewedAt` in place without moving it, so the
+	// array only gets fully re-sorted at the next sync point: a genuinely
+	// new film, or a revisit of an entry buried outside the visible window
+	// (see `addEntry` below). That gap between "timestamp" and "position"
+	// for a visible entry is what keeps the strip from reordering under the
+	// user mid-browse.
 	entries: FilmHistoryEntry[];
 };
 
@@ -25,7 +27,9 @@ const EMPTY_STATE: FilmHistoryState = { entries: [] };
 
 // The strip only shows this many entries, most-recently-viewed first —
 // everything past it stays in storage (for a future full-history recovery
-// path) but is capped out of what renders.
+// path) but is capped out of what renders. Also doubles as the boundary
+// `addEntry` uses to decide whether a revisited entry is currently on
+// screen at all (see the "isCurrentlyVisible" check below).
 const MAX_VISIBLE_HISTORY = 10;
 
 // Hard ceiling on how many entries the trail can hold in storage at all —
@@ -93,26 +97,39 @@ export const useFilmHistory = () => {
 		setStore(prev => {
 			const now = new Date().toISOString();
 			const existingIdx = prev.entries.findIndex(e => e.id === entry.id);
+			// "Exists in storage" isn't the same as "has a tile on screen right
+			// now" — an entry can sit in the store well outside the visible
+			// window (e.g. revisited via a link from an unrelated film's page).
+			// Deferring a reorder only matters to stop a *visible* tile from
+			// jumping; a buried entry has nothing on screen to jump, so it
+			// should resync immediately instead of waiting on some unrelated
+			// future sync point that might not come for a long time.
+			const isCurrentlyVisible = existingIdx !== -1 && existingIdx >= prev.entries.length - MAX_VISIBLE_HISTORY;
 
-			if (existingIdx !== -1) {
-				// REVISIT — bump the timestamp in place without reordering, so the
-				// tile doesn't jump around the strip while browsing back and forth
-				// through existing history. Pruning eligibility becomes accurate
-				// immediately; display order catches up at the next sync point
-				// below.
+			if (isCurrentlyVisible) {
+				// VISIBLE REVISIT — bump the timestamp in place without
+				// reordering, so the tile doesn't jump around the strip while
+				// browsing back and forth through existing history. Pruning
+				// eligibility becomes accurate immediately; display order
+				// catches up at the next sync point below.
 				const entries = prev.entries.map((e, i) => (i === existingIdx ? { ...e, viewedAt: now } : e));
 				return { entries };
 			}
 
-			// GENUINELY NEW FILM — the sync point. Every timestamp bump that's
-			// accumulated silently on a revisit since the last sync gets caught
-			// up here, in the same re-sort that inserts the new entry. Sorted
-			// ascending (oldest first) so array order matches left-to-right
-			// display directly, with no reversal needed at render time — the new
-			// entry's timestamp is the largest, so it naturally sorts last
+			// SYNC POINT — either a genuinely new film, or a revisit of an
+			// entry currently buried outside the visible window. Every
+			// timestamp bump that's accumulated silently on a visible revisit
+			// since the last sync gets caught up here too, in the same
+			// re-sort. Sorted ascending (oldest first) so array order matches
+			// left-to-right display directly, with no reversal needed at
+			// render time — whichever entry this touches gets `now` as its
+			// timestamp, the largest value, so it naturally sorts last
 			// (rightmost), extending the trail forward.
-			const withNew = [...prev.entries, { ...entry, viewedAt: now }];
-			const resorted = withNew.sort((a, b) => a.viewedAt.localeCompare(b.viewedAt));
+			const withUpdated =
+				existingIdx !== -1
+					? prev.entries.map((e, i) => (i === existingIdx ? { ...e, viewedAt: now } : e))
+					: [...prev.entries, { ...entry, viewedAt: now }];
+			const resorted = withUpdated.sort((a, b) => a.viewedAt.localeCompare(b.viewedAt));
 			// Only ever runs against an array that was just freshly sorted, so
 			// this only ever trims the real oldest (leftmost) entries — never
 			// from the middle of a not-yet-resorted array.
