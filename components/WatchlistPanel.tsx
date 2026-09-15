@@ -3,6 +3,7 @@
 import { useWatchlist } from '@/lib/watchlist';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
+import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
 
@@ -17,12 +18,11 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 	const { watchlist, removeFromWatchlist } = useWatchlist();
 
 	return (
-		<dialog
-			ref={dialogRef}
-			className={styles.panel}
-			style={{ top: topOffset }}
-			aria-labelledby="watchlist-panel-title"
-			onClick={handleBackdropClick}
+		<DialogPanel
+			dialogRef={dialogRef}
+			onBackdropClick={handleBackdropClick}
+			topOffset={topOffset}
+			ariaLabelledBy="watchlist-panel-title"
 		>
 			<h2 id="watchlist-panel-title" className={styles.title}>Watchlist</h2>
 			{watchlist.length === 0 ? (
@@ -44,6 +44,6 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 					))}
 				</ul>
 			)}
-		</dialog>
+		</DialogPanel>
 	);
 }

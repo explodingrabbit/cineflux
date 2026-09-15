@@ -5,6 +5,7 @@ import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './FilmSearchPanel.module.css';
 import { buildFilmPath } from '@/lib/film-routes';
@@ -178,15 +179,14 @@ export default function FilmSearchPanel({
 
 	if (isModal) {
 		return (
-			<dialog
-				ref={dialogRef}
-				className={styles.panel}
-				style={{ top: topOffset }}
-				aria-label="Search films"
-				onClick={handleBackdropClick}
+			<DialogPanel
+				dialogRef={dialogRef}
+				onBackdropClick={handleBackdropClick}
+				topOffset={topOffset}
+				ariaLabel="Search films"
 			>
 				{body}
-			</dialog>
+			</DialogPanel>
 		);
 	}
 
