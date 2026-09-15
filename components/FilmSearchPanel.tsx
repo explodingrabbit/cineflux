@@ -7,7 +7,7 @@ import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
-import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import styles from './FilmSearchPanel.module.css';
 
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
@@ -68,14 +68,21 @@ export default function FilmSearchPanel({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const handleBackdropClick = useLightDismissDialog(dialogRef);
-	const { history } = useFilmHistory();
+	const { history, allHistory } = useFilmHistory();
 
 	const trimmedQuery = query.trim();
+	// Empty field: just the usual display-capped recents. Once typing,
+	// search the *entire* stored trail (not only the handful currently
+	// visible on the strip) — a film you viewed a while ago should still be
+	// findable here, then re-cap to the same display count so a broad query
+	// can't produce a very long dropdown.
+	const historySource = trimmedQuery ? allHistory : history;
 	// Most-recently-viewed first — the opposite of the strip's oldest-left
 	// order, since this is a "recent" suggestions list, not a trail.
-	const matchedHistory = [...history]
+	const matchedHistory = [...historySource]
 		.filter(entry => !trimmedQuery || entry.title.toLowerCase().includes(trimmedQuery.toLowerCase()))
-		.reverse();
+		.reverse()
+		.slice(0, MAX_VISIBLE_HISTORY);
 	// A film already surfaced from history shouldn't also show up in the
 	// live API results below it.
 	const matchedHistoryIds = new Set(matchedHistory.map(entry => entry.id));

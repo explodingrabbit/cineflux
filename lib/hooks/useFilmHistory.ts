@@ -157,5 +157,13 @@ export const useFilmHistory = () => {
 	// first), so the visible slice is simply its most recent tail.
 	const history = useMemo(() => state.entries.slice(-MAX_VISIBLE_HISTORY), [state.entries]);
 
-	return { history, addEntry };
+	// The full stored trail (up to MAX_STORED_HISTORY), not just the
+	// display-capped slice above — for a consumer like search autocomplete
+	// that wants to match against everything the user has ever viewed, not
+	// only the handful currently shown on the strip. `state.entries` is
+	// already a stable reference from the external store, so no separate
+	// memoization is needed here.
+	const allHistory = state.entries;
+
+	return { history, allHistory, addEntry };
 };

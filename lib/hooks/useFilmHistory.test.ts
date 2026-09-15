@@ -187,4 +187,23 @@ describe('useFilmHistory', () => {
 			Array.from({ length: MAX_VISIBLE_HISTORY }, (_, k) => total - MAX_VISIBLE_HISTORY + k)
 		);
 	});
+
+	it('exposes the full stored trail beyond the display cap via allHistory', () => {
+		const { result } = renderHook(() => useFilmHistory());
+
+		const total = MAX_VISIBLE_HISTORY + 5;
+		for (let i = 0; i < total; i++) {
+			act(() => {
+				tick();
+				result.current.addEntry(film(i));
+			});
+		}
+
+		// history stays capped for the strip...
+		expect(result.current.history).toHaveLength(MAX_VISIBLE_HISTORY);
+		// ...but allHistory (what search matches against) sees everything,
+		// including films pushed out of the display window.
+		expect(result.current.allHistory).toHaveLength(total);
+		expect(result.current.allHistory.map(e => e.id)).toContain(0);
+	});
 });
