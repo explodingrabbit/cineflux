@@ -22,7 +22,9 @@ type FilmHistoryState = {
 	entries: FilmHistoryEntry[];
 };
 
-const STORAGE_KEY = 'cineflux:film-history-v3'; // v3: drops currentIndex — entries is now itself the recency-ordered trail
+// Exported so tests can assert against the real cap/key values directly
+// instead of duplicating these numbers.
+export const STORAGE_KEY = 'cineflux:film-history-v3'; // v3: drops currentIndex — entries is now itself the recency-ordered trail
 const EMPTY_STATE: FilmHistoryState = { entries: [] };
 
 // The strip only shows this many entries, most-recently-viewed first —
@@ -30,13 +32,13 @@ const EMPTY_STATE: FilmHistoryState = { entries: [] };
 // path) but is capped out of what renders. Also doubles as the boundary
 // `addEntry` uses to decide whether a revisited entry is currently on
 // screen at all (see the "isCurrentlyVisible" check below).
-const MAX_VISIBLE_HISTORY = 10;
+export const MAX_VISIBLE_HISTORY = 10;
 
 // Hard ceiling on how many entries the trail can hold in storage at all —
 // without this, localStorage would grow forever. Only ever enforced where a
 // new entry is added (see `addEntry`'s new-film branch) — a revisit can't
 // grow the array, so there's nothing to prune on that path.
-const MAX_STORED_HISTORY = 300;
+export const MAX_STORED_HISTORY = 300;
 
 const readHistory = (): FilmHistoryState => {
 	try {
@@ -88,6 +90,16 @@ const setStore = (updater: (prev: FilmHistoryState) => FilmHistoryState) => {
 	store = updater(store);
 	writeHistory(store);
 	listeners.forEach(listener => listener());
+};
+
+// Test-only escape hatch: the module-level singleton above (`store`,
+// `hydrated`) is what lets every useFilmHistory() call site share state, but
+// that same singleton would otherwise leak between test cases. Not used by
+// application code.
+export const __resetFilmHistoryForTests = () => {
+	store = EMPTY_STATE;
+	hydrated = false;
+	listeners.clear();
 };
 
 export const useFilmHistory = () => {
