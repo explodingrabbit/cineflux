@@ -1,47 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
 import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
-import { buildFilmPath } from '@/lib/film-routes';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import FilmRow from './FilmRow';
 import styles from './FilmSearchPanel.module.css';
 
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
-
-const getThumbUrl = (posterPath: string | null | undefined) => {
-	if (!posterPath) return '/placeholder-movie.svg';
-	return `https://image.tmdb.org/t/p/w92${posterPath}`;
-};
-
-type ResultTileProps = {
-	id: number;
-	title: string;
-	posterPath: string | null | undefined;
-	releaseDate: string | null | undefined;
-	onNavigate: () => void;
-};
-
-const ResultTile = ({ id, title, posterPath, releaseDate, onNavigate }: ResultTileProps) => (
-	<li>
-		<Link href={buildFilmPath(id, title)} className={styles.resultItem} onClick={onNavigate}>
-			<Image
-				src={getThumbUrl(posterPath)}
-				alt={title}
-				width={40}
-				height={60}
-				className={styles.resultThumb}
-			/>
-			<span className={styles.resultTitleGroup}>
-				<span className={styles.resultTitle}>{title}</span>
-				<span className={styles.resultYear}>{releaseDate?.slice(0, 4)}</span>
-			</span>
-		</Link>
-	</li>
-);
 
 type FilmSearchPanelProps = {
 	variant?: 'modal' | 'inline';
@@ -185,7 +152,7 @@ export default function FilmSearchPanel({
 						<span className={styles.sectionLabel}>Recently viewed</span>
 						<ul className={styles.resultList}>
 							{matchedHistory.map(entry => (
-								<ResultTile
+								<FilmRow
 									key={entry.id}
 									id={entry.id}
 									title={entry.title}
@@ -213,7 +180,7 @@ export default function FilmSearchPanel({
 						{!loading && !error && dedupedResults.length > 0 && (
 							<ul className={styles.resultList}>
 								{dedupedResults.map(movie => (
-									<ResultTile
+									<FilmRow
 										key={movie.id}
 										id={movie.id!}
 										title={movie.title ?? ''}
