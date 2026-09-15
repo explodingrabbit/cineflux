@@ -1,0 +1,40 @@
+.resultItem {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.5rem;
+	border-radius: var(--radius-sm);
+	text-decoration: none;
+	color: var(--color-text);
+}
+
+.resultItem:hover {
+	background: var(--color-raised);
+}
+
+.resultThumb {
+	border-radius: var(--radius-xs);
+	object-fit: cover;
+	flex-shrink: 0;
+}
+
+.resultTitleGroup {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	flex: 1;
+	min-width: 0;
+}
+
+.resultTitle {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.resultYear {
+	color: var(--color-muted);
+	font-size: 0.875rem;
+	flex-shrink: 0;
+}
