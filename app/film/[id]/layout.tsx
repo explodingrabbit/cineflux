@@ -12,10 +12,13 @@ import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-de
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
+import { useAuth } from '@/lib/cognito';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 
 export default function FilmDetailsLayout({ children }: { children: ReactNode }) {
+	const auth = useAuth();
+
 	const params = useParams();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -214,6 +217,14 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 						</div>
 
 						{children}
+
+						<button type="button" onClick={() => auth.signinRedirect({ extraQueryParams: { identity_provider: "Google" } })}>
+							Login with Google
+						</button>
+
+						{/* <button type="button" onClick={() => auth.signinRedirect()}>
+							Login
+						</button> */}
 					</div>
 				</div>
 			</div>

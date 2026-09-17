@@ -1,13 +1,16 @@
-import { useMemo } from "react";
-import { AuthProvider as OidcAuthProvider, useAuth as UseOidcAuth } from "react-oidc-context";
+"use client";
+
+import { ComponentProps, useMemo } from "react";
+import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
 
 const cognitoAuthConfig = {
     authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
     client_id: "26i590dur4cjmq2ak3dbbtapf",
-    redirect_uri: "https://d84l1y8p4kdic.cloudfront.net",
+    //redirect_uri: "https://d84l1y8p4kdic.cloudfront.net",
+    redirect_uri: "http://localhost:3000",
     response_type: "code",
     scope: "email openid phone",
-};
+} satisfies ComponentProps<typeof OidcAuthProvider>;
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return (
@@ -25,7 +28,7 @@ const signOutRedirect = () => {
 };
 
 export const useAuth = () => {
-    const auth = UseOidcAuth();
+    const auth = useOidcAuth();
 
     const result = useMemo(() => {
         return {
