@@ -227,7 +227,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 						</button>
 
 						{auth.isAuthenticated && (
-							<button type="button" onClick={() => auth.signoutRedirect()}>
+							<button type="button" onClick={() => auth.signOut()}>
 								Logout
 							</button>
 						)}

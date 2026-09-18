@@ -4,6 +4,32 @@ import { ComponentProps, useMemo } from "react";
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
 
 const redirectPath = '/auth/callback';
+const logoutPath = '/auth/signed-out';
+
+const POST_LOGOUT_RETURN_TO_KEY = 'cineflux:post-logout-return-to';
+
+// Cognito's hosted-UI logout is a bare cross-origin redirect with no OIDC
+// state round-trip, so the return destination can't ride along the way it
+// does for sign-in — stash it here before redirecting away, then read it
+// back on the fixed, pre-registered logoutUri page once Cognito sends the
+// browser back.
+export function saveLogoutReturnTo(url: string): void {
+    try {
+        window.sessionStorage.setItem(POST_LOGOUT_RETURN_TO_KEY, url);
+    } catch {
+        // private mode / storage unavailable — falls back to the default landing page
+    }
+}
+
+export function consumeLogoutReturnTo(): string | null {
+    try {
+        const url = window.sessionStorage.getItem(POST_LOGOUT_RETURN_TO_KEY);
+        window.sessionStorage.removeItem(POST_LOGOUT_RETURN_TO_KEY);
+        return url;
+    } catch {
+        return null;
+    }
+}
 
 const cognitoAuthConfig = {
     authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
@@ -27,7 +53,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 const signOutRedirect = () => {
     const clientId = cognitoAuthConfig.client_id;
-    const logoutUri = "<logout uri>";
+    const logoutUri = process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI + logoutPath;
     const cognitoDomain = "https://ap-southeast-291f42cezo.auth.ap-southeast-2.amazoncognito.com";
     window.location.href = `${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
 };
@@ -38,8 +64,14 @@ export const useAuth = () => {
     const result = useMemo(() => {
         return {
             ...auth,
-            signOut: () => {
-                auth.signoutRedirect();
+            signOut: async () => {
+                saveLogoutReturnTo(window.location.href);
+                // Clears the locally cached user without navigating —
+                // auth.signoutRedirect() would try (and fail) to use a
+                // standards-based end_session_endpoint Cognito doesn't
+                // cleanly provide, so signOutRedirect() below does that
+                // part manually instead.
+                await auth.removeUser();
                 signOutRedirect();
             },
         };
