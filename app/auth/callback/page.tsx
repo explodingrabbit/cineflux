@@ -1,0 +1,23 @@
+"use client";
+
+import { useEffect } from "react";
+import { useAuth } from "@/lib/cognito";
+import { useRouter } from "next/navigation";
+
+export default function AuthCallbackPage() {
+  const auth = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (auth.isAuthenticated) {
+      const { returnTo } = (auth.user?.state as { returnTo?: string }) ?? {};
+      router.replace(returnTo ?? "/search");
+    }
+  }, [auth.isAuthenticated, auth.user, router]);
+
+  if (auth.error) {
+    return <p>Sign-in failed: {auth.error.message}</p>;
+  }
+
+  return <p>Signing you in…</p>;
+}

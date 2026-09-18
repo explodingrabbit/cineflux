@@ -129,6 +129,10 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
+	const handleSignIn = () => {
+		auth.signinRedirect({ extraQueryParams: { identity_provider: "Google" }, state: { returnTo: window.location.href } });
+	};
+	
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
@@ -218,9 +222,15 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 
 						{children}
 
-						<button type="button" onClick={() => auth.signinRedirect({ extraQueryParams: { identity_provider: "Google" } })}>
+						<button type="button" onClick={handleSignIn}>
 							Login with Google
 						</button>
+
+						{auth.isAuthenticated && (
+							<button type="button" onClick={() => auth.signoutRedirect()}>
+								Logout
+							</button>
+						)}
 
 						{/* <button type="button" onClick={() => auth.signinRedirect()}>
 							Login
