@@ -12,7 +12,7 @@ import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-de
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
-import { useAuth } from '@/lib/cognito';
+import { useAuth } from '@/lib/cognito/client';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 

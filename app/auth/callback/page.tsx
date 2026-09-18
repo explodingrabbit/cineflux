@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useAuth } from "@/lib/cognito";
+import { useAuth } from "@/lib/cognito/client";
 import { useRouter } from "next/navigation";
 
 export default function AuthCallbackPage() {

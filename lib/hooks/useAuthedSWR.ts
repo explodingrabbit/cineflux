@@ -1,5 +1,5 @@
 import useSWR, { type Key, type SWRConfiguration, type SWRResponse } from 'swr';
-import { useAuth } from '@/lib/cognito';
+import { useAuth } from '@/lib/cognito/client';
 
 export function useAuthedSWR<Data, K extends readonly unknown[]>(
 	key: K | null,
