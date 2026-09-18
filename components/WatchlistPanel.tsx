@@ -8,6 +8,7 @@ import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
+import { syncWatchlistOnSignIn } from '@/lib/watchlist-sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
@@ -23,9 +24,7 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 	const handleSignIn = async () => {
 		const user = await auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 		if (user) {
-			console.log("User signed in:", user);
-		} else {
-			console.log("Sign-in was cancelled or failed.");
+			await syncWatchlistOnSignIn(user.access_token);
 		}
 	};
 

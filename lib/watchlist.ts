@@ -78,6 +78,12 @@ export const removeFromWatchlist = (filmId: number): void => {
 	setStore(prev => prev.filter(e => e.filmId !== filmId));
 };
 
+// Overwrites the whole local list — used to adopt the server's merged
+// result after a sign-in sync, once DynamoDB becomes the source of truth.
+export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
+	setStore(() => entries);
+};
+
 export const useWatchlist = () => {
 	const watchlist = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
