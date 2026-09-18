@@ -129,10 +129,21 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
-	const handleSignIn = () => {
-		auth.signinRedirect({ extraQueryParams: { identity_provider: "Google" }, state: { returnTo: window.location.href } });
+	const handleSignIn = async () => {
+		const user = await auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
+		if (user) {
+			console.log("User signed in:", user);
+		} else {
+			console.log("Sign-in was cancelled or failed.");
+		}
 	};
-	
+
+	const handleSignOut = async () => {
+		await auth.removeUser();
+		await auth.revokeTokens();
+		console.log("User signed out.");
+	};
+
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
@@ -227,14 +238,10 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 						</button>
 
 						{auth.isAuthenticated && (
-							<button type="button" onClick={() => auth.signOut()}>
+							<button type="button" onClick={handleSignOut}>
 								Logout
 							</button>
 						)}
-
-						{/* <button type="button" onClick={() => auth.signinRedirect()}>
-							Login
-						</button> */}
 					</div>
 				</div>
 			</div>
