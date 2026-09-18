@@ -60,3 +60,17 @@
 .footerButton:hover {
 	background: rgba(255, 109, 0, 0.1);
 }
+
+.footerConfirmIcon {
+	flex-shrink: 0;
+	color: var(--color-orange);
+}
+
+.footerConfirmText {
+	flex: 1;
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--color-text-secondary);
+	text-wrap: pretty;
+}

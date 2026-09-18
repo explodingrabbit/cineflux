@@ -1,12 +1,13 @@
 'use client';
 
-import { GoogleLogo } from '@phosphor-icons/react';
+import { CheckCircle, GoogleLogo } from '@phosphor-icons/react';
 import { useWatchlist } from '@/lib/watchlist';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
+import { useAuth } from '@/lib/cognito/client';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
@@ -17,6 +18,16 @@ type WatchlistPanelProps = {
 export default function WatchlistPanel({ isOpen, onClose, topOffset }: WatchlistPanelProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist } = useWatchlist();
+	const auth = useAuth();
+
+	const handleSignIn = async () => {
+		const user = await auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
+		if (user) {
+			console.log("User signed in:", user);
+		} else {
+			console.log("Sign-in was cancelled or failed.");
+		}
+	};
 
 	return (
 		<DialogPanel
@@ -47,16 +58,26 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 					</ul>
 				)}
 			</div>
-			<div className={styles.footer}>
-				<p className={styles.footerText}>
-					This list lives in this browser. Sign in to reach it from anywhere.
-				</p>
-				{/* Visual only — real sign-in isn't wired up yet (lib/supabase is unused). */}
-				<button type="button" className={styles.footerButton}>
-					<GoogleLogo size={14} weight="bold" aria-hidden="true" />
-					Continue with Google
-				</button>
-			</div>
+			{auth.isAuthenticated ? (
+				<div className={styles.footer}>
+					<CheckCircle size={18} weight="fill" className={styles.footerConfirmIcon} aria-hidden="true" />
+					<p className={styles.footerConfirmText}>
+						Saved to your account. {watchlist.length === 1
+							? 'This film will'
+							: `These ${watchlist.length} films will`} be here on any device.
+					</p>
+				</div>
+			) : (
+				<div className={styles.footer}>
+					<p className={styles.footerText}>
+						This list lives in this browser. Sign in to reach it from anywhere.
+					</p>
+					<button type="button" className={styles.footerButton} onClick={handleSignIn}>
+						<GoogleLogo size={14} weight="bold" aria-hidden="true" />
+						Continue with Google
+					</button>
+				</div>
+			)}
 		</DialogPanel>
 	);
 }
