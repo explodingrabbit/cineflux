@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/lib/cognito/client";
 import { useRouter } from "next/navigation";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 export default function AuthCallbackPage() {
   const auth = useAuth();
@@ -19,5 +20,5 @@ export default function AuthCallbackPage() {
     return <p>Sign-in failed: {auth.error.message}</p>;
   }
 
-  return <p>Signing you in…</p>;
+  return <LoadingIndicator message="Signing in..." />;
 }
