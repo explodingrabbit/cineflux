@@ -21,3 +21,32 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		// truth until the next successful sign-in sync
 	}
 }
+
+// Fire-and-forget, fail-open exactly like syncWatchlistOnSignIn above: the
+// local mutation has already happened by the time these are called, so a
+// failed request here just means the account copy is stale until the next
+// successful call — never something to surface to the user or retry inline.
+export async function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
+	try {
+		await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				title: entry.title,
+				year: entry.year,
+				posterPath: entry.posterPath,
+				addedAt: entry.addedAt,
+			}),
+		});
+	} catch {
+		// see syncWatchlistOnSignIn
+	}
+}
+
+export async function removeFromWatchlistRemote(accessToken: string, filmId: number): Promise<void> {
+	try {
+		await authFetch(`/api/watchlist/${filmId}`, accessToken, { method: 'DELETE' });
+	} catch {
+		// see syncWatchlistOnSignIn
+	}
+}

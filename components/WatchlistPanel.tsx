@@ -8,7 +8,7 @@ import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { syncWatchlistOnSignIn } from '@/lib/watchlist-sync';
+import { removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist-sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
@@ -49,7 +49,12 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 									title={entry.title}
 									year={entry.year}
 									onClick={() => dialogRef.current?.close()}
-									onRemove={() => removeFromWatchlist(entry.filmId)}
+									onRemove={() => {
+										removeFromWatchlist(entry.filmId);
+										if (auth.isAuthenticated && auth.user?.access_token) {
+											removeFromWatchlistRemote(auth.user.access_token, entry.filmId);
+										}
+									}}
 									removeLabel={`Remove ${entry.title} from watchlist`}
 								/>
 							</li>
