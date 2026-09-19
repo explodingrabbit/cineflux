@@ -1,13 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getUserSub } from './server';
 
-// The real module does `import "server-only"`, which throws unconditionally
-// under vitest's default module resolution (no `react-server` condition
-// set) — this isn't a no-op here like it would be under Next's actual
-// server runtime, so it has to be stubbed out. vi.mock calls are hoisted
-// above imports by vitest's transform, so this still takes effect before
-// './server' above is actually evaluated.
-vi.mock('server-only', () => ({}));
+// `server-only` is stubbed globally in vitest.setup.ts — see the comment
+// there for why it's needed at all under vitest.
 
 const request = (headers?: Record<string, string>): Request =>
 	new Request('http://localhost/api/watchlist/sync', { headers });
