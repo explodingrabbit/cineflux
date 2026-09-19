@@ -14,14 +14,11 @@ import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-de
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
-import { useAuth } from '@/lib/cognito/client';
-import { syncWatchlistOnSignIn, useSyncedWatchlist } from '@/lib/watchlist/sync';
+import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 
 export default function FilmDetailsLayout({ children }: { children: ReactNode }) {
-	const auth = useAuth();
-
 	const params = useParams();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -151,19 +148,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			addedAt: new Date().toISOString(),
 		});
 	};
-	
-	const handleSignIn = async () => {
-		const user = await auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
-		if (user) {
-			await syncWatchlistOnSignIn(user.access_token);
-		}
-	};
-
-	const handleSignOut = async () => {
-		await auth.removeUser();
-		await auth.revokeTokens();
-		console.log("User signed out.");
-	};
 
 	return (
 		<div className={styles.page}>
@@ -262,16 +246,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 						</div>
 
 						{children}
-
-						<button type="button" onClick={handleSignIn}>
-							Login with Google
-						</button>
-
-						{auth.isAuthenticated && (
-							<button type="button" onClick={handleSignOut}>
-								Logout
-							</button>
-						)}
 					</div>
 				</div>
 			</div>
