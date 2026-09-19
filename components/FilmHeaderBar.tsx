@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
 import { Bookmarks, MagnifyingGlass, X } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
+import HeaderActionButton from './HeaderActionButton';
 import FilmSearchPanel from './FilmSearchPanel';
 import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
@@ -91,42 +92,34 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
-					<button
-						type="button"
-						className={styles.watchlistToggle}
-						aria-label={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
-						aria-expanded={isWatchlistOpen}
+					<HeaderActionButton
+						icon={<Bookmarks size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />}
+						label="Watchlist"
+						ariaLabel={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
+						isActive={isWatchlistOpen}
+						hoverColor="var(--color-orange)"
+						badgeCount={watchlist.length}
 						onClick={() => {
 							if (!isWatchlistOpen) captureScrollPosition();
 							setIsSearchOpen(false);
 							setIsWatchlistOpen(open => !open);
 						}}
-					>
-						<span className={styles.actionIconWrap}>
-							<Bookmarks size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />
-							{watchlist.length > 0 && (
-								<span className={styles.watchlistBadge}>{watchlist.length}</span>
-							)}
-						</span>
-						<span className={styles.actionLabel}>Watchlist</span>
-					</button>
+					/>
 					{!isSearchPage && (
-						<button
-							type="button"
-							className={styles.searchToggle}
-							aria-label={isSearchOpen ? 'Close search' : 'Search for a film'}
-							aria-expanded={isSearchOpen}
+						<HeaderActionButton
+							icon={isSearchOpen
+								? <X size={18} weight="bold" />
+								: <MagnifyingGlass size={18} weight="bold" />}
+							label={isSearchOpen ? 'Close' : 'Search'}
+							ariaLabel={isSearchOpen ? 'Close search' : 'Search for a film'}
+							isActive={isSearchOpen}
+							hoverColor="var(--color-accent)"
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
 								setIsWatchlistOpen(false);
 								setIsSearchOpen(open => !open);
 							}}
-						>
-							{isSearchOpen
-								? <X size={18} weight="bold" />
-								: <MagnifyingGlass size={18} weight="bold" />}
-							<span className={styles.actionLabel}>{isSearchOpen ? 'Close' : 'Search'}</span>
-						</button>
+						/>
 					)}
 				</div>
 			</div>
