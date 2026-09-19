@@ -71,7 +71,14 @@ describe('watchlist/db', () => {
 
 		const command = client.send.mock.calls[0][0];
 		expect(command).toBeInstanceOf(PutCommand);
-		expect(command.input.Item).toEqual(toItem('user-1', entry));
+		expect(command.input.Item).toEqual({
+			userId: 'user-1',
+			filmId: '27205',
+			title: 'Inception',
+			year: 2010,
+			posterPath: '/poster.jpg',
+			addedAt: '2026-01-01T00:00:00.000Z',
+		});
 	});
 
 	it('putWatchlistEntry propagates a send rejection', async () => {

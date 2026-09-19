@@ -17,7 +17,7 @@ const entry: WatchlistEntry = {
 };
 
 const jsonResponse = (body: unknown, ok = true): Response =>
-	({ ok, json: async () => body } as unknown as Response);
+	new Response(JSON.stringify(body), { status: ok ? 200 : 500 });
 
 beforeEach(() => {
 	__resetWatchlistForTests();
