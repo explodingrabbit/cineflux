@@ -1,7 +1,7 @@
 .panel {
 	composes: dialogBackdrop from global;
 	position: fixed;
-	top: 0; /* actual value applied inline via the topOffset prop */
+	top: var(--film-header-height, 0);
 	left: 0;
 	right: 0;
 	margin: 0 auto;

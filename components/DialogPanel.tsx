@@ -6,7 +6,6 @@ import styles from './DialogPanel.module.css';
 type DialogPanelProps = {
 	dialogRef: RefObject<HTMLDialogElement | null>;
 	onBackdropClick: (e: MouseEvent<HTMLDialogElement>) => void;
-	topOffset?: number;
 	ariaLabel?: string;
 	ariaLabelledBy?: string;
 	children: ReactNode;
@@ -18,7 +17,6 @@ type DialogPanelProps = {
 export default function DialogPanel({
 	dialogRef,
 	onBackdropClick,
-	topOffset = 0,
 	ariaLabel,
 	ariaLabelledBy,
 	children,
@@ -27,7 +25,6 @@ export default function DialogPanel({
 		<dialog
 			ref={dialogRef}
 			className={styles.panel}
-			style={{ top: topOffset }}
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledBy}
 			onClick={onBackdropClick}

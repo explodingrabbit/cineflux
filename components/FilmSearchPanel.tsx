@@ -26,7 +26,6 @@ export default function FilmSearchPanel({
 	variant = 'modal',
 	isOpen = false,
 	onClose = () => {},
-	topOffset = 0,
 }: FilmSearchPanelProps) {
 	const isModal = variant === 'modal';
 	const [query, setQuery] = useState('');
@@ -182,7 +181,6 @@ export default function FilmSearchPanel({
 			<DialogPanel
 				dialogRef={dialogRef}
 				onBackdropClick={handleBackdropClick}
-				topOffset={topOffset}
 				ariaLabel="Search films"
 			>
 				{body}

@@ -15,7 +15,7 @@ type WatchlistPanelProps = {
 	topOffset: number;
 };
 
-export default function WatchlistPanel({ isOpen, onClose, topOffset }: WatchlistPanelProps) {
+export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist } = useWatchlist();
 	const auth = useAuth();
@@ -33,7 +33,6 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 		<DialogPanel
 			dialogRef={dialogRef}
 			onBackdropClick={handleBackdropClick}
-			topOffset={topOffset}
 			ariaLabelledBy="watchlist-panel-title"
 		>
 			<h2 id="watchlist-panel-title" className={styles.title}>Watchlist</h2>
