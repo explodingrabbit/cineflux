@@ -1,5 +1,9 @@
+'use client';
+
+import { useCallback } from 'react';
 import { authFetch } from '@/lib/api-fetch';
-import { getWatchlist, replaceWatchlist, type WatchlistEntry } from '@/lib/watchlist';
+import { useAuth } from '@/lib/cognito/client';
+import { getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } from '@/lib/watchlist';
 
 // Fires once, right after a successful sign-in. Fails open: if the sync
 // request errors (network, DynamoDB, etc.), local storage is left as-is
@@ -49,4 +53,28 @@ export async function removeFromWatchlistRemote(accessToken: string, filmId: num
 	} catch {
 		// see syncWatchlistOnSignIn
 	}
+}
+
+// Composes the local watchlist store with remote sync so callers can mutate
+// the watchlist without knowing whether the user is signed in — signed-out
+// callers just get the local-only behavior of useWatchlist().
+export function useSyncedWatchlist() {
+	const auth = useAuth();
+	const { watchlist, addToWatchlist: addLocal, removeFromWatchlist: removeLocal, isInWatchlist } = useWatchlist();
+
+	const addToWatchlist = useCallback((entry: WatchlistEntry) => {
+		addLocal(entry);
+		if (auth.isAuthenticated && auth.user?.access_token) {
+			addToWatchlistRemote(auth.user.access_token, entry);
+		}
+	}, [addLocal, auth.isAuthenticated, auth.user?.access_token]);
+
+	const removeFromWatchlist = useCallback((filmId: number) => {
+		removeLocal(filmId);
+		if (auth.isAuthenticated && auth.user?.access_token) {
+			removeFromWatchlistRemote(auth.user.access_token, filmId);
+		}
+	}, [removeLocal, auth.isAuthenticated, auth.user?.access_token]);
+
+	return { watchlist, isInWatchlist, addToWatchlist, removeFromWatchlist };
 }
