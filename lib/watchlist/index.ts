@@ -65,6 +65,16 @@ const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
 	listeners.forEach(listener => listener());
 };
 
+// Test-only escape hatch: the module-level singleton above (`store`,
+// `hydrated`) is what lets every useWatchlist() call site share state, but
+// that same singleton would otherwise leak between test cases. Not used by
+// application code.
+export const __resetWatchlistForTests = () => {
+	store = [];
+	hydrated = false;
+	listeners.clear();
+};
+
 export const getWatchlist = (): WatchlistEntry[] => getSnapshot();
 
 export const isInWatchlist = (filmId: number): boolean =>
@@ -76,6 +86,12 @@ export const addToWatchlist = (entry: WatchlistEntry): void => {
 
 export const removeFromWatchlist = (filmId: number): void => {
 	setStore(prev => prev.filter(e => e.filmId !== filmId));
+};
+
+// Overwrites the whole local list — used to adopt the server's merged
+// result after a sign-in sync, once DynamoDB becomes the source of truth.
+export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
+	setStore(() => entries);
 };
 
 export const useWatchlist = () => {

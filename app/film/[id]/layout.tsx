@@ -15,6 +15,7 @@ import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlist } from '@/lib/watchlist';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useAuth } from '@/lib/cognito/client';
+import { addToWatchlistRemote, removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist/sync';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 
@@ -140,23 +141,28 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const handleToggleWatchlist = () => {
 		if (inWatchlist) {
 			removeFromWatchlist(currentFilmId);
+			if (auth.isAuthenticated && auth.user?.access_token) {
+				removeFromWatchlistRemote(auth.user.access_token, currentFilmId);
+			}
 			return;
 		}
-		addToWatchlist({
+		const entry = {
 			filmId: currentFilmId,
 			title: film.title,
 			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
 			posterPath: film.poster_path,
 			addedAt: new Date().toISOString(),
-		});
+		};
+		addToWatchlist(entry);
+		if (auth.isAuthenticated && auth.user?.access_token) {
+			addToWatchlistRemote(auth.user.access_token, entry);
+		}
 	};
 	
 	const handleSignIn = async () => {
 		const user = await auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 		if (user) {
-			console.log("User signed in:", user);
-		} else {
-			console.log("Sign-in was cancelled or failed.");
+			await syncWatchlistOnSignIn(user.access_token);
 		}
 	};
 
