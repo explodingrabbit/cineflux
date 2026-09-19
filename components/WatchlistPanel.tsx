@@ -1,14 +1,13 @@
 'use client';
 
 import { CheckCircle, GoogleLogo } from '@phosphor-icons/react';
-import { useWatchlist } from '@/lib/watchlist';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist/sync';
+import { syncWatchlistOnSignIn, useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
@@ -18,7 +17,7 @@ type WatchlistPanelProps = {
 
 export default function WatchlistPanel({ isOpen, onClose, topOffset }: WatchlistPanelProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
-	const { watchlist, removeFromWatchlist } = useWatchlist();
+	const { watchlist, removeFromWatchlist } = useSyncedWatchlist();
 	const auth = useAuth();
 
 	const handleSignIn = async () => {
@@ -49,12 +48,7 @@ export default function WatchlistPanel({ isOpen, onClose, topOffset }: Watchlist
 									title={entry.title}
 									year={entry.year}
 									onClick={() => dialogRef.current?.close()}
-									onRemove={() => {
-										removeFromWatchlist(entry.filmId);
-										if (auth.isAuthenticated && auth.user?.access_token) {
-											removeFromWatchlistRemote(auth.user.access_token, entry.filmId);
-										}
-									}}
+									onRemove={() => removeFromWatchlist(entry.filmId)}
 									removeLabel={`Remove ${entry.title} from watchlist`}
 								/>
 							</li>

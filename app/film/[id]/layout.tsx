@@ -12,10 +12,9 @@ import FilmLinks from '@/components/FilmLinks';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
-import { useWatchlist } from '@/lib/watchlist';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useAuth } from '@/lib/cognito/client';
-import { addToWatchlistRemote, removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist/sync';
+import { syncWatchlistOnSignIn, useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 
@@ -26,7 +25,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
-	const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
+	const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useSyncedWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
 
@@ -141,22 +140,15 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const handleToggleWatchlist = () => {
 		if (inWatchlist) {
 			removeFromWatchlist(currentFilmId);
-			if (auth.isAuthenticated && auth.user?.access_token) {
-				removeFromWatchlistRemote(auth.user.access_token, currentFilmId);
-			}
 			return;
 		}
-		const entry = {
+		addToWatchlist({
 			filmId: currentFilmId,
 			title: film.title,
 			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
 			posterPath: film.poster_path,
 			addedAt: new Date().toISOString(),
-		};
-		addToWatchlist(entry);
-		if (auth.isAuthenticated && auth.user?.access_token) {
-			addToWatchlistRemote(auth.user.access_token, entry);
-		}
+		});
 	};
 	
 	const handleSignIn = async () => {
