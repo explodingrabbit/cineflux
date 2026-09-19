@@ -1,11 +1,6 @@
-import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
-import { ddb, tableName } from '@/lib/dynamodb/client';
+import { ddb, DdbClient, tableName } from '@/lib/dynamodb/client';
 import type { WatchlistEntry } from '@/lib/watchlist';
-
-// Minimal shape — lets tests inject a fake ({ send: vi.fn() }) without
-// constructing (or mocking the construction of) a real DynamoDB client.
-type DdbClient = Pick<DynamoDBDocumentClient, 'send'>;
 
 const TABLE_NAME = tableName('Watchlists');
 
