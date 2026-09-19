@@ -65,6 +65,16 @@ const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
 	listeners.forEach(listener => listener());
 };
 
+// Test-only escape hatch: the module-level singleton above (`store`,
+// `hydrated`) is what lets every useWatchlist() call site share state, but
+// that same singleton would otherwise leak between test cases. Not used by
+// application code.
+export const __resetWatchlistForTests = () => {
+	store = [];
+	hydrated = false;
+	listeners.clear();
+};
+
 export const getWatchlist = (): WatchlistEntry[] => getSnapshot();
 
 export const isInWatchlist = (filmId: number): boolean =>
