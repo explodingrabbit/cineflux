@@ -15,7 +15,7 @@ import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlist } from '@/lib/watchlist';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useAuth } from '@/lib/cognito/client';
-import { addToWatchlistRemote, removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist-sync';
+import { addToWatchlistRemote, removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist/sync';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 

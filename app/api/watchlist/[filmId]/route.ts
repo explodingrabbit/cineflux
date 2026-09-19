@@ -1,20 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
-import { ddb, tableName } from '@/lib/dynamodb/client';
 import { getUserSub } from '@/lib/cognito/server';
-
-const TABLE_NAME = tableName('Watchlists');
-
-// filmId is stored as a String sort key in DynamoDB despite being a number
-// app-side — confirmed against the actual table (see the sync route).
-type WatchlistItem = {
-	userId: string;
-	filmId: string;
-	title: string;
-	year: number | null;
-	posterPath: string | null;
-	addedAt: string;
-};
+import { putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
 
 export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watchlist/[filmId]'>) => {
 	const sub = await getUserSub(req);
@@ -34,16 +20,13 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			return NextResponse.json({ status: 'error', error: 'Missing title or addedAt' }, { status: 400 });
 		}
 
-		const item: WatchlistItem = {
-			userId: sub,
-			filmId: String(filmId),
+		await putWatchlistEntry(sub, {
+			filmId,
 			title: body.title,
 			year: typeof body.year === 'number' ? body.year : null,
 			posterPath: typeof body.posterPath === 'string' ? body.posterPath : null,
 			addedAt: body.addedAt,
-		};
-
-		await ddb.send(new PutCommand({ TableName: TABLE_NAME, Item: item }));
+		});
 
 		return NextResponse.json({ status: 'ok' }, { status: 200 });
 	} catch (error) {
@@ -67,10 +50,7 @@ export const DELETE = async (req: NextRequest, { params }: RouteContext<'/api/wa
 	}
 
 	try {
-		await ddb.send(new DeleteCommand({
-			TableName: TABLE_NAME,
-			Key: { userId: sub, filmId: String(filmId) },
-		}));
+		await deleteWatchlistEntry(sub, filmId);
 
 		return NextResponse.json({ status: 'ok' }, { status: 200 });
 	} catch (error) {

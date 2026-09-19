@@ -8,7 +8,7 @@ import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist-sync';
+import { removeFromWatchlistRemote, syncWatchlistOnSignIn } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
