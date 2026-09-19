@@ -64,8 +64,8 @@ export const useAuth = () => {
     const result = useMemo(() => {
         return {
             ...auth,
-            signOut: async () => {
-                saveLogoutReturnTo(window.location.href);
+            signOut: async (returnTo: string = window.location.href) => {
+                saveLogoutReturnTo(returnTo);
                 // Clears the locally cached user without navigating —
                 // auth.signoutRedirect() would try (and fail) to use a
                 // standards-based end_session_endpoint Cognito doesn't
