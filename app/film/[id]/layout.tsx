@@ -9,6 +9,7 @@ import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
+import Button from '@/components/Button';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -237,15 +238,14 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								</div>
 							</div>
 
-							<button
-								type="button"
-								className={`${styles.watchlistButton} ${inWatchlist ? styles.watchlistButtonActive : ''}`}
-								aria-pressed={inWatchlist}
+							<Button
+								icon={<BookmarkSimple size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />}
+								isActive={inWatchlist}
+								fullWidth
 								onClick={handleToggleWatchlist}
 							>
-								<BookmarkSimple size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />
 								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
-							</button>
+							</Button>
 
 							<FilmLinks
 								providers={watchProviders ?? null}

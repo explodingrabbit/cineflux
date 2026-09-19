@@ -197,39 +197,6 @@
 	color: var(--color-text-secondary);
 }
 
-.watchlistButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	width: 100%;
-	padding: 0.75rem;
-	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-line);
-	background: transparent;
-	color: var(--color-text);
-	font-size: 0.9rem;
-	font-weight: 600;
-	cursor: pointer;
-	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.watchlistButton:hover {
-	border-color: var(--color-orange);
-	color: var(--color-orange);
-}
-
-.watchlistButtonActive {
-	border-color: var(--color-orange);
-	background: var(--color-orange);
-	color: var(--color-ink);
-}
-
-.watchlistButtonActive:hover {
-	background: transparent;
-	color: var(--color-orange);
-}
-
 .loading,
 .error {
 	display: flex;

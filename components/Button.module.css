@@ -1,0 +1,36 @@
+.button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 0.75rem;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-line);
+	background: transparent;
+	color: var(--color-text);
+	font-family: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.button:hover {
+	border-color: var(--color-orange);
+	color: var(--color-orange);
+}
+
+.active {
+	border-color: var(--color-orange);
+	background: var(--color-orange);
+	color: var(--color-ink);
+}
+
+.active:hover {
+	background: transparent;
+	color: var(--color-orange);
+}
+
+.fullWidth {
+	width: 100%;
+}
