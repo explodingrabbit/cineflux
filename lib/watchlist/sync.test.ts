@@ -1,12 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
+import { useAuth } from '../cognito/client';
 import { addToWatchlist, getWatchlist, __resetWatchlistForTests, type WatchlistEntry } from './index';
-import { syncWatchlistOnSignIn, addToWatchlistRemote, removeFromWatchlistRemote } from './sync';
+import {
+	syncWatchlistOnSignIn,
+	addToWatchlistRemote,
+	removeFromWatchlistRemote,
+	useSyncedWatchlist,
+	__resetSyncedAccessTokenForTests,
+} from './sync';
 
 vi.mock('../api-fetch', () => ({ authFetch: vi.fn() }));
+vi.mock('../cognito/client', () => ({ useAuth: vi.fn() }));
 
 const mockedAuthFetch = vi.mocked(authFetch);
+const mockedUseAuth = vi.mocked(useAuth);
+
+type AuthState = ReturnType<typeof useAuth>;
+
+const authState = (overrides: Partial<AuthState> = {}): AuthState =>
+	({
+		isAuthenticated: false,
+		user: undefined,
+		signOut: vi.fn(),
+		...overrides,
+	}) as AuthState;
 
 const entry: WatchlistEntry = {
 	filmId: 27205,
@@ -21,8 +40,11 @@ const jsonResponse = (body: unknown, ok = true): Response =>
 
 beforeEach(() => {
 	__resetWatchlistForTests();
+	__resetSyncedAccessTokenForTests();
 	window.localStorage.clear();
 	mockedAuthFetch.mockReset();
+	mockedUseAuth.mockReset();
+	mockedUseAuth.mockReturnValue(authState());
 });
 
 afterEach(() => {
@@ -119,5 +141,110 @@ describe('removeFromWatchlistRemote', () => {
 		mockedAuthFetch.mockRejectedValue(new Error('offline'));
 
 		await expect(removeFromWatchlistRemote('token-123', entry.filmId)).resolves.toBeUndefined();
+	});
+});
+
+describe('syncWatchlistOnSignIn dedup', () => {
+	it('only makes one request when called twice with the same token', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+
+		await syncWatchlistOnSignIn('token-123');
+		await syncWatchlistOnSignIn('token-123');
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('makes a fresh request for a different token', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+
+		await syncWatchlistOnSignIn('token-123');
+		await syncWatchlistOnSignIn('token-456');
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
+	});
+
+	it('allows a retry with the same token after a non-ok response', async () => {
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ entries: [] }, false));
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ entries: [] }));
+
+		await syncWatchlistOnSignIn('token-123');
+		await syncWatchlistOnSignIn('token-123');
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
+	});
+
+	it('allows a retry with the same token after authFetch rejects', async () => {
+		mockedAuthFetch.mockRejectedValueOnce(new Error('offline'));
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ entries: [] }));
+
+		await syncWatchlistOnSignIn('token-123');
+		await syncWatchlistOnSignIn('token-123');
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('useSyncedWatchlist', () => {
+	it('syncs once on mount for an already-authenticated (restored) session', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+		mockedUseAuth.mockReturnValue(
+			authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+		);
+
+		renderHook(() => useSyncedWatchlist());
+
+		await act(async () => {});
+
+		expect(mockedAuthFetch).toHaveBeenCalledWith('/api/watchlist/sync', 'token-123', expect.anything());
+	});
+
+	it('does not sync on mount when signed out', async () => {
+		renderHook(() => useSyncedWatchlist());
+
+		await act(async () => {});
+
+		expect(mockedAuthFetch).not.toHaveBeenCalled();
+	});
+
+	it('does not re-sync on re-render with the same authenticated user', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+		mockedUseAuth.mockReturnValue(
+			authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+		);
+
+		const { rerender } = renderHook(() => useSyncedWatchlist());
+		await act(async () => {});
+		rerender();
+		await act(async () => {});
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('addToWatchlist pushes to the remote when authenticated', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+		mockedUseAuth.mockReturnValue(
+			authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+		);
+
+		const { result } = renderHook(() => useSyncedWatchlist());
+		await act(async () => {});
+		mockedAuthFetch.mockClear();
+
+		await act(async () => {
+			result.current.addToWatchlist(entry);
+		});
+
+		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', expect.objectContaining({ method: 'PUT' }));
+	});
+
+	it('addToWatchlist does not touch the network when signed out', async () => {
+		const { result } = renderHook(() => useSyncedWatchlist());
+
+		act(() => {
+			result.current.addToWatchlist(entry);
+		});
+
+		expect(mockedAuthFetch).not.toHaveBeenCalled();
+		expect(getWatchlist()).toEqual([entry]);
 	});
 });

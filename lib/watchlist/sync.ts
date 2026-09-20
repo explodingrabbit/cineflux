@@ -1,28 +1,52 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { useAuth } from '@/lib/cognito/client';
 import { getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } from '@/lib/watchlist';
 
-// Fires once, right after a successful sign-in. Fails open: if the sync
-// request errors (network, DynamoDB, etc.), local storage is left as-is
-// and simply gets another chance on the next sign-in — a failed sync never
-// blocks sign-in or the app being usable.
+// Module-level, not per-hook-instance: useSyncedWatchlist mounts in more than
+// one place at once (e.g. WatchlistPanel and the film detail layout), and a
+// restored session (opening a new tab while already signed in) has no single
+// "sign-in" call site the way the sign-in popup flow does — every mounted
+// consumer's effect fires independently, so this dedups them to one request
+// per access token. Cleared on failure so a later attempt (new mount, next
+// token refresh) gets another chance, matching the fail-open behavior below.
+let syncedAccessToken: string | undefined;
+
+// Test-only escape hatch, same rationale as __resetWatchlistForTests in
+// ./index.ts: this module-level dedup would otherwise leak the "already
+// synced" token between test cases. Not used by application code.
+export const __resetSyncedAccessTokenForTests = () => {
+	syncedAccessToken = undefined;
+};
+
+// Runs at most once per distinct access token — called explicitly right
+// after the sign-in popup resolves, and from useSyncedWatchlist's effect so
+// a session restored on load (new tab, page refresh) also gets synced.
+// Fails open: if the sync request errors (network, DynamoDB, etc.), local
+// storage is left as-is and simply gets another chance later — a failed
+// sync never blocks sign-in or the app being usable.
 export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> {
+	if (accessToken === syncedAccessToken) return;
+	syncedAccessToken = accessToken;
 	try {
 		const res = await authFetch('/api/watchlist/sync', accessToken, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ entries: getWatchlist() }),
 		});
-		if (!res.ok) return;
+		if (!res.ok) {
+			syncedAccessToken = undefined;
+			return;
+		}
 
 		const data: { entries?: WatchlistEntry[] } = await res.json();
 		if (Array.isArray(data.entries)) replaceWatchlist(data.entries);
 	} catch {
 		// offline / request failed — local watchlist stays as the source of
 		// truth until the next successful sign-in sync
+		syncedAccessToken = undefined;
 	}
 }
 
@@ -61,6 +85,15 @@ export async function removeFromWatchlistRemote(accessToken: string, filmId: num
 export function useSyncedWatchlist() {
 	const auth = useAuth();
 	const { watchlist, addToWatchlist: addLocal, removeFromWatchlist: removeLocal, isInWatchlist } = useWatchlist();
+
+	// Covers a session that's already authenticated on mount (a restored
+	// session in a new tab, or a page refresh) — the explicit sign-in flow
+	// in WatchlistPanel only fires syncWatchlistOnSignIn for the popup path.
+	useEffect(() => {
+		if (auth.isAuthenticated && auth.user?.access_token) {
+			syncWatchlistOnSignIn(auth.user.access_token);
+		}
+	}, [auth.isAuthenticated, auth.user?.access_token]);
 
 	const addToWatchlist = useCallback((entry: WatchlistEntry) => {
 		addLocal(entry);

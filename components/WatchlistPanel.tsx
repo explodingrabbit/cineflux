@@ -7,7 +7,7 @@ import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { syncWatchlistOnSignIn, useSyncedWatchlist } from '@/lib/watchlist/sync';
+import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
@@ -20,11 +20,10 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const { watchlist, removeFromWatchlist } = useSyncedWatchlist();
 	const auth = useAuth();
 
-	const handleSignIn = async () => {
-		const user = await auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
-		if (user) {
-			await syncWatchlistOnSignIn(user.access_token);
-		}
+	const handleSignIn = () => {
+		// The resulting auth state change is picked up by useSyncedWatchlist's
+		// own effect, which handles the sync — same as a restored session.
+		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
 	return (
