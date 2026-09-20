@@ -2,6 +2,7 @@
 
 import { ComponentProps, useMemo } from "react";
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
+import { InMemoryWebStorage, WebStorageStateStore } from "oidc-client-ts";
 
 const redirectPath = '/auth/callback';
 const logoutPath = '/auth/signed-out';
@@ -38,6 +39,13 @@ const cognitoAuthConfig = {
     redirect_uri: process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI + redirectPath,
     response_type: "code",
     scope: "email openid phone",
+    // Default oidc-client-ts store is sessionStorage, which isn't shared
+    // across tabs — a signed-in session wouldn't be detected in a new tab.
+    // This module is evaluated during SSR (client components still render
+    // server-side for the initial HTML), so window isn't always defined here.
+    userStore: new WebStorageStateStore({
+        store: typeof window !== "undefined" ? window.localStorage : new InMemoryWebStorage(),
+    }),
     onSigninCallback: () => {
         window.history.replaceState({}, document.title, window.location.pathname);
     },

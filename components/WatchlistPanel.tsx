@@ -55,7 +55,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					</ul>
 				)}
 			</div>
-			{auth.isAuthenticated ? (
+			{auth.isLoading ? null : auth.isAuthenticated ? (
 				<div className={styles.footer}>
 					<CheckCircle size={18} weight="fill" className={styles.footerConfirmIcon} aria-hidden="true" />
 					<p className={styles.footerConfirmText}>
