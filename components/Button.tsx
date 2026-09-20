@@ -8,6 +8,7 @@ type ButtonProps = {
 	children: ReactNode;
 	isActive?: boolean;
 	fullWidth?: boolean;
+	size?: 'md' | 'sm';
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 
 export default function Button({
@@ -15,13 +16,14 @@ export default function Button({
 	children,
 	isActive,
 	fullWidth,
+	size = 'md',
 	type = 'button',
 	...rest
 }: ButtonProps) {
 	return (
 		<button
 			type={type}
-			className={`${styles.button} ${isActive ? styles.active : ''} ${fullWidth ? styles.fullWidth : ''}`}
+			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${fullWidth ? styles.fullWidth : ''}`}
 			aria-pressed={isActive !== undefined ? isActive : undefined}
 			{...rest}
 		>

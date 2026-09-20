@@ -3,6 +3,7 @@
 import { CheckCircle, GoogleLogo } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
+import Button from './Button';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
@@ -74,10 +75,13 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					<p className={styles.footerText}>
 						This list lives in this browser. Sign in to reach it from anywhere.
 					</p>
-					<button type="button" className={styles.footerButton} onClick={handleSignIn}>
-						<GoogleLogo size={14} weight="bold" aria-hidden="true" />
+					<Button
+						size="sm"
+						icon={<GoogleLogo size={14} weight="bold" aria-hidden="true" />}
+						onClick={handleSignIn}
+					>
 						Continue with Google
-					</button>
+					</Button>
 				</div>
 			)}
 		</DialogPanel>

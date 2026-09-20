@@ -34,3 +34,10 @@
 .fullWidth {
 	width: 100%;
 }
+
+.sm {
+	padding: 8px 14px;
+	font-size: 0.8125rem;
+	flex-shrink: 0;
+	white-space: nowrap;
+}
