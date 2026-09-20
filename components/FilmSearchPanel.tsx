@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CircleNotch, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
+import Spinner from './Spinner';
 import styles from './FilmSearchPanel.module.css';
 import { buildFilmPath } from '@/lib/film-routes';
 
@@ -148,7 +149,7 @@ export default function FilmSearchPanel({
 						<span className={styles.sectionLabel}>Search results</span>
 						{loading && (
 							<p className={styles.status} aria-live="polite">
-								<CircleNotch size={16} weight="bold" className={styles.spinner} aria-hidden="true" />
+								<Spinner />
 								<span className={styles.srOnly}>Searching…</span>
 							</p>
 						)}

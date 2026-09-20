@@ -5,6 +5,7 @@ import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
+import Spinner from './Spinner';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
@@ -54,7 +55,12 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					</ul>
 				)}
 			</div>
-			{isLoading ? null : auth.isAuthenticated ? (
+			{isLoading ? (
+				<div className={styles.footer} aria-live="polite">
+					<span className={styles.footerLoadingIcon}><Spinner /></span>
+					<p className={styles.footerText}>Syncing…</p>
+				</div>
+			) : auth.isAuthenticated ? (
 				<div className={styles.footer}>
 					<CheckCircle size={18} weight="fill" className={styles.footerConfirmIcon} aria-hidden="true" />
 					<p className={styles.footerConfirmText}>

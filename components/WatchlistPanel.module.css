@@ -66,6 +66,10 @@
 	color: var(--color-orange);
 }
 
+.footerLoadingIcon {
+	flex-shrink: 0;
+}
+
 .footerConfirmText {
 	flex: 1;
 	margin: 0;
