@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { useAuth } from '@/lib/cognito/client';
 import { getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } from '@/lib/watchlist';
@@ -14,22 +14,46 @@ import { getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } fro
 // token refresh) gets another chance, matching the fail-open behavior below.
 let syncedAccessToken: string | undefined;
 
-// Test-only escape hatch, same rationale as __resetWatchlistForTests in
-// ./index.ts: this module-level dedup would otherwise leak the "already
-// synced" token between test cases. Not used by application code.
-export const __resetSyncedAccessTokenForTests = () => {
-	syncedAccessToken = undefined;
+// Also shared at module level, and for the same reason: whichever mounted
+// consumer's effect actually ends up making the request, every consumer's
+// isLoading should reflect it — not just the one that happened to fire first.
+let isSyncing = false;
+const syncListeners = new Set<() => void>();
+
+const setSyncing = (value: boolean) => {
+	if (isSyncing === value) return;
+	isSyncing = value;
+	syncListeners.forEach(listener => listener());
 };
 
-// Runs at most once per distinct access token — called explicitly right
-// after the sign-in popup resolves, and from useSyncedWatchlist's effect so
-// a session restored on load (new tab, page refresh) also gets synced.
-// Fails open: if the sync request errors (network, DynamoDB, etc.), local
-// storage is left as-is and simply gets another chance later — a failed
-// sync never blocks sign-in or the app being usable.
+const subscribeSyncing = (listener: () => void) => {
+	syncListeners.add(listener);
+	return () => syncListeners.delete(listener);
+};
+
+const getSyncingSnapshot = () => isSyncing;
+const getSyncingServerSnapshot = () => false;
+
+// Test-only escape hatch, same rationale as __resetWatchlistForTests in
+// ./index.ts: this module-level dedup/state would otherwise leak between
+// test cases. Not used by application code.
+export const __resetSyncedAccessTokenForTests = () => {
+	syncedAccessToken = undefined;
+	isSyncing = false;
+	syncListeners.clear();
+};
+
+// Runs at most once per distinct access token — called from
+// useSyncedWatchlist's effect whenever it sees an authenticated user, which
+// covers both a fresh sign-in (the popup resolving flips auth state) and a
+// session restored on load (new tab, page refresh). Fails open: if the sync
+// request errors (network, DynamoDB, etc.), local storage is left as-is and
+// simply gets another chance later — a failed sync never blocks sign-in or
+// the app being usable.
 export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> {
 	if (accessToken === syncedAccessToken) return;
 	syncedAccessToken = accessToken;
+	setSyncing(true);
 	try {
 		const res = await authFetch('/api/watchlist/sync', accessToken, {
 			method: 'POST',
@@ -47,6 +71,8 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		// offline / request failed — local watchlist stays as the source of
 		// truth until the next successful sign-in sync
 		syncedAccessToken = undefined;
+	} finally {
+		setSyncing(false);
 	}
 }
 
@@ -85,6 +111,7 @@ export async function removeFromWatchlistRemote(accessToken: string, filmId: num
 export function useSyncedWatchlist() {
 	const auth = useAuth();
 	const { watchlist, addToWatchlist: addLocal, removeFromWatchlist: removeLocal, isInWatchlist } = useWatchlist();
+	const isSyncing = useSyncExternalStore(subscribeSyncing, getSyncingSnapshot, getSyncingServerSnapshot);
 
 	// Covers a session that's already authenticated on mount (a restored
 	// session in a new tab, or a page refresh) — the explicit sign-in flow
@@ -94,6 +121,11 @@ export function useSyncedWatchlist() {
 			syncWatchlistOnSignIn(auth.user.access_token);
 		}
 	}, [auth.isAuthenticated, auth.user?.access_token]);
+
+	// True until we both know whether there's an account to sync against
+	// (auth.isLoading) and, if so, that sync has settled — the window during
+	// which the watchlist shown might not yet be the real, reconciled one.
+	const isLoading = auth.isLoading || isSyncing;
 
 	const addToWatchlist = useCallback((entry: WatchlistEntry) => {
 		addLocal(entry);
@@ -109,5 +141,5 @@ export function useSyncedWatchlist() {
 		}
 	}, [removeLocal, auth.isAuthenticated, auth.user?.access_token]);
 
-	return { watchlist, isInWatchlist, addToWatchlist, removeFromWatchlist };
+	return { watchlist, isInWatchlist, addToWatchlist, removeFromWatchlist, isLoading };
 }

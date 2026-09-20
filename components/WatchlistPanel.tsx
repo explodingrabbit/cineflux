@@ -17,7 +17,7 @@ type WatchlistPanelProps = {
 
 export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
-	const { watchlist, removeFromWatchlist } = useSyncedWatchlist();
+	const { watchlist, removeFromWatchlist, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
 	const handleSignIn = () => {
@@ -54,7 +54,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					</ul>
 				)}
 			</div>
-			{auth.isLoading ? null : auth.isAuthenticated ? (
+			{isLoading ? null : auth.isAuthenticated ? (
 				<div className={styles.footer}>
 					<CheckCircle size={18} weight="fill" className={styles.footerConfirmIcon} aria-hidden="true" />
 					<p className={styles.footerConfirmText}>

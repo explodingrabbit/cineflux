@@ -38,6 +38,13 @@ const entry: WatchlistEntry = {
 const jsonResponse = (body: unknown, ok = true): Response =>
 	new Response(JSON.stringify(body), { status: ok ? 200 : 500 });
 
+// setTimeout, not a bare Promise.resolve() chain, so every microtask queued
+// by the fetch/json() hops inside syncWatchlistOnSignIn is drained regardless
+// of how many awaits deep it is.
+const flush = () => act(async () => {
+	await new Promise(resolve => setTimeout(resolve, 0));
+});
+
 beforeEach(() => {
 	__resetWatchlistForTests();
 	__resetSyncedAccessTokenForTests();
@@ -246,5 +253,64 @@ describe('useSyncedWatchlist', () => {
 
 		expect(mockedAuthFetch).not.toHaveBeenCalled();
 		expect(getWatchlist()).toEqual([entry]);
+	});
+
+	describe('isLoading', () => {
+		it('is true while auth is still resolving', () => {
+			mockedUseAuth.mockReturnValue(authState({ isLoading: true }));
+
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			expect(result.current.isLoading).toBe(true);
+		});
+
+		it('is false once auth resolves signed-out with nothing to sync', () => {
+			mockedUseAuth.mockReturnValue(authState({ isLoading: false, isAuthenticated: false }));
+
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			expect(result.current.isLoading).toBe(false);
+		});
+
+		it('is true while the restore sync is in flight, then false once it settles', async () => {
+			let resolveFetch!: (res: Response) => void;
+			mockedAuthFetch.mockReturnValue(new Promise(resolve => { resolveFetch = resolve; }));
+			mockedUseAuth.mockReturnValue(
+				authState({ isLoading: false, isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+			);
+
+			const { result } = renderHook(() => useSyncedWatchlist());
+			await flush();
+
+			expect(result.current.isLoading).toBe(true);
+
+			resolveFetch(jsonResponse({ entries: [] }));
+			await flush();
+
+			expect(result.current.isLoading).toBe(false);
+		});
+
+		it('is shared across every mounted instance, not just the one that fired the request', async () => {
+			let resolveFetch!: (res: Response) => void;
+			mockedAuthFetch.mockReturnValue(new Promise(resolve => { resolveFetch = resolve; }));
+			mockedUseAuth.mockReturnValue(
+				authState({ isLoading: false, isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+			);
+
+			const a = renderHook(() => useSyncedWatchlist());
+			await flush();
+			const b = renderHook(() => useSyncedWatchlist());
+			await flush();
+
+			expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+			expect(a.result.current.isLoading).toBe(true);
+			expect(b.result.current.isLoading).toBe(true);
+
+			resolveFetch(jsonResponse({ entries: [] }));
+			await flush();
+
+			expect(a.result.current.isLoading).toBe(false);
+			expect(b.result.current.isLoading).toBe(false);
+		});
 	});
 });
