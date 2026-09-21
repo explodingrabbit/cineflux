@@ -1,9 +1,21 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { X } from '@phosphor-icons/react';
 import styles from './FilmRow.module.css';
+
+export type FilmRowAction = {
+	icon: ReactNode;
+	label: string;
+	onClick: () => void;
+	// Only set this for a real toggle (aria-pressed), not a one-shot action
+	// like remove.
+	pressed?: boolean;
+	// Escape hatch for a caller that needs to manage focus on this specific
+	// button (e.g. refocusing it after the row's content changes shape).
+	ref?: (el: HTMLButtonElement | null) => void;
+};
 
 type FilmRowProps = {
 	href: string;
@@ -11,8 +23,7 @@ type FilmRowProps = {
 	title: string;
 	year?: string | number | null;
 	onClick?: () => void;
-	onRemove?: () => void;
-	removeLabel?: string;
+	actions?: FilmRowAction[];
 };
 
 const getThumbUrl = (posterPath?: string | null) => {
@@ -20,7 +31,7 @@ const getThumbUrl = (posterPath?: string | null) => {
 	return `https://image.tmdb.org/t/p/w92${posterPath}`;
 };
 
-export default function FilmRow({ href, posterPath, title, year, onClick, onRemove, removeLabel }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, onClick, actions }: FilmRowProps) {
 	return (
 		<Link href={href} className={styles.row} onClick={onClick}>
 			<Image
@@ -34,20 +45,23 @@ export default function FilmRow({ href, posterPath, title, year, onClick, onRemo
 				<span className={styles.title}>{title}</span>
 				{year && <span className={styles.year}>{year}</span>}
 			</span>
-			{onRemove && (
+			{actions?.map((action, index) => (
 				<button
+					key={index}
+					ref={action.ref}
 					type="button"
-					className={styles.remove}
-					aria-label={removeLabel ?? `Remove ${title}`}
+					className={styles.actionButton}
+					aria-label={action.label}
+					aria-pressed={action.pressed}
 					onClick={e => {
 						e.preventDefault();
 						e.stopPropagation();
-						onRemove();
+						action.onClick();
 					}}
 				>
-					<X size={12} weight="bold" aria-hidden="true" />
+					{action.icon}
 				</button>
-			)}
+			))}
 		</Link>
 	);
 }

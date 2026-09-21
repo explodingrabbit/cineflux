@@ -26,6 +26,10 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			year: typeof body.year === 'number' ? body.year : null,
 			posterPath: typeof body.posterPath === 'string' ? body.posterPath : null,
 			addedAt: body.addedAt,
+			// This PUT fully overwrites the item, so omitting watchedAt here
+			// (e.g. when un-watching) correctly clears it, same as any other
+			// field.
+			...(typeof body.watchedAt === 'string' ? { watchedAt: body.watchedAt } : {}),
 		});
 
 		return NextResponse.json({ status: 'ok' }, { status: 200 });

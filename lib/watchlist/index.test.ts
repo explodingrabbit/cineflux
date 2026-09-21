@@ -7,6 +7,8 @@ import {
 	addToWatchlist,
 	removeFromWatchlist,
 	replaceWatchlist,
+	markWatched,
+	markUnwatched,
 	__resetWatchlistForTests,
 	type WatchlistEntry,
 } from './index';
@@ -124,6 +126,64 @@ describe('watchlist', () => {
 
 		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
 		expect(stored).toEqual([entry(1)]);
+	});
+
+	it('markWatched sets watchedAt on a matching entry and returns it', () => {
+		addToWatchlist(entry(1));
+
+		const updated = markWatched(1);
+
+		expect(updated?.watchedAt).toBeTruthy();
+		expect(getWatchlist()[0].watchedAt).toBe(updated?.watchedAt);
+	});
+
+	it('markWatched returns null and does nothing for a filmId not on the watchlist', () => {
+		expect(markWatched(404)).toBeNull();
+		expect(getWatchlist()).toEqual([]);
+	});
+
+	it('markUnwatched clears watchedAt and returns the updated entry', () => {
+		addToWatchlist(entry(1));
+		markWatched(1);
+
+		const updated = markUnwatched(1);
+
+		expect(updated?.watchedAt).toBeUndefined();
+		expect(getWatchlist()[0]).toEqual(entry(1));
+	});
+
+	it('markUnwatched returns null and does nothing for a filmId not on the watchlist', () => {
+		expect(markUnwatched(404)).toBeNull();
+	});
+
+	it('markWatched/markUnwatched never touch addedAt or other entries', () => {
+		addToWatchlist(entry(1));
+		addToWatchlist(entry(2));
+
+		markWatched(1);
+
+		const watchlist = getWatchlist();
+		expect(watchlist.find(e => e.filmId === 1)?.addedAt).toBe('2026-01-01T00:00:00.000Z');
+		expect(watchlist.find(e => e.filmId === 2)).toEqual(entry(2));
+	});
+
+	it('the hook exposes bound markWatched/markUnwatched that update reactively', () => {
+		const { result } = renderHook(() => useWatchlist());
+
+		act(() => {
+			result.current.addToWatchlist(entry(1));
+		});
+		act(() => {
+			result.current.markWatched(1);
+		});
+
+		expect(result.current.watchlist[0].watchedAt).toBeTruthy();
+
+		act(() => {
+			result.current.markUnwatched(1);
+		});
+
+		expect(result.current.watchlist[0].watchedAt).toBeUndefined();
 	});
 
 	it('shares state across independent useWatchlist() instances', () => {

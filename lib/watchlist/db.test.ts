@@ -20,6 +20,18 @@ describe('watchlist/db', () => {
 		expect(fromItem(item)).toEqual(entry);
 	});
 
+	it('toItem/fromItem round-trip a watched entry', () => {
+		const watched: WatchlistEntry = { ...entry, watchedAt: '2026-02-01T00:00:00.000Z' };
+		const item = toItem('user-1', watched);
+		expect(item.watchedAt).toBe('2026-02-01T00:00:00.000Z');
+		expect(fromItem(item)).toEqual(watched);
+	});
+
+	it('toItem omits watchedAt entirely (not as undefined) when the entry is unwatched', () => {
+		const item = toItem('user-1', entry);
+		expect('watchedAt' in item).toBe(false);
+	});
+
 	it('queryWatchlistEntries sends a Query on the userId partition key', async () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({ Items: [] });

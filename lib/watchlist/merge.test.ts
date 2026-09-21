@@ -74,6 +74,11 @@ describe('watchlist/merge', () => {
 		expect(isValidEntry({ filmId: 1 })).toBe(false); // missing addedAt
 		expect(isValidEntry({ filmId: '1', addedAt: '2026-01-01T00:00:00.000Z' })).toBe(false); // wrong filmId type
 		expect(isValidEntry({ filmId: 1, addedAt: 12345 })).toBe(false); // wrong addedAt type
+		expect(isValidEntry({ filmId: 1, addedAt: '2026-01-01T00:00:00.000Z', watchedAt: 12345 })).toBe(false); // wrong watchedAt type
+	});
+
+	it('isValidEntry accepts a well-formed entry with watchedAt', () => {
+		expect(isValidEntry(entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-02-01T00:00:00.000Z' }))).toBe(true);
 	});
 
 	it('isValidEntry accepts a well-formed entry', () => {
@@ -85,5 +90,48 @@ describe('watchlist/merge', () => {
 		const merged = mergeEntries([], (local as unknown[]).filter(isValidEntry) as WatchlistEntry[]);
 		expect(merged).toHaveLength(1);
 		expect(merged[0].filmId).toBe(1);
+	});
+
+	describe('watchedAt', () => {
+		it('carries a local-only watchedAt across unchanged', () => {
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-01-10T00:00:00.000Z' })];
+			expect(mergeEntries([], local)[0].watchedAt).toBe('2026-01-10T00:00:00.000Z');
+		});
+
+		it('carries a remote-only watchedAt across unchanged', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-01-10T00:00:00.000Z' })];
+			expect(mergeEntries(remote, [])[0].watchedAt).toBe('2026-01-10T00:00:00.000Z');
+		});
+
+		it('treats the film as watched when either side has a watchedAt', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-01-10T00:00:00.000Z' })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].watchedAt).toBe('2026-01-10T00:00:00.000Z');
+		});
+
+		it('keeps the earlier watchedAt when both sides have one', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-01-15T00:00:00.000Z' })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-01-05T00:00:00.000Z' })];
+			expect(mergeEntries(remote, local)[0].watchedAt).toBe('2026-01-05T00:00:00.000Z');
+		});
+
+		it('stays unwatched when neither side has a watchedAt', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].watchedAt).toBeUndefined();
+		});
+
+		it('the merged watchedAt does not depend on which side won the base fields', () => {
+			// local wins the base fields (earlier addedAt) but remote is the
+			// one with the watchedAt — the two must combine, not be tied to
+			// whichever side supplied title/year/etc.
+			const remote = [entry(1, '2026-01-05T00:00:00.000Z', { title: 'Later add', watchedAt: '2026-01-10T00:00:00.000Z' })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'Earlier add' })];
+
+			const merged = mergeEntries(remote, local)[0];
+
+			expect(merged.title).toBe('Earlier add');
+			expect(merged.watchedAt).toBe('2026-01-10T00:00:00.000Z');
+		});
 	});
 });
