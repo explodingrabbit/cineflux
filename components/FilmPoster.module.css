@@ -1,0 +1,13 @@
+.wrapper {
+	position: relative;
+	display: flex;
+	overflow: hidden;
+	container-type: inline-size;
+}
+
+.image {
+	display: block;
+	width: 100%;
+	height: auto;
+	background-color: var(--color-ink);
+}

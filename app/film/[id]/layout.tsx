@@ -3,13 +3,13 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import Image from 'next/image';
 import { BookmarkSimple, Check } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
+import FilmPoster from '@/components/FilmPoster';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -89,11 +89,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		// even when this layout instance itself persists across the tab switch.
 	}, [film, pathname]);
 
-	const getPosterUrl = (posterPath: string | null) => {
-		if (!posterPath) return '/placeholder-movie.svg';
-		return `https://image.tmdb.org/t/p/w500${posterPath}`;
-	};
-
 	const formatRuntime = (minutes: number) => {
 		const hours = Math.floor(minutes / 60);
 		const mins = minutes % 60;
@@ -135,6 +130,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const currentFilmId = film.id;
 	const inWatchlist = isInWatchlist(currentFilmId);
 	const isWatched = isFilmWatched(currentFilmId);
+	const status = !inWatchlist ? undefined : isWatched ? 'watched' : 'toWatch';
 
 	const handleToggleWatchlist = () => {
 		if (inWatchlist) {
@@ -165,15 +161,15 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 					<div className={styles.detailColumn}>
 						<div className={styles.detailColumnInner}>
 							<div className={styles.posterRow}>
-								<div className={styles.posterContainer}>
-									<Image
-										src={getPosterUrl(film.poster_path)}
-										alt={film.title}
-										width={300}
-										height={450}
-										className={styles.poster}
-									/>
-								</div>
+								<FilmPoster
+									posterPath={film.poster_path}
+									alt={film.title}
+									width={300}
+									height={450}
+									posterSize={500}
+									status={status}
+									className={styles.posterContainer}
+								/>
 
 								<div className={styles.filmInfo}>
 									<h1 className={styles.title}>

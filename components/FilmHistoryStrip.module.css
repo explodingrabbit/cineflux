@@ -163,10 +163,11 @@
 	color: var(--color-text);
 }
 
-.historyThumb {
-	border-radius: var(--radius-xs);
-	object-fit: cover;
+.historyThumbWrap {
+	width: 46px;
+	height: 69px;
 	flex-shrink: 0;
+	border-radius: var(--radius-xs);
 }
 
 .historyTitle {

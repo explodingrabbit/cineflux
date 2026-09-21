@@ -1,8 +1,9 @@
 import { useId, type CSSProperties } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import type { SuggestionFilm } from '@/lib/suggestions/types';
 import { buildFilmPath } from '@/lib/film-routes';
+import { useWatchlist } from '@/lib/watchlist';
+import FilmPoster from './FilmPoster';
 import styles from './PathFilmCard.module.css';
 
 export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change
@@ -18,14 +19,11 @@ type PathFilmCardProps = {
 
 type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
 
-const getFilmPosterUrl = (posterPath: string | null) => {
-	if (!posterPath) return '/placeholder-movie.svg';
-	return `https://image.tmdb.org/t/p/w342${posterPath}`;
-};
-
 export const PathFilmCard = ({ film, onHighlightChange }: PathFilmCardProps) => {
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
+	const { isInWatchlist, isWatched } = useWatchlist();
+	const status = !isInWatchlist(film.id) ? undefined : isWatched(film.id) ? 'watched' : 'toWatch';
 
 	return (
 		<Link
@@ -37,15 +35,15 @@ export const PathFilmCard = ({ film, onHighlightChange }: PathFilmCardProps) => 
 			onFocus={() => onHighlightChange({ anchorName, reason: film.reason })}
 			onBlur={() => onHighlightChange(null)}
 		>
-			<div className={styles.pathFilmPoster}>
-				<Image
-					src={getFilmPosterUrl(film.poster_path || null)}
-					alt={film.title}
-					width={200}
-					height={300}
-					className={styles.pathFilmImage}
-				/>
-			</div>
+			<FilmPoster
+				posterPath={film.poster_path || null}
+				alt={film.title}
+				width={200}
+				height={300}
+				posterSize={342}
+				status={status}
+				className={styles.pathFilmPoster}
+			/>
 			<div className={styles.pathFilmInfo}>
 				<h4 className={styles.pathFilmTitle}>{film.title}</h4>
 				<span className={styles.pathFilmYear}>{film.release_year}</span>

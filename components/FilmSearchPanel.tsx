@@ -7,9 +7,11 @@ import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
+import type { WatchStatus } from './WatchStatusBadge';
 import Spinner from './Spinner';
 import styles from './FilmSearchPanel.module.css';
 import { buildFilmPath } from '@/lib/film-routes';
+import { useWatchlist } from '@/lib/watchlist';
 
 type SearchMovie = NonNullable<SearchFilmsResult>['results'] extends (infer M)[] | undefined ? M : never;
 
@@ -39,6 +41,11 @@ export default function FilmSearchPanel({
 	// — see useControlledDialog for why its effects just no-op there.
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { history, allHistory } = useFilmHistory();
+	const { isInWatchlist, isWatched } = useWatchlist();
+	const watchStatus = (filmId: number): WatchStatus | undefined => {
+		if (!isInWatchlist(filmId)) return undefined;
+		return isWatched(filmId) ? 'watched' : 'toWatch';
+	};
 
 	const trimmedQuery = query.trim();
 	// Empty field: just the usual display-capped recents. Once typing,
@@ -138,6 +145,7 @@ export default function FilmSearchPanel({
 									title={entry.title}
 									posterPath={entry.poster_path}
 									year={entry.release_date?.slice(0, 4)}
+									status={watchStatus(entry.id)}
 									onClick={() => dialogRef.current?.close()}
 								/>
 							))}
@@ -166,6 +174,7 @@ export default function FilmSearchPanel({
 										title={movie.title ?? ''}
 										posterPath={movie.poster_path}
 										year={movie.release_date?.slice(0, 4)}
+										status={watchStatus(movie.id)}
 										onClick={() => dialogRef.current?.close()}
 									/>
 								))}
