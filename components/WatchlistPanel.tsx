@@ -149,7 +149,6 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 													posterPath={entry.posterPath}
 													title={entry.title}
 													year={entry.year}
-													status="toWatch"
 													onClick={() => dialogRef.current?.close()}
 													actions={[
 														{
