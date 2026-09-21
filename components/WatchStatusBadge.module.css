@@ -8,15 +8,18 @@
 .chip {
 	position: absolute;
 	/* Reference is mockup 6b's own "card" context: a ~111px-wide poster,
-	   26px chip, 8px inset. The max() floor reproduces 6b's own "rail"
-	   numbers (38px poster -> 17px chip, 5px inset) so it doesn't shrink
-	   into illegibility on the smallest thumbnails. Requires the nearest
-	   `container-type: inline-size` ancestor's own size to not depend on
-	   its content (see FilmPoster.module.css) — cqw resolves against that
-	   container's inline size, not the viewport. */
-	--chip-size: max(17px, calc(26 / 111 * 100cqw));
-	top: max(5px, calc(8 / 111 * 100cqw));
-	right: max(5px, calc(8 / 111 * 100cqw));
+	   26px chip, 8px inset. The floor reproduces 6b's own "rail" numbers
+	   (38px poster -> 17px chip, 5px inset) so it doesn't shrink into
+	   illegibility on the smallest thumbnails; the ceiling caps it at that
+	   same "card" size so it doesn't keep growing past the widest poster
+	   the mockup actually designed for (the 200-300px suggestion-grid/hero
+	   posters). Requires the nearest `container-type: inline-size`
+	   ancestor's own size to not depend on its content (see
+	   FilmPoster.module.css) — cqw resolves against that container's
+	   inline size, not the viewport. */
+	--chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
+	top: clamp(5px, calc(8 / 111 * 100cqw), 8px);
+	right: clamp(5px, calc(8 / 111 * 100cqw), 8px);
 	width: var(--chip-size);
 	height: var(--chip-size);
 	border-radius: calc(var(--chip-size) * 0.28);
@@ -27,8 +30,8 @@
 }
 
 .chip svg {
-	width: calc(var(--chip-size) * 0.5);
-	height: calc(var(--chip-size) * 0.5);
+	width: calc(var(--chip-size) * 0.65);
+	height: calc(var(--chip-size) * 0.65);
 }
 
 .chipToWatch {
