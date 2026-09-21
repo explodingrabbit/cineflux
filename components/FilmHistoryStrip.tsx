@@ -2,12 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
+import { useWatchlist } from '@/lib/watchlist';
 import ScrollArrowButton from './ScrollArrowButton';
 import CinefluxLogo from './CinefluxLogo';
+import FilmPoster from './FilmPoster';
+import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmHistoryStrip.module.css';
 
 type FilmHistoryStripProps = {
@@ -15,14 +17,14 @@ type FilmHistoryStripProps = {
 	currentId?: number;
 };
 
-const getThumbUrl = (posterPath: string | null) => {
-	if (!posterPath) return '/placeholder-movie.svg';
-	return `https://image.tmdb.org/t/p/w154${posterPath}`;
-};
-
 export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
 	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>([history.length]);
+	const { isInWatchlist, isWatched } = useWatchlist();
+	const watchStatus = (filmId: number): WatchStatus | undefined => {
+		if (!isInWatchlist(filmId)) return undefined;
+		return isWatched(filmId) ? 'watched' : 'toWatch';
+	};
 
 	useEffect(() => {
 		// `history` gets the new film appended one render after `currentId`
@@ -93,12 +95,14 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 								className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
 								aria-current={isCurrent ? 'page' : undefined}
 							>
-								<Image
-									src={getThumbUrl(entry.poster_path)}
+								<FilmPoster
+									posterPath={entry.poster_path}
 									alt={entry.title}
 									width={46}
 									height={69}
-									className={styles.historyThumb}
+									posterSize={154}
+									status={watchStatus(entry.id)}
+									className={styles.historyThumbWrap}
 								/>
 								<span className={styles.historyTitle}>
 									<span className={styles.historyTitleText}>{entry.title}</span>

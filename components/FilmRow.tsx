@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import FilmPoster from './FilmPoster';
+import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
 export type FilmRowAction = {
@@ -22,24 +23,22 @@ type FilmRowProps = {
 	posterPath?: string | null;
 	title: string;
 	year?: string | number | null;
+	status?: WatchStatus;
 	onClick?: () => void;
 	actions?: FilmRowAction[];
 };
 
-const getThumbUrl = (posterPath?: string | null) => {
-	if (!posterPath) return '/placeholder-movie.svg';
-	return `https://image.tmdb.org/t/p/w92${posterPath}`;
-};
-
-export default function FilmRow({ href, posterPath, title, year, onClick, actions }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, status, onClick, actions }: FilmRowProps) {
 	return (
 		<Link href={href} className={styles.row} onClick={onClick}>
-			<Image
-				src={getThumbUrl(posterPath)}
+			<FilmPoster
+				posterPath={posterPath}
 				alt={title}
 				width={40}
 				height={60}
-				className={styles.thumb}
+				posterSize={92}
+				status={status}
+				className={styles.thumbWrap}
 			/>
 			<span className={styles.titleGroup}>
 				<span className={styles.title}>{title}</span>

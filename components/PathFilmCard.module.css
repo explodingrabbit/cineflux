@@ -24,14 +24,7 @@
 	aspect-ratio: 2 / 3;
 	flex-shrink: 0;
 	border-radius: var(--radius-sm);
-	overflow: hidden;
 	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
-}
-
-.pathFilmImage {
-	display: block;
-	width: 100%;
-	height: auto;
 }
 
 .pathFilmInfo {

@@ -12,10 +12,11 @@
 	background: var(--color-raised);
 }
 
-.thumb {
-	border-radius: var(--radius-xs);
-	object-fit: cover;
+.thumbWrap {
+	width: 40px;
+	height: 60px;
 	flex-shrink: 0;
+	border-radius: var(--radius-xs);
 }
 
 .titleGroup {
