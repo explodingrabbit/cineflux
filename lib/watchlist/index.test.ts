@@ -4,6 +4,7 @@ import {
 	useWatchlist,
 	getWatchlist,
 	isInWatchlist,
+	isWatched,
 	addToWatchlist,
 	removeFromWatchlist,
 	replaceWatchlist,
@@ -80,6 +81,19 @@ describe('watchlist', () => {
 		expect(isInWatchlist(1)).toBe(true);
 		removeFromWatchlist(1);
 		expect(isInWatchlist(1)).toBe(false);
+	});
+
+	it('isWatched reflects markWatched/markUnwatched', () => {
+		addToWatchlist(entry(1));
+		expect(isWatched(1)).toBe(false);
+		markWatched(1);
+		expect(isWatched(1)).toBe(true);
+		markUnwatched(1);
+		expect(isWatched(1)).toBe(false);
+	});
+
+	it('isWatched is false for a filmId not on the watchlist', () => {
+		expect(isWatched(404)).toBe(false);
 	});
 
 	it('the hook’s bound isInWatchlist matches the module function and updates reactively', () => {
@@ -173,17 +187,21 @@ describe('watchlist', () => {
 		act(() => {
 			result.current.addToWatchlist(entry(1));
 		});
+		expect(result.current.isWatched(1)).toBe(false);
+
 		act(() => {
 			result.current.markWatched(1);
 		});
 
 		expect(result.current.watchlist[0].watchedAt).toBeTruthy();
+		expect(result.current.isWatched(1)).toBe(true);
 
 		act(() => {
 			result.current.markUnwatched(1);
 		});
 
 		expect(result.current.watchlist[0].watchedAt).toBeUndefined();
+		expect(result.current.isWatched(1)).toBe(false);
 	});
 
 	it('shares state across independent useWatchlist() instances', () => {

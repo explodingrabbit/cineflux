@@ -84,6 +84,9 @@ export const getWatchlist = (): WatchlistEntry[] => getSnapshot();
 export const isInWatchlist = (filmId: number): boolean =>
 	getSnapshot().some(entry => entry.filmId === filmId);
 
+export const isWatched = (filmId: number): boolean =>
+	Boolean(getSnapshot().find(entry => entry.filmId === filmId)?.watchedAt);
+
 export const addToWatchlist = (entry: WatchlistEntry): void => {
 	setStore(prev => (prev.some(e => e.filmId === entry.filmId) ? prev : [...prev, entry]));
 };
@@ -131,6 +134,10 @@ export const useWatchlist = () => {
 	const add = useCallback((entry: WatchlistEntry) => addToWatchlist(entry), []);
 	const remove = useCallback((filmId: number) => removeFromWatchlist(filmId), []);
 	const isSaved = useCallback((filmId: number) => watchlist.some(e => e.filmId === filmId), [watchlist]);
+	const isEntryWatched = useCallback(
+		(filmId: number) => Boolean(watchlist.find(e => e.filmId === filmId)?.watchedAt),
+		[watchlist]
+	);
 	const watch = useCallback((filmId: number) => markWatched(filmId), []);
 	const unwatch = useCallback((filmId: number) => markUnwatched(filmId), []);
 
@@ -139,6 +146,7 @@ export const useWatchlist = () => {
 		addToWatchlist: add,
 		removeFromWatchlist: remove,
 		isInWatchlist: isSaved,
+		isWatched: isEntryWatched,
 		markWatched: watch,
 		markUnwatched: unwatch,
 	};

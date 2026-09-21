@@ -119,6 +119,7 @@ export function useSyncedWatchlist() {
 		addToWatchlist: addLocal,
 		removeFromWatchlist: removeLocal,
 		isInWatchlist,
+		isWatched,
 		markWatched: markWatchedLocal,
 		markUnwatched: markUnwatchedLocal,
 	} = useWatchlist();
@@ -166,5 +167,5 @@ export function useSyncedWatchlist() {
 		}
 	}, [markUnwatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
 
-	return { watchlist, isInWatchlist, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading };
+	return { watchlist, isInWatchlist, isWatched, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading };
 }

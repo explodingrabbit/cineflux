@@ -23,7 +23,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
-	const { watchlist, addToWatchlist, removeFromWatchlist, isInWatchlist, markWatched, markUnwatched } = useSyncedWatchlist();
+	const { addToWatchlist, removeFromWatchlist, isInWatchlist, isWatched: isFilmWatched, markWatched, markUnwatched } = useSyncedWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
 
@@ -134,7 +134,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
 	const inWatchlist = isInWatchlist(currentFilmId);
-	const isWatched = Boolean(watchlist.find(entry => entry.filmId === currentFilmId)?.watchedAt);
+	const isWatched = isFilmWatched(currentFilmId);
 
 	const handleToggleWatchlist = () => {
 		if (inWatchlist) {
