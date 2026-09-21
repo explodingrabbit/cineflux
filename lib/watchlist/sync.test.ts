@@ -313,4 +313,105 @@ describe('useSyncedWatchlist', () => {
 			expect(b.result.current.isLoading).toBe(false);
 		});
 	});
+
+	describe('markWatched / markUnwatched', () => {
+		it('markWatched sets watchedAt locally and does not touch the network when signed out', async () => {
+			addToWatchlist(entry);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.markWatched(entry.filmId);
+			});
+
+			expect(mockedAuthFetch).not.toHaveBeenCalled();
+			expect(getWatchlist()[0].watchedAt).toBeTruthy();
+		});
+
+		it('markWatched pushes the updated entry (including watchedAt) to the remote when authenticated', async () => {
+			mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+			mockedUseAuth.mockReturnValue(
+				authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+			);
+
+			const { result } = renderHook(() => useSyncedWatchlist());
+			await act(async () => {});
+			mockedAuthFetch.mockClear();
+
+			// Added after the mount-time restore sync (which replaces local
+			// state with the mocked — empty — remote response) so it isn't
+			// wiped out before markWatched runs.
+			await act(async () => {
+				result.current.addToWatchlist(entry);
+			});
+			mockedAuthFetch.mockClear();
+
+			await act(async () => {
+				result.current.markWatched(entry.filmId);
+			});
+
+			const watchedAt = getWatchlist()[0].watchedAt;
+			expect(watchedAt).toBeTruthy();
+			expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title: entry.title,
+					year: entry.year,
+					posterPath: entry.posterPath,
+					addedAt: entry.addedAt,
+					watchedAt,
+				}),
+			});
+		});
+
+		it('markWatched is a no-op (no network call) for a filmId not on the watchlist', async () => {
+			mockedUseAuth.mockReturnValue(
+				authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+			);
+			const { result } = renderHook(() => useSyncedWatchlist());
+			await act(async () => {});
+			mockedAuthFetch.mockClear();
+
+			await act(async () => {
+				result.current.markWatched(404);
+			});
+
+			expect(mockedAuthFetch).not.toHaveBeenCalled();
+		});
+
+		it('markUnwatched clears watchedAt locally and pushes the update remotely when authenticated', async () => {
+			mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+			mockedUseAuth.mockReturnValue(
+				authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+			);
+
+			const { result } = renderHook(() => useSyncedWatchlist());
+			await act(async () => {});
+			mockedAuthFetch.mockClear();
+
+			await act(async () => {
+				result.current.addToWatchlist(entry);
+			});
+			await act(async () => {
+				result.current.markWatched(entry.filmId);
+			});
+			mockedAuthFetch.mockClear();
+
+			await act(async () => {
+				result.current.markUnwatched(entry.filmId);
+			});
+
+			expect(getWatchlist()[0].watchedAt).toBeUndefined();
+			expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title: entry.title,
+					year: entry.year,
+					posterPath: entry.posterPath,
+					addedAt: entry.addedAt,
+				}),
+			});
+		});
+	});
 });

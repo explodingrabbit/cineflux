@@ -14,6 +14,7 @@ export type WatchlistItem = {
 	year: number | null;
 	posterPath: string | null;
 	addedAt: string;
+	watchedAt?: string;
 };
 
 export const toItem = (userId: string, entry: WatchlistEntry): WatchlistItem => ({
@@ -23,6 +24,7 @@ export const toItem = (userId: string, entry: WatchlistEntry): WatchlistItem => 
 	year: entry.year,
 	posterPath: entry.posterPath,
 	addedAt: entry.addedAt,
+	...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
 });
 
 export const fromItem = (item: WatchlistItem): WatchlistEntry => ({
@@ -31,6 +33,7 @@ export const fromItem = (item: WatchlistItem): WatchlistEntry => ({
 	year: item.year,
 	posterPath: item.posterPath,
 	addedAt: item.addedAt,
+	...(item.watchedAt ? { watchedAt: item.watchedAt } : {}),
 });
 
 export async function queryWatchlistEntries(userId: string, client: DdbClient = ddb): Promise<WatchlistEntry[]> {

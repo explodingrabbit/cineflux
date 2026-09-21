@@ -80,6 +80,9 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 // local mutation has already happened by the time these are called, so a
 // failed request here just means the account copy is stale until the next
 // successful call — never something to surface to the user or retry inline.
+// Also used to push a watched/unwatched change: the PUT fully overwrites the
+// remote item, so re-sending the entry's current watchedAt (present or not)
+// is enough — no separate endpoint needed for that.
 export async function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
 	try {
 		await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
@@ -90,6 +93,7 @@ export async function addToWatchlistRemote(accessToken: string, entry: Watchlist
 				year: entry.year,
 				posterPath: entry.posterPath,
 				addedAt: entry.addedAt,
+				...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
 			}),
 		});
 	} catch {
@@ -110,7 +114,15 @@ export async function removeFromWatchlistRemote(accessToken: string, filmId: num
 // callers just get the local-only behavior of useWatchlist().
 export function useSyncedWatchlist() {
 	const auth = useAuth();
-	const { watchlist, addToWatchlist: addLocal, removeFromWatchlist: removeLocal, isInWatchlist } = useWatchlist();
+	const {
+		watchlist,
+		addToWatchlist: addLocal,
+		removeFromWatchlist: removeLocal,
+		isInWatchlist,
+		isWatched,
+		markWatched: markWatchedLocal,
+		markUnwatched: markUnwatchedLocal,
+	} = useWatchlist();
 	const isSyncing = useSyncExternalStore(subscribeSyncing, getSyncingSnapshot, getSyncingServerSnapshot);
 
 	// Covers a session that's already authenticated on mount (a restored
@@ -141,5 +153,19 @@ export function useSyncedWatchlist() {
 		}
 	}, [removeLocal, auth.isAuthenticated, auth.user?.access_token]);
 
-	return { watchlist, isInWatchlist, addToWatchlist, removeFromWatchlist, isLoading };
+	const markWatched = useCallback((filmId: number) => {
+		const updated = markWatchedLocal(filmId);
+		if (updated && auth.isAuthenticated && auth.user?.access_token) {
+			addToWatchlistRemote(auth.user.access_token, updated);
+		}
+	}, [markWatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
+
+	const markUnwatched = useCallback((filmId: number) => {
+		const updated = markUnwatchedLocal(filmId);
+		if (updated && auth.isAuthenticated && auth.user?.access_token) {
+			addToWatchlistRemote(auth.user.access_token, updated);
+		}
+	}, [markUnwatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
+
+	return { watchlist, isInWatchlist, isWatched, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading };
 }

@@ -8,6 +8,10 @@ export type WatchlistEntry = {
 	year: number | null;
 	posterPath: string | null;
 	addedAt: string;
+	// Absent/undefined means unwatched. A timestamp rather than a boolean so
+	// it carries state and date in one field, leaving room for a watched date
+	// or sorting later without another migration.
+	watchedAt?: string;
 };
 
 const STORAGE_KEY = 'cineflux:watchlist';
@@ -80,12 +84,42 @@ export const getWatchlist = (): WatchlistEntry[] => getSnapshot();
 export const isInWatchlist = (filmId: number): boolean =>
 	getSnapshot().some(entry => entry.filmId === filmId);
 
+export const isWatched = (filmId: number): boolean =>
+	Boolean(getSnapshot().find(entry => entry.filmId === filmId)?.watchedAt);
+
 export const addToWatchlist = (entry: WatchlistEntry): void => {
 	setStore(prev => (prev.some(e => e.filmId === entry.filmId) ? prev : [...prev, entry]));
 };
 
 export const removeFromWatchlist = (filmId: number): void => {
 	setStore(prev => prev.filter(e => e.filmId !== filmId));
+};
+
+// Both return the updated entry (or null when filmId isn't on the
+// watchlist) so callers that also need to push the change to the remote
+// store (see sync.ts) don't have to re-derive it from the store themselves.
+export const markWatched = (filmId: number): WatchlistEntry | null => {
+	const current = getSnapshot().find(e => e.filmId === filmId);
+	if (!current) return null;
+
+	const updated: WatchlistEntry = { ...current, watchedAt: new Date().toISOString() };
+	setStore(prev => prev.map(e => (e.filmId === filmId ? updated : e)));
+	return updated;
+};
+
+export const markUnwatched = (filmId: number): WatchlistEntry | null => {
+	const current = getSnapshot().find(e => e.filmId === filmId);
+	if (!current) return null;
+
+	const updated: WatchlistEntry = {
+		filmId: current.filmId,
+		title: current.title,
+		year: current.year,
+		posterPath: current.posterPath,
+		addedAt: current.addedAt,
+	};
+	setStore(prev => prev.map(e => (e.filmId === filmId ? updated : e)));
+	return updated;
 };
 
 // Overwrites the whole local list — used to adopt the server's merged
@@ -100,6 +134,20 @@ export const useWatchlist = () => {
 	const add = useCallback((entry: WatchlistEntry) => addToWatchlist(entry), []);
 	const remove = useCallback((filmId: number) => removeFromWatchlist(filmId), []);
 	const isSaved = useCallback((filmId: number) => watchlist.some(e => e.filmId === filmId), [watchlist]);
+	const isEntryWatched = useCallback(
+		(filmId: number) => Boolean(watchlist.find(e => e.filmId === filmId)?.watchedAt),
+		[watchlist]
+	);
+	const watch = useCallback((filmId: number) => markWatched(filmId), []);
+	const unwatch = useCallback((filmId: number) => markUnwatched(filmId), []);
 
-	return { watchlist, addToWatchlist: add, removeFromWatchlist: remove, isInWatchlist: isSaved };
+	return {
+		watchlist,
+		addToWatchlist: add,
+		removeFromWatchlist: remove,
+		isInWatchlist: isSaved,
+		isWatched: isEntryWatched,
+		markWatched: watch,
+		markUnwatched: unwatch,
+	};
 };

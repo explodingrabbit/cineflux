@@ -40,6 +40,8 @@ export default function FilmHeaderBar() {
 	}, [film, addEntry]);
 
 	const { watchlist } = useWatchlist();
+	// The queue, not the whole watchlist — watched films don't need attention.
+	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
 	const [panelTop, setPanelTop] = useState(0);
@@ -93,12 +95,12 @@ export default function FilmHeaderBar() {
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
 					<HeaderActionButton
-						icon={<Bookmarks size={18} weight={watchlist.length > 0 ? 'fill' : 'bold'} />}
+						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
 						label="Watchlist"
 						ariaLabel={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
 						isActive={isWatchlistOpen}
 						hoverColor="var(--color-orange)"
-						badgeCount={watchlist.length}
+						badgeCount={unwatchedCount}
 						onClick={() => {
 							if (!isWatchlistOpen) captureScrollPosition();
 							setIsSearchOpen(false);

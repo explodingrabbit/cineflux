@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import Image from 'next/image';
-import { BookmarkSimple } from '@phosphor-icons/react';
+import { BookmarkSimple, Check } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -23,7 +23,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
-	const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useSyncedWatchlist();
+	const { addToWatchlist, removeFromWatchlist, isInWatchlist, isWatched: isFilmWatched, markWatched, markUnwatched } = useSyncedWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
 
@@ -134,6 +134,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
 	const inWatchlist = isInWatchlist(currentFilmId);
+	const isWatched = isFilmWatched(currentFilmId);
 
 	const handleToggleWatchlist = () => {
 		if (inWatchlist) {
@@ -147,6 +148,14 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			posterPath: film.poster_path,
 			addedAt: new Date().toISOString(),
 		});
+	};
+
+	const handleToggleWatched = () => {
+		if (isWatched) {
+			markUnwatched(currentFilmId);
+			return;
+		}
+		markWatched(currentFilmId);
 	};
 
 	return (
@@ -222,6 +231,17 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							>
 								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
 							</Button>
+
+							{inWatchlist && (
+								<Button
+									icon={<Check size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+									isActive={isWatched}
+									fullWidth
+									onClick={handleToggleWatched}
+								>
+									{isWatched ? 'Watched' : 'Mark as watched'}
+								</Button>
+							)}
 
 							<FilmLinks
 								providers={watchProviders ?? null}
