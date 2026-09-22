@@ -255,8 +255,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								value={activeTab}
 								onChange={(tab) => router.replace(buildFilmPath(film.id, film.title, tab === 'lineage' ? 'lineage' : 'theme'), { scroll: false })}
 								options={[
-									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-orange)' },
-									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-accent)' },
+									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-mode-theme)' },
+									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-mode-lineage)' },
 								]}
 							/>
 						</div>

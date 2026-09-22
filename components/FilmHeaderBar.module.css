@@ -9,8 +9,8 @@
 	min-height: 3.5rem;
 	display: flex;
 	align-items: center;
-	background: var(--color-ink);
-	border-bottom: 1px solid var(--color-line);
+	background: var(--color-ink-900);
+	border-bottom: 1px solid var(--color-ink-700);
 }
 
 .actions {
@@ -22,7 +22,7 @@
 	justify-content: flex-end;
 	gap: 0.5rem;
 	padding-inline: 12px;
-	background: hsla(from var(--color-ink) h s l / .6);
+	background: hsla(from var(--color-ink-900) h s l / .6);
     backdrop-filter: blur(6px);
 	/* Above the history tiles (z-index: 1) so it's never covered while
 	   the strip scrolls. */

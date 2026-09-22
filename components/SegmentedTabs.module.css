@@ -2,9 +2,9 @@
 	display: inline-flex;
 	gap: 2px;
 	padding: 3px;
-	border: 1px solid var(--color-line);
+	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-full);
-	background: var(--color-surface);
+	background: var(--color-ink-850);
 }
 
 .tab {
@@ -14,21 +14,29 @@
 	font-family: inherit;
 	font-size: 0.875rem;
 	font-weight: 700;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-500);
 	background: transparent;
 	cursor: pointer;
-	transition: background 0.15s ease, color 0.15s ease;
+	transition: background 0.15s ease, color 0.15s ease, filter 0.15s ease;
 }
 
-.tab:hover {
-	color: var(--color-text);
+/* :not(.tabActive) keeps this from outranking .tabActive's own background —
+   plain-class .tabActive alone has lower specificity than a hover'd class,
+   so an active tab being hovered would otherwise lose its mode-hue fill to
+   this neutral lift. */
+.tab:not(.tabActive):hover {
+	background: var(--color-control-bg-hover);
+	color: var(--color-ink-100);
 }
 
 .tabActive {
 	background: var(--tab-active-color);
-	color: var(--color-ink);
+	color: var(--color-ink-900);
 }
 
+/* The active pill doesn't switch to a different colour on hover — like
+   every other "on" state, it deepens what it already has. Mode hues aren't
+   done via the accent's wash-percentage trick, so brightness stands in. */
 .tabActive:hover {
-	color: var(--color-ink);
+	filter: brightness(1.12);
 }

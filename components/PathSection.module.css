@@ -9,7 +9,7 @@
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .pathHeaderRow {
@@ -22,18 +22,18 @@
 	font-size: 1.375rem;
 	font-weight: 700;
 	letter-spacing: -0.01em;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 }
 
 .pathCount {
 	flex-shrink: 0;
 	font-size: 0.85rem;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .pathExplanation {
 	font-size: 0.95rem;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	margin-bottom: 1.25rem;
 	line-height: 1.5;
 }

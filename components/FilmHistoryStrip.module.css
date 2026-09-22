@@ -38,7 +38,7 @@
 .logo {
 	height: 28px;
 	width: auto;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 	opacity: 0.9;
 }
 
@@ -106,7 +106,7 @@
 	   .actions (both z-index: 2, which always wins outright). */
 	z-index: 1;
 	pointer-events: none;
-	background: hsla(from var(--color-ink) h s l / .6);
+	background: hsla(from var(--color-ink-900) h s l / .6);
 	backdrop-filter: blur(6px);
 	mask-image: linear-gradient(to left, black, transparent);
 	-webkit-mask-image: linear-gradient(to left, black, transparent);
@@ -133,7 +133,7 @@
 	   per-item background left the flex gaps between tiles unoccluded,
 	   so the logo could still peek through as the strip scrolled. Kept off
 	   the spacers above so it doesn't dim the logo/search zones at rest. */
-	background: hsla(from var(--color-ink) h s l / .6);
+	background: hsla(from var(--color-ink-900) h s l / .6);
     backdrop-filter: blur(6px);
 }
 
@@ -146,21 +146,21 @@
 	border-radius: var(--radius-xs);
 	border: 1px solid transparent;
 	text-decoration: none;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	transition: background 0.15s ease, border-color 0.15s ease;
 	scroll-margin-left: 64px;
 	scroll-margin-right: 64px;
 }
 
 .historyItem:hover {
-	background: var(--color-raised);
-	border-color: var(--color-line);
+	background: var(--color-ink-800);
+	border-color: var(--color-ink-700);
 }
 
 .historyItemActive {
 	border-color: var(--color-accent);
-	background: var(--color-raised);
-	color: var(--color-text);
+	background: var(--color-ink-800);
+	color: var(--color-ink-100);
 }
 
 .historyThumbWrap {
@@ -188,6 +188,6 @@
 }
 
 .historyYear {
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	font-size: 0.75rem;
 }

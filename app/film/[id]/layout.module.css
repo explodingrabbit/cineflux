@@ -1,6 +1,6 @@
 .page {
 	min-height: 100vh;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 	position: relative;
 	margin-block-start: calc(var(--film-header-height) * -1);
     display: flex;
@@ -60,8 +60,8 @@
 	content: '';
 	position: absolute;
 	z-index: -1;
-	background: var(--color-surface);
-	border-right: 1px solid var(--color-line);
+	background: var(--color-ink-850);
+	border-right: 1px solid var(--color-ink-700);
 	/* Cancels .content's 2rem top/bottom padding so the panel reaches the
 	   top and bottom of the screen. */
 	top: -2rem;
@@ -128,19 +128,19 @@
 	margin-left: 0.5rem;
 	font-size: 1.1rem;
 	font-weight: 400;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .director {
 	font-size: 0.95rem;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	margin: 0;
 }
 
 .tagline {
 	font-size: 1rem;
 	font-style: italic;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	margin: 0;
 }
 
@@ -160,20 +160,20 @@
 
 .runtime {
 	padding-right: 0.5rem;
-	border-right: 1px solid var(--color-line);
-	color: var(--color-text-secondary);
+	border-right: 1px solid var(--color-ink-700);
+	color: var(--color-ink-300);
 }
 
 .ratingValue {
 	font-size: 1.125rem;
 	font-weight: 800;
 	letter-spacing: -0.01em;
-	color: var(--color-orange);
+	color: var(--color-ink-100);
 }
 
 .ratingCount {
 	font-size: 0.9rem;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .genres {
@@ -184,12 +184,12 @@
 
 .genre {
 	padding: 0.2rem 0.75rem;
-	background: var(--color-raised);
-	border: 1px solid var(--color-line);
+	background: var(--color-ink-800);
+	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-full);
 	font-size: 0.8rem;
 	font-weight: 600;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 }
 
 .loading,
@@ -205,7 +205,7 @@
 
 .error p {
 	font-size: 1.25rem;
-	color: var(--color-error-text);
+	color: var(--color-destructive-text);
 	margin: 0 0 1rem 0;
 }
 
@@ -258,7 +258,7 @@
 		bottom: 0;
 		left: -9999px;
 		right: -9999px;
-		border-bottom: 1px solid var(--color-line);
+		border-bottom: 1px solid var(--color-ink-700);
 	}
 
 	.detailColumnInner {
@@ -327,5 +327,5 @@
 	font-weight: 400;
 	text-transform: uppercase;
 	letter-spacing: -0.01em;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }

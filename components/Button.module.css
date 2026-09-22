@@ -5,9 +5,9 @@
 	gap: 0.5rem;
 	padding: 0.75rem;
 	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-line);
-	background: transparent;
-	color: var(--color-text);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-control-bg);
+	color: var(--color-ink-100);
 	font-family: inherit;
 	font-size: 0.9rem;
 	font-weight: 600;
@@ -15,20 +15,36 @@
 	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
+/* Hover is a lift, not a hue — chrome brightens one step, nothing changes colour. */
 .button:hover {
-	border-color: var(--color-orange);
-	color: var(--color-orange);
+	border-color: var(--color-control-border-hover);
+	background: var(--color-control-bg-hover);
 }
 
+/* A toggle's "on" state: the accent means "true for you," not "primary
+   action" — a wash + edge, never a solid fill (that's reserved for .commit). */
 .active {
-	border-color: var(--color-orange);
-	background: var(--color-orange);
-	color: var(--color-ink);
+	border-color: var(--color-accent);
+	background: var(--color-accent-wash);
+	color: var(--color-accent);
 }
 
 .active:hover {
-	background: transparent;
-	color: var(--color-orange);
+	border-color: var(--color-accent-hover);
+	background: var(--color-accent-wash-hover);
+	color: var(--color-accent-hover);
+}
+
+/* One-shot committing actions only — expect at most one per screen. */
+.commit {
+	border-color: var(--color-accent);
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+}
+
+.commit:hover {
+	border-color: var(--color-accent-hover);
+	background: var(--color-accent-hover);
 }
 
 .fullWidth {

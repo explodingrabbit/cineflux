@@ -233,6 +233,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					</p>
 					<Button
 						size="sm"
+						commit
 						icon={<GoogleLogo size={14} weight="bold" aria-hidden="true" />}
 						onClick={handleSignIn}
 					>

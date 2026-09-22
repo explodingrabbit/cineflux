@@ -166,7 +166,7 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 						</span>
 					))}
 					<span className={styles.iconRowSpacer} />
-					<CaretRight size={18} weight="bold" color="var(--color-muted)" aria-hidden="true" />
+					<CaretRight size={18} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
 				</button>
 
 				<dialog

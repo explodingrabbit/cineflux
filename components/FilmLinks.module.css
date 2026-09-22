@@ -8,22 +8,22 @@
 	font-weight: 700;
 	letter-spacing: 0.09em;
 	text-transform: uppercase;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .attribution {
 	font-size: 0.7rem;
-	color: var(--color-muted-weak);
+	color: var(--color-ink-500);
 	margin: 0;
 }
 
 .attribution a {
-	color: var(--color-muted-weak);
+	color: var(--color-ink-500);
 	text-decoration: underline;
 }
 
 .attribution a:hover {
-	color: var(--color-accent);
+	color: var(--color-ink-100);
 }
 
 /* Desktop: logo-grid layout */
@@ -39,7 +39,7 @@
 	gap: 0.9rem;
 	margin-top: 0.5rem;
 	padding-top: 1.25rem;
-	border-top: 1px solid var(--color-line);
+	border-top: 1px solid var(--color-ink-700);
 }
 
 .group {
@@ -59,8 +59,8 @@
 	height: 44px;
 	flex-shrink: 0;
 	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-line);
-	background: var(--color-raised);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-800);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -69,7 +69,7 @@
 }
 
 .tile:hover {
-	border-color: var(--color-accent);
+	border-color: var(--color-control-border-hover);
 	transform: translateY(-2px);
 }
 
@@ -82,7 +82,7 @@
 .tileLogoFallback,
 .iconTileFallback {
 	font-size: 10px;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	text-transform: uppercase;
 }
 
@@ -92,7 +92,7 @@
 	gap: 0.4rem;
 	margin-top: 0.5rem;
 	padding-top: 1.25rem;
-	border-top: 1px solid var(--color-line);
+	border-top: 1px solid var(--color-ink-700);
 }
 
 .linkPill {
@@ -101,16 +101,16 @@
 	gap: 0.35rem;
 	padding: 0.35rem 0.7rem;
 	border-radius: var(--radius-full);
-	border: 1px solid var(--color-line);
-	background: var(--color-raised);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-800);
 	font-size: 0.75rem;
 	font-weight: 600;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 }
 
 .linkPill:hover {
-	border-color: var(--color-accent);
-	color: var(--color-accent);
+	border-color: var(--color-control-border-hover);
+	color: var(--color-ink-100);
 }
 
 /* Mobile: icon row + flyout sheet */
@@ -127,9 +127,9 @@
 	min-height: 44px;
 	padding: 0.75rem 0 0;
 	border: none;
-	border-top: 1px solid var(--color-line);
+	border-top: 1px solid var(--color-ink-700);
 	background: transparent;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	font-family: inherit;
 	cursor: pointer;
 	text-align: left;
@@ -146,14 +146,14 @@
 	height: 32px;
 	flex-shrink: 0;
 	border-radius: var(--radius-full);
-	border: 1px solid var(--color-line);
-	background: var(--color-raised);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-800);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
 	font-size: 9px;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .iconTileLogo {
@@ -165,7 +165,7 @@
 .iconDivider {
 	width: 1px;
 	height: 22px;
-	background: var(--color-line);
+	background: var(--color-ink-700);
 	margin: 0 0.15rem;
 	flex-shrink: 0;
 }
@@ -176,7 +176,7 @@
 	font-weight: 700;
 	letter-spacing: 0.09em;
 	text-transform: uppercase;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .iconRowSpacer {
@@ -198,8 +198,8 @@
 	overflow-y: auto;
 	border: none;
 	color: inherit;
-	background: var(--color-surface);
-	border-top: 1px solid var(--color-line);
+	background: var(--color-ink-850);
+	border-top: 1px solid var(--color-ink-700);
 	border-radius: 20px 20px 0 0;
 	box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
 	padding: 0.75rem 1rem 2rem;
@@ -217,7 +217,7 @@
 	gap: 0.75rem;
 	min-height: 56px;
 	padding: 0.5rem 0;
-	border-bottom: 1px solid var(--color-line);
+	border-bottom: 1px solid var(--color-ink-700);
 	color: inherit;
 	text-decoration: none;
 }
@@ -227,7 +227,7 @@
 	height: 40px;
 	flex-shrink: 0;
 	border-radius: var(--radius-sm);
-	background: var(--color-raised);
+	background: var(--color-ink-800);
 	overflow: hidden;
 	display: flex;
 	align-items: center;
@@ -239,7 +239,7 @@
 	min-width: 0;
 	font-size: 0.95rem;
 	font-weight: 600;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 }
 
 .sheetSectionLabel {
@@ -247,7 +247,7 @@
 	font-weight: 700;
 	letter-spacing: 0.09em;
 	text-transform: uppercase;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	padding-top: 0.75rem;
 }
 
@@ -258,24 +258,24 @@
 	gap: 0.75rem;
 	min-height: 52px;
 	padding: 0.5rem 0;
-	border-bottom: 1px solid var(--color-line);
-	color: var(--color-text);
+	border-bottom: 1px solid var(--color-ink-700);
+	color: var(--color-ink-100);
 	font-size: 0.95rem;
 	font-weight: 600;
 	text-decoration: none;
 }
 
 .sheetLinkRow svg {
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .closeButton {
 	margin-top: 0.75rem;
 	min-height: 48px;
 	border-radius: var(--radius-md);
-	border: 1px solid var(--color-line);
-	background: var(--color-raised);
-	color: var(--color-text);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-800);
+	color: var(--color-ink-100);
 	font-family: inherit;
 	font-size: 0.9rem;
 	font-weight: 700;
