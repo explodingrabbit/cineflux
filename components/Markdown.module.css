@@ -1,0 +1,68 @@
+.content {
+	color: var(--color-ink-300);
+	font-size: 1rem;
+	line-height: 1.65;
+}
+
+.content > :first-child {
+	margin-top: 0;
+}
+
+.content h1,
+.content h2,
+.content h3 {
+	color: var(--color-ink-100);
+	font-weight: 700;
+	line-height: 1.25;
+	margin: 2rem 0 0.75rem;
+}
+
+.content h1 {
+	font-size: 1.75rem;
+}
+
+.content h2 {
+	font-size: 1.35rem;
+}
+
+.content h3 {
+	font-size: 1.1rem;
+}
+
+.content p {
+	margin: 0 0 1rem;
+}
+
+.content ul,
+.content ol {
+	margin: 0 0 1rem;
+	padding-inline-start: 1.5rem;
+}
+
+.content li + li {
+	margin-top: 0.4rem;
+}
+
+.content a {
+	color: var(--color-accent);
+	text-decoration: underline;
+}
+
+.content a:hover {
+	color: var(--color-accent-hover);
+}
+
+.content strong {
+	color: var(--color-ink-100);
+	font-weight: 700;
+}
+
+.content em {
+	color: var(--color-ink-100);
+}
+
+.content hr {
+	border: none;
+	border-top: 1px solid var(--color-ink-700);
+	margin: 2rem 0;
+}
