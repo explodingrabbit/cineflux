@@ -1,11 +1,11 @@
 .inlinePanel {
 	position: relative;
 	margin: 0 auto;
-	background: var(--color-surface);
-	border: 1px solid var(--color-line);
+	background: var(--color-ink-850);
+	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-md);
 	padding: 1rem;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 	width: 100%;
 	max-width: 800px;
 }
@@ -20,27 +20,29 @@
 	width: 100%;
 	padding: 0.75rem 2.25rem;
 	border-radius: var(--radius-sm);
-	border: 1px solid var(--color-line);
-	background: var(--color-raised);
-	color: var(--color-text);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-800);
+	color: var(--color-ink-100);
 	font-size: 1rem;
 	font-family: inherit;
 }
 
+/* Focus is the one exception to "hover never introduces a hue" — it gets
+   the accent ring because it has to be findable from across the screen. */
 .input:focus {
 	outline: none;
 	border-color: var(--color-accent);
-	box-shadow: 0 0 0 3px rgba(0, 172, 193, 0.18);
+	box-shadow: 0 0 0 3px var(--color-accent-wash);
 }
 
 .inputError {
-	border-color: var(--color-error);
+	border-color: var(--color-destructive);
 }
 
 .searchIcon {
 	position: absolute;
 	inset-inline-start: 0.75rem;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	pointer-events: none;
 }
 
@@ -53,12 +55,12 @@
 	border: none;
 	background: none;
 	padding: 0;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	cursor: pointer;
 }
 
 .clearButton:hover {
-	color: var(--color-accent);
+	color: var(--color-ink-100);
 }
 
 .results {
@@ -83,14 +85,14 @@
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .status {
 	display: flex;
 	align-items: center;
 	gap: 0.4rem;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	padding: 0.5rem 0.25rem;
 }
 
@@ -107,7 +109,7 @@
 }
 
 .statusError {
-	color: var(--color-error-text);
+	color: var(--color-destructive-text);
 	padding: 0.5rem 0.25rem;
 }
 

@@ -5,7 +5,7 @@
 }
 
 .empty {
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	padding: 0.5rem 0.25rem;
 }
 
@@ -27,7 +27,7 @@
 	justify-content: space-between;
 	gap: 0.75rem;
 	padding: 0.5rem;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	font-size: 0.875rem;
 }
 
@@ -41,7 +41,7 @@
 	flex-shrink: 0;
 	border: none;
 	background: transparent;
-	color: var(--color-orange);
+	color: var(--color-accent);
 	font-weight: 600;
 	font-size: 0.875rem;
 	cursor: pointer;
@@ -50,12 +50,12 @@
 }
 
 .undoButton:hover {
-	background: var(--color-raised);
+	background: var(--color-ink-800);
 }
 
 .watchedSection {
 	margin-top: 0.5rem;
-	border-top: 1px solid var(--color-line);
+	border-top: 1px solid var(--color-ink-700);
 	padding-top: 0.5rem;
 }
 
@@ -63,13 +63,13 @@
 	cursor: pointer;
 	font-size: 0.875rem;
 	font-weight: 600;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	padding: 0.25rem;
 	list-style: revert;
 }
 
 .watchedSummary:hover {
-	color: var(--color-text);
+	color: var(--color-ink-100);
 }
 
 .footer {
@@ -78,8 +78,8 @@
 	gap: 0.75rem;
 	margin: 1rem -1rem -1rem;
 	padding: 0.75rem 1rem;
-	border-top: 1px solid var(--color-line);
-	background: #191919;
+	border-top: 1px solid var(--color-ink-700);
+	background: var(--color-ink-900);
 	border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
@@ -88,13 +88,13 @@
 	margin: 0;
 	font-size: 0.8125rem;
 	line-height: 1.45;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	text-wrap: pretty;
 }
 
 .footerConfirmIcon {
 	flex-shrink: 0;
-	color: var(--color-orange);
+	color: var(--color-accent);
 }
 
 .footerLoadingIcon {
@@ -106,6 +106,6 @@
 	margin: 0;
 	font-size: 0.8125rem;
 	line-height: 1.45;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	text-wrap: pretty;
 }

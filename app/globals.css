@@ -1,20 +1,38 @@
 :root {
-  --color-accent: #00acc1;
-  --color-violet: #6200ea;
-  --color-green: #00e676;
-  --color-orange: #ff6d00;
-  --color-error: #d50000;
-  --color-error-text: #ff8a80;
+  /* Neutrals — tier one. Surfaces, borders, type, chips, toggles, watched state. */
+  --color-ink-900: #0B0B0C; /* page */
+  --color-ink-850: #141416; /* raised surface, sidebar */
+  --color-ink-800: #1C1C1F; /* cards, chips, row/card hover */
+  --color-ink-700: #2A2A2E; /* borders, hairlines, secondary button edge */
+  --color-ink-600: #5A5A62; /* disabled controls only — never informational text */
+  --color-ink-500: #8A8A92; /* years, counts, eyebrow labels */
+  --color-ink-300: #A8A8B0; /* body copy, blurbs */
+  --color-ink-100: #EDEDEF; /* titles, primary text, ratings */
 
-  --color-ink: #010101;
-  --color-base: #151515;
-  --color-surface: #1e1e1e;
-  --color-raised: #252525;
-  --color-line: #393939;
-  --color-muted: #8f8f8f;
-  --color-muted-weak: #656565;
-  --color-text: #f2f2f2;
-  --color-text-secondary: #d9d9d9;
+  /* Control chrome — the rest/hover pair every button/pill/tab container
+     itself uses, distinct from card surfaces above. */
+  --color-control-bg: #17171A;
+  --color-control-bg-hover: #212126;
+  --color-control-border-hover: #3A3A40; /* rest border is --color-ink-700 */
+
+  /* Accent — tier two. One hue, means "this is true for you," not "primary
+     action" — solid fill is reserved for one-shot committing actions;
+     toggles get the wash. */
+  --color-accent: #ED6D1D;
+  --color-accent-hover: #FF8036;
+  --color-accent-wash: color-mix(in oklch, var(--color-accent) 16%, var(--color-ink-900));
+  --color-accent-wash-hover: color-mix(in oklch, var(--color-accent) 26%, var(--color-ink-900));
+  --color-on-accent: #16120E; /* type on a solid accent fill */
+
+  /* Suggestion modes — tier three. Reserved pair; stops at the active pill,
+     never leaks into hovers, cards, or anything else. Text on both active
+     mode pills is --color-ink-900 — no separate token needed. */
+  --color-mode-theme: oklch(0.62 0.13 210);
+  --color-mode-lineage: oklch(0.62 0.13 285);
+
+  /* Destructive / error — narrowed from general-purpose red. */
+  --color-destructive: oklch(0.60 0.19 25);
+  --color-destructive-text: color-mix(in oklch, oklch(0.60 0.19 25) 70%, white);
 
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -34,8 +52,8 @@ body {
 
 body {
   position: relative;
-  color: var(--color-text);
-  background: var(--color-base);
+  color: var(--color-ink-100);
+  background: var(--color-ink-900);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

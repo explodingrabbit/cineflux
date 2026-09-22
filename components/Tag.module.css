@@ -1,0 +1,13 @@
+/* A label, not a control — per "the system" (rule 9: an edge means
+   pressable), genres describe the film rather than do anything, so this
+   gets a flat fill with no visible border and no pointer cursor. */
+.tag {
+	padding: 0.2rem 0.75rem;
+	background: var(--color-ink-800);
+	border: 1px solid transparent;
+	border-radius: var(--radius-full);
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--color-ink-300);
+	cursor: default;
+}

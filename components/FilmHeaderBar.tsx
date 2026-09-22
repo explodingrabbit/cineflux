@@ -99,7 +99,6 @@ export default function FilmHeaderBar() {
 						label="Watchlist"
 						ariaLabel={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
 						isActive={isWatchlistOpen}
-						hoverColor="var(--color-orange)"
 						badgeCount={unwatchedCount}
 						onClick={() => {
 							if (!isWatchlistOpen) captureScrollPosition();
@@ -115,7 +114,6 @@ export default function FilmHeaderBar() {
 							label={isSearchOpen ? 'Close' : 'Search'}
 							ariaLabel={isSearchOpen ? 'Close search' : 'Search for a film'}
 							isActive={isSearchOpen}
-							hoverColor="var(--color-accent)"
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
 								setIsWatchlistOpen(false);

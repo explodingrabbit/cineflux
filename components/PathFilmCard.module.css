@@ -14,8 +14,8 @@
 
 .pathFilmCard:hover,
 .pathFilmCard:focus-visible {
-	background: var(--color-raised);
-	border-color: var(--color-line);
+	background: var(--color-ink-800);
+	border-color: var(--color-ink-700);
 	transform: translateY(-3px);
 }
 
@@ -36,7 +36,7 @@
 .pathFilmTitle {
 	font-size: 1rem;
 	font-weight: 700;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 	margin: 0;
 	line-height: 1.25;
 	overflow-wrap: break-word;
@@ -44,7 +44,7 @@
 
 .pathFilmYear {
 	font-size: 0.875rem;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 /* Responsive Design */

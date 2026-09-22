@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import styles from './HeaderActionButton.module.css';
 
 type HeaderActionButtonProps = {
@@ -8,7 +8,6 @@ type HeaderActionButtonProps = {
 	label: string;
 	ariaLabel: string;
 	isActive: boolean;
-	hoverColor: string;
 	badgeCount?: number;
 	onClick: () => void;
 };
@@ -18,7 +17,6 @@ export default function HeaderActionButton({
 	label,
 	ariaLabel,
 	isActive,
-	hoverColor,
 	badgeCount,
 	onClick,
 }: HeaderActionButtonProps) {
@@ -26,7 +24,6 @@ export default function HeaderActionButton({
 		<button
 			type="button"
 			className={styles.toggle}
-			style={{ '--hover-color': hoverColor } as CSSProperties}
 			aria-label={ariaLabel}
 			aria-expanded={isActive}
 			onClick={onClick}

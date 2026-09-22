@@ -5,11 +5,11 @@
 	padding: 0.5rem;
 	border-radius: var(--radius-sm);
 	text-decoration: none;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 }
 
 .row:hover {
-	background: var(--color-raised);
+	background: var(--color-ink-800);
 }
 
 .thumbWrap {
@@ -35,7 +35,7 @@
 }
 
 .year {
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	font-size: 0.875rem;
 	flex-shrink: 0;
 }
@@ -50,15 +50,15 @@
 	border: none;
 	border-radius: var(--radius-full);
 	background: transparent;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	cursor: pointer;
 }
 
 .actionButton:hover {
-	background: var(--color-line);
-	color: var(--color-text);
+	background: var(--color-ink-700);
+	color: var(--color-ink-100);
 }
 
 .actionButton[aria-pressed="true"] {
-	color: var(--color-orange);
+	color: var(--color-accent);
 }

@@ -35,8 +35,8 @@
 }
 
 .chipToWatch {
-	background: var(--color-orange);
-	color: var(--color-ink);
+	background: var(--color-accent);
+	color: var(--color-on-accent);
 }
 
 .chipWatched {
