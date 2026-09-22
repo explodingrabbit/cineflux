@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { BookmarkSimple, Check } from '@phosphor-icons/react';
+import { BookmarkSimple, Check, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -200,6 +200,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 												</span>
 											)}
 											<span className={styles.ratingValue}>
+												<StarIcon weight="fill" aria-hidden="true" />
 												{film.vote_average.toFixed(1)}
 											</span>
 											<span className={styles.ratingCount}>

@@ -165,6 +165,9 @@
 }
 
 .ratingValue {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
 	font-size: 1.125rem;
 	font-weight: 800;
 	letter-spacing: -0.01em;
