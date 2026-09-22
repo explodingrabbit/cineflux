@@ -10,6 +10,7 @@ import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
+import Tag from '@/components/Tag';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -209,9 +210,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										{film.genres && film.genres.length > 0 && (
 											<div className={styles.genres}>
 												{film.genres.map(genre => (
-													<span key={genre.id} className={styles.genre}>
-														{genre.name}
-													</span>
+													<Tag key={genre.id}>{genre.name}</Tag>
 												))}
 											</div>
 										)}
