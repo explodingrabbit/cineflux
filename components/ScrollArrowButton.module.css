@@ -13,9 +13,9 @@
 	height: 52px;
 	border-radius: var(--radius-full);
 	border: none;
-	background: var(--color-text);
+	background: var(--color-ink-100);
 	box-shadow: 0 6px 20px rgba(1, 1, 1, 0.75);
-	color: var(--color-ink);
+	color: var(--color-ink-900);
 	font-size: 1.5rem;
 	line-height: 1;
 	cursor: pointer;
@@ -29,8 +29,10 @@
 	}
 }
 
+/* Inverted control (light background, dark glyph) — "lift" here means
+   brightening further, not introducing a hue like every dark control does. */
 .arrow:hover {
-	background: var(--color-accent);
+	background: #fff;
 }
 
 /* Matches .searchToggle's size (FilmHeaderBar.module.css) — the other

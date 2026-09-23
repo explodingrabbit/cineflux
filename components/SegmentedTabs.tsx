@@ -6,7 +6,7 @@ import styles from './SegmentedTabs.module.css';
 export type SegmentedTabOption<T extends string> = {
 	value: T;
 	label: string;
-	activeColor: string; // any valid CSS color value, e.g. 'var(--color-orange)'
+	activeColor: string; // any valid CSS color value, e.g. 'var(--color-mode-theme)'
 };
 
 type SegmentedTabsProps<T extends string> = {

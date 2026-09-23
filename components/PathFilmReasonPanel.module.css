@@ -11,10 +11,10 @@
 
 	max-width: 260px;
 	padding: 0.625rem 0.75rem;
-	background: var(--color-raised);
-	border: 1px solid var(--color-line);
+	background: var(--color-ink-800);
+	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-sm);
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	font-size: 0.85rem;
 	line-height: 1.4;
 	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
@@ -43,7 +43,7 @@
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 }
 
 .panelReason {

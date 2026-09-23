@@ -3,15 +3,19 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import Image from 'next/image';
+import { BookmarkSimple, Check, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
+import Button from '@/components/Button';
+import FilmPoster from '@/components/FilmPoster';
+import Tag from '@/components/Tag';
 import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
+import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 
@@ -20,6 +24,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
+	const { addToWatchlist, removeFromWatchlist, isInWatchlist, isWatched: isFilmWatched, markWatched, markUnwatched } = useSyncedWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
 
@@ -85,11 +90,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		// even when this layout instance itself persists across the tab switch.
 	}, [film, pathname]);
 
-	const getPosterUrl = (posterPath: string | null) => {
-		if (!posterPath) return '/placeholder-movie.svg';
-		return `https://image.tmdb.org/t/p/w500${posterPath}`;
-	};
-
 	const formatRuntime = (minutes: number) => {
 		const hours = Math.floor(minutes / 60);
 		const mins = minutes % 60;
@@ -126,6 +126,35 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
+	// Captured outside JSX below since PathSection's own callback param is
+	// also named `film`, shadowing this outer one.
+	const currentFilmId = film.id;
+	const inWatchlist = isInWatchlist(currentFilmId);
+	const isWatched = isFilmWatched(currentFilmId);
+	const status = !inWatchlist ? undefined : isWatched ? 'watched' : 'toWatch';
+
+	const handleToggleWatchlist = () => {
+		if (inWatchlist) {
+			removeFromWatchlist(currentFilmId);
+			return;
+		}
+		addToWatchlist({
+			filmId: currentFilmId,
+			title: film.title,
+			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+			posterPath: film.poster_path,
+			addedAt: new Date().toISOString(),
+		});
+	};
+
+	const handleToggleWatched = () => {
+		if (isWatched) {
+			markUnwatched(currentFilmId);
+			return;
+		}
+		markWatched(currentFilmId);
+	};
+
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
@@ -133,15 +162,15 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 					<div className={styles.detailColumn}>
 						<div className={styles.detailColumnInner}>
 							<div className={styles.posterRow}>
-								<div className={styles.posterContainer}>
-									<Image
-										src={getPosterUrl(film.poster_path)}
-										alt={film.title}
-										width={300}
-										height={450}
-										className={styles.poster}
-									/>
-								</div>
+								<FilmPoster
+									posterPath={film.poster_path}
+									alt={film.title}
+									width={300}
+									height={450}
+									posterSize={500}
+									status={status}
+									className={styles.posterContainer}
+								/>
 
 								<div className={styles.filmInfo}>
 									<h1 className={styles.title}>
@@ -171,6 +200,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 												</span>
 											)}
 											<span className={styles.ratingValue}>
+												<StarIcon weight="fill" aria-hidden="true" />
 												{film.vote_average.toFixed(1)}
 											</span>
 											<span className={styles.ratingCount}>
@@ -181,15 +211,33 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										{film.genres && film.genres.length > 0 && (
 											<div className={styles.genres}>
 												{film.genres.map(genre => (
-													<span key={genre.id} className={styles.genre}>
-														{genre.name}
-													</span>
+													<Tag key={genre.id}>{genre.name}</Tag>
 												))}
 											</div>
 										)}
 									</div>
 								</div>
 							</div>
+
+							<Button
+								icon={<BookmarkSimple size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />}
+								isActive={inWatchlist}
+								fullWidth
+								onClick={handleToggleWatchlist}
+							>
+								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
+							</Button>
+
+							{inWatchlist && (
+								<Button
+									icon={<Check size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+									isActive={isWatched}
+									fullWidth
+									onClick={handleToggleWatched}
+								>
+									{isWatched ? 'Watched' : 'Mark as watched'}
+								</Button>
+							)}
 
 							<FilmLinks
 								providers={watchProviders ?? null}
@@ -207,8 +255,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								value={activeTab}
 								onChange={(tab) => router.replace(buildFilmPath(film.id, film.title, tab === 'lineage' ? 'lineage' : 'theme'), { scroll: false })}
 								options={[
-									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-orange)' },
-									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-accent)' },
+									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-mode-theme)' },
+									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-mode-lineage)' },
 								]}
 							/>
 						</div>

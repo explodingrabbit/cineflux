@@ -19,11 +19,15 @@
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.2",
+    "aws-jwt-verify": "^5.2.1",
     "next": "15.5.5",
+    "oidc-client-ts": "^3.5.0",
     "openai": "^7.10.0",
     "openapi-fetch": "^0.17.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "react-oidc-context": "^3.3.1",
+    "server-only": "^0.0.1",
     "swr": "^2.3.6"
   },
   "devDependencies": {

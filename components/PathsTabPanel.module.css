@@ -17,16 +17,16 @@
 	align-items: center;
 	gap: 0.75rem;
 	padding: 2rem 0;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 }
 
 .pathsStatus:has(.pathsError) {
-	border: 1px solid var(--color-error);
+	border: 1px solid var(--color-destructive);
 	border-radius: var(--radius-md);
 }
 
 .pathsError {
-	color: var(--color-error-text);
+	color: var(--color-destructive-text);
 	font-size: 1rem;
 	text-align: center;
 }

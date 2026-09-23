@@ -2,20 +2,32 @@
 	position: relative;
 	flex: 1;
 	min-width: 0;
-	/* Clears the search toggle button's reserved 60px zone (see
-	   FilmHeaderBar.module.css's .search), which .historySpacerRight
-	   already keeps history items clear of. */
-	--scroll-arrow-right-inset: calc(60px + 0.5rem);
+	/* .actions is absolutely positioned and never reserves flex space of
+	   its own, and its real width varies by route (watchlist-only ~60px
+	   vs watchlist+search ~104px) — measured live in FilmHeaderBar.tsx via
+	   ResizeObserver. Fallback uses the larger two-button figure so the
+	   arrow/spacer never under-compensate during the brief pre-hydration
+	   window. */
+	--actions-clear-width: var(--actions-width, 104px);
+	--scroll-arrow-right-inset: calc(var(--actions-clear-width) + 0.5rem);
 	/* Left arrow stays at the wrapper's own left edge (the default
 	   0.5rem inset from ScrollArrowButton.module.css) rather than
 	   clearing .logoZone — it sits above the logo (z-index: 2 vs 0). */
+	/* Same distance as .historyItem's scroll-margin-left/right and the
+	   LEFT_MARGIN/RIGHT_MARGIN auto-scroll constants in FilmHistoryStrip.tsx
+	   — the blurred zone below matches the region already treated
+	   elsewhere as "not yet clear of the logo/actions overlay". */
+	--edge-blur-width: 64px;
+	/* Centralizes the two 168px literals below (.logoZone,
+	   .historySpacerLeft), parallel to --actions-clear-width above. */
+	--logo-zone-width: 168px;
 }
 
 .logoZone {
 	position: absolute;
 	inset-inline-start: 0;
 	inset-block: 0;
-	width: 168px;
+	width: var(--logo-zone-width);
 	display: flex;
 	align-items: center;
 	padding: 0 1rem;
@@ -26,7 +38,7 @@
 .logo {
 	height: 28px;
 	width: auto;
-	color: var(--color-text);
+	color: var(--color-ink-100);
 	opacity: 0.9;
 }
 
@@ -55,6 +67,12 @@
 	   native scrollbar rather than show both. */
 	scrollbar-width: none;
 	-ms-overflow-style: none;
+	/* No left-edge mask here: masking this element would also fade
+	   .historyItemsRow's own background/backdrop-filter, which exists
+	   specifically to keep the logo consistently obscured as tiles scroll
+	   over it (see that rule's comment) — fading it back out would reveal
+	   the logo right where it's meant to stay hidden. That row-level blur
+	   is the left edge's blend effect; nothing extra is layered on top of it. */
 }
 
 .historyStrip::-webkit-scrollbar {
@@ -62,16 +80,37 @@
 }
 
 .historySpacerLeft {
-	flex: 0 0 168px;
+	flex: 0 0 var(--logo-zone-width);
 }
 
 .historySpacerRight {
-	/* Must exceed the scroll-into-view effect's RIGHT_MARGIN (64px) in
-	   FilmHistoryStrip.tsx — this is the only real scrollable trailing
-	   space (scrollTo clamps to scrollWidth - clientWidth), so if it's
-	   any smaller than that margin, the last item can never scroll far
-	   enough to actually clear the search button. */
-	flex: 0 0 84px;
+	/* Must stay >= --actions-clear-width (above) — this is the only real
+	   scrollable trailing space (scrollTo clamps to scrollWidth -
+	   clientWidth), so anything smaller leaves the last item permanently
+	   stuck partway under .actions with no way to scroll further. +8px is
+	   slack, not load-bearing. */
+	flex: 0 0 calc(var(--actions-clear-width) + 8px);
+}
+
+.edgeBlurRight {
+	position: absolute;
+	inset-block: 0;
+	width: var(--edge-blur-width);
+	/* Ends exactly at .actions's left edge, not underneath it — .actions
+	   is opaque and higher z-index, so overlapping it would fully hide
+	   this overlay. */
+	inset-inline-end: var(--actions-clear-width);
+	/* Same z-index as .historyStrip — wins the paint-order tie by coming
+	   after <nav> in the DOM (see FilmHistoryStrip.tsx), so it renders
+	   above the scrolling thumbnails but still below the arrow buttons and
+	   .actions (both z-index: 2, which always wins outright). */
+	z-index: 1;
+	pointer-events: none;
+	background: hsla(from var(--color-ink-900) h s l / .6);
+	backdrop-filter: blur(6px);
+	mask-image: linear-gradient(to left, black, transparent);
+	-webkit-mask-image: linear-gradient(to left, black, transparent);
+	transition: opacity 0.15s ease;
 }
 
 .historyItemsRow {
@@ -94,7 +133,7 @@
 	   per-item background left the flex gaps between tiles unoccluded,
 	   so the logo could still peek through as the strip scrolled. Kept off
 	   the spacers above so it doesn't dim the logo/search zones at rest. */
-	background: hsla(from var(--color-ink) h s l / .6);
+	background: hsla(from var(--color-ink-900) h s l / .6);
     backdrop-filter: blur(6px);
 }
 
@@ -107,27 +146,28 @@
 	border-radius: var(--radius-xs);
 	border: 1px solid transparent;
 	text-decoration: none;
-	color: var(--color-text-secondary);
+	color: var(--color-ink-300);
 	transition: background 0.15s ease, border-color 0.15s ease;
 	scroll-margin-left: 64px;
 	scroll-margin-right: 64px;
 }
 
 .historyItem:hover {
-	background: var(--color-raised);
-	border-color: var(--color-line);
+	background: var(--color-ink-800);
+	border-color: var(--color-ink-700);
 }
 
 .historyItemActive {
 	border-color: var(--color-accent);
-	background: var(--color-raised);
-	color: var(--color-text);
+	background: var(--color-ink-800);
+	color: var(--color-ink-100);
 }
 
-.historyThumb {
-	border-radius: var(--radius-xs);
-	object-fit: cover;
+.historyThumbWrap {
+	width: 46px;
+	height: 69px;
 	flex-shrink: 0;
+	border-radius: var(--radius-xs);
 }
 
 .historyTitle {
@@ -148,6 +188,6 @@
 }
 
 .historyYear {
-	color: var(--color-muted);
+	color: var(--color-ink-500);
 	font-size: 0.75rem;
 }

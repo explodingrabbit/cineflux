@@ -1,0 +1,111 @@
+.title {
+	font-size: 1.1rem;
+	font-weight: 700;
+	margin: 0 0 0.75rem;
+}
+
+.empty {
+	color: var(--color-ink-500);
+	padding: 0.5rem 0.25rem;
+}
+
+.results {
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.list {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.pendingRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.5rem;
+	color: var(--color-ink-300);
+	font-size: 0.875rem;
+}
+
+.pendingText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.undoButton {
+	flex-shrink: 0;
+	border: none;
+	background: transparent;
+	color: var(--color-accent);
+	font-weight: 600;
+	font-size: 0.875rem;
+	cursor: pointer;
+	padding: 0.25rem 0.5rem;
+	border-radius: var(--radius-sm);
+}
+
+.undoButton:hover {
+	background: var(--color-ink-800);
+}
+
+.watchedSection {
+	margin-top: 0.5rem;
+	border-top: 1px solid var(--color-ink-700);
+	padding-top: 0.5rem;
+}
+
+.watchedSummary {
+	cursor: pointer;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--color-ink-300);
+	padding: 0.25rem;
+	list-style: revert;
+}
+
+.watchedSummary:hover {
+	color: var(--color-ink-100);
+}
+
+.footer {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	margin: 1rem -1rem -1rem;
+	padding: 0.75rem 1rem;
+	border-top: 1px solid var(--color-ink-700);
+	background: var(--color-ink-900);
+	border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.footerText {
+	flex: 1;
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--color-ink-500);
+	text-wrap: pretty;
+}
+
+.footerConfirmIcon {
+	flex-shrink: 0;
+	color: var(--color-accent);
+}
+
+.footerLoadingIcon {
+	flex-shrink: 0;
+}
+
+.footerConfirmText {
+	flex: 1;
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--color-ink-300);
+	text-wrap: pretty;
+}

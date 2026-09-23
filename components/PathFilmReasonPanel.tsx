@@ -23,7 +23,7 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 			aria-hidden="true"
 		>
 			<p className={styles.panelLabel}>
-				<InfoIcon size={16} weight="bold" color="var(--color-muted)" aria-hidden="true" />
+				<InfoIcon size={16} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
 				Why this film
 			</p>
 			<p className={styles.panelReason}>{highlighted?.reason}</p>

@@ -1,0 +1,38 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { useLightDismissDialog } from './useLightDismissDialog';
+
+/**
+ * Drives a native <dialog> as a parent-controlled modal: showModal()/close()
+ * synced from `isOpen` (the `open` attribute alone would open it
+ * non-modally, losing the top-layer/::backdrop/focus-containment behavior),
+ * and the dialog's own `close` event — fired by Escape, a light-dismiss
+ * backdrop click, or a caller closing it directly (e.g. a result row
+ * navigating away) — reported back via `onClose` as the single source of
+ * truth for "this closed". Shared by every header-anchored modal panel
+ * (search, watchlist, ...) so they stay identical in dismissal and keyboard
+ * behavior. Safe to call even when the <dialog> isn't currently rendered
+ * (e.g. FilmSearchPanel's inline variant) — the effects just no-op.
+ */
+export function useControlledDialog(isOpen: boolean, onClose: () => void) {
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	const handleBackdropClick = useLightDismissDialog(dialogRef);
+
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		if (isOpen && !dialog.open) dialog.showModal();
+		if (!isOpen && dialog.open) dialog.close();
+	}, [isOpen]);
+
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const handleClose = () => onClose();
+		dialog.addEventListener('close', handleClose);
+		return () => dialog.removeEventListener('close', handleClose);
+	}, [onClose]);
+
+	return { dialogRef, handleBackdropClick };
+}

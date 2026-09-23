@@ -1,0 +1,124 @@
+"use client";
+
+import { ComponentProps, useMemo } from "react";
+import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
+import { InMemoryWebStorage, SigninPopupArgs, WebStorageStateStore } from "oidc-client-ts";
+
+const redirectPath = '/auth/callback';
+const logoutPath = '/auth/signed-out';
+
+const POST_LOGOUT_RETURN_TO_KEY = 'cineflux:post-logout-return-to';
+const FORCE_ACCOUNT_PICKER_KEY = 'cineflux:force-account-picker';
+
+// Cognito's hosted-UI logout is a bare cross-origin redirect with no OIDC
+// state round-trip, so the return destination can't ride along the way it
+// does for sign-in — stash it here before redirecting away, then read it
+// back on the fixed, pre-registered logoutUri page once Cognito sends the
+// browser back.
+export function saveLogoutReturnTo(url: string): void {
+    try {
+        window.sessionStorage.setItem(POST_LOGOUT_RETURN_TO_KEY, url);
+    } catch {
+        // private mode / storage unavailable — falls back to the default landing page
+    }
+}
+
+export function consumeLogoutReturnTo(): string | null {
+    try {
+        const url = window.sessionStorage.getItem(POST_LOGOUT_RETURN_TO_KEY);
+        window.sessionStorage.removeItem(POST_LOGOUT_RETURN_TO_KEY);
+        return url;
+    } catch {
+        return null;
+    }
+}
+
+// URL-only escape hatch (/auth/logout?switchAccount=1) for the rare
+// deliberate account switch — not surfaced anywhere in the UI. Forcing
+// Google's account chooser on every sign-in would be friction the vast
+// majority of (single-account) users never need, so it's only requested for
+// the one sign-in right after this logout, then forgotten.
+export function saveForceAccountPicker(): void {
+    try {
+        window.sessionStorage.setItem(FORCE_ACCOUNT_PICKER_KEY, '1');
+    } catch {
+        // private mode / storage unavailable — falls back to default (silent) sign-in
+    }
+}
+
+export function consumeForceAccountPicker(): boolean {
+    try {
+        const value = window.sessionStorage.getItem(FORCE_ACCOUNT_PICKER_KEY);
+        window.sessionStorage.removeItem(FORCE_ACCOUNT_PICKER_KEY);
+        return value === '1';
+    } catch {
+        return false;
+    }
+}
+
+const cognitoAuthConfig = {
+    authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
+    client_id: "26i590dur4cjmq2ak3dbbtapf",
+    //redirect_uri: "https://d84l1y8p4kdic.cloudfront.net",
+    redirect_uri: process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI + redirectPath,
+    response_type: "code",
+    scope: "email openid phone",
+    // Default oidc-client-ts store is sessionStorage, which isn't shared
+    // across tabs — a signed-in session wouldn't be detected in a new tab.
+    // This module is evaluated during SSR (client components still render
+    // server-side for the initial HTML), so window isn't always defined here.
+    userStore: new WebStorageStateStore({
+        store: typeof window !== "undefined" ? window.localStorage : new InMemoryWebStorage(),
+    }),
+    onSigninCallback: () => {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    },
+} satisfies ComponentProps<typeof OidcAuthProvider>;
+
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+    return (
+        <OidcAuthProvider {...cognitoAuthConfig}>
+            {children}
+        </OidcAuthProvider>
+    );
+};
+
+const signOutRedirect = () => {
+    const clientId = cognitoAuthConfig.client_id;
+    const logoutUri = process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI + logoutPath;
+    const cognitoDomain = "https://ap-southeast-291f42cezo.auth.ap-southeast-2.amazoncognito.com";
+    window.location.href = `${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
+};
+
+export const useAuth = () => {
+    const auth = useOidcAuth();
+
+    const result = useMemo(() => {
+        return {
+            ...auth,
+            signOut: async (returnTo: string = window.location.href) => {
+                saveLogoutReturnTo(returnTo);
+                // Clears the locally cached user without navigating —
+                // auth.signoutRedirect() would try (and fail) to use a
+                // standards-based end_session_endpoint Cognito doesn't
+                // cleanly provide, so signOutRedirect() below does that
+                // part manually instead.
+                await auth.removeUser();
+                signOutRedirect();
+            },
+            signinPopup: (args?: SigninPopupArgs) => {
+                // Set only via the /auth/logout?switchAccount=1 escape hatch
+                // — normal sign-in stays silent (Google's own session
+                // carries over) so the vast majority of single-account users
+                // never see an extra picker.
+                if (!consumeForceAccountPicker()) return auth.signinPopup(args);
+                return auth.signinPopup({
+                    ...args,
+                    extraQueryParams: { ...args?.extraQueryParams, prompt: "select_account" },
+                });
+            },
+        };
+    }, [auth]);
+
+    return result;
+};

@@ -1,37 +1,66 @@
+'use client';
+
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { buildFilmPath } from '@/lib/film-routes';
+import FilmPoster from './FilmPoster';
+import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
-const getThumbUrl = (posterPath: string | null | undefined) => {
-	if (!posterPath) return '/placeholder-movie.svg';
-	return `https://image.tmdb.org/t/p/w92${posterPath}`;
+export type FilmRowAction = {
+	icon: ReactNode;
+	label: string;
+	onClick: () => void;
+	// Only set this for a real toggle (aria-pressed), not a one-shot action
+	// like remove.
+	pressed?: boolean;
+	// Escape hatch for a caller that needs to manage focus on this specific
+	// button (e.g. refocusing it after the row's content changes shape).
+	ref?: (el: HTMLButtonElement | null) => void;
 };
 
 type FilmRowProps = {
-	id: number;
+	href: string;
+	posterPath?: string | null;
 	title: string;
-	posterPath: string | null | undefined;
-	releaseDate: string | null | undefined;
-	onNavigate: () => void;
+	year?: string | number | null;
+	status?: WatchStatus;
+	onClick?: () => void;
+	actions?: FilmRowAction[];
 };
 
-export default function FilmRow({ id, title, posterPath, releaseDate, onNavigate }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, status, onClick, actions }: FilmRowProps) {
 	return (
-		<li>
-			<Link href={buildFilmPath(id, title)} className={styles.resultItem} onClick={onNavigate}>
-				<Image
-					src={getThumbUrl(posterPath)}
-					alt={title}
-					width={40}
-					height={60}
-					className={styles.resultThumb}
-				/>
-				<span className={styles.resultTitleGroup}>
-					<span className={styles.resultTitle}>{title}</span>
-					<span className={styles.resultYear}>{releaseDate?.slice(0, 4)}</span>
-				</span>
-			</Link>
-		</li>
+		<Link href={href} className={styles.row} onClick={onClick}>
+			<FilmPoster
+				posterPath={posterPath}
+				alt={title}
+				width={40}
+				height={60}
+				posterSize={92}
+				status={status}
+				className={styles.thumbWrap}
+			/>
+			<span className={styles.titleGroup}>
+				<span className={styles.title}>{title}</span>
+				{year && <span className={styles.year}>{year}</span>}
+			</span>
+			{actions?.map((action, index) => (
+				<button
+					key={index}
+					ref={action.ref}
+					type="button"
+					className={styles.actionButton}
+					aria-label={action.label}
+					aria-pressed={action.pressed}
+					onClick={e => {
+						e.preventDefault();
+						e.stopPropagation();
+						action.onClick();
+					}}
+				>
+					{action.icon}
+				</button>
+			))}
+		</Link>
 	);
 }

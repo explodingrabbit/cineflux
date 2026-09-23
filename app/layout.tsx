@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import FilmHeaderBar from "@/components/FilmHeaderBar";
+import { AuthProvider } from "@/lib/cognito/client";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -23,8 +24,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={plusJakartaSans.variable}>
-        <FilmHeaderBar />
-        {children}
+        <AuthProvider>
+          <FilmHeaderBar />
+          {children}
+        </AuthProvider>
       </body>
       <GoogleAnalytics gaId="G-4MF0M4JVG1" />
     </html>
