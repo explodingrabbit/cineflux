@@ -2,12 +2,13 @@
 
 import { ComponentProps, useMemo } from "react";
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
-import { InMemoryWebStorage, WebStorageStateStore } from "oidc-client-ts";
+import { InMemoryWebStorage, SigninPopupArgs, WebStorageStateStore } from "oidc-client-ts";
 
 const redirectPath = '/auth/callback';
 const logoutPath = '/auth/signed-out';
 
 const POST_LOGOUT_RETURN_TO_KEY = 'cineflux:post-logout-return-to';
+const FORCE_ACCOUNT_PICKER_KEY = 'cineflux:force-account-picker';
 
 // Cognito's hosted-UI logout is a bare cross-origin redirect with no OIDC
 // state round-trip, so the return destination can't ride along the way it
@@ -29,6 +30,29 @@ export function consumeLogoutReturnTo(): string | null {
         return url;
     } catch {
         return null;
+    }
+}
+
+// URL-only escape hatch (/auth/logout?switchAccount=1) for the rare
+// deliberate account switch — not surfaced anywhere in the UI. Forcing
+// Google's account chooser on every sign-in would be friction the vast
+// majority of (single-account) users never need, so it's only requested for
+// the one sign-in right after this logout, then forgotten.
+export function saveForceAccountPicker(): void {
+    try {
+        window.sessionStorage.setItem(FORCE_ACCOUNT_PICKER_KEY, '1');
+    } catch {
+        // private mode / storage unavailable — falls back to default (silent) sign-in
+    }
+}
+
+export function consumeForceAccountPicker(): boolean {
+    try {
+        const value = window.sessionStorage.getItem(FORCE_ACCOUNT_PICKER_KEY);
+        window.sessionStorage.removeItem(FORCE_ACCOUNT_PICKER_KEY);
+        return value === '1';
+    } catch {
+        return false;
     }
 }
 
@@ -81,6 +105,17 @@ export const useAuth = () => {
                 // part manually instead.
                 await auth.removeUser();
                 signOutRedirect();
+            },
+            signinPopup: (args?: SigninPopupArgs) => {
+                // Set only via the /auth/logout?switchAccount=1 escape hatch
+                // — normal sign-in stays silent (Google's own session
+                // carries over) so the vast majority of single-account users
+                // never see an extra picker.
+                if (!consumeForceAccountPicker()) return auth.signinPopup(args);
+                return auth.signinPopup({
+                    ...args,
+                    extraQueryParams: { ...args?.extraQueryParams, prompt: "select_account" },
+                });
             },
         };
     }, [auth]);
