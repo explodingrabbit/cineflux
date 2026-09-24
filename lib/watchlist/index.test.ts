@@ -174,7 +174,7 @@ describe('watchlist', () => {
 
 	it('markUnwatched preserves fields other than watchedAt, e.g. tone', () => {
 		const tone: WatchlistEntry['tone'] = {
-			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, structure: 0, confidence: 'high',
+			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, logic: 0, confidence: 'high',
 		};
 		addToWatchlist(entry(1, { tone }));
 		markWatched(1);
@@ -187,7 +187,7 @@ describe('watchlist', () => {
 
 	it('setFilmTone sets tone on a matching entry and persists it', () => {
 		const tone: FilmTone = {
-			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, structure: 0, confidence: 'high',
+			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, logic: 0, confidence: 'high',
 		};
 		addToWatchlist(entry(1));
 
@@ -202,7 +202,7 @@ describe('watchlist', () => {
 		addToWatchlist(entry(1));
 
 		setFilmTone(404, {
-			energy: 0, impact: 0, world: 0, stimulus: 0, tone: 0, structure: 0, confidence: 'low',
+			energy: 0, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'low',
 		});
 
 		expect(getWatchlist()).toEqual([entry(1)]);

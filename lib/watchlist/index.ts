@@ -8,7 +8,7 @@ export type FilmTone = {
 	world: number;
 	stimulus: number;
 	tone: number;
-	structure: number;
+	logic: number;
 	confidence: 'high' | 'medium' | 'low';
 };
 

@@ -114,7 +114,7 @@ const tone: FilmTone = {
 	world: -2,
 	stimulus: 0,
 	tone: -1,
-	structure: 0,
+	logic: 0,
 	confidence: 'high',
 };
 
