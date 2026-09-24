@@ -2,14 +2,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { PUT, DELETE } from './route';
 import { getUserSub } from '@/lib/cognito/server';
-import { putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
+import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
+import { scoreFilmTone } from '@/lib/watchlist/tone';
+import type { FilmTone } from '@/lib/watchlist';
 
 vi.mock('@/lib/cognito/server', () => ({ getUserSub: vi.fn() }));
-vi.mock('@/lib/watchlist/db', () => ({ putWatchlistEntry: vi.fn(), deleteWatchlistEntry: vi.fn() }));
+vi.mock('@/lib/watchlist/db', () => ({
+	getWatchlistEntry: vi.fn(),
+	putWatchlistEntry: vi.fn(),
+	deleteWatchlistEntry: vi.fn(),
+}));
+vi.mock('@/lib/watchlist/tone', () => ({ scoreFilmTone: vi.fn() }));
 
 const mockedGetUserSub = vi.mocked(getUserSub);
+const mockedGetWatchlistEntry = vi.mocked(getWatchlistEntry);
 const mockedPut = vi.mocked(putWatchlistEntry);
 const mockedDelete = vi.mocked(deleteWatchlistEntry);
+const mockedScoreFilmTone = vi.mocked(scoreFilmTone);
+
+const tone: FilmTone = {
+	energy: 1,
+	impact: -1,
+	world: -2,
+	stimulus: 0,
+	tone: -1,
+	structure: 0,
+	confidence: 'high',
+};
 
 const params = (filmId: string) => Promise.resolve({ filmId });
 
@@ -25,8 +44,10 @@ const deleteRequest = (): NextRequest =>
 
 beforeEach(() => {
 	mockedGetUserSub.mockReset();
+	mockedGetWatchlistEntry.mockReset();
 	mockedPut.mockReset();
 	mockedDelete.mockReset();
+	mockedScoreFilmTone.mockReset();
 });
 
 describe('PUT /api/watchlist/[filmId]', () => {
@@ -123,6 +144,59 @@ describe('PUT /api/watchlist/[filmId]', () => {
 
 		const written = mockedPut.mock.calls[0][1];
 		expect('watchedAt' in written).toBe(false);
+	});
+
+	it('scores tone and persists it on a genuine new add', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue(null);
+		mockedScoreFilmTone.mockResolvedValue(tone);
+		mockedPut.mockResolvedValue(undefined);
+
+		const res = await PUT(putRequest(validBody), { params: params('27205') });
+
+		expect(res.status).toBe(200);
+		expect(mockedScoreFilmTone).toHaveBeenCalledWith('Inception', 2010);
+		const written = mockedPut.mock.calls[0][1];
+		expect(written.tone).toEqual(tone);
+		expect((await res.json()).tone).toEqual(tone);
+	});
+
+	it('reuses the existing tone and does not call scoreFilmTone on a re-PUT', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205, tone });
+		mockedPut.mockResolvedValue(undefined);
+
+		const res = await PUT(putRequest({ ...validBody, watchedAt: '2026-02-01T00:00:00.000Z' }), { params: params('27205') });
+
+		expect(res.status).toBe(200);
+		expect(mockedScoreFilmTone).not.toHaveBeenCalled();
+		const written = mockedPut.mock.calls[0][1];
+		expect(written.tone).toEqual(tone);
+	});
+
+	it('calls scoreFilmTone when an existing row has no tone yet', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205 });
+		mockedScoreFilmTone.mockResolvedValue(tone);
+		mockedPut.mockResolvedValue(undefined);
+
+		await PUT(putRequest(validBody), { params: params('27205') });
+
+		expect(mockedScoreFilmTone).toHaveBeenCalledWith('Inception', 2010);
+	});
+
+	it('still writes the entry (without tone) when scoring fails', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue(null);
+		mockedScoreFilmTone.mockRejectedValue(new Error('openai down'));
+		mockedPut.mockResolvedValue(undefined);
+
+		const res = await PUT(putRequest(validBody), { params: params('27205') });
+
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ status: 'ok' });
+		const written = mockedPut.mock.calls[0][1];
+		expect('tone' in written).toBe(false);
 	});
 });
 

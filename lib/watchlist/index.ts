@@ -2,6 +2,16 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
+export type FilmTone = {
+	energy: number;
+	impact: number;
+	world: number;
+	stimulus: number;
+	tone: number;
+	structure: number;
+	confidence: 'high' | 'medium' | 'low';
+};
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;
@@ -12,6 +22,9 @@ export type WatchlistEntry = {
 	// it carries state and date in one field, leaving room for a watched date
 	// or sorting later without another migration.
 	watchedAt?: string;
+	// Set once, the first time a film is added to a watchlist — never
+	// recomputed after that, even across re-adds or watched-status toggles.
+	tone?: FilmTone;
 };
 
 const STORAGE_KEY = 'cineflux:watchlist';
@@ -111,13 +124,8 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 	const current = getSnapshot().find(e => e.filmId === filmId);
 	if (!current) return null;
 
-	const updated: WatchlistEntry = {
-		filmId: current.filmId,
-		title: current.title,
-		year: current.year,
-		posterPath: current.posterPath,
-		addedAt: current.addedAt,
-	};
+	const updated: WatchlistEntry = { ...current };
+	delete updated.watchedAt;
 	setStore(prev => prev.map(e => (e.filmId === filmId ? updated : e)));
 	return updated;
 };
@@ -126,6 +134,14 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 // result after a sign-in sync, once DynamoDB becomes the source of truth.
 export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
 	setStore(() => entries);
+};
+
+// Applies a tone score computed server-side back onto the local copy — the
+// immediate round trip for a fresh add, ahead of the next sign-in sync that
+// would otherwise be the only way it reaches localStorage. A no-op if the
+// film isn't (or is no longer) on the local watchlist.
+export const setFilmTone = (filmId: number, tone: FilmTone): void => {
+	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, tone } : e)));
 };
 
 export const useWatchlist = () => {

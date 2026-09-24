@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
-import { queryWatchlistEntries, putWatchlistEntry, deleteWatchlistEntry, toItem, fromItem } from './db';
-import type { WatchlistEntry } from './index';
+import { GetCommand, QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { getWatchlistEntry, queryWatchlistEntries, putWatchlistEntry, deleteWatchlistEntry, toItem, fromItem } from './db';
+import type { WatchlistEntry, FilmTone } from './index';
 
 const fakeClient = () => ({ send: vi.fn() });
 
@@ -11,6 +11,16 @@ const entry: WatchlistEntry = {
 	year: 2010,
 	posterPath: '/poster.jpg',
 	addedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const tone: FilmTone = {
+	energy: 1,
+	impact: -1,
+	world: -2,
+	stimulus: 0,
+	tone: -1,
+	structure: 0,
+	confidence: 'high',
 };
 
 describe('watchlist/db', () => {
@@ -30,6 +40,52 @@ describe('watchlist/db', () => {
 	it('toItem omits watchedAt entirely (not as undefined) when the entry is unwatched', () => {
 		const item = toItem('user-1', entry);
 		expect('watchedAt' in item).toBe(false);
+	});
+
+	it('toItem/fromItem round-trip an entry with a tone score', () => {
+		const scored: WatchlistEntry = { ...entry, tone };
+		const item = toItem('user-1', scored);
+		expect(item.tone).toEqual(tone);
+		expect(fromItem(item)).toEqual(scored);
+	});
+
+	it('toItem omits tone entirely (not as undefined) when absent', () => {
+		const item = toItem('user-1', entry);
+		expect('tone' in item).toBe(false);
+	});
+
+	it('getWatchlistEntry sends a Get keyed by userId + stringified filmId', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({ Item: undefined });
+
+		await getWatchlistEntry('user-1', 27205, client);
+
+		expect(client.send).toHaveBeenCalledTimes(1);
+		const command = client.send.mock.calls[0][0];
+		expect(command).toBeInstanceOf(GetCommand);
+		expect(command.input.Key).toEqual({ userId: 'user-1', filmId: '27205' });
+	});
+
+	it('getWatchlistEntry returns null when Item is undefined', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+
+		expect(await getWatchlistEntry('user-1', 27205, client)).toBeNull();
+	});
+
+	it('getWatchlistEntry maps a tone-bearing Item back to WatchlistEntry', async () => {
+		const client = fakeClient();
+		const scored: WatchlistEntry = { ...entry, tone };
+		client.send.mockResolvedValue({ Item: toItem('user-1', scored) });
+
+		expect(await getWatchlistEntry('user-1', 27205, client)).toEqual(scored);
+	});
+
+	it('getWatchlistEntry propagates a send rejection', async () => {
+		const client = fakeClient();
+		client.send.mockRejectedValue(new Error('dynamo down'));
+
+		await expect(getWatchlistEntry('user-1', 27205, client)).rejects.toThrow('dynamo down');
 	});
 
 	it('queryWatchlistEntries sends a Query on the userId partition key', async () => {

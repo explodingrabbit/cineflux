@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getUserSub } from '@/lib/cognito/server';
-import { putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
+import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
+import { scoreFilmTone } from '@/lib/watchlist/tone';
+import type { FilmTone } from '@/lib/watchlist';
 
 export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watchlist/[filmId]'>) => {
 	const sub = await getUserSub(req);
@@ -20,6 +22,22 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			return NextResponse.json({ status: 'error', error: 'Missing title or addedAt' }, { status: 400 });
 		}
 
+		const existing = await getWatchlistEntry(sub, filmId);
+
+		// Score only on a genuine new add or a row that predates this feature
+		// (no tone yet) — never on a re-PUT of an already-scored entry, e.g. a
+		// watched/unwatched toggle re-sending the full entry. Fails open: an
+		// OpenAI error must not block the watchlist write, same convention as
+		// the fail-open comments in lib/watchlist/sync.ts.
+		let tone: FilmTone | undefined = existing?.tone;
+		if (!tone) {
+			try {
+				tone = await scoreFilmTone(body.title, typeof body.year === 'number' ? body.year : null);
+			} catch (error) {
+				console.error(`[watchlist] tone scoring failed for filmId=${filmId}:`, error);
+			}
+		}
+
 		await putWatchlistEntry(sub, {
 			filmId,
 			title: body.title,
@@ -30,9 +48,10 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			// (e.g. when un-watching) correctly clears it, same as any other
 			// field.
 			...(typeof body.watchedAt === 'string' ? { watchedAt: body.watchedAt } : {}),
+			...(tone ? { tone } : {}),
 		});
 
-		return NextResponse.json({ status: 'ok' }, { status: 200 });
+		return NextResponse.json({ status: 'ok', ...(tone ? { tone } : {}) }, { status: 200 });
 	} catch (error) {
 		return NextResponse.json(
 			{ status: 'error', error: error instanceof Error ? error.message : String(error) },

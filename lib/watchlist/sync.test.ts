@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
 import { useAuth } from '../cognito/client';
-import { addToWatchlist, getWatchlist, __resetWatchlistForTests, type WatchlistEntry } from './index';
+import { addToWatchlist, getWatchlist, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
 import {
 	syncWatchlistOnSignIn,
 	addToWatchlistRemote,
@@ -108,7 +108,35 @@ describe('syncWatchlistOnSignIn', () => {
 	});
 });
 
+const tone: FilmTone = {
+	energy: 1,
+	impact: -1,
+	world: -2,
+	stimulus: 0,
+	tone: -1,
+	structure: 0,
+	confidence: 'high',
+};
+
 describe('addToWatchlistRemote', () => {
+	it('applies a tone from an ok response onto the local entry', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('leaves the local entry untouched on a non-ok response', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }, false));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].tone).toBeUndefined();
+	});
+
 	it('PUTs the entry fields (without filmId) to /api/watchlist/<filmId>', async () => {
 		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
 

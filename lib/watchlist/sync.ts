@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { useAuth } from '@/lib/cognito/client';
-import { getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } from '@/lib/watchlist';
+import { getWatchlist, replaceWatchlist, setFilmTone, useWatchlist, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
 
 // Module-level, not per-hook-instance: useSyncedWatchlist mounts in more than
 // one place at once (e.g. WatchlistPanel and the film detail layout), and a
@@ -85,7 +85,7 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 // is enough — no separate endpoint needed for that.
 export async function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
 	try {
-		await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
+		const res = await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({
@@ -96,6 +96,13 @@ export async function addToWatchlistRemote(accessToken: string, entry: Watchlist
 				...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
 			}),
 		});
+		if (!res.ok) return;
+
+		// A film's tone is computed server-side; this is the immediate path
+		// for it to reach the local copy, rather than waiting on a later
+		// sign-in sync (see mergeEntries in ./merge.ts for that path).
+		const data: { tone?: FilmTone } = await res.json();
+		if (data.tone) setFilmTone(entry.filmId, data.tone);
 	} catch {
 		// see syncWatchlistOnSignIn
 	}

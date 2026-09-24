@@ -10,8 +10,10 @@ import {
 	replaceWatchlist,
 	markWatched,
 	markUnwatched,
+	setFilmTone,
 	__resetWatchlistForTests,
 	type WatchlistEntry,
+	type FilmTone,
 } from './index';
 
 const STORAGE_KEY = 'cineflux:watchlist';
@@ -168,6 +170,42 @@ describe('watchlist', () => {
 
 	it('markUnwatched returns null and does nothing for a filmId not on the watchlist', () => {
 		expect(markUnwatched(404)).toBeNull();
+	});
+
+	it('markUnwatched preserves fields other than watchedAt, e.g. tone', () => {
+		const tone: WatchlistEntry['tone'] = {
+			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, structure: 0, confidence: 'high',
+		};
+		addToWatchlist(entry(1, { tone }));
+		markWatched(1);
+
+		const updated = markUnwatched(1);
+
+		expect(updated?.tone).toEqual(tone);
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('setFilmTone sets tone on a matching entry and persists it', () => {
+		const tone: FilmTone = {
+			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, structure: 0, confidence: 'high',
+		};
+		addToWatchlist(entry(1));
+
+		setFilmTone(1, tone);
+
+		expect(getWatchlist()[0].tone).toEqual(tone);
+		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+		expect(stored[0].tone).toEqual(tone);
+	});
+
+	it('setFilmTone is a no-op for a filmId not on the watchlist', () => {
+		addToWatchlist(entry(1));
+
+		setFilmTone(404, {
+			energy: 0, impact: 0, world: 0, stimulus: 0, tone: 0, structure: 0, confidence: 'low',
+		});
+
+		expect(getWatchlist()).toEqual([entry(1)]);
 	});
 
 	it('markWatched/markUnwatched never touch addedAt or other entries', () => {

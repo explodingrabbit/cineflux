@@ -1,7 +1,7 @@
 import 'server-only';
-import { QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, DdbClient, tableName } from '@/lib/dynamodb/client';
-import type { WatchlistEntry } from '@/lib/watchlist';
+import type { WatchlistEntry, FilmTone } from '@/lib/watchlist';
 
 const TABLE_NAME = tableName('Watchlists');
 
@@ -16,6 +16,7 @@ export type WatchlistItem = {
 	posterPath: string | null;
 	addedAt: string;
 	watchedAt?: string;
+	tone?: FilmTone;
 };
 
 export const toItem = (userId: string, entry: WatchlistEntry): WatchlistItem => ({
@@ -26,6 +27,7 @@ export const toItem = (userId: string, entry: WatchlistEntry): WatchlistItem => 
 	posterPath: entry.posterPath,
 	addedAt: entry.addedAt,
 	...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
+	...(entry.tone ? { tone: entry.tone } : {}),
 });
 
 export const fromItem = (item: WatchlistItem): WatchlistEntry => ({
@@ -35,7 +37,23 @@ export const fromItem = (item: WatchlistItem): WatchlistEntry => ({
 	posterPath: item.posterPath,
 	addedAt: item.addedAt,
 	...(item.watchedAt ? { watchedAt: item.watchedAt } : {}),
+	...(item.tone ? { tone: item.tone } : {}),
 });
+
+// Single-item read, distinct from queryWatchlistEntries (all of a user's
+// rows) — used by the watchlist PUT route to check whether a film already
+// has a tone score before deciding whether to call OpenAI again.
+export async function getWatchlistEntry(
+	userId: string,
+	filmId: WatchlistEntry['filmId'],
+	client: DdbClient = ddb
+): Promise<WatchlistEntry | null> {
+	const result = await client.send(new GetCommand({
+		TableName: TABLE_NAME,
+		Key: { userId, filmId: String(filmId) },
+	}));
+	return result.Item ? fromItem(result.Item as WatchlistItem) : null;
+}
 
 export async function queryWatchlistEntries(userId: string, client: DdbClient = ddb): Promise<WatchlistEntry[]> {
 	const result = await client.send(new QueryCommand({
