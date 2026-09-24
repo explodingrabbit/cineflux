@@ -1,4 +1,12 @@
-import type { CompletionUsage } from "openai/resources/completions";
+import "server-only";
+import OpenAI from 'openai';
+import type { CompletionUsage } from 'openai/resources/completions';
+import { getParameter, SSM_PARAMS } from '@/lib/ssm';
+
+export const createClient = async (): Promise<OpenAI> => {
+	const apiKey = await getParameter(SSM_PARAMS.OPENAI_API_KEY);
+	return new OpenAI({ apiKey });
+};
 
 // $ per 1,000,000 tokens. Source: OpenAI's pricing page — NOT fetched
 // programmatically, since OpenAI doesn't expose price via the API. Treat
@@ -32,4 +40,22 @@ export function estimateCost(model: string, usage: CompletionUsage | undefined):
 		(cachedTokens / 1_000_000) * (rate.cachedInput ?? rate.input * 0.1) +
 		(usage.completion_tokens / 1_000_000) * rate.output
 	);
+}
+
+/**
+ * Logs the duration and estimated cost of one chat completion call.
+ * `label` is the caller's full log-line prefix through the "took"/"in"
+ * verb — e.g. `[film-suggestions] thematic OpenAI call for "${movie.title}" took`
+ * — so each call site keeps its own exact existing wording; this only
+ * appends the shared `${duration}ms, ${costLabel}` suffix.
+ */
+export function logCompletionCost(
+	label: string,
+	model: string,
+	usage: CompletionUsage | undefined,
+	startedAt: number,
+): void {
+	const cost = estimateCost(model, usage);
+	const costLabel = cost === null ? "cost unknown" : `~$${cost.toFixed(5)}`;
+	console.info(`${label} ${Date.now() - startedAt}ms, ${costLabel}`);
 }

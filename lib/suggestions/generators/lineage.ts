@@ -1,8 +1,6 @@
 import 'server-only';
-import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
-import { estimateCost } from '@/lib/ai-cost';
-import { getParameter, SSM_PARAMS } from '@/lib/ssm';
+import { createClient, logCompletionCost } from '@/lib/openai/client';
 import { resolveTitleToTmdb } from '@/lib/tmdb/resolve';
 import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 import { DISPLAY_KIND_LABELS, type SuggestionGroup, type SuggestionFilm, type LineageRelationship } from '../types';
@@ -14,7 +12,7 @@ import { DISPLAY_KIND_LABELS, type SuggestionGroup, type SuggestionFilm, type Li
 // gpt-5.4 correctly split it into direct_source (Nightmare Alley) and
 // direct_influence (Freaks). No amount of prompt tuning fixed this on mini —
 // it's a knowledge-depth gap, not a categorization-instruction gap. The
-// extra cost (~3.3x mini's per-token rate, see lib/ai-cost.ts) is
+// extra cost (~3.3x mini's per-token rate, see lib/openai/client.ts) is
 // acceptable here because Lineage is fetched lazily per tab-open and
 // cached per film, unlike Thematic which fires on every page load.
 const MODEL = "gpt-5.4";
@@ -136,8 +134,7 @@ export async function generateLineageGroups(
 ): Promise<SuggestionGroup[]> {
 	const director = credits.crew.find((c: CrewMember) => c.job === 'Director');
 
-	const apiKey = await getParameter(SSM_PARAMS.OPENAI_API_KEY);
-	const client = new OpenAI({ apiKey });
+	const client = await createClient();
 
 	const prompt = buildLineagePrompt({
 		title: movie.title,
@@ -193,11 +190,7 @@ export async function generateLineageGroups(
 		function_call: { name: 'generate_film_lineage' },
 	});
 
-	const cost = estimateCost(MODEL, aiRes.usage);
-	const costLabel = cost === null ? "cost unknown" : `~$${cost.toFixed(5)}`;
-	console.info(
-		`[film-suggestions] lineage OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms, ${costLabel}`
-	);
+	logCompletionCost(`[film-suggestions] lineage OpenAI call for "${movie.title}" took`, MODEL, aiRes.usage, startedAt);
 
 	const call = aiRes.choices[0]?.message?.function_call;
 	const parsed = JSON.parse(call?.arguments ?? '{}') as Record<

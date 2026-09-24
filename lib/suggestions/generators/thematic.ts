@@ -1,8 +1,6 @@
 import 'server-only';
-import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
-import { estimateCost } from '@/lib/ai-cost';
-import { getParameter, SSM_PARAMS } from '@/lib/ssm';
+import { createClient, logCompletionCost } from '@/lib/openai/client';
 import type { SuggestionGroup, SuggestionFilm, SuggestionDimension } from '../types';
 
 const MODEL = "gpt-5.4-mini";
@@ -91,9 +89,7 @@ export async function generateThematicGroups(
 	};
 
 	// --- Step 2. Ask AI to create roadmap ---
-	const apiKey = await getParameter(SSM_PARAMS.OPENAI_API_KEY);
-
-	const client = new OpenAI({ apiKey });
+	const client = await createClient();
 
 	const prompt = buildFilmPathsPrompt({
 		title: movie.title,
@@ -154,11 +150,7 @@ export async function generateThematicGroups(
 		}],
 		function_call: { name: "generate_film_suggestions" }
 	});
-	const cost = estimateCost(MODEL, aiRes.usage);
-	const costLabel = cost === null ? "cost unknown" : `~$${cost.toFixed(5)}`;
-	console.info(
-		`[film-suggestions] thematic OpenAI call for "${movie.title}" took ${Date.now() - startedAt}ms, ${costLabel}`
-	);
+	logCompletionCost(`[film-suggestions] thematic OpenAI call for "${movie.title}" took`, MODEL, aiRes.usage, startedAt);
 
 	const roadmap = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(roadmap) as {
