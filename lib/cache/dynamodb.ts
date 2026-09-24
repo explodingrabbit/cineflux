@@ -1,3 +1,4 @@
+import "server-only";
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, tableName } from "@/lib/dynamodb/client";
 import { FILM_PATHS_CACHE_VERSION, FILM_LINEAGE_CACHE_VERSION, type FilmSuggestions, type FilmLineage } from "@/lib/suggestions/types";

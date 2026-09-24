@@ -1,3 +1,4 @@
+import 'server-only';
 import { QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, DdbClient, tableName } from '@/lib/dynamodb/client';
 import type { WatchlistEntry } from '@/lib/watchlist';

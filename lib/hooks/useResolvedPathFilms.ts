@@ -2,8 +2,8 @@
 
 import useSWR from 'swr';
 import type { PathFilm, ResolvedPathFilm } from '@/components/PathFilmCard';
-import { SearchFilmsResult } from '@/lib/tmdb/search';
-import { normalizeTitle } from '@/lib/tmdb/resolve';
+import type { SearchFilmsResult } from '@/lib/tmdb/search';
+import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 
 const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
 	if (film.id && film.poster_path) return film;

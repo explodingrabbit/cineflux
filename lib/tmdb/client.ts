@@ -1,3 +1,4 @@
+import 'server-only';
 import createOpenapiClient from 'openapi-fetch';
 import type { paths } from '@/types/tmdb.v4';
 import { getParameter, SSM_PARAMS } from '@/lib/ssm';

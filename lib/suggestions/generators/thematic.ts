@@ -1,3 +1,4 @@
+import 'server-only';
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 import { estimateCost } from '@/lib/ai-cost';

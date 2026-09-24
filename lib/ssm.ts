@@ -1,3 +1,4 @@
+import "server-only";
 import { SSMClient, GetParameterCommand } from "@aws-sdk/client-ssm";
 
 export const SSM_PARAMS = {

@@ -1,8 +1,10 @@
+import 'server-only';
 import OpenAI from 'openai';
 import { getFilmData, type CrewMember } from '@/lib/tmdb/film';
 import { estimateCost } from '@/lib/ai-cost';
 import { getParameter, SSM_PARAMS } from '@/lib/ssm';
-import { normalizeTitle, resolveTitleToTmdb } from '@/lib/tmdb/resolve';
+import { resolveTitleToTmdb } from '@/lib/tmdb/resolve';
+import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 import { DISPLAY_KIND_LABELS, type SuggestionGroup, type SuggestionFilm, type LineageRelationship } from '../types';
 
 // Full gpt-5.4, not the -mini used for Thematic. Tested side-by-side on an

@@ -1,3 +1,4 @@
+import 'server-only';
 import { getFilmData } from '@/lib/tmdb/film';
 import { generateThematicGroups } from './generators/thematic';
 import { generateLineageGroups } from './generators/lineage';
