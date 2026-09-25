@@ -12,6 +12,48 @@ export type FilmTone = {
 	confidence: 'high' | 'medium' | 'low';
 };
 
+export const MOOD_AXES = ['energy', 'impact', 'world', 'stimulus', 'tone', 'logic'] as const;
+export type MoodAxis = (typeof MOOD_AXES)[number];
+
+// -1/1 = which pole of the axis is picked, 0 = "Any" (axis not filtered).
+export type MoodFilter = Record<MoodAxis, -1 | 0 | 1>;
+
+export const EMPTY_MOOD_FILTER: MoodFilter = {
+	energy: 0,
+	impact: 0,
+	world: 0,
+	stimulus: 0,
+	tone: 0,
+	logic: 0,
+};
+
+// Single source of truth for axis copy — read by both the filter grid and the
+// summary pill so their labels can't drift apart.
+export const MOOD_AXIS_LABELS: Record<MoodAxis, { negative: string; positive: string; legend: string }> = {
+	energy: { negative: 'Slow burn', positive: 'Fast paced', legend: 'Energy' },
+	impact: { negative: 'Bleak', positive: 'Hopeful', legend: 'Impact' },
+	world: { negative: 'Grounded', positive: 'Fantastical', legend: 'World' },
+	stimulus: { negative: 'Realistic', positive: 'Stylised', legend: 'Stimulus' },
+	tone: { negative: 'Earnest', positive: 'Self-aware', legend: 'Tone' },
+	logic: { negative: 'Legible', positive: 'Surreal', legend: 'Logic' },
+};
+
+// A film with no tone score at all can't match any active filter — there's
+// nothing to check it against. 0 is treated as a genuine "balanced" score
+// (the scoring prompt asks for that explicitly), so a picked pole requires a
+// strict sign match rather than a >=1 magnitude threshold.
+export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
+	const pickedAxes = MOOD_AXES.filter(axis => filter[axis] !== 0);
+	if (pickedAxes.length === 0) return true;
+	if (!entry.tone) return false;
+
+	return pickedAxes.every(axis => {
+		const pick = filter[axis];
+		const score = entry.tone![axis];
+		return pick === -1 ? score < 0 : score > 0;
+	});
+};
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;

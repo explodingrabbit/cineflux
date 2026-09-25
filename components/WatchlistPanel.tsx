@@ -1,15 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/react';
+import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import Button from './Button';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
+import FilterSummaryPill from './FilterSummaryPill';
+import MoodFilterPanel from './MoodFilterPanel';
 import Spinner from './Spinner';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
+import { EMPTY_MOOD_FILTER, matchesMoodFilter, type MoodFilter } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
@@ -29,6 +32,8 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
+	const [viewMode, setViewMode] = useState<'list' | 'filters'>('list');
+	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const pendingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 	// Set right before an interaction that removes a row a screen reader/
@@ -101,10 +106,61 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
-	const queue = watchlist.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
-	const watched = watchlist
+	const moodFiltered = watchlist.filter(entry => matchesMoodFilter(entry, moodFilter));
+	const matchCount = moodFiltered.length;
+	const hiddenCount = watchlist.length - matchCount;
+
+	const queue = moodFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
+	const watched = moodFiltered
 		.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 		.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
+
+	const handleShowAll = () => setMoodFilter(EMPTY_MOOD_FILTER);
+
+	if (viewMode === 'filters') {
+		return (
+			<DialogPanel
+				dialogRef={dialogRef}
+				onBackdropClick={handleBackdropClick}
+				ariaLabelledBy="watchlist-panel-title"
+			>
+				<div className={styles.filtersHeader}>
+					<button
+						type="button"
+						className={styles.backButton}
+						aria-label="Back to watchlist"
+						onClick={() => setViewMode('list')}
+					>
+						<ArrowLeft size={18} weight="bold" aria-hidden="true" />
+					</button>
+					<h2 id="watchlist-panel-title" className={styles.filtersTitle} ref={titleRef} tabIndex={-1}>
+						Filters
+					</h2>
+					<button
+						type="button"
+						className={styles.resetButton}
+						onClick={() => {
+							setMoodFilter(EMPTY_MOOD_FILTER);
+							setViewMode('list');
+						}}
+					>
+						Reset all
+					</button>
+				</div>
+				<div className={styles.filtersBody}>
+					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
+				</div>
+				<div className={styles.filtersFooter}>
+					<span className={styles.filtersFooterCount}>
+						{matchCount} of {watchlist.length} films match
+					</span>
+					<Button commit onClick={() => setViewMode('list')}>
+						Show {matchCount} films
+					</Button>
+				</div>
+			</DialogPanel>
+		);
+	}
 
 	return (
 		<DialogPanel
@@ -113,9 +169,28 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 			ariaLabelledBy="watchlist-panel-title"
 		>
 			<h2 id="watchlist-panel-title" className={styles.title} ref={titleRef} tabIndex={-1}>Watchlist</h2>
+			<div className={styles.controls}>
+				<FilterSummaryPill
+					filter={moodFilter}
+					onEdit={() => setViewMode('filters')}
+					onClear={handleShowAll}
+				/>
+				<span className={styles.count}>
+					{hiddenCount > 0
+						? `${matchCount} of ${watchlist.length} films`
+						: `${watchlist.length} film${watchlist.length === 1 ? '' : 's'}`}
+				</span>
+			</div>
 			<div className={styles.results}>
-				{queue.length === 0 && watched.length === 0 ? (
+				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
+				) : queue.length === 0 && watched.length === 0 ? (
+					<p className={styles.empty}>
+						No films on your watchlist match these filters.{' '}
+						<button type="button" className={styles.showAllButton} onClick={handleShowAll}>
+							Show all
+						</button>
+					</p>
 				) : (
 					<>
 						{queue.length === 0 ? (
@@ -208,6 +283,14 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 									))}
 								</ul>
 							</details>
+						)}
+						{hiddenCount > 0 && (
+							<p className={styles.hiddenNote}>
+								{hiddenCount} more film{hiddenCount === 1 ? '' : 's'} hidden by filters ·{' '}
+								<button type="button" className={styles.showAllButton} onClick={handleShowAll}>
+									Show all
+								</button>
+							</p>
 						)}
 					</>
 				)}
