@@ -143,7 +143,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						<ArrowLeft size={18} weight="bold" aria-hidden="true" />
 					</button>
 					<h2 id="watchlist-panel-title" className={styles.filtersTitle} ref={titleRef} tabIndex={-1}>
-						Filters
+						What to watch
 					</h2>
 					<button
 						type="button"
