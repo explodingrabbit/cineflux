@@ -12,7 +12,7 @@ import MoodFilterPanel from './MoodFilterPanel';
 import Spinner from './Spinner';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { EMPTY_MOOD_FILTER, matchesMoodFilter, type MoodFilter } from '@/lib/watchlist';
+import { EMPTY_MOOD_FILTER, isMoodFilterActive, matchesMoodFilter, moodMatchStrength, type MoodFilter } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
@@ -110,10 +110,19 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const matchCount = moodFiltered.length;
 	const hiddenCount = watchlist.length - matchCount;
 
-	const queue = moodFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
-	const watched = moodFiltered
-		.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
-		.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
+	// While filtering, the strongest matches lead — everything already passes
+	// the filter, so ranking by how strongly it leans toward the picked poles
+	// is more useful here than the usual watched-recency order.
+	const orderedFiltered = isMoodFilterActive(moodFilter)
+		? [...moodFiltered].sort((a, b) => moodMatchStrength(b, moodFilter) - moodMatchStrength(a, moodFilter))
+		: moodFiltered;
+
+	const queue = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
+	const watched = isMoodFilterActive(moodFilter)
+		? orderedFiltered.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
+		: orderedFiltered
+			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
+			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
 
 	const handleShowAll = () => setMoodFilter(EMPTY_MOOD_FILTER);
 

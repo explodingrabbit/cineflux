@@ -54,6 +54,19 @@ export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): bo
 	});
 };
 
+export const isMoodFilterActive = (filter: MoodFilter): boolean =>
+	MOOD_AXES.some(axis => filter[axis] !== 0);
+
+// How strongly a film leans toward the picked poles, summed across every
+// picked axis (each axis is -2..+2, so a stronger lean has a bigger
+// magnitude) — only meaningful for an entry that already passes
+// matchesMoodFilter, since a picked axis is otherwise guaranteed to be on
+// the right side of zero. Used to rank matches, not to decide them.
+export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number => {
+	if (!entry.tone) return 0;
+	return MOOD_AXES.reduce((total, axis) => (filter[axis] === 0 ? total : total + Math.abs(entry.tone![axis])), 0);
+};
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;

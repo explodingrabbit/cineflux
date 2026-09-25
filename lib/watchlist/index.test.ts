@@ -11,9 +11,14 @@ import {
 	markWatched,
 	markUnwatched,
 	setFilmTone,
+	matchesMoodFilter,
+	isMoodFilterActive,
+	moodMatchStrength,
+	EMPTY_MOOD_FILTER,
 	__resetWatchlistForTests,
 	type WatchlistEntry,
 	type FilmTone,
+	type MoodFilter,
 } from './index';
 
 const STORAGE_KEY = 'cineflux:watchlist';
@@ -251,5 +256,73 @@ describe('watchlist', () => {
 		});
 
 		expect(b.result.current.watchlist.map(e => e.filmId)).toEqual([1]);
+	});
+});
+
+describe('mood filter', () => {
+	const tone: FilmTone = {
+		energy: 2, impact: -2, world: 1, stimulus: -1, tone: 0, logic: 0, confidence: 'high',
+	};
+
+	const filterFor = (overrides: Partial<MoodFilter>): MoodFilter => ({ ...EMPTY_MOOD_FILTER, ...overrides });
+
+	describe('isMoodFilterActive', () => {
+		it('is false when nothing is picked', () => {
+			expect(isMoodFilterActive(EMPTY_MOOD_FILTER)).toBe(false);
+		});
+
+		it('is true when any single axis is picked', () => {
+			expect(isMoodFilterActive(filterFor({ impact: -1 }))).toBe(true);
+		});
+	});
+
+	describe('matchesMoodFilter', () => {
+		it('matches everything when no axis is picked, including an unscored entry', () => {
+			expect(matchesMoodFilter(entry(1), EMPTY_MOOD_FILTER)).toBe(true);
+			expect(matchesMoodFilter(entry(1, { tone }), EMPTY_MOOD_FILTER)).toBe(true);
+		});
+
+		it('excludes an unscored entry once any axis is picked', () => {
+			expect(matchesMoodFilter(entry(1), filterFor({ impact: -1 }))).toBe(false);
+		});
+
+		it('requires a strict sign match on every picked axis', () => {
+			const filter = filterFor({ energy: 1, impact: -1 }); // fast paced + bleak
+			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(true); // energy: 2, impact: -2
+
+			const wrongDirection = filterFor({ energy: -1 }); // slow burn, but tone.energy is +2
+			expect(matchesMoodFilter(entry(1, { tone }), wrongDirection)).toBe(false);
+		});
+
+		it('treats a genuinely balanced (0) score as matching neither pole', () => {
+			const filter = filterFor({ tone: 1 }); // tone axis is 0 (balanced) above
+			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(false);
+			expect(matchesMoodFilter(entry(1, { tone }), filterFor({ tone: -1 }))).toBe(false);
+		});
+	});
+
+	describe('moodMatchStrength', () => {
+		it('is 0 when no axis is picked, regardless of tone', () => {
+			expect(moodMatchStrength(entry(1, { tone }), EMPTY_MOOD_FILTER)).toBe(0);
+		});
+
+		it('is 0 for an unscored entry even when axes are picked', () => {
+			expect(moodMatchStrength(entry(1), filterFor({ impact: -1 }))).toBe(0);
+		});
+
+		it('sums the magnitude of only the picked axes', () => {
+			// impact: -2 (picked) + world: 1 (picked); energy: 2 is not picked, so
+			// it must not contribute despite being the largest magnitude.
+			const filter = filterFor({ impact: -1, world: 1 });
+			expect(moodMatchStrength(entry(1, { tone }), filter)).toBe(3);
+		});
+
+		it('ranks a stronger lean above a weaker one on the same picked axis', () => {
+			const filter = filterFor({ energy: 1 });
+			const strong = entry(1, { tone: { ...tone, energy: 2 } });
+			const weak = entry(2, { tone: { ...tone, energy: 1 } });
+
+			expect(moodMatchStrength(strong, filter)).toBeGreaterThan(moodMatchStrength(weak, filter));
+		});
 	});
 });
