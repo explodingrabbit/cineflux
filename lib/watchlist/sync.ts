@@ -66,7 +66,21 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		}
 
 		const data: { entries?: WatchlistEntry[] } = await res.json();
-		if (Array.isArray(data.entries)) replaceWatchlist(data.entries);
+		if (Array.isArray(data.entries)) {
+			// This request's own snapshot of the local watchlist (sent in the
+			// body above) was taken before this async round trip — an
+			// addToWatchlistRemote PUT for a film added around the same time
+			// can land its tone into the local store after that snapshot but
+			// before this response does. Without this, replacing the whole
+			// store with a response that predates that tone would erase it,
+			// even though it's already sitting in local storage right now.
+			const currentTones = new Map(getWatchlist().map(entry => [entry.filmId, entry.tone]));
+			replaceWatchlist(data.entries.map(entry => {
+				if (entry.tone) return entry;
+				const tone = currentTones.get(entry.filmId);
+				return tone ? { ...entry, tone } : entry;
+			}));
+		}
 	} catch {
 		// offline / request failed — local watchlist stays as the source of
 		// truth until the next successful sign-in sync
@@ -76,6 +90,26 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 	}
 }
 
+// addToWatchlistRemote is reused for add/markWatched/markUnwatched, and
+// removeFromWatchlistRemote is its own DELETE — all writes to the same row.
+// The PUT route reads the row's existing tone once, then writes; if two of
+// these overlap for the same filmId (e.g. "Mark as watched" clicked right
+// after "Add to watchlist", before its tone-scoring round trip lands), both
+// requests can see no tone yet, and whichever write lands last wins outright
+// — silently dropping the other's tone. Chaining per filmId so a call only
+// starts once every earlier one for that filmId has actually landed closes
+// that race (and stops it double-scoring the same film in the process).
+const pendingByFilmId = new Map<number, Promise<void>>();
+
+function serializedByFilmId(filmId: number, run: () => Promise<void>): Promise<void> {
+	const next = (pendingByFilmId.get(filmId) ?? Promise.resolve()).then(run, run);
+	pendingByFilmId.set(filmId, next);
+	next.finally(() => {
+		if (pendingByFilmId.get(filmId) === next) pendingByFilmId.delete(filmId);
+	});
+	return next;
+}
+
 // Fire-and-forget, fail-open exactly like syncWatchlistOnSignIn above: the
 // local mutation has already happened by the time these are called, so a
 // failed request here just means the account copy is stale until the next
@@ -83,37 +117,41 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 // Also used to push a watched/unwatched change: the PUT fully overwrites the
 // remote item, so re-sending the entry's current watchedAt (present or not)
 // is enough — no separate endpoint needed for that.
-export async function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
-	try {
-		const res = await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				title: entry.title,
-				year: entry.year,
-				posterPath: entry.posterPath,
-				addedAt: entry.addedAt,
-				...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
-			}),
-		});
-		if (!res.ok) return;
+export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
+	return serializedByFilmId(entry.filmId, async () => {
+		try {
+			const res = await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title: entry.title,
+					year: entry.year,
+					posterPath: entry.posterPath,
+					addedAt: entry.addedAt,
+					...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
+				}),
+			});
+			if (!res.ok) return;
 
-		// A film's tone is computed server-side; this is the immediate path
-		// for it to reach the local copy, rather than waiting on a later
-		// sign-in sync (see mergeEntries in ./merge.ts for that path).
-		const data: { tone?: FilmTone } = await res.json();
-		if (data.tone) setFilmTone(entry.filmId, data.tone);
-	} catch {
-		// see syncWatchlistOnSignIn
-	}
+			// A film's tone is computed server-side; this is the immediate path
+			// for it to reach the local copy, rather than waiting on a later
+			// sign-in sync (see mergeEntries in ./merge.ts for that path).
+			const data: { tone?: FilmTone } = await res.json();
+			if (data.tone) setFilmTone(entry.filmId, data.tone);
+		} catch {
+			// see syncWatchlistOnSignIn
+		}
+	});
 }
 
-export async function removeFromWatchlistRemote(accessToken: string, filmId: number): Promise<void> {
-	try {
-		await authFetch(`/api/watchlist/${filmId}`, accessToken, { method: 'DELETE' });
-	} catch {
-		// see syncWatchlistOnSignIn
-	}
+export function removeFromWatchlistRemote(accessToken: string, filmId: number): Promise<void> {
+	return serializedByFilmId(filmId, async () => {
+		try {
+			await authFetch(`/api/watchlist/${filmId}`, accessToken, { method: 'DELETE' });
+		} catch {
+			// see syncWatchlistOnSignIn
+		}
+	});
 }
 
 // Composes the local watchlist store with remote sync so callers can mutate

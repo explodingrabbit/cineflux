@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isValidEntry, mergeEntries } from './merge';
-import type { WatchlistEntry } from './index';
+import type { FilmTone, WatchlistEntry } from './index';
 
 const entry = (filmId: number, addedAt: string, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -132,6 +132,46 @@ describe('watchlist/merge', () => {
 
 			expect(merged.title).toBe('Earlier add');
 			expect(merged.watchedAt).toBe('2026-01-10T00:00:00.000Z');
+		});
+	});
+
+	describe('tone', () => {
+		const tone: FilmTone = {
+			energy: 1,
+			impact: -1,
+			world: -2,
+			stimulus: 0,
+			tone: -1,
+			logic: 0,
+			confidence: 'high',
+		};
+
+		it('carries a local-only tone across unchanged', () => {
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { tone })];
+			expect(mergeEntries([], local)[0].tone).toEqual(tone);
+		});
+
+		it('carries a remote-only tone across unchanged', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { tone })];
+			expect(mergeEntries(remote, [])[0].tone).toEqual(tone);
+		});
+
+		it('does not depend on which side won the base fields — a toneless copy racing in must not erase an already-computed tone', () => {
+			// Mirrors the watchedAt case above: the side with the tone isn't
+			// necessarily the side that wins addedAt/title/etc.
+			const remote = [entry(1, '2026-01-05T00:00:00.000Z', { title: 'Later add', tone })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'Earlier add' })];
+
+			const merged = mergeEntries(remote, local)[0];
+
+			expect(merged.title).toBe('Earlier add');
+			expect(merged.tone).toEqual(tone);
+		});
+
+		it('stays toneless when neither side has one', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].tone).toBeUndefined();
 		});
 	});
 });

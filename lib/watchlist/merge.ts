@@ -15,9 +15,14 @@ export const isValidEntry = (entry: unknown): entry is WatchlistEntry => {
 // won that: if either side has one, the film is watched; if both do, the
 // earlier wins (their first "I watched this" wins, same rationale as
 // addedAt); local-only/remote-only films carry theirs across unchanged.
-// Deterministic and idempotent: re-running with the same local list against
-// the just-written DB state produces the same merged result, safe to retry
-// after a flaky response.
+// `tone` is merged the same way, for a different reason: it's computed
+// once, asynchronously, by the PUT that added the film (see
+// addToWatchlistRemote in ./sync.ts) — a sync racing that PUT can see a
+// copy of the film from before its tone landed on either side, and without
+// this, that toneless copy would win outright and erase an already-computed
+// tone. Deterministic and idempotent: re-running with the same local list
+// against the just-written DB state produces the same merged result, safe
+// to retry after a flaky response.
 export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]): WatchlistEntry[] => {
 	const byFilmId = new Map<WatchlistEntry['filmId'], WatchlistEntry[]>();
 	for (const entry of [...remote, ...local]) {
@@ -40,7 +45,13 @@ export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]):
 			? watchedTimestamps.reduce((earliest, current) => (current < earliest ? current : earliest))
 			: undefined;
 
-		merged.push(watchedAt ? { ...base, watchedAt } : { ...base });
+		const tone = duplicates.find(entry => entry.tone)?.tone;
+
+		merged.push({
+			...base,
+			...(watchedAt ? { watchedAt } : {}),
+			...(tone ? { tone } : {}),
+		});
 	}
 
 	return merged.sort((a, b) => a.addedAt.localeCompare(b.addedAt));
