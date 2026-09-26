@@ -286,12 +286,20 @@ describe('mood filter', () => {
 			expect(matchesMoodFilter(entry(1), filterFor({ impact: -1 }))).toBe(false);
 		});
 
-		it('requires a strict sign match on every picked axis', () => {
+		it('requires a strict sign match on a picked axis', () => {
 			const filter = filterFor({ energy: 1, impact: -1 }); // fast paced + bleak
 			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(true); // energy: 2, impact: -2
 
 			const wrongDirection = filterFor({ energy: -1 }); // slow burn, but tone.energy is +2
 			expect(matchesMoodFilter(entry(1, { tone }), wrongDirection)).toBe(false);
+		});
+
+		it('ORs picked axes together — matching just one is enough', () => {
+			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), but
+			// impact: -1 (bleak) is correct (tone.impact is -2), so the entry
+			// should still match overall.
+			const filter = filterFor({ energy: -1, impact: -1 });
+			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(true);
 		});
 
 		it('treats a genuinely balanced (0) score as matching neither pole', () => {
@@ -315,6 +323,14 @@ describe('mood filter', () => {
 			// it must not contribute despite being the largest magnitude.
 			const filter = filterFor({ impact: -1, world: 1 });
 			expect(moodMatchStrength(entry(1, { tone }), filter)).toBe(3);
+		});
+
+		it('excludes a picked axis the entry misses, even though matchesMoodFilter still passes overall', () => {
+			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), so it
+			// must not contribute; impact: -1 (bleak) is correct (tone.impact is
+			// -2) and contributes its magnitude.
+			const filter = filterFor({ energy: -1, impact: -1 });
+			expect(moodMatchStrength(entry(1, { tone }), filter)).toBe(2);
 		});
 
 		it('ranks a stronger lean above a weaker one on the same picked axis', () => {
