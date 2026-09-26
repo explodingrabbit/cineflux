@@ -12,6 +12,11 @@ export type WatchlistEntry = {
 	// it carries state and date in one field, leaving room for a watched date
 	// or sorting later without another migration.
 	watchedAt?: string;
+	// Deliberately open: sync/merge/db round-trip whatever attributes an
+	// entry actually carries (e.g. a mood score a newer client attaches)
+	// rather than only the fields this version of the app knows about, so
+	// this type shouldn't pretend those attributes don't exist.
+	[key: string]: unknown;
 };
 
 const STORAGE_KEY = 'cineflux:watchlist';

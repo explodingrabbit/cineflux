@@ -1,5 +1,5 @@
 import 'server-only';
-import { QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { QueryCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, DdbClient, tableName } from '@/lib/dynamodb/client';
 import type { WatchlistEntry } from '@/lib/watchlist';
 
@@ -16,26 +16,29 @@ export type WatchlistItem = {
 	posterPath: string | null;
 	addedAt: string;
 	watchedAt?: string;
+	// See the matching note on WatchlistEntry — round-trips whatever
+	// attributes are actually present rather than only the known ones.
+	[key: string]: unknown;
 };
 
-export const toItem = (userId: string, entry: WatchlistEntry): WatchlistItem => ({
-	userId,
-	filmId: String(entry.filmId),
-	title: entry.title,
-	year: entry.year,
-	posterPath: entry.posterPath,
-	addedAt: entry.addedAt,
-	...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
-});
+export const toItem = (userId: string, entry: WatchlistEntry): WatchlistItem => {
+	const { filmId, watchedAt, ...rest } = entry;
+	return {
+		...rest,
+		userId,
+		filmId: String(filmId),
+		...(watchedAt ? { watchedAt } : {}),
+	};
+};
 
-export const fromItem = (item: WatchlistItem): WatchlistEntry => ({
-	filmId: Number(item.filmId),
-	title: item.title,
-	year: item.year,
-	posterPath: item.posterPath,
-	addedAt: item.addedAt,
-	...(item.watchedAt ? { watchedAt: item.watchedAt } : {}),
-});
+export const fromItem = (item: WatchlistItem): WatchlistEntry => {
+	const { userId, filmId, watchedAt, ...rest } = item;
+	return {
+		...rest,
+		filmId: Number(filmId),
+		...(watchedAt ? { watchedAt } : {}),
+	};
+};
 
 export async function queryWatchlistEntries(userId: string, client: DdbClient = ddb): Promise<WatchlistEntry[]> {
 	const result = await client.send(new QueryCommand({
@@ -47,7 +50,42 @@ export async function queryWatchlistEntries(userId: string, client: DdbClient = 
 }
 
 export async function putWatchlistEntry(userId: string, entry: WatchlistEntry, client: DdbClient = ddb): Promise<void> {
-	await client.send(new PutCommand({ TableName: TABLE_NAME, Item: toItem(userId, entry) }));
+	const { userId: itemUserId, filmId, watchedAt, ...rest } = toItem(userId, entry);
+	// UpdateItem, not PutItem — this only ever touches the attributes named
+	// below, so one already on the row that this version of the app doesn't
+	// model (added by a newer client, a one-off migration, etc.) survives
+	// instead of being wiped by a full-item replace. The SET clause is built
+	// from whatever's actually on `rest` — title/year/posterPath/addedAt plus
+	// anything else the entry carries (e.g. a mood score) — rather than a
+	// fixed field list, so an unmodeled attribute on the entry itself also
+	// gets written instead of silently dropped. Every name is aliased, not
+	// just the reserved ones (year), since a future unmodeled attribute could
+	// collide with a reserved word we don't know to guard against today.
+	// watchedAt still needs an explicit REMOVE to clear it on un-watching,
+	// since omitting it from an UpdateExpression just leaves the existing
+	// value alone.
+	const names: Record<string, string> = { '#watchedAt': 'watchedAt' };
+	const values: Record<string, unknown> = {};
+	const setClauses: string[] = [];
+	for (const [key, value] of Object.entries(rest)) {
+		names[`#${key}`] = key;
+		values[`:${key}`] = value;
+		setClauses.push(`#${key} = :${key}`);
+	}
+	if (watchedAt !== undefined) {
+		values[':watchedAt'] = watchedAt;
+		setClauses.push('#watchedAt = :watchedAt');
+	}
+
+	await client.send(new UpdateCommand({
+		TableName: TABLE_NAME,
+		Key: { userId: itemUserId, filmId },
+		UpdateExpression: watchedAt !== undefined
+			? `SET ${setClauses.join(', ')}`
+			: `SET ${setClauses.join(', ')} REMOVE #watchedAt`,
+		ExpressionAttributeNames: names,
+		ExpressionAttributeValues: values,
+	}));
 }
 
 export async function deleteWatchlistEntry(

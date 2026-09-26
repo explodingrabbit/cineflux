@@ -48,6 +48,30 @@ describe('watchlist/merge', () => {
 		expect(merged[0].title).toBe('From remote');
 	});
 
+	it('carries an attribute only the losing side has (e.g. tone) across a real addedAt conflict', () => {
+		// The actual reported bug: an older remote row (added via normal
+		// browsing) has an earlier addedAt than a freshly re-imported local
+		// copy carrying a `tone` score, so the remote entry wins the "whole
+		// entry" tie-break — but tone must still survive, since remote simply
+		// doesn't have an opinion on it.
+		const remote = [entry(1, '2024-01-01T00:00:00.000Z')];
+		const local = [entry(1, '2026-09-20T00:00:00.000Z', { tone: { energy: 2, impact: -1 } })];
+
+		const merged = mergeEntries(remote, local);
+
+		expect(merged[0].addedAt).toBe('2024-01-01T00:00:00.000Z');
+		expect(merged[0].tone).toEqual({ energy: 2, impact: -1 });
+	});
+
+	it('prefers the winning side value when both sides define the same unmodeled attribute', () => {
+		const remote = [entry(1, '2024-01-01T00:00:00.000Z', { tone: { energy: -1 } })];
+		const local = [entry(1, '2026-09-20T00:00:00.000Z', { tone: { energy: 2 } })];
+
+		const merged = mergeEntries(remote, local);
+
+		expect(merged[0].tone).toEqual({ energy: -1 });
+	});
+
 	it('sorts the merged result by addedAt ascending regardless of input order', () => {
 		const remote = [entry(3, '2026-01-03T00:00:00.000Z')];
 		const local = [entry(1, '2026-01-01T00:00:00.000Z'), entry(2, '2026-01-02T00:00:00.000Z')];

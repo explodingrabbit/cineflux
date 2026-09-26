@@ -33,6 +33,14 @@ export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]):
 			if (entry.addedAt < base.addedAt) base = entry;
 		}
 
+		// An attribute this version of the app doesn't model (e.g. a mood
+		// score a newer client attaches) shouldn't vanish just because the
+		// copy carrying it lost the addedAt tie-break — union every
+		// duplicate's fields first, so base's own known fields (spread after,
+		// below) still win on a genuine conflict, but a field only one side
+		// has survives.
+		const combinedExtras = Object.assign({}, ...duplicates);
+
 		const watchedTimestamps = duplicates
 			.map(entry => entry.watchedAt)
 			.filter((watchedAt): watchedAt is string => Boolean(watchedAt));
@@ -40,7 +48,7 @@ export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]):
 			? watchedTimestamps.reduce((earliest, current) => (current < earliest ? current : earliest))
 			: undefined;
 
-		merged.push(watchedAt ? { ...base, watchedAt } : { ...base });
+		merged.push(watchedAt ? { ...combinedExtras, ...base, watchedAt } : { ...combinedExtras, ...base });
 	}
 
 	return merged.sort((a, b) => a.addedAt.localeCompare(b.addedAt));
