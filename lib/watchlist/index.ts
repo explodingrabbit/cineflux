@@ -52,15 +52,29 @@ const axisMatches = (entry: WatchlistEntry, filter: MoodFilter, axis: MoodAxis):
 const matchedMoodAxes = (entry: WatchlistEntry, filter: MoodFilter): MoodAxis[] =>
 	MOOD_AXES.filter(axis => axisMatches(entry, filter, axis));
 
+// How many axes the current filter has picked. Shared by matchesMoodFilter,
+// isFullMoodMatch, and the "2+ picks" check that gates queue grouping in
+// WatchlistPanel.
+export const pickedMoodAxisCount = (filter: MoodFilter): number =>
+	MOOD_AXES.filter(axis => filter[axis] !== 0).length;
+
 // Picked axes are OR'd together — a film only needs to hit one of the
 // selected moods to qualify — since requiring every axis at once made
 // multi-mood filters collapse to near-empty results.
 export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
-	const pickedAxes = MOOD_AXES.filter(axis => filter[axis] !== 0);
-	if (pickedAxes.length === 0) return true;
+	if (pickedMoodAxisCount(filter) === 0) return true;
 	if (!entry.tone) return false;
 
 	return matchedMoodAxes(entry, filter).length > 0;
+};
+
+// Whether an entry matches every picked axis, not just some of them. Used to
+// split OR'd matches into "full match" vs "partial match" groups once 2+ axes
+// are picked — at 0 or 1 picks "some" and "every" are the same concept, so
+// callers should only branch on this once pickedMoodAxisCount(filter) >= 2.
+export const isFullMoodMatch = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
+	const pickedCount = pickedMoodAxisCount(filter);
+	return pickedCount === 0 || matchedMoodAxes(entry, filter).length === pickedCount;
 };
 
 export const isMoodFilterActive = (filter: MoodFilter): boolean =>

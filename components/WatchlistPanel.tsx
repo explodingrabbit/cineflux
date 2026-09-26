@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/re
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import Button from './Button';
+import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import FilterSummaryPill from './FilterSummaryPill';
@@ -14,11 +15,14 @@ import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	EMPTY_MOOD_FILTER,
+	isFullMoodMatch,
 	isMoodFilterActive,
 	matchedMoodLabels,
 	matchesMoodFilter,
 	moodMatchStrength,
+	pickedMoodAxisCount,
 	type MoodFilter,
+	type WatchlistEntry,
 } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
@@ -50,7 +54,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const pendingFocusRestore = useRef(false);
 	const justMarkedFilmId = useRef<number | null>(null);
 	const justUndoneFilmId = useRef<number | null>(null);
-	const queueListRef = useRef<HTMLUListElement>(null);
+	const queueListRef = useRef<HTMLDivElement>(null);
 	const watchedSummaryRef = useRef<HTMLElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const resultsRef = useRef<HTMLDivElement>(null);
@@ -136,7 +140,68 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
 
+	// Below 2 picks, "matches everything picked" and "matches something picked"
+	// are the same concept, so grouping only kicks in once that distinction is
+	// meaningful. queue is already sorted by moodMatchStrength, so filtering it
+	// twice keeps each group's internal order without a re-sort.
+	const hasGroupedMoodMatches = pickedMoodAxisCount(moodFilter) >= 2;
+	const queueFull = hasGroupedMoodMatches ? queue.filter(entry => isFullMoodMatch(entry, moodFilter)) : [];
+	const queuePartial = hasGroupedMoodMatches ? queue.filter(entry => !isFullMoodMatch(entry, moodFilter)) : [];
+
 	const handleShowAll = () => setMoodFilter(EMPTY_MOOD_FILTER);
+
+	const renderQueueRow = (entry: WatchlistEntry) => {
+		const isPending = pendingWatchedIds.has(entry.filmId);
+		return (
+			<li key={entry.filmId}>
+				{isPending ? (
+					<div className={styles.pendingRow}>
+						<span className={styles.pendingText}>Marked &ldquo;{entry.title}&rdquo; as watched</span>
+						<button
+							type="button"
+							className={styles.undoButton}
+							ref={el => {
+								if (el && justMarkedFilmId.current === entry.filmId) {
+									el.focus();
+									justMarkedFilmId.current = null;
+								}
+							}}
+							onClick={() => handleUndoWatched(entry.filmId)}
+						>
+							Undo
+						</button>
+					</div>
+				) : (
+					<FilmRow
+						href={buildFilmPath(entry.filmId, entry.title)}
+						posterPath={entry.posterPath}
+						title={entry.title}
+						year={entry.year}
+						tags={isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter) : undefined}
+						onClick={() => dialogRef.current?.close()}
+						actions={[
+							{
+								icon: <Check size={14} weight="regular" aria-hidden="true" />,
+								label: `Mark ${entry.title} as watched`,
+								onClick: () => handleMarkWatched(entry.filmId),
+								ref: el => {
+									if (el && justUndoneFilmId.current === entry.filmId) {
+										el.focus();
+										justUndoneFilmId.current = null;
+									}
+								},
+							},
+							{
+								icon: <X size={12} weight="bold" aria-hidden="true" />,
+								label: `Remove ${entry.title} from watchlist`,
+								onClick: () => removeFromWatchlist(entry.filmId),
+							},
+						]}
+					/>
+				)}
+			</li>
+		);
+	};
 
 	if (viewMode === 'filters') {
 		return (
@@ -217,60 +282,24 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						{queue.length === 0 ? (
 							<p className={styles.empty}>Everything on your watchlist is marked watched.</p>
 						) : (
-							<ul className={styles.list} ref={queueListRef}>
-								{queue.map(entry => {
-									const isPending = pendingWatchedIds.has(entry.filmId);
-									return (
-										<li key={entry.filmId}>
-											{isPending ? (
-												<div className={styles.pendingRow}>
-													<span className={styles.pendingText}>Marked &ldquo;{entry.title}&rdquo; as watched</span>
-													<button
-														type="button"
-														className={styles.undoButton}
-														ref={el => {
-															if (el && justMarkedFilmId.current === entry.filmId) {
-																el.focus();
-																justMarkedFilmId.current = null;
-															}
-														}}
-														onClick={() => handleUndoWatched(entry.filmId)}
-													>
-														Undo
-													</button>
-												</div>
-											) : (
-												<FilmRow
-													href={buildFilmPath(entry.filmId, entry.title)}
-													posterPath={entry.posterPath}
-													title={entry.title}
-													year={entry.year}
-													tags={isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter) : undefined}
-													onClick={() => dialogRef.current?.close()}
-													actions={[
-														{
-															icon: <Check size={14} weight="regular" aria-hidden="true" />,
-															label: `Mark ${entry.title} as watched`,
-															onClick: () => handleMarkWatched(entry.filmId),
-															ref: el => {
-																if (el && justUndoneFilmId.current === entry.filmId) {
-																	el.focus();
-																	justUndoneFilmId.current = null;
-																}
-															},
-														},
-														{
-															icon: <X size={12} weight="bold" aria-hidden="true" />,
-															label: `Remove ${entry.title} from watchlist`,
-															onClick: () => removeFromWatchlist(entry.filmId),
-														},
-													]}
-												/>
-											)}
-										</li>
-									);
-								})}
-							</ul>
+							<div ref={queueListRef}>
+								{hasGroupedMoodMatches ? (
+									<>
+										{queueFull.length > 0 && (
+											<CollapsibleSection key="full" label="Best matches" count={queueFull.length} defaultOpen>
+												{queueFull.map(renderQueueRow)}
+											</CollapsibleSection>
+										)}
+										{queuePartial.length > 0 && (
+											<CollapsibleSection key="partial" label="Partial matches" count={queuePartial.length}>
+												{queuePartial.map(renderQueueRow)}
+											</CollapsibleSection>
+										)}
+									</>
+								) : (
+									<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>
+								)}
+							</div>
 						)}
 						{watched.length > 0 && (
 							<details className={styles.watchedSection}>
