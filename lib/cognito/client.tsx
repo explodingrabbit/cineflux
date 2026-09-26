@@ -1,6 +1,6 @@
 "use client";
 
-import { ComponentProps, useMemo } from "react";
+import { ComponentProps, useEffect, useMemo, useRef } from "react";
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
 import { InMemoryWebStorage, SigninPopupArgs, WebStorageStateStore } from "oidc-client-ts";
 
@@ -75,9 +75,43 @@ const cognitoAuthConfig = {
     },
 } satisfies ComponentProps<typeof OidcAuthProvider>;
 
+// Cognito access tokens are short-lived (about an hour), and
+// automaticSilentRenew (on by default) only renews one while the tab stays
+// open — it has nothing to do for a session that's already expired by the
+// time the page loads, which is the common case after being away a while.
+// The stored refresh token typically outlives the access token by weeks, so
+// one silent attempt on load quietly picks it back up — no popup, no
+// redirect — rather than making a returning user sign in again. Only
+// attempted when a stored session actually exists (auth.user is set even
+// once expired — see the reducer in react-oidc-context) so a never-signed-in
+// visitor never triggers a doomed silent request.
+const SilentSigninOnLoad = () => {
+    const auth = useOidcAuth();
+    const hasTriedSignin = useRef(false);
+
+    useEffect(() => {
+        if (hasTriedSignin.current) return;
+        if (auth.isLoading || auth.activeNavigator || auth.isAuthenticated || !auth.user) return;
+
+        hasTriedSignin.current = true;
+        auth.signinSilent()
+            .then(user => {
+                if (user) console.info('[auth] silent sign-in succeeded');
+            })
+            .catch(error => {
+                // No usable refresh token (revoked or itself expired) — same
+                // as being signed out today; the user just signs in again.
+                console.info('[auth] silent sign-in failed:', error);
+            });
+    }, [auth]);
+
+    return null;
+};
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return (
         <OidcAuthProvider {...cognitoAuthConfig}>
+            <SilentSigninOnLoad />
             {children}
         </OidcAuthProvider>
     );
