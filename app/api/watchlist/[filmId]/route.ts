@@ -38,16 +38,23 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			}
 		}
 
+		// Only filmId/title/year/posterPath/addedAt/watchedAt are validated and
+		// normalized here — anything else on the body (e.g. a field a newer
+		// client attaches) rides through via `...rest` instead of being
+		// silently dropped. putWatchlistEntry only ever SETs/REMOVEs the fields
+		// present on this entry, so omitting watchedAt here (e.g. when
+		// un-watching) still correctly clears it, without touching any other
+		// attribute already on the row.
+		const { filmId: _filmId, title, year, posterPath, addedAt, watchedAt, ...rest } = body;
+
 		await putWatchlistEntry(sub, {
+			...rest,
 			filmId,
-			title: body.title,
-			year: typeof body.year === 'number' ? body.year : null,
-			posterPath: typeof body.posterPath === 'string' ? body.posterPath : null,
-			addedAt: body.addedAt,
-			// This PUT fully overwrites the item, so omitting watchedAt here
-			// (e.g. when un-watching) correctly clears it, same as any other
-			// field.
-			...(typeof body.watchedAt === 'string' ? { watchedAt: body.watchedAt } : {}),
+			title,
+			year: typeof year === 'number' ? year : null,
+			posterPath: typeof posterPath === 'string' ? posterPath : null,
+			addedAt,
+			...(typeof watchedAt === 'string' ? { watchedAt } : {}),
 			...(tone ? { tone } : {}),
 		});
 

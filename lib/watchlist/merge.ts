@@ -15,14 +15,17 @@ export const isValidEntry = (entry: unknown): entry is WatchlistEntry => {
 // won that: if either side has one, the film is watched; if both do, the
 // earlier wins (their first "I watched this" wins, same rationale as
 // addedAt); local-only/remote-only films carry theirs across unchanged.
-// `tone` is merged the same way, for a different reason: it's computed
-// once, asynchronously, by the PUT that added the film (see
-// addToWatchlistRemote in ./sync.ts) — a sync racing that PUT can see a
-// copy of the film from before its tone landed on either side, and without
-// this, that toneless copy would win outright and erase an already-computed
-// tone. Deterministic and idempotent: re-running with the same local list
-// against the just-written DB state produces the same merged result, safe
-// to retry after a flaky response.
+// A field like `tone` — or anything else this version of the app doesn't
+// model — is unioned in from whichever duplicate actually has it (see
+// combinedExtras below) rather than tied to whichever side wins the addedAt
+// tie-break. This matters for tone specifically because it's computed once,
+// asynchronously, by the PUT that added the film (see addToWatchlistRemote
+// in ./sync.ts) — a sync racing that PUT can see a copy of the film from
+// before its tone landed on either side, and without this, that toneless
+// copy would win outright and erase an already-computed tone. Deterministic
+// and idempotent: re-running with the same local list against the
+// just-written DB state produces the same merged result, safe to retry
+// after a flaky response.
 export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]): WatchlistEntry[] => {
 	const byFilmId = new Map<WatchlistEntry['filmId'], WatchlistEntry[]>();
 	for (const entry of [...remote, ...local]) {
@@ -38,6 +41,14 @@ export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]):
 			if (entry.addedAt < base.addedAt) base = entry;
 		}
 
+		// An attribute this version of the app doesn't model (e.g. a mood
+		// score a newer client attaches) shouldn't vanish just because the
+		// copy carrying it lost the addedAt tie-break — union every
+		// duplicate's fields first, so base's own known fields (spread after,
+		// below) still win on a genuine conflict, but a field only one side
+		// has survives.
+		const combinedExtras = Object.assign({}, ...duplicates);
+
 		const watchedTimestamps = duplicates
 			.map(entry => entry.watchedAt)
 			.filter((watchedAt): watchedAt is string => Boolean(watchedAt));
@@ -45,13 +56,7 @@ export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]):
 			? watchedTimestamps.reduce((earliest, current) => (current < earliest ? current : earliest))
 			: undefined;
 
-		const tone = duplicates.find(entry => entry.tone)?.tone;
-
-		merged.push({
-			...base,
-			...(watchedAt ? { watchedAt } : {}),
-			...(tone ? { tone } : {}),
-		});
+		merged.push(watchedAt ? { ...combinedExtras, ...base, watchedAt } : { ...combinedExtras, ...base });
 	}
 
 	return merged.sort((a, b) => a.addedAt.localeCompare(b.addedAt));

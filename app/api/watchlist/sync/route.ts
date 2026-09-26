@@ -19,7 +19,7 @@ export const POST = async (req: NextRequest) => {
 		const remoteEntries = await queryWatchlistEntries(sub);
 		const merged = mergeEntries(remoteEntries, localEntries);
 
-		// No BatchWriteItem permission on this table — individual PutItem
+		// No BatchWriteItem permission on this table — individual UpdateItem
 		// calls instead. Merge is add-only (never deletes rows), so this only
 		// ever needs to (re-)write the merged set, not reconcile removals.
 		await Promise.all(merged.map(entry => putWatchlistEntry(sub, entry)));

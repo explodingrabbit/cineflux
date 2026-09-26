@@ -48,6 +48,32 @@ describe('watchlist/merge', () => {
 		expect(merged[0].title).toBe('From remote');
 	});
 
+	it('carries an attribute only the losing side has across a real addedAt conflict', () => {
+		// An older remote row (added via normal browsing) has an earlier
+		// addedAt than a freshly re-imported local copy carrying some field
+		// this version of the app doesn't model, so the remote entry wins the
+		// "whole entry" tie-break — but that field must still survive, since
+		// remote simply doesn't have an opinion on it. (The dedicated `tone`
+		// describe block below covers this same scenario for tone
+		// specifically, since tone has its own real-world race condition.)
+		const remote = [entry(1, '2024-01-01T00:00:00.000Z')];
+		const local = [entry(1, '2026-09-20T00:00:00.000Z', { someFutureField: 'x' } as Partial<WatchlistEntry>)];
+
+		const merged = mergeEntries(remote, local);
+
+		expect(merged[0].addedAt).toBe('2024-01-01T00:00:00.000Z');
+		expect(merged[0].someFutureField).toBe('x');
+	});
+
+	it('prefers the winning side value when both sides define the same unmodeled attribute', () => {
+		const remote = [entry(1, '2024-01-01T00:00:00.000Z', { someFutureField: 'from remote' } as Partial<WatchlistEntry>)];
+		const local = [entry(1, '2026-09-20T00:00:00.000Z', { someFutureField: 'from local' } as Partial<WatchlistEntry>)];
+
+		const merged = mergeEntries(remote, local);
+
+		expect(merged[0].someFutureField).toBe('from remote');
+	});
+
 	it('sorts the merged result by addedAt ascending regardless of input order', () => {
 		const remote = [entry(3, '2026-01-03T00:00:00.000Z')];
 		const local = [entry(1, '2026-01-01T00:00:00.000Z'), entry(2, '2026-01-02T00:00:00.000Z')];

@@ -110,6 +110,12 @@ export type WatchlistEntry = {
 	// Set once, the first time a film is added to a watchlist — never
 	// recomputed after that, even across re-adds or watched-status toggles.
 	tone?: FilmTone;
+	// Otherwise deliberately open: sync/merge/db round-trip whatever
+	// attributes an entry actually carries (e.g. a future field a newer
+	// client attaches) rather than only the fields this version of the app
+	// knows about, so this type shouldn't pretend those attributes don't
+	// exist.
+	[key: string]: unknown;
 };
 
 const STORAGE_KEY = 'cineflux:watchlist';

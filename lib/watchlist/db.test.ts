@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GetCommand, QueryCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { getWatchlistEntry, queryWatchlistEntries, putWatchlistEntry, deleteWatchlistEntry, toItem, fromItem } from './db';
 import type { WatchlistEntry, FilmTone } from './index';
 
@@ -52,6 +52,13 @@ describe('watchlist/db', () => {
 	it('toItem omits tone entirely (not as undefined) when absent', () => {
 		const item = toItem('user-1', entry);
 		expect('tone' in item).toBe(false);
+	});
+
+	it('toItem/fromItem round-trip an attribute this app does not model as a named field', () => {
+		const withExtra = { ...entry, someFutureField: 'x' };
+		const item = toItem('user-1', withExtra);
+		expect(item.someFutureField).toBe('x');
+		expect(fromItem(item)).toEqual(withExtra);
 	});
 
 	it('getWatchlistEntry sends a Get keyed by userId + stringified filmId', async () => {
@@ -131,22 +138,89 @@ describe('watchlist/db', () => {
 		await expect(queryWatchlistEntries('user-1', client)).rejects.toThrow('dynamo down');
 	});
 
-	it('putWatchlistEntry sends a Put with the item shape from toItem', async () => {
+	it('putWatchlistEntry sends an Update keyed by userId + stringified filmId', async () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({});
 
 		await putWatchlistEntry('user-1', entry, client);
 
 		const command = client.send.mock.calls[0][0];
-		expect(command).toBeInstanceOf(PutCommand);
-		expect(command.input.Item).toEqual({
-			userId: 'user-1',
-			filmId: '27205',
-			title: 'Inception',
-			year: 2010,
-			posterPath: '/poster.jpg',
-			addedAt: '2026-01-01T00:00:00.000Z',
+		expect(command).toBeInstanceOf(UpdateCommand);
+		expect(command.input.Key).toEqual({ userId: 'user-1', filmId: '27205' });
+	});
+
+	it('putWatchlistEntry only SETs the fields on the entry, never a full Item replace', async () => {
+		// An UpdateCommand only touches the attributes named in its
+		// UpdateExpression — unlike a PutCommand's Item, there's no way for
+		// this call to describe (and thus wipe) an attribute the row already
+		// has that this version of the app doesn't model.
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+
+		await putWatchlistEntry('user-1', entry, client);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.Item).toBeUndefined();
+		expect(command.input.UpdateExpression).toBe(
+			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt REMOVE #watchedAt'
+		);
+		expect(command.input.ExpressionAttributeNames).toEqual({
+			'#title': 'title',
+			'#year': 'year',
+			'#posterPath': 'posterPath',
+			'#addedAt': 'addedAt',
+			'#watchedAt': 'watchedAt',
 		});
+		expect(command.input.ExpressionAttributeValues).toEqual({
+			':title': 'Inception',
+			':year': 2010,
+			':posterPath': '/poster.jpg',
+			':addedAt': '2026-01-01T00:00:00.000Z',
+		});
+	});
+
+	it('putWatchlistEntry SETs watchedAt when the entry has one', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+		const watched = { ...entry, watchedAt: '2026-02-01T00:00:00.000Z' };
+
+		await putWatchlistEntry('user-1', watched, client);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.UpdateExpression).toBe(
+			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt, #watchedAt = :watchedAt'
+		);
+		expect(command.input.ExpressionAttributeValues[':watchedAt']).toBe('2026-02-01T00:00:00.000Z');
+	});
+
+	it('putWatchlistEntry SETs an attribute this app does not model, alongside the known ones', async () => {
+		// The whole point of building the SET clause from the entry's actual
+		// keys instead of a fixed field list: an attribute like this (added by
+		// a newer client, or seeded by an import script) gets written through
+		// rather than silently dropped.
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+		const withExtra = { ...entry, someFutureField: 'x' };
+
+		await putWatchlistEntry('user-1', withExtra, client);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.UpdateExpression).toContain('#someFutureField = :someFutureField');
+		expect(command.input.ExpressionAttributeNames['#someFutureField']).toBe('someFutureField');
+		expect(command.input.ExpressionAttributeValues[':someFutureField']).toBe('x');
+	});
+
+	it('putWatchlistEntry SETs tone alongside the known fields when the entry has one', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+		const scored: WatchlistEntry = { ...entry, tone };
+
+		await putWatchlistEntry('user-1', scored, client);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.UpdateExpression).toContain('#tone = :tone');
+		expect(command.input.ExpressionAttributeNames['#tone']).toBe('tone');
+		expect(command.input.ExpressionAttributeValues[':tone']).toEqual(tone);
 	});
 
 	it('putWatchlistEntry propagates a send rejection', async () => {
