@@ -53,6 +53,11 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const queueListRef = useRef<HTMLUListElement>(null);
 	const watchedSummaryRef = useRef<HTMLElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
+	const resultsRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		resultsRef.current?.scrollTo(0, 0);
+	}, [moodFilter, viewMode]);
 
 	useEffect(() => {
 		const timers = pendingTimers.current;
@@ -197,7 +202,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						: `${watchlist.length} film${watchlist.length === 1 ? '' : 's'}`}
 				</span>
 			</div>
-			<div className={styles.results}>
+			<div className={styles.results} ref={resultsRef}>
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
 				) : queue.length === 0 && watched.length === 0 ? (
