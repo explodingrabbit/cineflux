@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import FilmPoster from './FilmPoster';
+import Tag from './Tag';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
@@ -26,9 +27,10 @@ type FilmRowProps = {
 	status?: WatchStatus;
 	onClick?: () => void;
 	actions?: FilmRowAction[];
+	tags?: string[];
 };
 
-export default function FilmRow({ href, posterPath, title, year, status, onClick, actions }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags }: FilmRowProps) {
 	return (
 		<Link href={href} className={styles.row} onClick={onClick}>
 			<FilmPoster
@@ -41,8 +43,17 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 				className={styles.thumbWrap}
 			/>
 			<span className={styles.titleGroup}>
-				<span className={styles.title}>{title}</span>
-				{year && <span className={styles.year}>{year}</span>}
+				<span className={styles.titleRow}>
+					<span className={styles.title}>{title}</span>
+					{year && <span className={styles.year}>{year}</span>}
+				</span>
+				{tags && tags.length > 0 && (
+					<span className={styles.tags}>
+						{tags.map(tag => (
+							<Tag key={tag}>{tag}</Tag>
+						))}
+					</span>
+				)}
 			</span>
 			{actions?.map((action, index) => (
 				<button

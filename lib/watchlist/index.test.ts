@@ -14,7 +14,9 @@ import {
 	matchesMoodFilter,
 	isMoodFilterActive,
 	moodMatchStrength,
+	matchedMoodLabels,
 	EMPTY_MOOD_FILTER,
+	MOOD_AXIS_LABELS,
 	__resetWatchlistForTests,
 	type WatchlistEntry,
 	type FilmTone,
@@ -339,6 +341,40 @@ describe('mood filter', () => {
 			const weak = entry(2, { tone: { ...tone, energy: 1 } });
 
 			expect(moodMatchStrength(strong, filter)).toBeGreaterThan(moodMatchStrength(weak, filter));
+		});
+	});
+
+	describe('matchedMoodLabels', () => {
+		it('is empty when no axis is picked', () => {
+			expect(matchedMoodLabels(entry(1, { tone }), EMPTY_MOOD_FILTER)).toEqual([]);
+		});
+
+		it('is empty for an unscored entry even when axes are picked', () => {
+			expect(matchedMoodLabels(entry(1), filterFor({ impact: -1 }))).toEqual([]);
+		});
+
+		it('returns the negative pole label for a matched negative pick', () => {
+			expect(matchedMoodLabels(entry(1, { tone }), filterFor({ impact: -1 }))).toEqual([MOOD_AXIS_LABELS.impact.negative]);
+		});
+
+		it('returns the positive pole label for a matched positive pick', () => {
+			expect(matchedMoodLabels(entry(1, { tone }), filterFor({ energy: 1 }))).toEqual([MOOD_AXIS_LABELS.energy.positive]);
+		});
+
+		it('excludes a picked axis the entry misses', () => {
+			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), so it
+			// must not appear; impact: -1 (bleak) is correct and should.
+			const filter = filterFor({ energy: -1, impact: -1 });
+			expect(matchedMoodLabels(entry(1, { tone }), filter)).toEqual([MOOD_AXIS_LABELS.impact.negative]);
+		});
+
+		it('orders multiple matches by descending strength', () => {
+			// impact: -2 (picked, abs 2) should lead world: 1 (picked, abs 1).
+			const filter = filterFor({ impact: -1, world: 1 });
+			expect(matchedMoodLabels(entry(1, { tone }), filter)).toEqual([
+				MOOD_AXIS_LABELS.impact.negative,
+				MOOD_AXIS_LABELS.world.positive,
+			]);
 		});
 	});
 });

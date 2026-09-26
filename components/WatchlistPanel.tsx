@@ -12,7 +12,14 @@ import MoodFilterPanel from './MoodFilterPanel';
 import Spinner from './Spinner';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { EMPTY_MOOD_FILTER, isMoodFilterActive, matchesMoodFilter, moodMatchStrength, type MoodFilter } from '@/lib/watchlist';
+import {
+	EMPTY_MOOD_FILTER,
+	isMoodFilterActive,
+	matchedMoodLabels,
+	matchesMoodFilter,
+	moodMatchStrength,
+	type MoodFilter,
+} from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
@@ -233,6 +240,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 													posterPath={entry.posterPath}
 													title={entry.title}
 													year={entry.year}
+													tags={isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter) : undefined}
 													onClick={() => dialogRef.current?.close()}
 													actions={[
 														{
@@ -273,6 +281,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 												title={entry.title}
 												year={entry.year}
 												status="watched"
+												tags={isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter) : undefined}
 												onClick={() => dialogRef.current?.close()}
 												actions={[
 													{

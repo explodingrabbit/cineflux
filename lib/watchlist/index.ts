@@ -41,41 +41,47 @@ export const MOOD_AXIS_LABELS: Record<MoodAxis, { negative: string; positive: st
 // A film with no tone score at all can't match any active filter — there's
 // nothing to check it against. 0 is treated as a genuine "balanced" score
 // (the scoring prompt asks for that explicitly), so a picked pole requires a
-// strict sign match rather than a >=1 magnitude threshold. Picked axes are
-// OR'd together — a film only needs to hit one of the selected moods to
-// qualify — since requiring every axis at once made multi-mood filters
-// collapse to near-empty results.
+// strict sign match rather than a >=1 magnitude threshold.
+const axisMatches = (entry: WatchlistEntry, filter: MoodFilter, axis: MoodAxis): boolean => {
+	const pick = filter[axis];
+	if (pick === 0 || !entry.tone) return false;
+	const score = entry.tone[axis];
+	return pick === -1 ? score < 0 : score > 0;
+};
+
+const matchedMoodAxes = (entry: WatchlistEntry, filter: MoodFilter): MoodAxis[] =>
+	MOOD_AXES.filter(axis => axisMatches(entry, filter, axis));
+
+// Picked axes are OR'd together — a film only needs to hit one of the
+// selected moods to qualify — since requiring every axis at once made
+// multi-mood filters collapse to near-empty results.
 export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
 	const pickedAxes = MOOD_AXES.filter(axis => filter[axis] !== 0);
 	if (pickedAxes.length === 0) return true;
 	if (!entry.tone) return false;
 
-	return pickedAxes.some(axis => {
-		const pick = filter[axis];
-		const score = entry.tone![axis];
-		return pick === -1 ? score < 0 : score > 0;
-	});
+	return matchedMoodAxes(entry, filter).length > 0;
 };
 
 export const isMoodFilterActive = (filter: MoodFilter): boolean =>
 	MOOD_AXES.some(axis => filter[axis] !== 0);
 
 // How strongly a film leans toward the picked poles. Since matchesMoodFilter
-// now OR's axes together, a picked axis is no longer guaranteed to be on the
+// OR's axes together, a picked axis is no longer guaranteed to be on the
 // right side of zero for an entry that passes — an axis the film misses
 // contributes nothing, so films matching more of the selected moods (and
 // matching them more strongly) rank above films that only hit one. Used to
 // rank matches, not to decide them.
-export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number => {
-	if (!entry.tone) return 0;
-	return MOOD_AXES.reduce((total, axis) => {
-		const pick = filter[axis];
-		if (pick === 0) return total;
-		const score = entry.tone![axis];
-		const matches = pick === -1 ? score < 0 : score > 0;
-		return matches ? total + Math.abs(score) : total;
-	}, 0);
-};
+export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number =>
+	matchedMoodAxes(entry, filter).reduce((total, axis) => total + Math.abs(entry.tone![axis]), 0);
+
+// The human-readable pole label for each axis a film actually matched,
+// strongest lean first — for showing "why" a row matched, alongside
+// moodMatchStrength's "how well" it matched.
+export const matchedMoodLabels = (entry: WatchlistEntry, filter: MoodFilter): string[] =>
+	matchedMoodAxes(entry, filter)
+		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
+		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));
 
 export type WatchlistEntry = {
 	filmId: number;
