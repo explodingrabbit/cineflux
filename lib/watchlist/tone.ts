@@ -11,28 +11,28 @@ Use the full range. Avoid defaulting to 0 unless the film is genuinely balanced 
 AXES
 
 1. ENERGY: slow burn (-2) to fast paced (+2)
-   Pacing and rhythm of the film itself, not subject matter.
-   Anchors: There Will Be Blood = -2. Mad Max: Fury Road = +2.
+   How fast the film moves: the pace at which the story advances and the rhythm of its scenes and editing (scene length, cutting rate, momentum). Judge the film's own rhythm, not its subject matter: volatile or manic characters, violence, drug use, danger and emotional intensity do NOT make a film fast paced, and a slow, deliberate film about violent events is still slow. A calm, dialogue-led film can still move quickly if scenes are short and the story keeps advancing.
+   Anchors: There Will Be Blood = -2. Taxi Driver = -1 (violent, volatile subject matter, but a slow, deliberate rhythm). Before Sunrise = -1 (unhurried, dialogue-led). The Social Network = +1 (dense, quick dialogue and cutting, but not action-driven). Mad Max: Fury Road = +2.
 
 2. IMPACT: bleak (-2) to hopeful (+2)
    The emotional note the film leaves the viewer on.
    Anchors: Requiem for a Dream = -2. Paddington 2 = +2.
 
 3. WORLD: grounded (-2) to fantastical (+2)
-   Whether the premise/setting includes non-realistic or speculative elements, regardless of visual style or how those elements behave.
-   Anchors: Knives Out = -2 (no fantasy elements, despite theatrical staging). Toy Story = +2.
+   Whether the premise includes non-realistic or speculative elements (supernatural, paranormal, science-fiction, monsters, magic), regardless of visual style or how those elements behave. Judge the premise, not how ordinary the setting looks: a ghost, a possession, a vampire, a telekinetic or an impossible machine in an otherwise realistic, present-day setting still moves this axis clearly above grounded. Score -2 only when nothing in the premise departs from ordinary reality.
+   Anchors: Knives Out = -2 (no fantasy elements, despite theatrical staging). The Sixth Sense / Ex Machina / Toy Story = +1 (ordinary, realistic settings, but a supernatural or speculative element drives the premise). Spirited Away / The Lord of the Rings = +2 (an entirely invented world with its own rules).
 
 4. STIMULUS: realistic (-2) to stylised (+2)
-   Visual and aesthetic register — naturalistic vs heightened, regardless of premise.
-   Anchors: The Florida Project = -2. The Grand Budapest Hotel = +2.
+   How the film is photographed and designed — cinematography, production design, colour, lighting, editing and sound — from naturalistic to heightened. Judge only what the film looks and sounds like, not its subject matter or how it is performed: a broad comedy, a surreal story or a violent thriller can be shot plainly, and a film about ordinary life can be strikingly composed. Performance style, humour, and how strange the events are do NOT count here (see axes 3, 5 and 6). Most conventionally shot films sit around -1; reserve +1 for a visual design a viewer would notice as a deliberate choice, and +2 for a film whose look is its defining feature. A documentary can score above 0 if its footage is deliberately composed rather than simply captured.
+   Anchors: The Florida Project = -2. Groundhog Day = -1 (outlandish premise, plain conventional photography). Drive = +1 (neon-lit and deliberately composed, but a grounded world). The Grand Budapest Hotel = +2.
 
 5. TONE: earnest (-2) to self-aware (+2)
    Whether the film plays its material straight, or signals awareness of its own conventions through irony, satire, exaggeration, or subversion. This is a property of the storytelling device, not the emotional weight of the experience — do NOT infer this axis from how heavy or light the film's mood feels (that is axis 2, IMPACT). A heavy, disturbing film can still be highly self-aware and satirical. A light, warm film can still be fully earnest, with no ironic distance at all.
    Anchors: Manchester by the Sea = -2 (earnest, no ironic distance, and heavy). Paddington 2 = -2 (earnest and guileless — its warmth is sincere, not ironic — despite being light and comedic). Society / American Psycho = +2 (satirical, self-aware genre play, despite a disturbing, heavy mood). Knives Out = +2 (arch, self-aware genre play, and light).
 
 6. LOGIC: legible (-2) to surreal (+2)
-   Whether the film's internal cause-and-effect holds together, or operates by dream-association, symbolism, and ambiguity — via non-linear structure, unreliable reality, or a refusal to explain itself. Independent of pacing (axis 1), fantasy elements (axis 3), and visual style (axis 4): a film can be fantastical and still fully legible (Elf), or grounded and highly surreal (Eraserhead).
-   Anchors: Elf = -2 (linear, fully legible, despite a fantastical premise). Mulholland Drive / Eraserhead = +2 (non-causal, dream-logic, actively resists a single legible reading). Memento = +1 (reverse chronology demands active decoding, but is ultimately fully resolvable and causal).
+   Whether the film's internal cause-and-effect holds together, or operates by dream-association, symbolism, and ambiguity — via unreliable reality, events that are never explained, or a refusal to resolve into a single coherent account. Independent of pacing (axis 1), fantasy elements (axis 3), visual style (axis 4), and chronology: a film can be fantastical and still fully legible (Elf), or grounded and highly surreal (Eraserhead). Non-linear structure alone (flashbacks, out-of-order timelines, multiple viewpoints on the same events) does NOT make a film surreal — if the events add up to a clear causal account once you have seen it all, score it as legible. Likewise, poetic, impressionistic or elliptical storytelling is not surreal if the events themselves remain plainly causal, and a film's oddness, dark humour or genre strangeness is not evidence for this axis.
+   Anchors: Elf = -2 (linear, fully legible, despite a fantastical premise). Pulp Fiction = -1 (out-of-order chapters, but every event is causal and resolves clearly). Caché = +1 (the central mystery is never explained, but the events around it still hold together). Mulholland Drive / Eraserhead = +2 (non-causal, dream-logic, actively resists a single legible reading).
 
 INSTRUCTIONS
 - Score the film title given below on all six axes.
@@ -42,8 +42,7 @@ INSTRUCTIONS
 
 Return the result via the score_film_tone function.
 
-FILM: {{title}} ({{year}})
-`;
+FILM: {{title}} ({{year}})`;
 
 function buildTonePrompt(title: string, year: number | null): string {
 	return TONE_SCORING_PROMPT
