@@ -26,8 +26,9 @@ export default function FilterSummaryPill({ label, picks, join, onEdit, onClear 
 		<div className={styles.pillFilled}>
 			<button type="button" className={styles.pillFilledMain} onClick={onEdit}>
 				<Funnel size={16} weight="regular" aria-hidden="true" />
-				<span className={styles.pillFilledText}>
-					{label}: {join(picks.slice(0, MAX_VISIBLE_PICKS))}
+				<span className={styles.pillFilledTextGroup}>
+					<span className={styles.pillFilledLabel}>{label}</span>
+					<span className={styles.pillFilledText}>{join(picks.slice(0, MAX_VISIBLE_PICKS))}</span>
 				</span>
 				{overflow > 0 && <span className={styles.overflow}>+{overflow}</span>}
 			</button>

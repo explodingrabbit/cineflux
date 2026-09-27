@@ -25,7 +25,24 @@
 	cursor: pointer;
 }
 
+.pillFilledTextGroup {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.2;
+	text-align: left;
+}
+
+.pillFilledLabel {
+	font-size: 0.625rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
 .pillFilledText {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
