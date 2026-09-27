@@ -55,7 +55,7 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 				{tags && tags.length > 0 && (
 					<span className={styles.tags}>
 						{tags.map(tag => (
-							<Tag key={tag.label} variant={tag.variant}>{tag.label}</Tag>
+							<Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
 						))}
 					</span>
 				)}
