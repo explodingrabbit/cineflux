@@ -49,11 +49,11 @@ import {
 	parseLetterboxdWatchlistCsv,
 	type LetterboxdRow,
 } from './letterboxd-csv';
+import { RETRY_BASE_DELAY_MS, retryOnThrow, runPool, sleep } from './task-pool';
 
 const MATCH_RETRY_ATTEMPTS = 3;
 const SCORE_RETRY_ATTEMPTS = 3;
 const GENRE_RETRY_ATTEMPTS = 3;
-const RETRY_BASE_DELAY_MS = 750;
 
 const HELP_TEXT = `
 Import a Letterboxd watchlist CSV export into a mood-scored, genre-tagged Cineflux
@@ -77,10 +77,6 @@ it into that account's real watchlist on the next sign-in sync. Use a signed-out
 profile, or --dynamodb with a fake --user-id, to avoid polluting a real account.
 `;
 
-function sleep(ms: number): Promise<void> {
-	return new Promise(resolve => setTimeout(resolve, ms));
-}
-
 async function retryUntil<T>(fn: () => Promise<T>, isAcceptable: (result: T) => boolean, attempts: number): Promise<T> {
 	let result = await fn();
 	for (let attempt = 1; attempt < attempts && !isAcceptable(result); attempt++) {
@@ -88,30 +84,6 @@ async function retryUntil<T>(fn: () => Promise<T>, isAcceptable: (result: T) => 
 		result = await fn();
 	}
 	return result;
-}
-
-async function retryOnThrow<T>(fn: () => Promise<T>, attempts: number): Promise<T> {
-	let lastError: unknown;
-	for (let attempt = 0; attempt < attempts; attempt++) {
-		try {
-			return await fn();
-		} catch (error) {
-			lastError = error;
-			if (attempt < attempts - 1) await sleep(RETRY_BASE_DELAY_MS * (attempt + 1));
-		}
-	}
-	throw lastError;
-}
-
-async function runPool<T>(items: T[], concurrency: number, worker: (item: T) => Promise<void>): Promise<void> {
-	let nextIndex = 0;
-	async function runWorker() {
-		while (nextIndex < items.length) {
-			const item = items[nextIndex++];
-			await worker(item);
-		}
-	}
-	await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, runWorker));
 }
 
 // --- Progress store -----------------------------------------------------
