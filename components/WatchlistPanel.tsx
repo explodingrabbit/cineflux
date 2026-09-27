@@ -291,7 +291,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 											</CollapsibleSection>
 										)}
 										{queuePartial.length > 0 && (
-											<CollapsibleSection key="partial" label="Partial matches" count={queuePartial.length}>
+											<CollapsibleSection key="partial" label="Partial matches" count={queuePartial.length} defaultOpen={queueFull.length === 0}>
 												{queuePartial.map(renderQueueRow)}
 											</CollapsibleSection>
 										)}
