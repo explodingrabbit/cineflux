@@ -3,9 +3,9 @@ import styles from './Tag.module.css';
 
 type TagProps = {
 	children: ReactNode;
-	variant?: 'filled' | 'outline';
+	variant?: 'filled' | 'muted';
 };
 
 export default function Tag({ children, variant = 'filled' }: TagProps) {
-	return <span className={`${styles.tag} ${variant === 'outline' ? styles.outline : ''}`}>{children}</span>;
+	return <span className={`${styles.tag} ${variant === 'muted' ? styles.muted : ''}`}>{children}</span>;
 }

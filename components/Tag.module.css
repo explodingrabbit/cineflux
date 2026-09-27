@@ -13,9 +13,10 @@
 }
 
 /* Distinguishes a second, independent facet of tags on the same row (e.g.
-   genre alongside mood) without implying it's more or less "on" than the
-   filled variant — still a label, not a control. */
-.outline {
-	background: transparent;
-	border-color: var(--color-ink-700);
+   genre alongside mood) — dimmer fill and lighter weight, not a border: an
+   edge would read as pressable (rule 9), which this still isn't. */
+.muted {
+	background: var(--color-ink-900);
+	color: var(--color-ink-500);
+	font-weight: 500;
 }

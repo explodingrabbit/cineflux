@@ -177,7 +177,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const rowTags = (entry: WatchlistEntry): FilmRowTag[] => [
 		...(isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter).map(label => ({ label })) : []),
 		...(isGenreFilterActive(genreFilter)
-			? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'outline' as const }))
+			? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'muted' as const }))
 			: []),
 	];
 

@@ -9,7 +9,7 @@ import styles from './FilmRow.module.css';
 
 export type FilmRowTag = {
 	label: string;
-	variant?: 'filled' | 'outline';
+	variant?: 'filled' | 'muted';
 };
 
 export type FilmRowAction = {
