@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
 import { useAuth } from '../cognito/client';
-import { addToWatchlist, getWatchlist, setFilmTone, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
+import { addToWatchlist, getWatchlist, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
 import {
 	syncWatchlistOnSignIn,
 	addToWatchlistRemote,
@@ -137,6 +137,24 @@ describe('addToWatchlistRemote', () => {
 		expect(getWatchlist()[0].tone).toBeUndefined();
 	});
 
+	it('applies genres from an ok response onto the local entry', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror', 'Comedy'] }));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].genres).toEqual(['Horror', 'Comedy']);
+	});
+
+	it('leaves the local entry\'s genres untouched on a non-ok response', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror'] }, false));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].genres).toBeUndefined();
+	});
+
 	it('PUTs the entry fields (without filmId) to /api/watchlist/<filmId>', async () => {
 		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
 
@@ -199,6 +217,29 @@ describe('syncWatchlistOnSignIn preserves a tone that lands locally mid-request'
 		await syncPromise;
 
 		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+});
+
+describe('syncWatchlistOnSignIn preserves genres that land locally mid-request', () => {
+	it('does not erase genres set by a concurrent addToWatchlistRemote before the sync response is applied', async () => {
+		addToWatchlist(entry);
+		let resolveSync!: (res: Response) => void;
+		mockedAuthFetch.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve; }));
+
+		const syncPromise = syncWatchlistOnSignIn('token-123');
+
+		// The sync's own snapshot of `entry` (sent in its request body, already
+		// captured above) predates this — a per-film add PUT resolving while
+		// the sync is still in flight and backfilling genres locally.
+		setFilmGenres(entry.filmId, ['Horror', 'Comedy']);
+
+		// The sync's response reflects what the server saw at query time —
+		// before those genres existed anywhere — so it comes back genre-less
+		// for this film.
+		resolveSync(jsonResponse({ entries: [{ ...entry, genres: undefined }] }));
+		await syncPromise;
+
+		expect(getWatchlist()[0].genres).toEqual(['Horror', 'Comedy']);
 	});
 });
 

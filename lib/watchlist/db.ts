@@ -17,8 +17,8 @@ export type WatchlistItem = {
 	addedAt: string;
 	watchedAt?: string;
 	// See the matching note on WatchlistEntry — round-trips whatever
-	// attributes are actually present (tone included) rather than only a
-	// fixed set of known ones.
+	// attributes are actually present (tone and genres included) rather than
+	// only a fixed set of known ones.
 	[key: string]: unknown;
 };
 

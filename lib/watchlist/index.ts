@@ -97,6 +97,64 @@ export const matchedMoodLabels = (entry: WatchlistEntry, filter: MoodFilter): st
 		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
 		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));
 
+// The human-readable pole label for each picked mood axis, regardless of
+// whether any entry matches it — for the results-view summary pill, which no
+// longer knows about MoodFilter directly (see FilterSummaryPill.tsx).
+export const pickedMoodLabels = (filter: MoodFilter): string[] =>
+	MOOD_AXES.filter(axis => filter[axis] !== 0)
+		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));
+
+// Genre is a flat, open multi-select — unlike mood's fixed six bipolar axes,
+// there's no "opposite genre" concept and the set of possible values is
+// whatever's actually on the user's watchlist, so a plain array is simpler
+// than a Record keyed by a fixed axis set.
+export type GenreFilter = string[];
+
+export const isGenreFilterActive = (genres: GenreFilter): boolean => genres.length > 0;
+
+// OR semantics, same rationale as matchesMoodFilter: requiring every picked
+// genre at once would collapse a multi-genre pick to near-empty results.
+export const matchesGenreFilter = (entry: WatchlistEntry, genres: GenreFilter): boolean => {
+	if (genres.length === 0) return true;
+	if (!entry.genres) return false;
+	return entry.genres.some(genre => genres.includes(genre));
+};
+
+// How many of the picked genres this entry actually has — the secondary sort
+// key used to rank within whatever mood-based ordering already exists (or
+// the primary key when no mood axis is picked at all).
+export const genreMatchCount = (entry: WatchlistEntry, genres: GenreFilter): number =>
+	entry.genres ? entry.genres.filter(genre => genres.includes(genre)).length : 0;
+
+// The picked genres this entry actually has, in the entry's own genre order —
+// for showing "why" a row matched, alongside genreMatchCount's "how many".
+export const matchedGenreLabels = (entry: WatchlistEntry, genres: GenreFilter): string[] =>
+	entry.genres ? entry.genres.filter(genre => genres.includes(genre)) : [];
+
+// Every genre actually present across the watchlist, with how many entries
+// have it — the option list for the genre filter chips, so a pick can never
+// return zero results. Sorted by count descending, then name ascending as a
+// stable tie-break.
+export const genreCountsForWatchlist = (watchlist: WatchlistEntry[]): Array<{ name: string; count: number }> => {
+	const counts = new Map<string, number>();
+	for (const entry of watchlist) {
+		for (const genre of entry.genres ?? []) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+	}
+	return [...counts.entries()]
+		.map(([name, count]) => ({ name, count }))
+		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+};
+
+// English "or"-list join for the genre summary pill — "Horror", "Horror or
+// Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
+// Intl.ListFormat(locale, {type:'disjunction'}): CLDR's English disjunction
+// pattern inserts an Oxford comma before the last item, which isn't the
+// wording wanted here.
+export const joinWithOr = (items: string[]): string => {
+	if (items.length <= 1) return items[0] ?? '';
+	return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
+};
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;
@@ -110,6 +168,10 @@ export type WatchlistEntry = {
 	// Set once, the first time a film is added to a watchlist — never
 	// recomputed after that, even across re-adds or watched-status toggles.
 	tone?: FilmTone;
+	// Genre names as returned by TMDB when the film was added (or later
+	// backfilled) — plain display strings, not ids, matching how
+	// matchedMoodLabels already deals in display strings rather than raw keys.
+	genres?: string[];
 	// Otherwise deliberately open: sync/merge/db round-trip whatever
 	// attributes an entry actually carries (e.g. a future field a newer
 	// client attaches) rather than only the fields this version of the app
@@ -233,6 +295,12 @@ export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
 // film isn't (or is no longer) on the local watchlist.
 export const setFilmTone = (filmId: number, tone: FilmTone): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, tone } : e)));
+};
+
+// Mirrors setFilmTone above — immediate local adoption of a server-backfilled
+// genres array, ahead of the next sign-in sync.
+export const setFilmGenres = (filmId: number, genres: string[]): void => {
+	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, genres } : e)));
 };
 
 export const useWatchlist = () => {

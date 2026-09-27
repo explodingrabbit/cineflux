@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
 import { scoreFilmTone } from '@/lib/watchlist/tone';
+import { getFilmDetails } from '@/lib/tmdb/film';
 import type { FilmTone } from '@/lib/watchlist';
 
 export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watchlist/[filmId]'>) => {
@@ -38,6 +39,20 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			}
 		}
 
+		// Same backfill convention as tone above, and the same fail-open
+		// requirement: a TMDB error must not block the watchlist write. `[]`
+		// (a film with genuinely no genres) counts as already resolved, so
+		// this only ever fetches once per row.
+		let genres: string[] | undefined = existing?.genres;
+		if (!genres) {
+			try {
+				const details = await getFilmDetails(String(filmId));
+				genres = details.genres.map(genre => genre.name);
+			} catch (error) {
+				console.error(`[watchlist] genre backfill failed for filmId=${filmId}:`, error);
+			}
+		}
+
 		// Only filmId/title/year/posterPath/addedAt/watchedAt are validated and
 		// normalized here — anything else on the body (e.g. a field a newer
 		// client attaches) rides through via `...rest` instead of being
@@ -56,9 +71,10 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			addedAt,
 			...(typeof watchedAt === 'string' ? { watchedAt } : {}),
 			...(tone ? { tone } : {}),
+			...(genres ? { genres } : {}),
 		});
 
-		return NextResponse.json({ status: 'ok', ...(tone ? { tone } : {}) }, { status: 200 });
+		return NextResponse.json({ status: 'ok', ...(tone ? { tone } : {}), ...(genres ? { genres } : {}) }, { status: 200 });
 	} catch (error) {
 		return NextResponse.json(
 			{ status: 'error', error: error instanceof Error ? error.message : String(error) },

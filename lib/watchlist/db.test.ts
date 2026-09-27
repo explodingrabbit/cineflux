@@ -61,6 +61,25 @@ describe('watchlist/db', () => {
 		expect(fromItem(item)).toEqual(withExtra);
 	});
 
+	it('toItem/fromItem round-trip an entry with genres', () => {
+		const withGenres: WatchlistEntry = { ...entry, genres: ['Horror', 'Comedy'] };
+		const item = toItem('user-1', withGenres);
+		expect(item.genres).toEqual(['Horror', 'Comedy']);
+		expect(fromItem(item)).toEqual(withGenres);
+	});
+
+	it('toItem omits genres entirely (not as undefined) when absent', () => {
+		const item = toItem('user-1', entry);
+		expect('genres' in item).toBe(false);
+	});
+
+	it('toItem/fromItem preserve an empty genres array as a distinct, resolved state', () => {
+		const noGenres: WatchlistEntry = { ...entry, genres: [] };
+		const item = toItem('user-1', noGenres);
+		expect(item.genres).toEqual([]);
+		expect(fromItem(item)).toEqual(noGenres);
+	});
+
 	it('getWatchlistEntry sends a Get keyed by userId + stringified filmId', async () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({ Item: undefined });
@@ -221,6 +240,19 @@ describe('watchlist/db', () => {
 		expect(command.input.UpdateExpression).toContain('#tone = :tone');
 		expect(command.input.ExpressionAttributeNames['#tone']).toBe('tone');
 		expect(command.input.ExpressionAttributeValues[':tone']).toEqual(tone);
+	});
+
+	it('putWatchlistEntry SETs genres alongside the known fields when the entry has them', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+		const withGenres: WatchlistEntry = { ...entry, genres: ['Horror', 'Comedy'] };
+
+		await putWatchlistEntry('user-1', withGenres, client);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.UpdateExpression).toContain('#genres = :genres');
+		expect(command.input.ExpressionAttributeNames['#genres']).toBe('genres');
+		expect(command.input.ExpressionAttributeValues[':genres']).toEqual(['Horror', 'Comedy']);
 	});
 
 	it('putWatchlistEntry propagates a send rejection', async () => {

@@ -4,6 +4,7 @@ import { PUT, DELETE } from './route';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
 import { scoreFilmTone } from '@/lib/watchlist/tone';
+import { getFilmDetails } from '@/lib/tmdb/film';
 import type { FilmTone } from '@/lib/watchlist';
 
 vi.mock('@/lib/cognito/server', () => ({ getUserSub: vi.fn() }));
@@ -13,12 +14,14 @@ vi.mock('@/lib/watchlist/db', () => ({
 	deleteWatchlistEntry: vi.fn(),
 }));
 vi.mock('@/lib/watchlist/tone', () => ({ scoreFilmTone: vi.fn() }));
+vi.mock('@/lib/tmdb/film', () => ({ getFilmDetails: vi.fn() }));
 
 const mockedGetUserSub = vi.mocked(getUserSub);
 const mockedGetWatchlistEntry = vi.mocked(getWatchlistEntry);
 const mockedPut = vi.mocked(putWatchlistEntry);
 const mockedDelete = vi.mocked(deleteWatchlistEntry);
 const mockedScoreFilmTone = vi.mocked(scoreFilmTone);
+const mockedGetFilmDetails = vi.mocked(getFilmDetails);
 
 const tone: FilmTone = {
 	energy: 1,
@@ -48,6 +51,10 @@ beforeEach(() => {
 	mockedPut.mockReset();
 	mockedDelete.mockReset();
 	mockedScoreFilmTone.mockReset();
+	// Fails open by default, same as an unreachable TMDB — keeps every test
+	// that isn't specifically about genre backfill unaffected by it (no
+	// genres end up on the written entry unless a test opts in below).
+	mockedGetFilmDetails.mockReset().mockRejectedValue(new Error('not configured for this test'));
 });
 
 describe('PUT /api/watchlist/[filmId]', () => {
@@ -197,6 +204,58 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		expect(await res.json()).toEqual({ status: 'ok' });
 		const written = mockedPut.mock.calls[0][1];
 		expect('tone' in written).toBe(false);
+	});
+
+	it('backfills genres from TMDB and persists/returns them on a genuine new add', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue(null);
+		mockedGetFilmDetails.mockResolvedValue({ genres: [{ id: 27, name: 'Horror' }, { id: 35, name: 'Comedy' }] } as never);
+		mockedPut.mockResolvedValue(undefined);
+
+		const res = await PUT(putRequest(validBody), { params: params('27205') });
+
+		expect(res.status).toBe(200);
+		expect(mockedGetFilmDetails).toHaveBeenCalledWith('27205');
+		const written = mockedPut.mock.calls[0][1];
+		expect(written.genres).toEqual(['Horror', 'Comedy']);
+		expect((await res.json()).genres).toEqual(['Horror', 'Comedy']);
+	});
+
+	it('reuses existing genres and does not call getFilmDetails on a re-PUT', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205, tone, genres: ['Horror'] });
+		mockedPut.mockResolvedValue(undefined);
+
+		const res = await PUT(putRequest({ ...validBody, watchedAt: '2026-02-01T00:00:00.000Z' }), { params: params('27205') });
+
+		expect(res.status).toBe(200);
+		expect(mockedGetFilmDetails).not.toHaveBeenCalled();
+		const written = mockedPut.mock.calls[0][1];
+		expect(written.genres).toEqual(['Horror']);
+	});
+
+	it('calls getFilmDetails when an existing row has no genres yet', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205, tone });
+		mockedGetFilmDetails.mockResolvedValue({ genres: [{ id: 27, name: 'Horror' }] } as never);
+		mockedPut.mockResolvedValue(undefined);
+
+		await PUT(putRequest(validBody), { params: params('27205') });
+
+		expect(mockedGetFilmDetails).toHaveBeenCalledWith('27205');
+	});
+
+	it('still writes the entry (without genres) when the TMDB fetch fails', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedGetWatchlistEntry.mockResolvedValue(null);
+		mockedPut.mockResolvedValue(undefined);
+		// mockedGetFilmDetails already rejects by default (see beforeEach)
+
+		const res = await PUT(putRequest(validBody), { params: params('27205') });
+
+		expect(res.status).toBe(200);
+		const written = mockedPut.mock.calls[0][1];
+		expect('genres' in written).toBe(false);
 	});
 });
 

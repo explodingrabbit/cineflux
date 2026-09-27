@@ -200,4 +200,34 @@ describe('watchlist/merge', () => {
 			expect(mergeEntries(remote, local)[0].tone).toBeUndefined();
 		});
 	});
+
+	describe('genres', () => {
+		it('carries a local-only genres array across unchanged', () => {
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { genres: ['Horror'] })];
+			expect(mergeEntries([], local)[0].genres).toEqual(['Horror']);
+		});
+
+		it('carries a remote-only genres array across unchanged', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { genres: ['Horror'] })];
+			expect(mergeEntries(remote, [])[0].genres).toEqual(['Horror']);
+		});
+
+		it('does not depend on which side won the base fields — a genre-less copy racing in must not erase already-fetched genres', () => {
+			// Mirrors the tone case above: the side with genres isn't
+			// necessarily the side that wins addedAt/title/etc.
+			const remote = [entry(1, '2026-01-05T00:00:00.000Z', { title: 'Later add', genres: ['Horror'] })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'Earlier add' })];
+
+			const merged = mergeEntries(remote, local)[0];
+
+			expect(merged.title).toBe('Earlier add');
+			expect(merged.genres).toEqual(['Horror']);
+		});
+
+		it('has no genres when neither side has any', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].genres).toBeUndefined();
+		});
+	});
 });

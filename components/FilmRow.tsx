@@ -7,6 +7,11 @@ import Tag from './Tag';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
+export type FilmRowTag = {
+	label: string;
+	variant?: 'filled' | 'muted';
+};
+
 export type FilmRowAction = {
 	icon: ReactNode;
 	label: string;
@@ -27,7 +32,7 @@ type FilmRowProps = {
 	status?: WatchStatus;
 	onClick?: () => void;
 	actions?: FilmRowAction[];
-	tags?: string[];
+	tags?: FilmRowTag[];
 };
 
 export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags }: FilmRowProps) {
@@ -50,7 +55,7 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 				{tags && tags.length > 0 && (
 					<span className={styles.tags}>
 						{tags.map(tag => (
-							<Tag key={tag}>{tag}</Tag>
+							<Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
 						))}
 					</span>
 				)}

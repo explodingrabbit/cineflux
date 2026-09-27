@@ -15,17 +15,17 @@ export const isValidEntry = (entry: unknown): entry is WatchlistEntry => {
 // won that: if either side has one, the film is watched; if both do, the
 // earlier wins (their first "I watched this" wins, same rationale as
 // addedAt); local-only/remote-only films carry theirs across unchanged.
-// A field like `tone` — or anything else this version of the app doesn't
-// model — is unioned in from whichever duplicate actually has it (see
-// combinedExtras below) rather than tied to whichever side wins the addedAt
-// tie-break. This matters for tone specifically because it's computed once,
-// asynchronously, by the PUT that added the film (see addToWatchlistRemote
-// in ./sync.ts) — a sync racing that PUT can see a copy of the film from
-// before its tone landed on either side, and without this, that toneless
-// copy would win outright and erase an already-computed tone. Deterministic
-// and idempotent: re-running with the same local list against the
-// just-written DB state produces the same merged result, safe to retry
-// after a flaky response.
+// A field like `tone` or `genres` — or anything else this version of the app
+// doesn't model — is unioned in from whichever duplicate actually has it
+// (see combinedExtras below) rather than tied to whichever side wins the
+// addedAt tie-break. This matters for tone and genres specifically because
+// each is computed/fetched once, asynchronously, by the PUT that added the
+// film (see addToWatchlistRemote in ./sync.ts) — a sync racing that PUT can
+// see a copy of the film from before either landed on either side, and
+// without this, that copy would win outright and erase an already-resolved
+// value. Deterministic and idempotent: re-running with the same local list
+// against the just-written DB state produces the same merged result, safe
+// to retry after a flaky response.
 export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]): WatchlistEntry[] => {
 	const byFilmId = new Map<WatchlistEntry['filmId'], WatchlistEntry[]>();
 	for (const entry of [...remote, ...local]) {

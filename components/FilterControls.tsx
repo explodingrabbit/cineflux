@@ -1,0 +1,49 @@
+'use client';
+
+import { Funnel } from '@phosphor-icons/react';
+import FilterSummaryPill from './FilterSummaryPill';
+import styles from './FilterControls.module.css';
+
+type FilterFacet = {
+	key: string;
+	label: string;
+	picks: string[];
+	join: (labels: string[]) => string;
+	onEdit: () => void;
+	onClear: () => void;
+};
+
+type FilterControlsProps = {
+	facets: FilterFacet[];
+	// Opens the filter sheet — used by the empty-state CTA, which isn't tied
+	// to any one facet.
+	onEditAny: () => void;
+};
+
+export default function FilterControls({ facets, onEditAny }: FilterControlsProps) {
+	const active = facets.filter(facet => facet.picks.length > 0);
+
+	if (active.length === 0) {
+		return (
+			<button type="button" className={styles.pill} onClick={onEditAny}>
+				<Funnel size={16} weight="regular" aria-hidden="true" />
+				What to watch?
+			</button>
+		);
+	}
+
+	return (
+		<div className={styles.pillRow}>
+			{active.map(facet => (
+				<FilterSummaryPill
+					key={facet.key}
+					label={facet.label}
+					picks={facet.picks}
+					join={facet.join}
+					onEdit={facet.onEdit}
+					onClear={facet.onClear}
+				/>
+			))}
+		</div>
+	);
+}
