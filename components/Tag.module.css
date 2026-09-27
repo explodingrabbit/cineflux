@@ -11,3 +11,11 @@
 	color: var(--color-ink-300);
 	cursor: default;
 }
+
+/* Distinguishes a second, independent facet of tags on the same row (e.g.
+   genre alongside mood) without implying it's more or less "on" than the
+   filled variant — still a label, not a control. */
+.outline {
+	background: transparent;
+	border-color: var(--color-ink-700);
+}

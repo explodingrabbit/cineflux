@@ -1,26 +1,35 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
-import FilmRow from './FilmRow';
-import FilterSummaryPill from './FilterSummaryPill';
+import FilmRow, { type FilmRowTag } from './FilmRow';
+import FilterControls from './FilterControls';
+import GenreFilterPanel from './GenreFilterPanel';
 import MoodFilterPanel from './MoodFilterPanel';
 import Spinner from './Spinner';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	EMPTY_MOOD_FILTER,
+	genreCountsForWatchlist,
+	genreMatchCount,
 	isFullMoodMatch,
+	isGenreFilterActive,
 	isMoodFilterActive,
+	joinWithOr,
+	matchedGenreLabels,
 	matchedMoodLabels,
+	matchesGenreFilter,
 	matchesMoodFilter,
 	moodMatchStrength,
 	pickedMoodAxisCount,
+	pickedMoodLabels,
+	type GenreFilter,
 	type MoodFilter,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
@@ -45,6 +54,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	const [viewMode, setViewMode] = useState<'list' | 'filters'>('list');
 	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
+	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const pendingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 	// Set right before an interaction that removes a row a screen reader/
@@ -61,7 +71,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [moodFilter, viewMode]);
+	}, [moodFilter, genreFilter, viewMode]);
 
 	useEffect(() => {
 		const timers = pendingTimers.current;
@@ -122,19 +132,30 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
-	const moodFiltered = watchlist.filter(entry => matchesMoodFilter(entry, moodFilter));
-	const matchCount = moodFiltered.length;
+	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
+
+	const filtered = watchlist.filter(
+		entry => matchesMoodFilter(entry, moodFilter) && matchesGenreFilter(entry, genreFilter)
+	);
+	const matchCount = filtered.length;
 	const hiddenCount = watchlist.length - matchCount;
 
 	// While filtering, the strongest matches lead — everything already passes
 	// the filter, so ranking by how strongly it leans toward the picked poles
-	// is more useful here than the usual watched-recency order.
-	const orderedFiltered = isMoodFilterActive(moodFilter)
-		? [...moodFiltered].sort((a, b) => moodMatchStrength(b, moodFilter) - moodMatchStrength(a, moodFilter))
-		: moodFiltered;
+	// is more useful here than the usual watched-recency order. Mood is the
+	// primary key and genre-match-count a secondary tie-break within it; when
+	// no mood axis is picked, moodMatchStrength is uniformly 0 for every
+	// entry, so this collapses to ranking by genre-match-count alone.
+	const isAnyFilterActive = isMoodFilterActive(moodFilter) || isGenreFilterActive(genreFilter);
+	const orderedFiltered = isAnyFilterActive
+		? [...filtered].sort((a, b) => {
+				const moodDiff = moodMatchStrength(b, moodFilter) - moodMatchStrength(a, moodFilter);
+				return moodDiff !== 0 ? moodDiff : genreMatchCount(b, genreFilter) - genreMatchCount(a, genreFilter);
+			})
+		: filtered;
 
 	const queue = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
-	const watched = isMoodFilterActive(moodFilter)
+	const watched = isAnyFilterActive
 		? orderedFiltered.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 		: orderedFiltered
 			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
@@ -148,7 +169,17 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const queueFull = hasGroupedMoodMatches ? queue.filter(entry => isFullMoodMatch(entry, moodFilter)) : [];
 	const queuePartial = hasGroupedMoodMatches ? queue.filter(entry => !isFullMoodMatch(entry, moodFilter)) : [];
 
-	const handleShowAll = () => setMoodFilter(EMPTY_MOOD_FILTER);
+	const handleShowAll = () => {
+		setMoodFilter(EMPTY_MOOD_FILTER);
+		setGenreFilter([]);
+	};
+
+	const rowTags = (entry: WatchlistEntry): FilmRowTag[] => [
+		...(isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter).map(label => ({ label })) : []),
+		...(isGenreFilterActive(genreFilter)
+			? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'outline' as const }))
+			: []),
+	];
 
 	const renderQueueRow = (entry: WatchlistEntry) => {
 		const isPending = pendingWatchedIds.has(entry.filmId);
@@ -177,7 +208,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						posterPath={entry.posterPath}
 						title={entry.title}
 						year={entry.year}
-						tags={isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter) : undefined}
+						tags={rowTags(entry)}
 						onClick={() => dialogRef.current?.close()}
 						actions={[
 							{
@@ -226,7 +257,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						type="button"
 						className={styles.resetButton}
 						onClick={() => {
-							setMoodFilter(EMPTY_MOOD_FILTER);
+							handleShowAll();
 							setViewMode('list');
 						}}
 					>
@@ -235,6 +266,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 				</div>
 				<div className={styles.filtersBody}>
 					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
+					<GenreFilterPanel genreCounts={genreCounts} selected={genreFilter} onChange={setGenreFilter} />
 				</div>
 				<div className={styles.filtersFooter}>
 					<span className={styles.filtersFooterCount}>
@@ -256,10 +288,26 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 		>
 			<h2 id="watchlist-panel-title" className={styles.title} ref={titleRef} tabIndex={-1}>Watchlist</h2>
 			<div className={styles.controls}>
-				<FilterSummaryPill
-					filter={moodFilter}
-					onEdit={() => setViewMode('filters')}
-					onClear={handleShowAll}
+				<FilterControls
+					onEditAny={() => setViewMode('filters')}
+					facets={[
+						{
+							key: 'mood',
+							label: 'Mood',
+							picks: pickedMoodLabels(moodFilter),
+							join: labels => labels.join(' · '),
+							onEdit: () => setViewMode('filters'),
+							onClear: () => setMoodFilter(EMPTY_MOOD_FILTER),
+						},
+						{
+							key: 'genre',
+							label: 'Genre',
+							picks: genreFilter,
+							join: joinWithOr,
+							onEdit: () => setViewMode('filters'),
+							onClear: () => setGenreFilter([]),
+						},
+					]}
 				/>
 				<span className={styles.count}>
 					{hiddenCount > 0
@@ -315,7 +363,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 												title={entry.title}
 												year={entry.year}
 												status="watched"
-												tags={isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter) : undefined}
+												tags={rowTags(entry)}
 												onClick={() => dialogRef.current?.close()}
 												actions={[
 													{

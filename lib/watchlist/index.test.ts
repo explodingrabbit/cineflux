@@ -11,12 +11,20 @@ import {
 	markWatched,
 	markUnwatched,
 	setFilmTone,
+	setFilmGenres,
 	matchesMoodFilter,
 	isMoodFilterActive,
 	pickedMoodAxisCount,
 	isFullMoodMatch,
 	moodMatchStrength,
 	matchedMoodLabels,
+	pickedMoodLabels,
+	isGenreFilterActive,
+	matchesGenreFilter,
+	genreMatchCount,
+	matchedGenreLabels,
+	genreCountsForWatchlist,
+	joinWithOr,
 	EMPTY_MOOD_FILTER,
 	MOOD_AXIS_LABELS,
 	__resetWatchlistForTests,
@@ -217,6 +225,24 @@ describe('watchlist', () => {
 		expect(getWatchlist()).toEqual([entry(1)]);
 	});
 
+	it('setFilmGenres sets genres on a matching entry and persists them', () => {
+		addToWatchlist(entry(1));
+
+		setFilmGenres(1, ['Horror', 'Comedy']);
+
+		expect(getWatchlist()[0].genres).toEqual(['Horror', 'Comedy']);
+		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+		expect(stored[0].genres).toEqual(['Horror', 'Comedy']);
+	});
+
+	it('setFilmGenres is a no-op for a filmId not on the watchlist', () => {
+		addToWatchlist(entry(1));
+
+		setFilmGenres(404, ['Horror']);
+
+		expect(getWatchlist()).toEqual([entry(1)]);
+	});
+
 	it('markWatched/markUnwatched never touch addedAt or other entries', () => {
 		addToWatchlist(entry(1));
 		addToWatchlist(entry(2));
@@ -277,6 +303,25 @@ describe('mood filter', () => {
 
 		it('is true when any single axis is picked', () => {
 			expect(isMoodFilterActive(filterFor({ impact: -1 }))).toBe(true);
+		});
+	});
+
+	describe('pickedMoodLabels', () => {
+		it('is empty for EMPTY_MOOD_FILTER', () => {
+			expect(pickedMoodLabels(EMPTY_MOOD_FILTER)).toEqual([]);
+		});
+
+		it('returns the negative pole label for a negative pick', () => {
+			expect(pickedMoodLabels(filterFor({ impact: -1 }))).toEqual([MOOD_AXIS_LABELS.impact.negative]);
+		});
+
+		it('returns the positive pole label for a positive pick', () => {
+			expect(pickedMoodLabels(filterFor({ energy: 1 }))).toEqual([MOOD_AXIS_LABELS.energy.positive]);
+		});
+
+		it('returns one label per picked axis regardless of any entry', () => {
+			const filter = filterFor({ energy: 1, impact: -1 });
+			expect(pickedMoodLabels(filter)).toEqual([MOOD_AXIS_LABELS.energy.positive, MOOD_AXIS_LABELS.impact.negative]);
 		});
 	});
 
@@ -432,6 +477,113 @@ describe('mood filter', () => {
 				MOOD_AXIS_LABELS.impact.negative,
 				MOOD_AXIS_LABELS.world.positive,
 			]);
+		});
+	});
+});
+
+describe('genre filter', () => {
+	describe('isGenreFilterActive', () => {
+		it('is false when nothing is picked', () => {
+			expect(isGenreFilterActive([])).toBe(false);
+		});
+
+		it('is true when any genre is picked', () => {
+			expect(isGenreFilterActive(['Horror'])).toBe(true);
+		});
+	});
+
+	describe('matchesGenreFilter', () => {
+		it('matches everything when no genre is picked, including an entry with no genres', () => {
+			expect(matchesGenreFilter(entry(1), [])).toBe(true);
+			expect(matchesGenreFilter(entry(1, { genres: ['Horror'] }), [])).toBe(true);
+		});
+
+		it('excludes an entry with no genres once any genre is picked', () => {
+			expect(matchesGenreFilter(entry(1), ['Horror'])).toBe(false);
+		});
+
+		it('ORs picked genres together — matching just one is enough', () => {
+			expect(matchesGenreFilter(entry(1, { genres: ['Horror'] }), ['Horror', 'Comedy'])).toBe(true);
+		});
+
+		it('excludes an entry whose genres overlap none of the picks', () => {
+			expect(matchesGenreFilter(entry(1, { genres: ['Drama'] }), ['Horror', 'Comedy'])).toBe(false);
+		});
+	});
+
+	describe('genreMatchCount', () => {
+		it('is 0 when the entry has no genres', () => {
+			expect(genreMatchCount(entry(1), ['Horror', 'Comedy'])).toBe(0);
+		});
+
+		it('is 0 when no picked genre overlaps', () => {
+			expect(genreMatchCount(entry(1, { genres: ['Drama'] }), ['Horror', 'Comedy'])).toBe(0);
+		});
+
+		it('counts how many of the picked genres the entry has', () => {
+			expect(genreMatchCount(entry(1, { genres: ['Horror', 'Comedy', 'Drama'] }), ['Horror', 'Comedy'])).toBe(2);
+		});
+	});
+
+	describe('matchedGenreLabels', () => {
+		it('is empty when the entry has no genres', () => {
+			expect(matchedGenreLabels(entry(1), ['Horror'])).toEqual([]);
+		});
+
+		it('returns only the picked-and-present genres, in the entry\'s own order', () => {
+			expect(matchedGenreLabels(entry(1, { genres: ['Drama', 'Horror', 'Comedy'] }), ['Comedy', 'Horror'])).toEqual([
+				'Horror',
+				'Comedy',
+			]);
+		});
+	});
+
+	describe('genreCountsForWatchlist', () => {
+		it('is empty for an empty watchlist', () => {
+			expect(genreCountsForWatchlist([])).toEqual([]);
+		});
+
+		it('ignores entries with no genres', () => {
+			expect(genreCountsForWatchlist([entry(1)])).toEqual([]);
+		});
+
+		it('counts each genre across entries and sorts by count descending', () => {
+			const watchlist = [
+				entry(1, { genres: ['Horror', 'Comedy'] }),
+				entry(2, { genres: ['Horror'] }),
+				entry(3, { genres: ['Drama'] }),
+			];
+			expect(genreCountsForWatchlist(watchlist)).toEqual([
+				{ name: 'Horror', count: 2 },
+				{ name: 'Comedy', count: 1 },
+				{ name: 'Drama', count: 1 },
+			]);
+		});
+
+		it('breaks a count tie alphabetically', () => {
+			const watchlist = [entry(1, { genres: ['Western'] }), entry(2, { genres: ['Comedy'] })];
+			expect(genreCountsForWatchlist(watchlist)).toEqual([
+				{ name: 'Comedy', count: 1 },
+				{ name: 'Western', count: 1 },
+			]);
+		});
+	});
+
+	describe('joinWithOr', () => {
+		it('returns a single item unchanged', () => {
+			expect(joinWithOr(['Horror'])).toBe('Horror');
+		});
+
+		it('returns an empty string for an empty list', () => {
+			expect(joinWithOr([])).toBe('');
+		});
+
+		it('joins two items with "or" and no comma', () => {
+			expect(joinWithOr(['Horror', 'Comedy'])).toBe('Horror or Comedy');
+		});
+
+		it('joins three or more items with commas and a final "or", no Oxford comma', () => {
+			expect(joinWithOr(['Horror', 'Comedy', 'Sci-fi'])).toBe('Horror, Comedy or Sci-fi');
 		});
 	});
 });

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { useAuth } from '@/lib/cognito/client';
-import { getWatchlist, replaceWatchlist, setFilmTone, useWatchlist, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
+import { getWatchlist, replaceWatchlist, setFilmTone, setFilmGenres, useWatchlist, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
 
 // Module-level, not per-hook-instance: useSyncedWatchlist mounts in more than
 // one place at once (e.g. WatchlistPanel and the film detail layout), and a
@@ -70,15 +70,17 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 			// This request's own snapshot of the local watchlist (sent in the
 			// body above) was taken before this async round trip — an
 			// addToWatchlistRemote PUT for a film added around the same time
-			// can land its tone into the local store after that snapshot but
-			// before this response does. Without this, replacing the whole
-			// store with a response that predates that tone would erase it,
-			// even though it's already sitting in local storage right now.
+			// can land its tone or genres into the local store after that
+			// snapshot but before this response does. Without this, replacing
+			// the whole store with a response that predates that value would
+			// erase it, even though it's already sitting in local storage
+			// right now.
 			const currentTones = new Map(getWatchlist().map(entry => [entry.filmId, entry.tone]));
+			const currentGenres = new Map(getWatchlist().map(entry => [entry.filmId, entry.genres]));
 			replaceWatchlist(data.entries.map(entry => {
-				if (entry.tone) return entry;
-				const tone = currentTones.get(entry.filmId);
-				return tone ? { ...entry, tone } : entry;
+				const tone = entry.tone ?? currentTones.get(entry.filmId);
+				const genres = entry.genres ?? currentGenres.get(entry.filmId);
+				return { ...entry, ...(tone ? { tone } : {}), ...(genres ? { genres } : {}) };
 			}));
 		}
 	} catch {
@@ -133,11 +135,13 @@ export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry)
 			});
 			if (!res.ok) return;
 
-			// A film's tone is computed server-side; this is the immediate path
-			// for it to reach the local copy, rather than waiting on a later
+			// A film's tone and genres are resolved server-side (tone scored via
+			// OpenAI, genres fetched from TMDB); this is the immediate path for
+			// either to reach the local copy, rather than waiting on a later
 			// sign-in sync (see mergeEntries in ./merge.ts for that path).
-			const data: { tone?: FilmTone } = await res.json();
+			const data: { tone?: FilmTone; genres?: string[] } = await res.json();
 			if (data.tone) setFilmTone(entry.filmId, data.tone);
+			if (data.genres) setFilmGenres(entry.filmId, data.genres);
 		} catch {
 			// see syncWatchlistOnSignIn
 		}

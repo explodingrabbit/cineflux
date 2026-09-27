@@ -1,0 +1,13 @@
+.count {
+	padding: 0.05rem 0.4rem;
+	border-radius: var(--radius-full);
+	background: var(--color-ink-800);
+	color: var(--color-ink-500);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.countActive {
+	background: color-mix(in oklch, var(--color-accent) 25%, transparent);
+	color: var(--color-accent);
+}
