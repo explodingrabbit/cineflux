@@ -106,15 +106,17 @@ export type TmdbFilmMatch = {
 };
 
 // Builds the WatchlistEntry the app itself would have produced for this
-// film — same shape whether or not scoring succeeded, so a toneless entry
-// (see the "scoring failed" report) is still a valid, addable watchlist row.
+// film — same shape whether or not scoring/genre-fetching succeeded, so a
+// toneless and/or genre-less entry (see the "failed" reports) is still a
+// valid, addable watchlist row.
 export function buildWatchlistEntry(params: {
 	row: LetterboxdRow;
 	match: TmdbFilmMatch;
 	posterPath: string | null;
 	tone?: FilmTone;
+	genres?: string[];
 }): WatchlistEntry {
-	const { row, match, posterPath, tone } = params;
+	const { row, match, posterPath, tone, genres } = params;
 	// Number('') is 0, not NaN — guard explicitly so an empty release_year
 	// (both the TMDB release_date and the CSV's own Year column absent)
 	// reports as "no year" rather than the misleading year 0.
@@ -127,6 +129,7 @@ export function buildWatchlistEntry(params: {
 		posterPath,
 		addedAt: letterboxdDateToIso(row.date),
 		...(tone ? { tone } : {}),
+		...(genres ? { genres } : {}),
 	};
 }
 

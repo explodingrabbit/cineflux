@@ -103,6 +103,18 @@ describe('buildWatchlistEntry', () => {
 		expect(entry.posterPath).toBeNull();
 	});
 
+	it('builds an entry without a genres field when no genres are given', () => {
+		const entry = buildWatchlistEntry({ row, match, posterPath: '/heat.jpg' });
+
+		expect('genres' in entry).toBe(false);
+	});
+
+	it('includes genres when given', () => {
+		const entry = buildWatchlistEntry({ row, match, posterPath: null, genres: ['Crime', 'Drama'] });
+
+		expect(entry.genres).toEqual(['Crime', 'Drama']);
+	});
+
 	it('falls back to a null year when the matched release_year is not numeric', () => {
 		const entry = buildWatchlistEntry({ row, match: { ...match, release_year: 'unknown' }, posterPath: null });
 

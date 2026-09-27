@@ -1,11 +1,12 @@
 // Developer-run stress-test data generator — NOT a user-facing feature.
 //
 // Takes a Letterboxd `watchlist.csv` export, matches each film to TMDB,
-// scores it on the app's own mood axes, and writes out a WatchlistEntry[]
-// so the mood filters can be exercised against hundreds of real films
-// instead of a handful of hand-picked ones. Reuses the app's own matching
-// and scoring code (see the imports below) so the stress test is checking
-// the real pipeline, not a copy of it.
+// scores it on the app's own mood axes, fetches its genres, and writes out
+// a WatchlistEntry[] so the mood and genre filters can both be exercised
+// against hundreds of real films instead of a handful of hand-picked ones.
+// Reuses the app's own matching, scoring, and genre-fetching code (see the
+// imports below) so the stress test is checking the real pipeline, not a
+// copy of it.
 //
 // Usage:
 //   yarn import:letterboxd path/to/watchlist.csv [options]
@@ -27,10 +28,10 @@
 // IMPORTANT — sign-in interaction: if you load the JSON output into
 // `cineflux:watchlist` in localStorage in a browser that is (or later
 // becomes) signed in, the sign-in sync will MERGE it into that account's
-// real DynamoDB watchlist (union by filmId, earliest addedAt wins, tone
-// carried across) — putting hundreds of test films into a real account.
-// Use a signed-out browser profile or a throwaway sign-in for the JSON
-// mode, or use --dynamodb with a fake --user-id instead.
+// real DynamoDB watchlist (union by filmId, earliest addedAt wins, tone and
+// genres carried across) — putting hundreds of test films into a real
+// account. Use a signed-out browser profile or a throwaway sign-in for the
+// JSON mode, or use --dynamodb with a fake --user-id instead.
 
 import 'server-only';
 import { parseArgs } from 'node:util';
@@ -38,6 +39,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { resolveTitleToTmdb } from '@/lib/tmdb/resolve';
 import { searchFilms } from '@/lib/tmdb/search';
+import { getFilmDetails } from '@/lib/tmdb/film';
 import { scoreFilmTone } from '@/lib/watchlist/tone';
 import { putWatchlistEntry } from '@/lib/watchlist/db';
 import type { WatchlistEntry } from '@/lib/watchlist';
@@ -50,12 +52,13 @@ import {
 
 const MATCH_RETRY_ATTEMPTS = 3;
 const SCORE_RETRY_ATTEMPTS = 3;
+const GENRE_RETRY_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 750;
 
 const HELP_TEXT = `
-Import a Letterboxd watchlist CSV export into a mood-scored Cineflux WatchlistEntry[],
-for stress-testing the mood filters against real data. Developer tool only — not a
-user-facing import feature.
+Import a Letterboxd watchlist CSV export into a mood-scored, genre-tagged Cineflux
+WatchlistEntry[], for stress-testing the mood and genre filters against real data.
+Developer tool only — not a user-facing import feature.
 
 Usage:
   yarn import:letterboxd <path-to-watchlist.csv> [options]
@@ -121,7 +124,7 @@ async function runPool<T>(items: T[], concurrency: number, worker: (item: T) => 
 // crash mid-write can't leave a truncated, unparseable progress file.
 
 type ProgressOutcome =
-	| { status: 'ok'; uri: string; name: string; year: string; entry: WatchlistEntry; toneFailed: boolean }
+	| { status: 'ok'; uri: string; name: string; year: string; entry: WatchlistEntry; toneFailed: boolean; genresFailed: boolean }
 	| { status: 'unmatched'; uri: string; name: string; year: string; diagnosis: string };
 
 class ProgressStore {
@@ -231,7 +234,15 @@ async function diagnoseUnmatched(title: string, year: string): Promise<string> {
 	}
 }
 
-type Counters = { matched: number; unmatched: number; scored: number; scoringFailed: number; skipped: number };
+type Counters = {
+	matched: number;
+	unmatched: number;
+	scored: number;
+	scoringFailed: number;
+	genresFetched: number;
+	genresFailed: number;
+	skipped: number;
+};
 
 async function processRow(row: LetterboxdRow, progress: ProgressStore, counters: Counters): Promise<void> {
 	if (progress.has(row.uri)) {
@@ -263,8 +274,20 @@ async function processRow(row: LetterboxdRow, progress: ProgressStore, counters:
 		console.error(`[letterboxd-import] scoring failed for "${row.name}" (${row.uri}):`, error);
 	}
 
-	const entry = buildWatchlistEntry({ row, match, posterPath, tone });
-	await progress.record({ status: 'ok', uri: row.uri, name: row.name, year: row.year, entry, toneFailed });
+	let genres;
+	let genresFailed = false;
+	try {
+		const details = await retryOnThrow(() => getFilmDetails(String(match.id)), GENRE_RETRY_ATTEMPTS);
+		genres = details.genres.map(genre => genre.name);
+		counters.genresFetched += 1;
+	} catch (error) {
+		genresFailed = true;
+		counters.genresFailed += 1;
+		console.error(`[letterboxd-import] genre fetch failed for "${row.name}" (${row.uri}):`, error);
+	}
+
+	const entry = buildWatchlistEntry({ row, match, posterPath, tone, genres });
+	await progress.record({ status: 'ok', uri: row.uri, name: row.name, year: row.year, entry, toneFailed, genresFailed });
 }
 
 // --- CLI ---------------------------------------------------------------
@@ -343,7 +366,9 @@ async function main() {
 	}
 
 	const costTracker = installCostTracker();
-	const counters: Counters = { matched: 0, unmatched: 0, scored: 0, scoringFailed: 0, skipped: 0 };
+	const counters: Counters = {
+		matched: 0, unmatched: 0, scored: 0, scoringFailed: 0, genresFetched: 0, genresFailed: 0, skipped: 0,
+	};
 	let completed = 0;
 
 	await runPool(rows, args.concurrency, async row => {
@@ -351,7 +376,8 @@ async function main() {
 		completed += 1;
 		console.info(
 			`[${completed}/${rows.length}] matched=${counters.matched} unmatched=${counters.unmatched} ` +
-			`scored=${counters.scored} scoringFailed=${counters.scoringFailed} skipped=${counters.skipped}`
+			`scored=${counters.scored} scoringFailed=${counters.scoringFailed} ` +
+			`genresFetched=${counters.genresFetched} genresFailed=${counters.genresFailed} skipped=${counters.skipped}`
 		);
 	});
 
@@ -361,6 +387,7 @@ async function main() {
 	const entries = outcomes.filter((o): o is Extract<ProgressOutcome, { status: 'ok' }> => o.status === 'ok').map(o => o.entry);
 	const unmatched = outcomes.filter((o): o is Extract<ProgressOutcome, { status: 'unmatched' }> => o.status === 'unmatched');
 	const scoringFailed = outcomes.filter((o): o is Extract<ProgressOutcome, { status: 'ok' }> => o.status === 'ok' && o.toneFailed);
+	const genresFailed = outcomes.filter((o): o is Extract<ProgressOutcome, { status: 'ok' }> => o.status === 'ok' && o.genresFailed);
 
 	console.info(`\nDone. ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} total (including resumed).`);
 
@@ -372,6 +399,11 @@ async function main() {
 	if (scoringFailed.length > 0) {
 		console.info(`\n${scoringFailed.length} film(s) matched but not scored (kept, tone omitted):`);
 		for (const item of scoringFailed) console.info(`  - ${item.name} (${item.year}) — ${item.uri}`);
+	}
+
+	if (genresFailed.length > 0) {
+		console.info(`\n${genresFailed.length} film(s) matched but genres not fetched (kept, genres omitted):`);
+		for (const item of genresFailed) console.info(`  - ${item.name} (${item.year}) — ${item.uri}`);
 	}
 
 	const cost = costTracker.summary();
