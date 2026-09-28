@@ -16,7 +16,14 @@ type GenreFilterPanelProps = {
 const VISIBLE_COUNT = 8;
 
 export default function GenreFilterPanel({ genreCounts, selected, onChange }: GenreFilterPanelProps) {
-	const [showAll, setShowAll] = useState(false);
+	// Starts expanded if a genre already picked (e.g. from before the sheet
+	// was last reopened) would otherwise be hidden — a selected chip should
+	// never be invisible behind "+N more" with no sign it's active. Only
+	// checked on mount: once open, "+N more" is a one-way reveal, not
+	// something that should collapse again as picks change.
+	const [showAll, setShowAll] = useState(() =>
+		selected.some(name => !genreCounts.slice(0, VISIBLE_COUNT).some(genre => genre.name === name))
+	);
 	const visible = showAll ? genreCounts : genreCounts.slice(0, VISIBLE_COUNT);
 	const hiddenCount = genreCounts.length - VISIBLE_COUNT;
 
