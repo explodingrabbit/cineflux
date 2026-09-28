@@ -9,10 +9,19 @@
 	border-radius: var(--radius-md);
 	background: var(--color-ink-850);
 	padding: 1rem;
-	max-height: calc(100vh - 1rem);
-	overflow-y: auto;
+	max-height: calc(100vh - var(--film-header-height, 0px) - 1rem);
+	overflow: hidden;
 	color: var(--color-ink-100);
 	width: 100%;
 	max-width: 800px;
-	overscroll-behavior: contain;
+}
+
+/* Scoped to [open], not a bare `display` on .panel — the browser's own
+   `dialog:not([open]) { display: none }` is what keeps a closed dialog
+   hidden, and an author-stylesheet `display` on .panel would override that
+   default regardless of open/closed state (author rules always beat
+   user-agent ones, independent of selector specificity). */
+.panel[open] {
+	display: flex;
+	flex-direction: column;
 }
