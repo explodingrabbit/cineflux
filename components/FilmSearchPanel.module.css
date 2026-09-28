@@ -65,8 +65,10 @@
 
 .results {
 	margin-top: 0.75rem;
-	max-height: 60vh;
+	flex: 1;
+	min-height: 0;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 
 	&:empty {
 		display: none;

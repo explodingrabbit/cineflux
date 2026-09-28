@@ -20,7 +20,6 @@ type FilmSearchPanelProps = {
 	// Only meaningful for variant="modal".
 	isOpen?: boolean;
 	onClose?: () => void;
-	topOffset?: number;
 };
 
 const RESULT_LIMIT = 8;
@@ -191,7 +190,7 @@ export default function FilmSearchPanel({
 			<DialogPanel
 				dialogRef={dialogRef}
 				onBackdropClick={handleBackdropClick}
-				ariaLabel="Search films"
+				title="Search"
 			>
 				{body}
 			</DialogPanel>

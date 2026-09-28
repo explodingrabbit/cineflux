@@ -46,7 +46,6 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 type WatchlistPanelProps = {
 	isOpen: boolean;
 	onClose: () => void;
-	topOffset: number;
 };
 
 // A film marked watched stays visible in the queue for this long (with an
@@ -264,9 +263,9 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 			<DialogPanel
 				dialogRef={dialogRef}
 				onBackdropClick={handleBackdropClick}
-				ariaLabelledBy="watchlist-panel-title"
-			>
-				<div className={styles.filtersHeader}>
+				title="What to watch"
+				titleRef={titleRef}
+				leading={
 					<button
 						type="button"
 						className={styles.backButton}
@@ -275,9 +274,8 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					>
 						<ArrowLeft size={18} weight="bold" aria-hidden="true" />
 					</button>
-					<h2 id="watchlist-panel-title" className={styles.filtersTitle} ref={titleRef} tabIndex={-1}>
-						What to watch
-					</h2>
+				}
+				trailing={
 					<button
 						type="button"
 						className={styles.resetButton}
@@ -288,7 +286,8 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					>
 						Reset all
 					</button>
-				</div>
+				}
+			>
 				<div className={styles.filtersBody}>
 					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
 					<GenreFilterPanel genreCounts={genreCounts} selected={genreFilter} onChange={setGenreFilter} />
@@ -309,9 +308,9 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 		<DialogPanel
 			dialogRef={dialogRef}
 			onBackdropClick={handleBackdropClick}
-			ariaLabelledBy="watchlist-panel-title"
+			title="Watchlist"
+			titleRef={titleRef}
 		>
-			<h2 id="watchlist-panel-title" className={styles.title} ref={titleRef} tabIndex={-1}>Watchlist</h2>
 			<div className={styles.controls}>
 				<FilterControls
 					onEditAny={() => setViewMode('filters')}
