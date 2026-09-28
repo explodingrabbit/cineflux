@@ -44,7 +44,6 @@ export default function FilmHeaderBar() {
 	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
-	const [panelTop, setPanelTop] = useState(0);
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
 	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen);
@@ -72,7 +71,6 @@ export default function FilmHeaderBar() {
 		if (!el) return;
 		const updateTop = () => {
 			const bottom = el.getBoundingClientRect().bottom;
-			setPanelTop(bottom);
 			// Exposed so other routes (e.g. the film detail page's sticky
 			// column) can dock below the header without duplicating this
 			// measurement — .topRow's height varies with FilmHistoryStrip,
@@ -126,13 +124,11 @@ export default function FilmHeaderBar() {
 			<WatchlistPanel
 				isOpen={isWatchlistOpen}
 				onClose={() => setIsWatchlistOpen(false)}
-				topOffset={panelTop}
 			/>
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={isSearchOpen}
 				onClose={() => setIsSearchOpen(false)}
-				topOffset={panelTop}
 			/>
 		</div>
 	);

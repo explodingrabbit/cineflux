@@ -25,3 +25,64 @@
 	display: flex;
 	flex-direction: column;
 }
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-bottom: 0.75rem;
+	flex-shrink: 0;
+}
+
+.title {
+	flex-grow: 1;
+	min-width: 0;
+	margin: 0;
+	font-size: 1.1rem;
+	font-weight: 700;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.closeButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	flex-shrink: 0;
+	border: none;
+	border-radius: var(--radius-full);
+	background: transparent;
+	color: var(--color-ink-100);
+	cursor: pointer;
+}
+
+.closeButton:hover {
+	background: var(--color-ink-800);
+}
+
+/* 768px is the app's one shared breakpoint (used across MoodFilterPanel,
+   HeaderActionButton, the film detail layout, ...). Below it, the panel
+   loses the floating-card treatment and fills the entire viewport
+   edge-to-edge, flush with the top — not just below the header bar, since
+   "full screen" on mobile means covering it, not docking under it. */
+@media (max-width: 768px) {
+	.panel {
+		top: 0;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		border: none;
+		border-radius: 0;
+		/* `bottom: 0` alone sizes against the "large" viewport (as if the
+		   browser's address bar were hidden) on mobile Safari/Chrome, so the
+		   panel overflows past the actually-visible area whenever that chrome
+		   is showing. 100dvh tracks the real, current visible viewport
+		   instead — 100vh stays first as a fallback for browsers without dvh
+		   support, which just ignore the second declaration. */
+		height: 100vh;
+		height: 100dvh;
+	}
+}
