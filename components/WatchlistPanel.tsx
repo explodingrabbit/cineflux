@@ -11,11 +11,16 @@ import FilmRow, { type FilmRowTag } from './FilmRow';
 import FilterControls from './FilterControls';
 import GenreFilterPanel from './GenreFilterPanel';
 import MoodFilterPanel from './MoodFilterPanel';
+import SearchField from './SearchField';
+import SortMenu from './SortMenu';
 import Spinner from './Spinner';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	EMPTY_MOOD_FILTER,
+	QUEUE_SORT_OPTIONS,
+	compareByQueueSort,
+	formatRelativeAddedAt,
 	genreCountsForWatchlist,
 	genreMatchCount,
 	isFullMoodMatch,
@@ -26,11 +31,13 @@ import {
 	matchedMoodLabels,
 	matchesGenreFilter,
 	matchesMoodFilter,
+	matchesSearchQuery,
 	moodMatchStrength,
 	pickedMoodAxisCount,
 	pickedMoodLabels,
 	type GenreFilter,
 	type MoodFilter,
+	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
@@ -55,6 +62,8 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const [viewMode, setViewMode] = useState<'list' | 'filters'>('list');
 	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
+	const [searchQuery, setSearchQuery] = useState('');
+	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const pendingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 	// Set right before an interaction that removes a row a screen reader/
@@ -71,7 +80,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [moodFilter, genreFilter, viewMode]);
+	}, [moodFilter, genreFilter, searchQuery, sortMode, viewMode]);
 
 	useEffect(() => {
 		const timers = pendingTimers.current;
@@ -154,18 +163,26 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 			})
 		: filtered;
 
-	const queue = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
+	const queueBeforeSearch = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
 	const watched = isAnyFilterActive
 		? orderedFiltered.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 		: orderedFiltered
 			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
 
+	// Search and sort apply only to the queue — the Watched section above is
+	// untouched by either, on purpose.
+	const searchedQueue = queueBeforeSearch.filter(entry => matchesSearchQuery(entry, searchQuery));
+
 	// Below 2 picks, "matches everything picked" and "matches something picked"
 	// are the same concept, so grouping only kicks in once that distinction is
-	// meaningful. queue is already sorted by moodMatchStrength, so filtering it
+	// meaningful — and only under the default "Best match" sort: picking any
+	// other sort abandons the mood grouping entirely for one flat list,
+	// regardless of how many mood axes are picked. searchedQueue is already
+	// sorted by moodMatchStrength when sortMode is 'best', so filtering it
 	// twice keeps each group's internal order without a re-sort.
-	const hasGroupedMoodMatches = pickedMoodAxisCount(moodFilter) >= 2;
+	const hasGroupedMoodMatches = sortMode === 'best' && pickedMoodAxisCount(moodFilter) >= 2;
+	const queue = sortMode === 'best' ? searchedQueue : [...searchedQueue].sort(compareByQueueSort(sortMode));
 	const queueFull = hasGroupedMoodMatches ? queue.filter(entry => isFullMoodMatch(entry, moodFilter)) : [];
 	const queuePartial = hasGroupedMoodMatches ? queue.filter(entry => !isFullMoodMatch(entry, moodFilter)) : [];
 
@@ -209,6 +226,8 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						title={entry.title}
 						year={entry.year}
 						tags={rowTags(entry)}
+						highlightQuery={searchQuery}
+						meta={sortMode === 'added' ? formatRelativeAddedAt(entry.addedAt) : undefined}
 						onClick={() => dialogRef.current?.close()}
 						actions={[
 							{
@@ -309,16 +328,26 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						},
 					]}
 				/>
-				<span className={styles.count}>
-					{hiddenCount > 0
-						? `${matchCount} of ${watchlist.length} films`
-						: `${watchlist.length} film${watchlist.length === 1 ? '' : 's'}`}
-				</span>
 			</div>
+			{watchlist.length > 0 && (
+				<div className={styles.toolbar}>
+					<SearchField
+						id="watchlist-search"
+						label="Search watchlist"
+						value={searchQuery}
+						onChange={setSearchQuery}
+						placeholder="Search by title or year"
+					/>
+					<span className={styles.toolbarCount}>
+						{queue.length} of {watchlist.length} films
+					</span>
+					<SortMenu label="Sort watchlist" options={QUEUE_SORT_OPTIONS} selected={sortMode} onChange={setSortMode} />
+				</div>
+			)}
 			<div className={styles.results} ref={resultsRef}>
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
-				) : queue.length === 0 && watched.length === 0 ? (
+				) : queueBeforeSearch.length === 0 && watched.length === 0 ? (
 					<p className={styles.empty}>
 						No films on your watchlist match these filters.{' '}
 						<button type="button" className={styles.showAllButton} onClick={handleShowAll}>
@@ -327,8 +356,17 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					</p>
 				) : (
 					<>
-						{queue.length === 0 ? (
+						{queueBeforeSearch.length === 0 ? (
 							<p className={styles.empty}>Everything on your watchlist is marked watched.</p>
+						) : queue.length === 0 ? (
+							<p className={styles.empty}>
+								No films match &ldquo;{searchQuery}&rdquo; with these filters.
+								<br />
+								<span className={styles.emptyHint}>Search only looks inside the current filters.</span>{' '}
+								<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
+									Clear search
+								</button>
+							</p>
 						) : (
 							<div ref={queueListRef}>
 								{hasGroupedMoodMatches ? (

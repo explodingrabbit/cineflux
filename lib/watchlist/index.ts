@@ -155,6 +155,61 @@ export const joinWithOr = (items: string[]): string => {
 	return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
 };
 
+// Substring match on title or year, case-insensitive. Vacuously true for an
+// empty/whitespace query so an idle search box never hides anything.
+export const matchesSearchQuery = (entry: WatchlistEntry, query: string): boolean => {
+	const needle = query.trim().toLowerCase();
+	if (!needle) return true;
+	return entry.title.toLowerCase().includes(needle) || String(entry.year ?? '').includes(needle);
+};
+
+export type QueueSortMode = 'best' | 'added' | 'title' | 'yearDesc' | 'yearAsc';
+
+export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
+	{ id: 'best', label: 'Best match' },
+	{ id: 'added', label: 'Recently added' },
+	{ id: 'title', label: 'Title A–Z' },
+	{ id: 'yearDesc', label: 'Year, newest' },
+	{ id: 'yearAsc', label: 'Year, oldest' },
+];
+
+// Ignores a leading "The " so it alphabetizes by the meaningful word, same
+// convention video/library catalogs conventionally use.
+const titleSortKey = (entry: WatchlistEntry): string => entry.title.replace(/^The /i, '');
+const compareByTitle = (a: WatchlistEntry, b: WatchlistEntry): number => titleSortKey(a).localeCompare(titleSortKey(b));
+
+// Only called once "Best match" isn't picked — that mode instead reuses the
+// existing mood/genre-strength ordering directly (see WatchlistPanel.tsx).
+export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: WatchlistEntry, b: WatchlistEntry): number => {
+	switch (mode) {
+		case 'added': return b.addedAt.localeCompare(a.addedAt);
+		case 'title': return compareByTitle(a, b);
+		case 'yearDesc': return (b.year ?? -Infinity) - (a.year ?? -Infinity) || compareByTitle(a, b);
+		case 'yearAsc': return (a.year ?? Infinity) - (b.year ?? Infinity) || compareByTitle(a, b);
+		default: {
+			// Compile-time guard against a future QueueSortMode value landing
+			// here unhandled — this project's tsconfig doesn't set
+			// noImplicitReturns, so without this a missing case would
+			// silently return undefined and break .sort() at runtime instead
+			// of failing to compile.
+			const _exhaustive: never = mode;
+			return _exhaustive;
+		}
+	}
+};
+
+// How long ago a film was added, for the "Recently added" sort's per-row
+// label. now is a parameter (not just `new Date()` inline) so it's testable
+// deterministically.
+export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): string => {
+	const days = Math.floor((now.getTime() - new Date(addedAt).getTime()) / 86400000);
+	if (days <= 0) return 'Added today';
+	if (days === 1) return 'Added yesterday';
+	if (days < 7) return `Added ${days} days ago`;
+	if (days < 60) return `Added ${Math.round(days / 7)} wk ago`;
+	return `Added ${Math.round(days / 30)} mo ago`;
+};
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;

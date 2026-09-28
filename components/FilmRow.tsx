@@ -33,9 +33,30 @@ type FilmRowProps = {
 	onClick?: () => void;
 	actions?: FilmRowAction[];
 	tags?: FilmRowTag[];
+	// Wraps the first case-insensitive match of this substring in the title
+	// with <mark> — e.g. a search box's current query.
+	highlightQuery?: string;
+	// Generic trailing label rendered before the action buttons — e.g. "Added
+	// 3 days ago". Not tied to any one caller's reason for wanting one.
+	meta?: string;
 };
 
-export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags }: FilmRowProps) {
+function renderTitle(title: string, highlightQuery?: string): ReactNode {
+	const needle = highlightQuery?.trim();
+	if (!needle) return title;
+	const index = title.toLowerCase().indexOf(needle.toLowerCase());
+	if (index === -1) return title;
+	const end = index + needle.length;
+	return (
+		<>
+			{title.slice(0, index)}
+			<mark className={styles.highlight}>{title.slice(index, end)}</mark>
+			{title.slice(end)}
+		</>
+	);
+}
+
+export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags, highlightQuery, meta }: FilmRowProps) {
 	return (
 		<Link href={href} className={styles.row} onClick={onClick}>
 			<FilmPoster
@@ -49,7 +70,7 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 			/>
 			<span className={styles.titleGroup}>
 				<span className={styles.titleRow}>
-					<span className={styles.title}>{title}</span>
+					<span className={styles.title}>{renderTitle(title, highlightQuery)}</span>
 					{year && <span className={styles.year}>{year}</span>}
 				</span>
 				{tags && tags.length > 0 && (
@@ -60,6 +81,7 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 					</span>
 				)}
 			</span>
+			{meta && <span className={styles.meta}>{meta}</span>}
 			{actions?.map((action, index) => (
 				<button
 					key={index}
