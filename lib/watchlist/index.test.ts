@@ -25,6 +25,9 @@ import {
 	matchedGenreLabels,
 	genreCountsForWatchlist,
 	joinWithOr,
+	matchesSearchQuery,
+	compareByQueueSort,
+	formatRelativeAddedAt,
 	EMPTY_MOOD_FILTER,
 	MOOD_AXIS_LABELS,
 	__resetWatchlistForTests,
@@ -584,6 +587,100 @@ describe('genre filter', () => {
 
 		it('joins three or more items with commas and a final "or", no Oxford comma', () => {
 			expect(joinWithOr(['Horror', 'Comedy', 'Sci-fi'])).toBe('Horror, Comedy or Sci-fi');
+		});
+	});
+});
+
+describe('search & sort', () => {
+	describe('matchesSearchQuery', () => {
+		it('matches everything for an empty or whitespace-only query', () => {
+			expect(matchesSearchQuery(entry(1, { title: 'Heat' }), '')).toBe(true);
+			expect(matchesSearchQuery(entry(1, { title: 'Heat' }), '   ')).toBe(true);
+		});
+
+		it('matches a title substring case-insensitively', () => {
+			expect(matchesSearchQuery(entry(1, { title: 'Heat' }), 'hea')).toBe(true);
+			expect(matchesSearchQuery(entry(1, { title: 'Heat' }), 'HEAT')).toBe(true);
+		});
+
+		it('matches a year substring', () => {
+			expect(matchesSearchQuery(entry(1, { title: 'Heat', year: 1995 }), '199')).toBe(true);
+		});
+
+		it('is false when neither title nor year contains the query', () => {
+			expect(matchesSearchQuery(entry(1, { title: 'Heat', year: 1995 }), 'inception')).toBe(false);
+		});
+
+		it('a null year never spuriously matches a nonempty query', () => {
+			expect(matchesSearchQuery(entry(1, { title: 'Heat', year: null }), 'null')).toBe(false);
+		});
+	});
+
+	describe('compareByQueueSort', () => {
+		it('"added" sorts the more recently added entry first', () => {
+			const older = entry(1, { addedAt: '2026-01-01T00:00:00.000Z' });
+			const newer = entry(2, { addedAt: '2026-01-05T00:00:00.000Z' });
+			expect(compareByQueueSort('added')(newer, older)).toBeLessThan(0);
+			expect(compareByQueueSort('added')(older, newer)).toBeGreaterThan(0);
+		});
+
+		it('"title" sorts alphabetically, ignoring a leading "The "', () => {
+			const theEvilDead = entry(1, { title: 'The Evil Dead' });
+			const alien = entry(2, { title: 'Alien' });
+			// "Evil Dead" < "Alien" is false alphabetically ("A" < "E"), so Alien
+			// should sort first once "The " is ignored on the other entry.
+			expect(compareByQueueSort('title')(theEvilDead, alien)).toBeGreaterThan(0);
+			expect(compareByQueueSort('title')(alien, theEvilDead)).toBeLessThan(0);
+		});
+
+		it('"yearDesc" sorts newest year first', () => {
+			const older = entry(1, { year: 1995 });
+			const newer = entry(2, { year: 2020 });
+			expect(compareByQueueSort('yearDesc')(newer, older)).toBeLessThan(0);
+		});
+
+		it('"yearAsc" sorts oldest year first', () => {
+			const older = entry(1, { year: 1995 });
+			const newer = entry(2, { year: 2020 });
+			expect(compareByQueueSort('yearAsc')(older, newer)).toBeLessThan(0);
+		});
+
+		it('breaks a year tie by title', () => {
+			const zebra = entry(1, { title: 'Zebra', year: 2000 });
+			const alien = entry(2, { title: 'Alien', year: 2000 });
+			expect(compareByQueueSort('yearDesc')(alien, zebra)).toBeLessThan(0);
+			expect(compareByQueueSort('yearAsc')(alien, zebra)).toBeLessThan(0);
+		});
+
+		it('sorts a null year to the end regardless of direction', () => {
+			const known = entry(1, { title: 'Alien', year: 2000 });
+			const unknown = entry(2, { title: 'Zebra', year: null });
+			expect(compareByQueueSort('yearDesc')(known, unknown)).toBeLessThan(0);
+			expect(compareByQueueSort('yearAsc')(known, unknown)).toBeLessThan(0);
+		});
+	});
+
+	describe('formatRelativeAddedAt', () => {
+		const now = new Date('2026-01-10T00:00:00.000Z');
+
+		it('is "Added today" for the same day', () => {
+			expect(formatRelativeAddedAt('2026-01-10T00:00:00.000Z', now)).toBe('Added today');
+		});
+
+		it('is "Added yesterday" for exactly one day ago', () => {
+			expect(formatRelativeAddedAt('2026-01-09T00:00:00.000Z', now)).toBe('Added yesterday');
+		});
+
+		it('is "Added N days ago" under a week', () => {
+			expect(formatRelativeAddedAt('2026-01-07T00:00:00.000Z', now)).toBe('Added 3 days ago');
+		});
+
+		it('is "Added N wk ago" under two months', () => {
+			expect(formatRelativeAddedAt('2025-12-13T00:00:00.000Z', now)).toBe('Added 4 wk ago');
+		});
+
+		it('is "Added N mo ago" at two months or more', () => {
+			expect(formatRelativeAddedAt('2025-09-10T00:00:00.000Z', now)).toBe('Added 4 mo ago');
 		});
 	});
 });

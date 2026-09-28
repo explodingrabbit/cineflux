@@ -47,6 +47,19 @@
 	flex-shrink: 0;
 }
 
+.highlight {
+	background: color-mix(in oklch, var(--color-accent) 32%, transparent);
+	color: inherit;
+	border-radius: var(--radius-xs);
+}
+
+.meta {
+	color: var(--color-ink-500);
+	font-size: 0.875rem;
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
 .tags {
 	display: flex;
 	flex-wrap: wrap;
