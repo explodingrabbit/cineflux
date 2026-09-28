@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
@@ -63,6 +64,11 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
 	const [searchQuery, setSearchQuery] = useState('');
+	// The input itself stays bound to the raw, instant value above so typing
+	// never feels laggy — only the actual filtering/highlighting/scroll-reset
+	// below reacts to the debounced value, so a fast typist doesn't re-filter
+	// (and jump the scroll position) on every keystroke.
+	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const pendingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -80,7 +86,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [moodFilter, genreFilter, searchQuery, sortMode, viewMode]);
+	}, [moodFilter, genreFilter, debouncedSearchQuery, sortMode, viewMode]);
 
 	useEffect(() => {
 		const timers = pendingTimers.current;
@@ -172,7 +178,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	// Search and sort apply only to the queue — the Watched section above is
 	// untouched by either, on purpose.
-	const searchedQueue = queueBeforeSearch.filter(entry => matchesSearchQuery(entry, searchQuery));
+	const searchedQueue = queueBeforeSearch.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery));
 
 	// Below 2 picks, "matches everything picked" and "matches something picked"
 	// are the same concept, so grouping only kicks in once that distinction is
@@ -226,7 +232,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						title={entry.title}
 						year={entry.year}
 						tags={rowTags(entry)}
-						highlightQuery={searchQuery}
+						highlightQuery={debouncedSearchQuery}
 						meta={sortMode === 'added' ? formatRelativeAddedAt(entry.addedAt) : undefined}
 						onClick={() => dialogRef.current?.close()}
 						actions={[
@@ -360,7 +366,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 							<p className={styles.empty}>Everything on your watchlist is marked watched.</p>
 						) : queue.length === 0 ? (
 							<p className={styles.empty}>
-								No films match &ldquo;{searchQuery}&rdquo; with these filters.
+								No films match &ldquo;{debouncedSearchQuery}&rdquo; with these filters.
 								<br />
 								<span className={styles.emptyHint}>Search only looks inside the current filters.</span>{' '}
 								<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
