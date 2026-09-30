@@ -69,25 +69,111 @@ function parseCsvRows(text: string): string[][] {
 	return rows;
 }
 
-// Letterboxd's watchlist.csv header is `Date,Name,Year,Letterboxd URI` — matched
-// by name (case-insensitively) rather than position, in case a future export
-// reorders or adds columns.
+// Columns are matched by name (case-insensitively) rather than position, in
+// case a future export reorders or adds columns.
+function columnIndex(header: string[], name: string): number {
+	return header.findIndex(h => h.trim().toLowerCase() === name);
+}
+
+// Letterboxd's watchlist.csv header is `Date,Name,Year,Letterboxd URI`.
 export function parseLetterboxdWatchlistCsv(text: string): LetterboxdRow[] {
 	const rows = parseCsvRows(text.trim()).filter(row => row.some(field => field !== ''));
 	if (rows.length === 0) return [];
 
 	const [header, ...dataRows] = rows;
-	const columnIndex = (name: string) => header.findIndex(h => h.trim().toLowerCase() === name);
-	const dateIndex = columnIndex('date');
-	const nameIndex = columnIndex('name');
-	const yearIndex = columnIndex('year');
-	const uriIndex = columnIndex('letterboxd uri');
+	const dateIndex = columnIndex(header, 'date');
+	const nameIndex = columnIndex(header, 'name');
+	const yearIndex = columnIndex(header, 'year');
+	const uriIndex = columnIndex(header, 'letterboxd uri');
 
 	return dataRows.map(row => ({
 		date: row[dateIndex] ?? '',
 		name: row[nameIndex] ?? '',
 		year: row[yearIndex] ?? '',
 		uri: row[uriIndex] ?? '',
+	}));
+}
+
+export type LetterboxdListRow = {
+	position: number;
+	name: string;
+	year: string;
+	uri: string;
+	description: string;
+};
+
+// A saved "list" export (as opposed to watchlist.csv) wraps its film table in
+// a preamble: a `Letterboxd list export vN` marker line, a one-row metadata
+// table describing the list itself (Date,Name,Tags,URL,Description), and a
+// blank line — before the film table, which has its own, differently-shaped
+// header (`Position,Name,Year,URL,Description`, no per-film date). Rather
+// than assume the preamble's exact shape, this scans for whichever row has a
+// `position` column and treats everything after it as the film table.
+export function parseLetterboxdListCsv(text: string): LetterboxdListRow[] {
+	const rows = parseCsvRows(text.trim()).filter(row => row.some(field => field !== ''));
+	const headerIndex = rows.findIndex(row => row.some(cell => cell.trim().toLowerCase() === 'position'));
+	if (headerIndex === -1) return [];
+
+	const header = rows[headerIndex];
+	const dataRows = rows.slice(headerIndex + 1);
+	const positionIndex = columnIndex(header, 'position');
+	const nameIndex = columnIndex(header, 'name');
+	const yearIndex = columnIndex(header, 'year');
+	const uriIndex = columnIndex(header, 'url');
+	const descriptionIndex = columnIndex(header, 'description');
+
+	return dataRows.map(row => ({
+		position: Number(row[positionIndex] ?? ''),
+		name: row[nameIndex] ?? '',
+		year: row[yearIndex] ?? '',
+		uri: row[uriIndex] ?? '',
+		description: row[descriptionIndex] ?? '',
+	}));
+}
+
+// The list's own metadata header (Date,Name,Tags,URL,Description) is the
+// only row with a `tags` column, so it can't be confused with either the
+// watchlist header or the film-table header — both lack one. Returns null
+// when absent (e.g. a flat watchlist.csv), so callers can fall back.
+export function extractListDate(text: string): string | null {
+	const rows = parseCsvRows(text.trim()).filter(row => row.some(field => field !== ''));
+	const headerIndex = rows.findIndex(row => row.some(cell => cell.trim().toLowerCase() === 'tags'));
+	if (headerIndex === -1) return null;
+
+	const header = rows[headerIndex];
+	const dataRow = rows[headerIndex + 1];
+	if (!dataRow) return null;
+
+	const dateIndex = columnIndex(header, 'date');
+	return dataRow[dateIndex] ?? null;
+}
+
+// List exports have no per-film date (list order isn't add order), so this
+// synthesizes one: position 1 gets referenceDate, each later position one
+// day earlier — preserving list order as addedAt order once run through
+// letterboxdDateToIso. Pure ms arithmetic off referenceDate.getTime(), so
+// it's UTC-safe with no DST edge cases.
+export function listRowToDate(position: number, referenceDate: Date): string {
+	const ms = referenceDate.getTime() - (position - 1) * 24 * 60 * 60 * 1000;
+	return new Date(ms).toISOString().slice(0, 10);
+}
+
+// Single entry point for the CLI: accepts either a watchlist.csv export or a
+// saved list export and normalizes both to the same LetterboxdRow[] shape,
+// so matching/scoring/genre-fetching downstream doesn't need to know which
+// kind of export it's looking at.
+export function parseLetterboxdCsv(text: string, referenceDate: Date = new Date()): LetterboxdRow[] {
+	const listRows = parseLetterboxdListCsv(text);
+	if (listRows.length === 0) return parseLetterboxdWatchlistCsv(text);
+
+	const listDate = extractListDate(text);
+	const anchor = listDate ? new Date(`${listDate}T12:00:00.000Z`) : referenceDate;
+
+	return listRows.map(row => ({
+		date: listRowToDate(row.position, anchor),
+		name: row.name,
+		year: row.year,
+		uri: row.uri,
 	}));
 }
 

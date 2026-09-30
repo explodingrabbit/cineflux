@@ -1,15 +1,15 @@
 // Developer-run stress-test data generator — NOT a user-facing feature.
 //
-// Takes a Letterboxd `watchlist.csv` export, matches each film to TMDB,
-// scores it on the app's own mood axes, fetches its genres, and writes out
-// a WatchlistEntry[] so the mood and genre filters can both be exercised
-// against hundreds of real films instead of a handful of hand-picked ones.
-// Reuses the app's own matching, scoring, and genre-fetching code (see the
-// imports below) so the stress test is checking the real pipeline, not a
-// copy of it.
+// Takes a Letterboxd export — either a `watchlist.csv` export or a saved
+// list export — matches each film to TMDB, scores it on the app's own mood
+// axes, fetches its genres, and writes out a WatchlistEntry[] so the mood
+// and genre filters can both be exercised against hundreds of real films
+// instead of a handful of hand-picked ones. Reuses the app's own matching,
+// scoring, and genre-fetching code (see the imports below) so the stress
+// test is checking the real pipeline, not a copy of it.
 //
 // Usage:
-//   yarn import:letterboxd path/to/watchlist.csv [options]
+//   yarn import:letterboxd path/to/watchlist-or-list.csv [options]
 //
 // Options:
 //   --fresh              Ignore any existing progress file and start over.
@@ -46,7 +46,7 @@ import type { WatchlistEntry } from '@/lib/watchlist';
 import {
 	buildDistributionSummary,
 	buildWatchlistEntry,
-	parseLetterboxdWatchlistCsv,
+	parseLetterboxdCsv,
 	type LetterboxdRow,
 } from './letterboxd-csv';
 import { RETRY_BASE_DELAY_MS, retryOnThrow, runPool, sleep } from './task-pool';
@@ -56,12 +56,12 @@ const SCORE_RETRY_ATTEMPTS = 3;
 const GENRE_RETRY_ATTEMPTS = 3;
 
 const HELP_TEXT = `
-Import a Letterboxd watchlist CSV export into a mood-scored, genre-tagged Cineflux
-WatchlistEntry[], for stress-testing the mood and genre filters against real data.
-Developer tool only — not a user-facing import feature.
+Import a Letterboxd watchlist or saved-list CSV export into a mood-scored,
+genre-tagged Cineflux WatchlistEntry[], for stress-testing the mood and genre
+filters against real data. Developer tool only — not a user-facing import feature.
 
 Usage:
-  yarn import:letterboxd <path-to-watchlist.csv> [options]
+  yarn import:letterboxd <path-to-watchlist-or-list.csv> [options]
 
 Options:
   --fresh              Ignore any existing progress file and start over.
@@ -329,7 +329,7 @@ async function main() {
 	await mkdir(path.dirname(outputPath), { recursive: true });
 
 	const csvText = await readFile(csvPath, 'utf8');
-	const rows = parseLetterboxdWatchlistCsv(csvText);
+	const rows = parseLetterboxdCsv(csvText);
 	console.info(`Loaded ${rows.length} film(s) from ${csvPath}`);
 
 	const progress = await ProgressStore.load(progressPath, args.fresh);

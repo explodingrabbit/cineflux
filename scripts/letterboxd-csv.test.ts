@@ -2,11 +2,29 @@ import { describe, expect, it } from 'vitest';
 import {
 	buildDistributionSummary,
 	buildWatchlistEntry,
+	extractListDate,
 	letterboxdDateToIso,
+	listRowToDate,
+	parseLetterboxdCsv,
+	parseLetterboxdListCsv,
 	parseLetterboxdWatchlistCsv,
 	type TmdbFilmMatch,
 } from './letterboxd-csv';
 import type { FilmTone, WatchlistEntry } from '@/lib/watchlist';
+
+// Reproduces the real shape of a Letterboxd "list" export: a version marker
+// line, a one-row metadata table about the list itself, a blank line, then
+// the film table — as opposed to watchlist.csv's flat table.
+const LIST_EXPORT_FIXTURE = [
+	'Letterboxd list export v7',
+	'Date,Name,Tags,URL,Description',
+	"2025-07-09,Ben's list,,https://boxd.it/KAvNg,",
+	'',
+	'Position,Name,Year,URL,Description',
+	'1,Hardware,1990,https://boxd.it/1Uas,',
+	'2,"Silent Night, Deadly Night Part 2",1987,https://boxd.it/CZK,',
+	'3,Suspiria,1977,https://boxd.it/1SNW,',
+].join('\n');
 
 describe('parseLetterboxdWatchlistCsv', () => {
 	it('parses plain rows in header order', () => {
@@ -75,6 +93,60 @@ describe('parseLetterboxdWatchlistCsv', () => {
 describe('letterboxdDateToIso', () => {
 	it('converts a bare date to an ISO timestamp pinned to noon UTC', () => {
 		expect(letterboxdDateToIso('2024-06-15')).toBe('2024-06-15T12:00:00.000Z');
+	});
+});
+
+describe('parseLetterboxdListCsv', () => {
+	it('parses film rows out of the full preamble fixture', () => {
+		expect(parseLetterboxdListCsv(LIST_EXPORT_FIXTURE)).toEqual([
+			{ position: 1, name: 'Hardware', year: '1990', uri: 'https://boxd.it/1Uas', description: '' },
+			{ position: 2, name: 'Silent Night, Deadly Night Part 2', year: '1987', uri: 'https://boxd.it/CZK', description: '' },
+			{ position: 3, name: 'Suspiria', year: '1977', uri: 'https://boxd.it/1SNW', description: '' },
+		]);
+	});
+
+	it('returns [] for plain watchlist-format text', () => {
+		const csv = 'Date,Name,Year,Letterboxd URI\n2024-01-15,Heat,1995,https://letterboxd.com/film/heat/';
+		expect(parseLetterboxdListCsv(csv)).toEqual([]);
+	});
+});
+
+describe('extractListDate', () => {
+	it('reads the date out of the metadata row in the fixture', () => {
+		expect(extractListDate(LIST_EXPORT_FIXTURE)).toBe('2025-07-09');
+	});
+
+	it('returns null for plain watchlist-format text', () => {
+		const csv = 'Date,Name,Year,Letterboxd URI\n2024-01-15,Heat,1995,https://letterboxd.com/film/heat/';
+		expect(extractListDate(csv)).toBeNull();
+	});
+});
+
+describe('listRowToDate', () => {
+	const referenceDate = new Date('2025-07-09T12:00:00.000Z');
+
+	it('gives position 1 the reference date', () => {
+		expect(listRowToDate(1, referenceDate)).toBe('2025-07-09');
+	});
+
+	it('steps back one UTC day per later position', () => {
+		expect(listRowToDate(2, referenceDate)).toBe('2025-07-08');
+		expect(listRowToDate(3, referenceDate)).toBe('2025-07-07');
+	});
+});
+
+describe('parseLetterboxdCsv', () => {
+	it('parses a list export, anchored at the fixture\'s own list date', () => {
+		expect(parseLetterboxdCsv(LIST_EXPORT_FIXTURE, new Date('2099-01-01T12:00:00.000Z'))).toEqual([
+			{ date: '2025-07-09', name: 'Hardware', year: '1990', uri: 'https://boxd.it/1Uas' },
+			{ date: '2025-07-08', name: 'Silent Night, Deadly Night Part 2', year: '1987', uri: 'https://boxd.it/CZK' },
+			{ date: '2025-07-07', name: 'Suspiria', year: '1977', uri: 'https://boxd.it/1SNW' },
+		]);
+	});
+
+	it('delegates to parseLetterboxdWatchlistCsv for watchlist-format text', () => {
+		const csv = 'Date,Name,Year,Letterboxd URI\n2024-01-15,Heat,1995,https://letterboxd.com/film/heat/';
+		expect(parseLetterboxdCsv(csv)).toEqual(parseLetterboxdWatchlistCsv(csv));
 	});
 });
 
