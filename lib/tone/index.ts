@@ -24,9 +24,9 @@ export const MOOD_AXIS_LABELS: Record<MoodAxis, { negative: string; positive: st
 	energy: { negative: 'Slow burn', positive: 'Fast paced', legend: 'Energy' },
 	impact: { negative: 'Bleak', positive: 'Hopeful', legend: 'Impact' },
 	world: { negative: 'Grounded', positive: 'Fantastical', legend: 'World' },
-	stimulus: { negative: 'Realistic', positive: 'Stylised', legend: 'Stimulus' },
-	tone: { negative: 'Earnest', positive: 'Self-aware', legend: 'Tone' },
-	logic: { negative: 'Legible', positive: 'Surreal', legend: 'Logic' },
+	stimulus: { negative: 'Naturalistic', positive: 'Stylised', legend: 'Stimulus' },
+	tone: { negative: 'Earnest', positive: 'Ironic', legend: 'Tone' },
+	logic: { negative: 'Straightforward', positive: 'Surreal', legend: 'Logic' },
 };
 
 export type FilmToneTag = { label: string; strength: number };
