@@ -6,6 +6,7 @@ import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
@@ -22,39 +23,26 @@ import { useAuth } from '@/lib/cognito/client';
 import {
 	EMPTY_MOOD_FILTER,
 	QUEUE_SORT_OPTIONS,
-	compareByQueueSort,
 	formatRelativeAddedAt,
 	genreCountsForWatchlist,
-	genreMatchCount,
-	isFullMoodMatch,
 	isGenreFilterActive,
 	isMoodFilterActive,
 	joinWithOr,
 	matchedGenreLabels,
 	matchedMoodLabels,
-	matchesGenreFilter,
-	matchesMoodFilter,
-	matchesSearchQuery,
-	moodMatchStrength,
-	pickedMoodAxisCount,
 	pickedMoodLabels,
 	type GenreFilter,
 	type MoodFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
+import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
 	onClose: () => void;
 };
-
-// A film marked watched stays visible in the queue for this long (with an
-// Undo affordance in place of its usual actions) before it actually moves to
-// the collapsed Watched section — the panel is small and accidental clicks
-// are easy, so it shouldn't vanish the instant it's tapped.
-const UNDO_WINDOW_MS = 4000;
 
 export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
@@ -75,23 +63,23 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	// separate "X of Y films" count — the count folds into the search
 	// placeholder instead (see the toolbar JSX below).
 	const isMobile = useMediaQuery('(max-width: 768px)');
-	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
-	const pendingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 	// Set right before an interaction that removes a row a screen reader/
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
 	// sensible instead. Harmless (a no-op) when focus wasn't actually there.
+	// Shared with usePendingWatched below, which also sets it once a pending
+	// mark's undo window expires and its row disappears from the queue.
 	const pendingFocusRestore = useRef(false);
-	const justMarkedFilmId = useRef<number | null>(null);
-	const justUndoneFilmId = useRef<number | null>(null);
+	const {
+		pendingWatchedIds,
+		justMarkedFilmId,
+		justUndoneFilmId,
+		markWatched: handleMarkWatched,
+		undoWatched: handleUndoWatched,
+	} = usePendingWatched(markWatched, markUnwatched, pendingFocusRestore);
 	const queueListRef = useRef<HTMLDivElement>(null);
 	const watchedSummaryRef = useRef<HTMLElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
-
-	useEffect(() => {
-		const timers = pendingTimers.current;
-		return () => timers.forEach(timer => clearTimeout(timer));
-	}, []);
 
 	useEffect(() => {
 		if (!pendingFocusRestore.current) return;
@@ -103,38 +91,6 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 			titleRef.current;
 		target?.focus();
 	});
-
-	const handleMarkWatched = (filmId: number) => {
-		markWatched(filmId);
-		justMarkedFilmId.current = filmId;
-		setPendingWatchedIds(prev => new Set(prev).add(filmId));
-
-		const timer = setTimeout(() => {
-			pendingTimers.current.delete(filmId);
-			pendingFocusRestore.current = true;
-			setPendingWatchedIds(prev => {
-				const next = new Set(prev);
-				next.delete(filmId);
-				return next;
-			});
-		}, UNDO_WINDOW_MS);
-		pendingTimers.current.set(filmId, timer);
-	};
-
-	const handleUndoWatched = (filmId: number) => {
-		const timer = pendingTimers.current.get(filmId);
-		if (timer) {
-			clearTimeout(timer);
-			pendingTimers.current.delete(filmId);
-		}
-		justUndoneFilmId.current = filmId;
-		setPendingWatchedIds(prev => {
-			const next = new Set(prev);
-			next.delete(filmId);
-			return next;
-		});
-		markUnwatched(filmId);
-	};
 
 	const handleMarkUnwatched = (filmId: number) => {
 		pendingFocusRestore.current = true;
@@ -149,32 +105,16 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 
-	const filtered = watchlist.filter(
-		entry => matchesMoodFilter(entry, moodFilter) && matchesGenreFilter(entry, genreFilter)
-	);
-	const matchCount = filtered.length;
-	const hiddenCount = watchlist.length - matchCount;
-
-	// While filtering, the strongest matches lead — everything already passes
-	// the filter, so ranking by how strongly it leans toward the picked poles
-	// is more useful here than the usual watched-recency order. Mood is the
-	// primary key and genre-match-count a secondary tie-break within it; when
-	// no mood axis is picked, moodMatchStrength is uniformly 0 for every
-	// entry, so this collapses to ranking by genre-match-count alone.
-	const isAnyFilterActive = isMoodFilterActive(moodFilter) || isGenreFilterActive(genreFilter);
-	const orderedFiltered = isAnyFilterActive
-		? [...filtered].sort((a, b) => {
-				const moodDiff = moodMatchStrength(b, moodFilter) - moodMatchStrength(a, moodFilter);
-				return moodDiff !== 0 ? moodDiff : genreMatchCount(b, genreFilter) - genreMatchCount(a, genreFilter);
-			})
-		: filtered;
-
-	const queueBeforeSearch = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
-	const watched = isAnyFilterActive
-		? orderedFiltered.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
-		: orderedFiltered
-			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
-			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
+	const {
+		matchCount,
+		hiddenCount,
+		queueBeforeSearch,
+		watched,
+		queue,
+		hasGroupedMoodMatches,
+		queueFull,
+		queuePartial,
+	} = deriveWatchlistQueue(watchlist, moodFilter, genreFilter, debouncedSearchQuery, sortMode, pendingWatchedIds);
 
 	// Edge fades on .results/.filtersBody hint that there's more to scroll to
 	// (see WatchlistPanel.module.css) — same mask-image pattern as
@@ -192,22 +132,6 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
 	}, [moodFilter, genreFilter, debouncedSearchQuery, sortMode, viewMode, resultsRef]);
-
-	// Search and sort apply only to the queue — the Watched section above is
-	// untouched by either, on purpose.
-	const searchedQueue = queueBeforeSearch.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery));
-
-	// Below 2 picks, "matches everything picked" and "matches something picked"
-	// are the same concept, so grouping only kicks in once that distinction is
-	// meaningful — and only under the default "Best match" sort: picking any
-	// other sort abandons the mood grouping entirely for one flat list,
-	// regardless of how many mood axes are picked. searchedQueue is already
-	// sorted by moodMatchStrength when sortMode is 'best', so filtering it
-	// twice keeps each group's internal order without a re-sort.
-	const hasGroupedMoodMatches = sortMode === 'best' && pickedMoodAxisCount(moodFilter) >= 2;
-	const queue = sortMode === 'best' ? searchedQueue : [...searchedQueue].sort(compareByQueueSort(sortMode));
-	const queueFull = hasGroupedMoodMatches ? queue.filter(entry => isFullMoodMatch(entry, moodFilter)) : [];
-	const queuePartial = hasGroupedMoodMatches ? queue.filter(entry => !isFullMoodMatch(entry, moodFilter)) : [];
 
 	const handleShowAll = () => {
 		setMoodFilter(EMPTY_MOOD_FILTER);
