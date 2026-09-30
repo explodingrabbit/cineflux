@@ -185,6 +185,12 @@
 	gap: 0.5rem;
 }
 
+.tone {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
 .loading,
 .error {
 	display: flex;

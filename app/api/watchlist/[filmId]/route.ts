@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
-import { scoreFilmTone } from '@/lib/watchlist/tone';
+import { generateFilmTone } from '@/lib/watchlist/tone';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import type { FilmTone } from '@/lib/watchlist';
 
@@ -29,11 +29,14 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 		// (no tone yet) — never on a re-PUT of an already-scored entry, e.g. a
 		// watched/unwatched toggle re-sending the full entry. Fails open: an
 		// OpenAI error must not block the watchlist write, same convention as
-		// the fail-open comments in lib/watchlist/sync.ts.
+		// the fail-open comments in lib/watchlist/sync.ts. Goes through the
+		// shared cache (generateFilmTone) rather than scoring directly, so a
+		// film already viewed on its own page — or added by anyone else — is a
+		// cache hit here instead of a fresh OpenAI call.
 		let tone: FilmTone | undefined = existing?.tone;
 		if (!tone) {
 			try {
-				tone = await scoreFilmTone(body.title, typeof body.year === 'number' ? body.year : null);
+				tone = await generateFilmTone(String(filmId));
 			} catch (error) {
 				console.error(`[watchlist] tone scoring failed for filmId=${filmId}:`, error);
 			}
