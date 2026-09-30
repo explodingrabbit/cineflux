@@ -1,5 +1,5 @@
 import 'server-only';
-import { QueryCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, DdbClient, tableName } from '@/lib/dynamodb/client';
 import type { WatchlistEntry } from '@/lib/watchlist';
 
@@ -17,7 +17,8 @@ export type WatchlistItem = {
 	addedAt: string;
 	watchedAt?: string;
 	// See the matching note on WatchlistEntry — round-trips whatever
-	// attributes are actually present rather than only the known ones.
+	// attributes are actually present (tone and genres included) rather than
+	// only a fixed set of known ones.
 	[key: string]: unknown;
 };
 
@@ -39,6 +40,21 @@ export const fromItem = (item: WatchlistItem): WatchlistEntry => {
 		...(watchedAt ? { watchedAt } : {}),
 	};
 };
+
+// Single-item read, distinct from queryWatchlistEntries (all of a user's
+// rows) — used by the watchlist PUT route to check whether a film already
+// has a tone score before deciding whether to call OpenAI again.
+export async function getWatchlistEntry(
+	userId: string,
+	filmId: WatchlistEntry['filmId'],
+	client: DdbClient = ddb
+): Promise<WatchlistEntry | null> {
+	const result = await client.send(new GetCommand({
+		TableName: TABLE_NAME,
+		Key: { userId, filmId: String(filmId) },
+	}));
+	return result.Item ? fromItem(result.Item as WatchlistItem) : null;
+}
 
 export async function queryWatchlistEntries(userId: string, client: DdbClient = ddb): Promise<WatchlistEntry[]> {
 	const result = await client.send(new QueryCommand({

@@ -21,9 +21,16 @@
 
 .titleGroup {
 	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	flex: 1;
+	min-width: 0;
+}
+
+.titleRow {
+	display: flex;
 	align-items: baseline;
 	gap: 0.4rem;
-	flex: 1;
 	min-width: 0;
 }
 
@@ -38,6 +45,26 @@
 	color: var(--color-ink-500);
 	font-size: 0.875rem;
 	flex-shrink: 0;
+}
+
+.highlight {
+	background: color-mix(in oklch, var(--color-accent) 32%, transparent);
+	color: inherit;
+	border-radius: var(--radius-xs);
+}
+
+.meta {
+	color: var(--color-ink-500);
+	font-size: 0.875rem;
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
+.tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin-top: 0.25rem;
 }
 
 .actionButton {

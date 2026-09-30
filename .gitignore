@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Letterboxd import script (scripts/import-letterboxd-watchlist.ts) — its
+# progress/output files are local dev data, never committed. Keep the input
+# CSV under this same directory too (it's gitignored) rather than elsewhere
+# in the repo.
+/scripts/.letterboxd-import/

@@ -30,6 +30,36 @@ One-time setup after cloning:
 Feature branches push normally with no extra checks; pushing to `main`
 runs `yarn test` first and blocks the push if it fails.
 
+## Scripts
+
+### Letterboxd watchlist import (mood filter stress test)
+
+`scripts/import-letterboxd-watchlist.ts` is a developer-run tool for
+stress-testing the mood filters against a large, realistic watchlist instead
+of a handful of hand-picked films. It takes a Letterboxd `watchlist.csv`
+export, matches each film to TMDB, scores it on the app's own mood axes
+(reusing the same matching/scoring code the app itself uses), and writes out
+a `WatchlistEntry[]`. It is a local dev tool only — no user-facing import
+feature, no app UI or API changes.
+
+```bash
+yarn import:letterboxd path/to/watchlist.csv
+yarn import:letterboxd --help   # full option list
+```
+
+Needs local AWS credentials for `ap-southeast-2` (TMDB/OpenAI keys are read
+from SSM Parameter Store, same as the running app) and an OpenAI-billed key —
+scoring makes one paid API call per film. It resumes automatically if
+interrupted (progress is saved after every film), and can write its output
+either to a JSON file (default) or straight to DynamoDB under a fake test
+`userId` via `--dynamodb --user-id <fake-id>`.
+
+**Important:** loading the JSON output into `cineflux:watchlist` in a
+browser that is (or later becomes) signed in will merge it into that
+account's *real* DynamoDB watchlist on the next sign-in sync. Use a
+signed-out browser profile or a throwaway sign-in for the JSON output, or
+use `--dynamodb` with an obviously fake `--user-id` instead.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -1,0 +1,82 @@
+/* Mirrors Button's .commit exactly (solid accent fill, same-colour border,
+   accent-hover on hover) — a picked filter facet is committed the moment
+   it's picked, same category of state as a one-shot commit action. */
+.pillFilled {
+	display: flex;
+	align-items: center;
+	height: 2.75rem;
+	max-width: 100%;
+	border-radius: var(--radius-full);
+	border: 1px solid var(--color-accent);
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+	overflow: hidden;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pillFilled:has(.pillFilledMain:hover) {
+	border-color: var(--color-accent-hover);
+	background: var(--color-accent-hover);
+}
+
+.pillFilledMain {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 100%;
+	min-width: 0;
+	padding: 0 0.875rem;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font-family: inherit;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.pillFilledTextGroup {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.2;
+	text-align: left;
+}
+
+.pillFilledLabel {
+	font-size: 0.625rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+.pillFilledText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.overflow {
+	flex-shrink: 0;
+	opacity: 0.75;
+}
+
+.pillClear {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 100%;
+	flex-shrink: 0;
+	border: none;
+	border-left: 1px solid color-mix(in oklch, var(--color-on-accent) 35%, transparent);
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.pillClear:hover {
+	background: color-mix(in oklch, var(--color-on-accent) 12%, transparent);
+}

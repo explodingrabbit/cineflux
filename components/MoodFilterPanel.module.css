@@ -1,0 +1,36 @@
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.heading {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.headingText {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--color-ink-100);
+	flex-grow: 1;
+}
+
+.pickedCount {
+	font-size: 0.8125rem;
+	color: var(--color-ink-500);
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.625rem 0.75rem;
+}
+
+@media (max-width: 768px) {
+	.grid {
+		grid-template-columns: 1fr;
+	}
+}

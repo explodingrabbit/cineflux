@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { Bookmarks, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { Bookmarks, MagnifyingGlass } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import FilmSearchPanel from './FilmSearchPanel';
@@ -44,7 +44,6 @@ export default function FilmHeaderBar() {
 	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
-	const [panelTop, setPanelTop] = useState(0);
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
 	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen);
@@ -72,7 +71,6 @@ export default function FilmHeaderBar() {
 		if (!el) return;
 		const updateTop = () => {
 			const bottom = el.getBoundingClientRect().bottom;
-			setPanelTop(bottom);
 			// Exposed so other routes (e.g. the film detail page's sticky
 			// column) can dock below the header without duplicating this
 			// measurement — .topRow's height varies with FilmHistoryStrip,
@@ -97,7 +95,7 @@ export default function FilmHeaderBar() {
 					<HeaderActionButton
 						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
 						label="Watchlist"
-						ariaLabel={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
+						ariaLabel="Open watchlist"
 						isActive={isWatchlistOpen}
 						badgeCount={unwatchedCount}
 						onClick={() => {
@@ -108,11 +106,9 @@ export default function FilmHeaderBar() {
 					/>
 					{!isSearchPage && (
 						<HeaderActionButton
-							icon={isSearchOpen
-								? <X size={18} weight="bold" />
-								: <MagnifyingGlass size={18} weight="bold" />}
-							label={isSearchOpen ? 'Close' : 'Search'}
-							ariaLabel={isSearchOpen ? 'Close search' : 'Search for a film'}
+							icon={<MagnifyingGlass size={18} weight="bold" />}
+							label="Search"
+							ariaLabel="Search for a film"
 							isActive={isSearchOpen}
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
@@ -126,13 +122,11 @@ export default function FilmHeaderBar() {
 			<WatchlistPanel
 				isOpen={isWatchlistOpen}
 				onClose={() => setIsWatchlistOpen(false)}
-				topOffset={panelTop}
 			/>
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={isSearchOpen}
 				onClose={() => setIsSearchOpen(false)}
-				topOffset={panelTop}
 			/>
 		</div>
 	);

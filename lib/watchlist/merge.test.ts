@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isValidEntry, mergeEntries } from './merge';
-import type { WatchlistEntry } from './index';
+import type { FilmTone, WatchlistEntry } from './index';
 
 const entry = (filmId: number, addedAt: string, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -48,28 +48,30 @@ describe('watchlist/merge', () => {
 		expect(merged[0].title).toBe('From remote');
 	});
 
-	it('carries an attribute only the losing side has (e.g. tone) across a real addedAt conflict', () => {
-		// The actual reported bug: an older remote row (added via normal
-		// browsing) has an earlier addedAt than a freshly re-imported local
-		// copy carrying a `tone` score, so the remote entry wins the "whole
-		// entry" tie-break — but tone must still survive, since remote simply
-		// doesn't have an opinion on it.
+	it('carries an attribute only the losing side has across a real addedAt conflict', () => {
+		// An older remote row (added via normal browsing) has an earlier
+		// addedAt than a freshly re-imported local copy carrying some field
+		// this version of the app doesn't model, so the remote entry wins the
+		// "whole entry" tie-break — but that field must still survive, since
+		// remote simply doesn't have an opinion on it. (The dedicated `tone`
+		// describe block below covers this same scenario for tone
+		// specifically, since tone has its own real-world race condition.)
 		const remote = [entry(1, '2024-01-01T00:00:00.000Z')];
-		const local = [entry(1, '2026-09-20T00:00:00.000Z', { tone: { energy: 2, impact: -1 } })];
+		const local = [entry(1, '2026-09-20T00:00:00.000Z', { someFutureField: 'x' } as Partial<WatchlistEntry>)];
 
 		const merged = mergeEntries(remote, local);
 
 		expect(merged[0].addedAt).toBe('2024-01-01T00:00:00.000Z');
-		expect(merged[0].tone).toEqual({ energy: 2, impact: -1 });
+		expect(merged[0].someFutureField).toBe('x');
 	});
 
 	it('prefers the winning side value when both sides define the same unmodeled attribute', () => {
-		const remote = [entry(1, '2024-01-01T00:00:00.000Z', { tone: { energy: -1 } })];
-		const local = [entry(1, '2026-09-20T00:00:00.000Z', { tone: { energy: 2 } })];
+		const remote = [entry(1, '2024-01-01T00:00:00.000Z', { someFutureField: 'from remote' } as Partial<WatchlistEntry>)];
+		const local = [entry(1, '2026-09-20T00:00:00.000Z', { someFutureField: 'from local' } as Partial<WatchlistEntry>)];
 
 		const merged = mergeEntries(remote, local);
 
-		expect(merged[0].tone).toEqual({ energy: -1 });
+		expect(merged[0].someFutureField).toBe('from remote');
 	});
 
 	it('sorts the merged result by addedAt ascending regardless of input order', () => {
@@ -156,6 +158,76 @@ describe('watchlist/merge', () => {
 
 			expect(merged.title).toBe('Earlier add');
 			expect(merged.watchedAt).toBe('2026-01-10T00:00:00.000Z');
+		});
+	});
+
+	describe('tone', () => {
+		const tone: FilmTone = {
+			energy: 1,
+			impact: -1,
+			world: -2,
+			stimulus: 0,
+			tone: -1,
+			logic: 0,
+			confidence: 'high',
+		};
+
+		it('carries a local-only tone across unchanged', () => {
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { tone })];
+			expect(mergeEntries([], local)[0].tone).toEqual(tone);
+		});
+
+		it('carries a remote-only tone across unchanged', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { tone })];
+			expect(mergeEntries(remote, [])[0].tone).toEqual(tone);
+		});
+
+		it('does not depend on which side won the base fields — a toneless copy racing in must not erase an already-computed tone', () => {
+			// Mirrors the watchedAt case above: the side with the tone isn't
+			// necessarily the side that wins addedAt/title/etc.
+			const remote = [entry(1, '2026-01-05T00:00:00.000Z', { title: 'Later add', tone })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'Earlier add' })];
+
+			const merged = mergeEntries(remote, local)[0];
+
+			expect(merged.title).toBe('Earlier add');
+			expect(merged.tone).toEqual(tone);
+		});
+
+		it('stays toneless when neither side has one', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].tone).toBeUndefined();
+		});
+	});
+
+	describe('genres', () => {
+		it('carries a local-only genres array across unchanged', () => {
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { genres: ['Horror'] })];
+			expect(mergeEntries([], local)[0].genres).toEqual(['Horror']);
+		});
+
+		it('carries a remote-only genres array across unchanged', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z', { genres: ['Horror'] })];
+			expect(mergeEntries(remote, [])[0].genres).toEqual(['Horror']);
+		});
+
+		it('does not depend on which side won the base fields — a genre-less copy racing in must not erase already-fetched genres', () => {
+			// Mirrors the tone case above: the side with genres isn't
+			// necessarily the side that wins addedAt/title/etc.
+			const remote = [entry(1, '2026-01-05T00:00:00.000Z', { title: 'Later add', genres: ['Horror'] })];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'Earlier add' })];
+
+			const merged = mergeEntries(remote, local)[0];
+
+			expect(merged.title).toBe('Earlier add');
+			expect(merged.genres).toEqual(['Horror']);
+		});
+
+		it('has no genres when neither side has any', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
+			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].genres).toBeUndefined();
 		});
 	});
 });

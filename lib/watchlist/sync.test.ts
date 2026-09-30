@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
 import { useAuth } from '../cognito/client';
-import { addToWatchlist, getWatchlist, __resetWatchlistForTests, type WatchlistEntry } from './index';
+import { addToWatchlist, getWatchlist, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
 import {
 	syncWatchlistOnSignIn,
 	addToWatchlistRemote,
@@ -128,7 +128,53 @@ describe('syncWatchlistOnSignIn', () => {
 	});
 });
 
+const tone: FilmTone = {
+	energy: 1,
+	impact: -1,
+	world: -2,
+	stimulus: 0,
+	tone: -1,
+	logic: 0,
+	confidence: 'high',
+};
+
 describe('addToWatchlistRemote', () => {
+	it('applies a tone from an ok response onto the local entry', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('leaves the local entry untouched on a non-ok response', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }, false));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].tone).toBeUndefined();
+	});
+
+	it('applies genres from an ok response onto the local entry', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror', 'Comedy'] }));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].genres).toEqual(['Horror', 'Comedy']);
+	});
+
+	it('leaves the local entry\'s genres untouched on a non-ok response', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror'] }, false));
+
+		await addToWatchlistRemote('token-123', entry);
+
+		expect(getWatchlist()[0].genres).toBeUndefined();
+	});
+
 	it('PUTs the entry fields (without filmId) to /api/watchlist/<filmId>', async () => {
 		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
 
@@ -168,6 +214,86 @@ describe('removeFromWatchlistRemote', () => {
 		mockedAuthFetch.mockRejectedValue(new Error('offline'));
 
 		await expect(removeFromWatchlistRemote('token-123', entry.filmId)).resolves.toBeUndefined();
+	});
+});
+
+describe('syncWatchlistOnSignIn preserves a tone that lands locally mid-request', () => {
+	it('does not erase a tone set by a concurrent addToWatchlistRemote before the sync response is applied', async () => {
+		addToWatchlist(entry);
+		let resolveSync!: (res: Response) => void;
+		mockedAuthFetch.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve; }));
+
+		const syncPromise = syncWatchlistOnSignIn('token-123');
+
+		// The sync's own snapshot of `entry` (sent in its request body, already
+		// captured above) predates this — a per-film add PUT resolving while
+		// the sync is still in flight and patching the tone in locally.
+		setFilmTone(entry.filmId, tone);
+
+		// The sync's response reflects what the server saw at query time —
+		// before that tone existed anywhere — so it comes back toneless for
+		// this film.
+		resolveSync(jsonResponse({ entries: [{ ...entry, tone: undefined }] }));
+		await syncPromise;
+
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+});
+
+describe('syncWatchlistOnSignIn preserves genres that land locally mid-request', () => {
+	it('does not erase genres set by a concurrent addToWatchlistRemote before the sync response is applied', async () => {
+		addToWatchlist(entry);
+		let resolveSync!: (res: Response) => void;
+		mockedAuthFetch.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve; }));
+
+		const syncPromise = syncWatchlistOnSignIn('token-123');
+
+		// The sync's own snapshot of `entry` (sent in its request body, already
+		// captured above) predates this — a per-film add PUT resolving while
+		// the sync is still in flight and backfilling genres locally.
+		setFilmGenres(entry.filmId, ['Horror', 'Comedy']);
+
+		// The sync's response reflects what the server saw at query time —
+		// before those genres existed anywhere — so it comes back genre-less
+		// for this film.
+		resolveSync(jsonResponse({ entries: [{ ...entry, genres: undefined }] }));
+		await syncPromise;
+
+		expect(getWatchlist()[0].genres).toEqual(['Horror', 'Comedy']);
+	});
+});
+
+describe('overlapping writes to the same filmId', () => {
+	it('holds off a second write until an in-flight one for the same filmId has landed', async () => {
+		let resolveFirst!: (res: Response) => void;
+		mockedAuthFetch.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }));
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ status: 'ok' }));
+
+		const first = addToWatchlistRemote('token-123', entry);
+		const second = removeFromWatchlistRemote('token-123', entry.filmId);
+
+		await flush();
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+
+		resolveFirst(jsonResponse({ status: 'ok' }));
+		await Promise.all([first, second]);
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not hold up a write to a different filmId', async () => {
+		let resolveFirst!: (res: Response) => void;
+		mockedAuthFetch.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }));
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ status: 'ok' }));
+
+		const first = addToWatchlistRemote('token-123', entry);
+		const second = addToWatchlistRemote('token-123', { ...entry, filmId: 603, title: 'The Matrix' });
+
+		await flush();
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
+
+		resolveFirst(jsonResponse({ status: 'ok' }));
+		await Promise.all([first, second]);
 	});
 });
 

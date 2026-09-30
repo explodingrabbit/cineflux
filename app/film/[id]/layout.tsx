@@ -144,6 +144,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
 			posterPath: film.poster_path,
 			addedAt: new Date().toISOString(),
+			genres: film.genres.map(genre => genre.name),
 		});
 	};
 
