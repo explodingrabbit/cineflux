@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/re
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
@@ -70,6 +71,10 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	// (and jump the scroll position) on every keystroke.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
+	// Below this width the toolbar has no room for both the search box and a
+	// separate "X of Y films" count — the count folds into the search
+	// placeholder instead (see the toolbar JSX below).
+	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const pendingTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 	// Set right before an interaction that removes a row a screen reader/
@@ -354,7 +359,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						label="Search watchlist"
 						value={searchQuery}
 						onChange={setSearchQuery}
-						placeholder="Search by title or year"
+						placeholder={isMobile ? `Search ${queueBeforeSearch.length} films` : 'Search by title or year'}
 					/>
 					<span className={styles.toolbarCount}>
 						{queue.length} of {watchlist.length} films

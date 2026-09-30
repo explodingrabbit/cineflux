@@ -28,6 +28,14 @@
 	white-space: nowrap;
 }
 
+@media (max-width: 768px) {
+	/* No room for both the search box and this count — the count folds into
+	   the search placeholder instead (see WatchlistPanel.tsx). */
+	.toolbarCount {
+		display: none;
+	}
+}
+
 .empty {
 	color: var(--color-ink-500);
 	padding: 0.5rem 0.25rem;
