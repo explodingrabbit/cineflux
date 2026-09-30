@@ -335,39 +335,39 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 							</div>
 						)}
 						{watched.length > 0 && (
-							<details className={styles.watchedSection}>
-								<summary className={styles.watchedSummary} ref={watchedSummaryRef} tabIndex={-1}>
-									Watched ({watched.length})
-								</summary>
-								<ul className={styles.list}>
-									{watched.map(entry => (
-										<li key={entry.filmId}>
-											<FilmRow
-												href={buildFilmPath(entry.filmId, entry.title)}
-												posterPath={entry.posterPath}
-												title={entry.title}
-												year={entry.year}
-												status="watched"
-												tags={rowTags(entry)}
-												onClick={() => dialogRef.current?.close()}
-												actions={[
-													{
-														icon: <Check size={14} weight="fill" aria-hidden="true" />,
-														label: `Mark ${entry.title} as unwatched`,
-														pressed: true,
-														onClick: () => handleMarkUnwatched(entry.filmId),
-													},
-													{
-														icon: <X size={12} weight="bold" aria-hidden="true" />,
-														label: `Remove ${entry.title} from watchlist`,
-														onClick: () => removeFromWatchlist(entry.filmId),
-													},
-												]}
-											/>
-										</li>
-									))}
-								</ul>
-							</details>
+							<CollapsibleSection
+								label="Watched"
+								count={watched.length}
+								summaryRef={watchedSummaryRef}
+								summaryTabIndex={-1}
+							>
+								{watched.map(entry => (
+									<li key={entry.filmId}>
+										<FilmRow
+											href={buildFilmPath(entry.filmId, entry.title)}
+											posterPath={entry.posterPath}
+											title={entry.title}
+											year={entry.year}
+											status="watched"
+											tags={rowTags(entry)}
+											onClick={() => dialogRef.current?.close()}
+											actions={[
+												{
+													icon: <Check size={14} weight="fill" aria-hidden="true" />,
+													label: `Mark ${entry.title} as unwatched`,
+													pressed: true,
+													onClick: () => handleMarkUnwatched(entry.filmId),
+												},
+												{
+													icon: <X size={12} weight="bold" aria-hidden="true" />,
+													label: `Remove ${entry.title} from watchlist`,
+													onClick: () => removeFromWatchlist(entry.filmId),
+												},
+											]}
+										/>
+									</li>
+								))}
+							</CollapsibleSection>
 						)}
 						{hiddenCount > 0 && (
 							<p className={styles.hiddenNote}>
