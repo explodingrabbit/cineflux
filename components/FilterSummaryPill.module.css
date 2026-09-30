@@ -1,12 +1,22 @@
+/* Mirrors Button's .commit exactly (solid accent fill, same-colour border,
+   accent-hover on hover) — a picked filter facet is committed the moment
+   it's picked, same category of state as a one-shot commit action. */
 .pillFilled {
 	display: flex;
 	align-items: center;
 	height: 2.75rem;
 	max-width: 100%;
 	border-radius: var(--radius-full);
+	border: 1px solid var(--color-accent);
 	background: var(--color-accent);
 	color: var(--color-on-accent);
 	overflow: hidden;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pillFilled:has(.pillFilledMain:hover) {
+	border-color: var(--color-accent-hover);
+	background: var(--color-accent-hover);
 }
 
 .pillFilledMain {
