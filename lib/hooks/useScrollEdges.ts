@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Direction = 'left' | 'right';
+type Axis = 'x' | 'y';
 
-export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = []) => {
+export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = [], axis: Axis = 'x') => {
 	const ref = useRef<T>(null);
 	const [atStart, setAtStart] = useState(true);
 	const [atEnd, setAtEnd] = useState(true);
@@ -12,9 +13,14 @@ export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = []) => {
 	const update = useCallback(() => {
 		const el = ref.current;
 		if (!el) return;
-		setAtStart(el.scrollLeft <= 0);
-		setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
-	}, []);
+		if (axis === 'x') {
+			setAtStart(el.scrollLeft <= 0);
+			setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
+		} else {
+			setAtStart(el.scrollTop <= 0);
+			setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 1);
+		}
+	}, [axis]);
 
 	useEffect(() => {
 		const el = ref.current;

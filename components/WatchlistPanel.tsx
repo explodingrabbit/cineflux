@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/re
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
@@ -81,11 +82,6 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const queueListRef = useRef<HTMLDivElement>(null);
 	const watchedSummaryRef = useRef<HTMLElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
-	const resultsRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		resultsRef.current?.scrollTo(0, 0);
-	}, [moodFilter, genreFilter, debouncedSearchQuery, sortMode, viewMode]);
 
 	useEffect(() => {
 		const timers = pendingTimers.current;
@@ -174,6 +170,23 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 		: orderedFiltered
 			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
+
+	// Edge fades on .results/.filtersBody hint that there's more to scroll to
+	// (see WatchlistPanel.module.css) — same mask-image pattern as
+	// PathSection's horizontal strip, just toggled on scrollTop/scrollHeight
+	// instead of scrollLeft/scrollWidth.
+	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>(
+		[queueBeforeSearch.length, watched.length],
+		'y'
+	);
+	const { ref: filtersBodyRef, atStart: filtersBodyAtStart, atEnd: filtersBodyAtEnd } = useScrollEdges<HTMLDivElement>(
+		[],
+		'y'
+	);
+
+	useEffect(() => {
+		resultsRef.current?.scrollTo(0, 0);
+	}, [moodFilter, genreFilter, debouncedSearchQuery, sortMode, viewMode, resultsRef]);
 
 	// Search and sort apply only to the queue — the Watched section above is
 	// untouched by either, on purpose.
@@ -288,7 +301,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					</button>
 				}
 			>
-				<div className={styles.filtersBody}>
+				<div className={styles.filtersBody} ref={filtersBodyRef} data-at-start={filtersBodyAtStart} data-at-end={filtersBodyAtEnd}>
 					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
 					<GenreFilterPanel genreCounts={genreCounts} selected={genreFilter} onChange={setGenreFilter} />
 				</div>
@@ -349,7 +362,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					<SortMenu label="Sort watchlist" options={QUEUE_SORT_OPTIONS} selected={sortMode} onChange={setSortMode} />
 				</div>
 			)}
-			<div className={styles.results} ref={resultsRef}>
+			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
 				) : queueBeforeSearch.length === 0 && watched.length === 0 ? (

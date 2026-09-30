@@ -5,6 +5,7 @@ import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import type { WatchStatus } from './WatchStatusBadge';
@@ -36,6 +37,13 @@ export default function FilmSearchPanel({
 	const [error, setError] = useState<string | null>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	// Edge fade on .results hints there's more to scroll to — same mask-image
+	// pattern as PathSection's horizontal strip and WatchlistPanel's scroll
+	// regions, toggled on scrollTop/scrollHeight instead of scrollLeft/scrollWidth.
+	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>(
+		[],
+		'y'
+	);
 	// Safe to call even in the inline variant, which never renders a <dialog>
 	// — see useControlledDialog for why its effects just no-op there.
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
@@ -132,7 +140,7 @@ export default function FilmSearchPanel({
 					</button>
 				)}
 			</div>
-			<div className={styles.results}>
+			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
 				{matchedHistory.length > 0 && (
 					<div className={styles.resultSection}>
 						<span className={styles.sectionLabel}>Recently viewed</span>
