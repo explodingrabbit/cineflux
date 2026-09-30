@@ -167,7 +167,8 @@
 	   and .footer's margin-top, so the box itself stays flush against their
 	   borders while its content keeps the breathing room. */
 	margin: 0 -1rem;
-	padding: 0.75rem 1rem 1rem;
+	padding-inline: 0.5rem;
+	padding-block: 0.75rem 1rem;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
