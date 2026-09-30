@@ -56,6 +56,18 @@ export function consumeForceAccountPicker(): boolean {
     }
 }
 
+// Generic hook for app-specific cleanup that must run on every sign-out,
+// regardless of which UI entry point triggers it — this module stays
+// auth-only and never needs to know what a listener actually does (e.g. the
+// watchlist module registers its own clear-on-sign-out via this, rather than
+// this module importing the watchlist domain directly).
+const signOutListeners = new Set<() => void>();
+
+export function onSignOut(listener: () => void): () => void {
+    signOutListeners.add(listener);
+    return () => signOutListeners.delete(listener);
+}
+
 const cognitoAuthConfig = {
     authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
     client_id: "26i590dur4cjmq2ak3dbbtapf",
@@ -138,6 +150,11 @@ export const useAuth = () => {
                 // cleanly provide, so signOutRedirect() below does that
                 // part manually instead.
                 await auth.removeUser();
+                // Only once sign-out has actually happened — firing these
+                // first and having removeUser() then fail would mean app
+                // data (e.g. the watchlist) got wiped for a sign-out that
+                // never actually completed.
+                signOutListeners.forEach(listener => listener());
                 signOutRedirect();
             },
             signinPopup: (args?: SigninPopupArgs) => {

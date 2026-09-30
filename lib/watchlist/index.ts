@@ -133,6 +133,14 @@ export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
 	setStore(() => entries);
 };
 
+// Wipes the local watchlist entirely — called on sign-out so this account's
+// list can't get merged into whichever different account signs in next on
+// the same browser (syncWatchlistOnSignIn uploads whatever's still in local
+// storage as part of its own sign-in sync).
+export const clearWatchlist = (): void => {
+	setStore(() => []);
+};
+
 export const useWatchlist = () => {
 	const watchlist = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 

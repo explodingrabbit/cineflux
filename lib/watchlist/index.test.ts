@@ -8,6 +8,7 @@ import {
 	addToWatchlist,
 	removeFromWatchlist,
 	replaceWatchlist,
+	clearWatchlist,
 	markWatched,
 	markUnwatched,
 	__resetWatchlistForTests,
@@ -115,6 +116,17 @@ describe('watchlist', () => {
 		replaceWatchlist([entry(3)]);
 
 		expect(getWatchlist().map(e => e.filmId)).toEqual([3]);
+	});
+
+	it('clearWatchlist empties the list and persists the empty list', () => {
+		addToWatchlist(entry(1));
+		addToWatchlist(entry(2));
+
+		clearWatchlist();
+
+		expect(getWatchlist()).toEqual([]);
+		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+		expect(stored).toEqual([]);
 	});
 
 	it('hydrates from pre-existing localStorage content', () => {

@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { authFetch } from '@/lib/api-fetch';
-import { useAuth } from '@/lib/cognito/client';
-import { getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } from '@/lib/watchlist';
+import { onSignOut, useAuth } from '@/lib/cognito/client';
+import { clearWatchlist, getWatchlist, replaceWatchlist, useWatchlist, type WatchlistEntry } from '@/lib/watchlist';
+
+// Registered once at module load, not inside a component — this module is
+// always loaded (useSyncedWatchlist is used by the root-mounted
+// WatchlistPanel), so the listener is in place before any sign-out can
+// happen. Keeps lib/cognito/client.tsx itself unaware of the watchlist
+// domain; it only exposes the generic onSignOut hook.
+onSignOut(clearWatchlist);
 
 // Module-level, not per-hook-instance: useSyncedWatchlist mounts in more than
 // one place at once (e.g. WatchlistPanel and the film detail layout), and a

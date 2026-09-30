@@ -12,7 +12,7 @@ import {
 } from './sync';
 
 vi.mock('../api-fetch', () => ({ authFetch: vi.fn() }));
-vi.mock('../cognito/client', () => ({ useAuth: vi.fn() }));
+vi.mock('../cognito/client', () => ({ useAuth: vi.fn(), onSignOut: vi.fn() }));
 
 const mockedAuthFetch = vi.mocked(authFetch);
 const mockedUseAuth = vi.mocked(useAuth);
@@ -56,6 +56,26 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+});
+
+describe('sign-out registration', () => {
+	// A plain static import wouldn't reliably observe a module-top-level call
+	// made against a vi.mock'd dependency (the mock isn't "live" yet at that
+	// point in module evaluation) — resetting the module registry and
+	// re-importing dynamically inside the test sidesteps that, at the cost of
+	// this getting its own independent copy of sync.ts's module state
+	// (harmless here, since this test doesn't touch that state).
+	it('registers clearWatchlist to run on every sign-out', async () => {
+		vi.resetModules();
+		// resetModules gives a fresh copy of every module in the graph, not
+		// just cognito/client — clearWatchlist has to come from that same
+		// fresh copy of './index', or it won't reference-match what sync.ts's
+		// own fresh import of it actually registered.
+		const { onSignOut: freshOnSignOut } = await import('../cognito/client');
+		const { clearWatchlist: freshClearWatchlist } = await import('./index');
+		await import('./sync');
+		expect(vi.mocked(freshOnSignOut)).toHaveBeenCalledWith(freshClearWatchlist);
+	});
 });
 
 describe('syncWatchlistOnSignIn', () => {
