@@ -64,9 +64,18 @@
 }
 
 .results {
-	margin-top: 0.75rem;
 	flex: 1;
 	min-height: 0;
+	/* Bleeds to the panel's true edges (cancelling its 1rem padding) so the
+	   scrollbar/content sit flush against them instead of inset by a gutter,
+	   then re-adds that 1rem as padding inside the scrolling box itself so
+	   the content keeps the same visual inset. Bottom bleeds too — unlike
+	   WatchlistPanel's scroll regions, this is the last element in the
+	   panel, with no footer bar after it to absorb the panel's own bottom
+	   padding. Same values work for both the modal (.panel) and inline
+	   (.inlinePanel) parents — both pad 1rem. */
+	margin: 0.75rem -1rem -1rem;
+	padding: 0 1rem 1rem;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
