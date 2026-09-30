@@ -40,7 +40,7 @@ import path from 'node:path';
 import { resolveTitleToTmdb } from '@/lib/tmdb/resolve';
 import { searchFilms } from '@/lib/tmdb/search';
 import { getFilmDetails } from '@/lib/tmdb/film';
-import { scoreFilmTone } from '@/lib/watchlist/tone';
+import { scoreFilmTone } from '@/lib/tone/score';
 import { putWatchlistEntry } from '@/lib/watchlist/db';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import {

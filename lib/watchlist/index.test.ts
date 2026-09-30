@@ -19,7 +19,6 @@ import {
 	isFullMoodMatch,
 	moodMatchStrength,
 	matchedMoodTags,
-	describeFilmTone,
 	pickedMoodLabels,
 	isGenreFilterActive,
 	matchesGenreFilter,
@@ -503,33 +502,6 @@ describe('mood filter', () => {
 			const filter = filterFor({ stimulus: -1 });
 			expect(matchedMoodTags(entry(1, { tone }), filter))
 				.toEqual([{ label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 }]);
-		});
-	});
-
-	describe('describeFilmTone', () => {
-		it('returns every nonzero axis, strongest first, omitting balanced (0) axes', () => {
-			// tone and logic are both 0 here and must not appear.
-			expect(describeFilmTone(tone)).toEqual([
-				{ label: MOOD_AXIS_LABELS.energy.positive, strength: 2 },
-				{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 },
-				{ label: MOOD_AXIS_LABELS.world.positive, strength: 1 },
-				{ label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 },
-			]);
-		});
-
-		it('is empty for a fully balanced tone', () => {
-			const balanced: FilmTone = { energy: 0, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' };
-			expect(describeFilmTone(balanced)).toEqual([]);
-		});
-
-		it('picks the negative pole label for a negative score', () => {
-			const oneAxis: FilmTone = { energy: 0, impact: -1, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' };
-			expect(describeFilmTone(oneAxis)).toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 1 }]);
-		});
-
-		it('picks the positive pole label for a positive score', () => {
-			const oneAxis: FilmTone = { energy: 1, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' };
-			expect(describeFilmTone(oneAxis)).toEqual([{ label: MOOD_AXIS_LABELS.energy.positive, strength: 1 }]);
 		});
 	});
 });

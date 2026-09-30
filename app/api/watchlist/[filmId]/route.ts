@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
-import { generateFilmTone } from '@/lib/watchlist/tone';
+import { generateFilmTone } from '@/lib/tone/score';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import type { FilmTone } from '@/lib/watchlist';
 

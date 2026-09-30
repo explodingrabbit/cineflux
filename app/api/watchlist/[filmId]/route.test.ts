@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { PUT, DELETE } from './route';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
-import { generateFilmTone } from '@/lib/watchlist/tone';
+import { generateFilmTone } from '@/lib/tone/score';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import type { FilmTone } from '@/lib/watchlist';
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/watchlist/db', () => ({
 	putWatchlistEntry: vi.fn(),
 	deleteWatchlistEntry: vi.fn(),
 }));
-vi.mock('@/lib/watchlist/tone', () => ({ generateFilmTone: vi.fn() }));
+vi.mock('@/lib/tone/score', () => ({ generateFilmTone: vi.fn() }));
 vi.mock('@/lib/tmdb/film', () => ({ getFilmDetails: vi.fn() }));
 
 const mockedGetUserSub = vi.mocked(getUserSub);

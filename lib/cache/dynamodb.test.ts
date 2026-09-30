@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { getCachedFilmTone, putCachedFilmTone } from './dynamodb';
-import type { FilmTone } from '@/lib/watchlist';
+import type { FilmTone } from '@/lib/tone';
 
 // vi.hoisted, not `vi.mocked(ddb.send)` after the fact — the real
 // DynamoDBDocumentClient['send'] type is overloaded, and mocking it that way

@@ -1,19 +1,12 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
+import { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis } from '@/lib/tone';
 
-export type FilmTone = {
-	energy: number;
-	impact: number;
-	world: number;
-	stimulus: number;
-	tone: number;
-	logic: number;
-	confidence: 'high' | 'medium' | 'low';
-};
-
-export const MOOD_AXES = ['energy', 'impact', 'world', 'stimulus', 'tone', 'logic'] as const;
-export type MoodAxis = (typeof MOOD_AXES)[number];
+// Re-exported for every existing consumer that reaches these via
+// '@/lib/watchlist' — the definitions themselves now live in lib/tone.ts,
+// independent of the watchlist domain (see its own file comment for why).
+export { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis };
 
 // -1/1 = which pole of the axis is picked, 0 = "Any" (axis not filtered).
 export type MoodFilter = Record<MoodAxis, -1 | 0 | 1>;
@@ -25,17 +18,6 @@ export const EMPTY_MOOD_FILTER: MoodFilter = {
 	stimulus: 0,
 	tone: 0,
 	logic: 0,
-};
-
-// Single source of truth for axis copy — read by both the filter grid and the
-// summary pill so their labels can't drift apart.
-export const MOOD_AXIS_LABELS: Record<MoodAxis, { negative: string; positive: string; legend: string }> = {
-	energy: { negative: 'Slow burn', positive: 'Fast paced', legend: 'Energy' },
-	impact: { negative: 'Bleak', positive: 'Hopeful', legend: 'Impact' },
-	world: { negative: 'Grounded', positive: 'Fantastical', legend: 'World' },
-	stimulus: { negative: 'Realistic', positive: 'Stylised', legend: 'Stimulus' },
-	tone: { negative: 'Earnest', positive: 'Self-aware', legend: 'Tone' },
-	logic: { negative: 'Legible', positive: 'Surreal', legend: 'Logic' },
 };
 
 // A film with no tone score at all can't match any active filter — there's
@@ -103,25 +85,6 @@ export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): Matc
 		.map(axis => ({
 			label: filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive,
 			strength: Math.abs(entry.tone![axis]),
-		}));
-
-export type FilmToneTag = { label: string; strength: number };
-
-// Every nonzero axis of a film's own tone, strongest first — unlike
-// matchedMoodTags above (which only surfaces axes a MoodFilter picked and
-// matched), this is unconditional: for the film detail page's own "here's
-// this film's tone" display, which has no filter in play. A balanced (0)
-// axis contributes nothing to show, same "genuine balanced score" reasoning
-// as axisMatches. Kept separate from matchedMoodTags rather than merged into
-// it — the two select axes by genuinely different criteria (filter-picked-
-// and-matching vs. simply nonzero), and forcing a shared implementation
-// would obscure both.
-export const describeFilmTone = (tone: FilmTone): FilmToneTag[] =>
-	MOOD_AXES.filter(axis => tone[axis] !== 0)
-		.sort((a, b) => Math.abs(tone[b]) - Math.abs(tone[a]))
-		.map(axis => ({
-			label: tone[axis] < 0 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive,
-			strength: Math.abs(tone[axis]),
 		}));
 
 // The human-readable pole label for each picked mood axis, regardless of

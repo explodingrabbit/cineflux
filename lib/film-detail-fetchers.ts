@@ -3,7 +3,7 @@ import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import type { Credits } from '@/app/api/film/[id]/credits/route';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
-import type { FilmTone } from '@/lib/watchlist';
+import type { FilmTone } from '@/lib/tone';
 import { readCachedFilmPaths, writeCachedFilmPaths, readCachedFilmLineage, writeCachedFilmLineage } from '@/lib/cache/browser';
 
 export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<FilmSuggestions> => {

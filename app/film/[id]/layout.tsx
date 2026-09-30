@@ -17,7 +17,7 @@ import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
-import { describeFilmTone, type FilmTone } from '@/lib/watchlist';
+import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { generateFilmTone } from '@/lib/watchlist/tone';
+import { generateFilmTone } from '@/lib/tone/score';
 
 export async function GET(
 	request: Request,

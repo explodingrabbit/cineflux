@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateFilmTone } from './tone';
+import { generateFilmTone } from './score';
 import { createClient } from '@/lib/openai/client';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import { getCachedFilmTone, putCachedFilmTone } from '@/lib/cache/dynamodb';
