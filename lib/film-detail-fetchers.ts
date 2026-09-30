@@ -3,6 +3,7 @@ import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import type { Credits } from '@/app/api/film/[id]/credits/route';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
+import type { FilmTone } from '@/lib/watchlist';
 import { readCachedFilmPaths, writeCachedFilmPaths, readCachedFilmLineage, writeCachedFilmLineage } from '@/lib/cache/browser';
 
 export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<FilmSuggestions> => {
@@ -61,6 +62,14 @@ export const fetchWatchProviders = async (
 	const response = await fetch(`/api/film/${filmId}/watch-providers?region=${region}`);
 	if (!response.ok) {
 		throw new Error('Failed to fetch watch providers');
+	}
+	return response.json();
+};
+
+export const fetchFilmTone = async ([, filmId]: [string, string]): Promise<{ tone: FilmTone }> => {
+	const response = await fetch(`/api/film/${filmId}/tone`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch film tone');
 	}
 	return response.json();
 };

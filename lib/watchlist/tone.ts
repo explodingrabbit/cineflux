@@ -1,5 +1,7 @@
 import 'server-only';
 import { createClient, logCompletionCost } from '@/lib/openai/client';
+import { getFilmDetails } from '@/lib/tmdb/film';
+import { getCachedFilmTone, putCachedFilmTone } from '@/lib/cache/dynamodb';
 import type { FilmTone } from './index';
 
 const MODEL = "gpt-5.4-mini";
@@ -107,4 +109,21 @@ export async function scoreFilmTone(title: string, year: number | null): Promise
 
 	const { energy, impact, world, stimulus, tone, logic, confidence } = parsed;
 	return { energy, impact, world, stimulus, tone, logic, confidence };
+}
+
+// Cache-through wrapper, same shape as generateFilmSuggestions/
+// generateFilmLineage (lib/suggestions/index.ts) — the one entry point every
+// caller (the public film-page route, the authenticated watchlist PUT route,
+// and the signed-out add-time top-up) goes through, so a given film's tone is
+// computed by OpenAI at most once ever, whichever caller hits it first.
+export async function generateFilmTone(filmId: string): Promise<FilmTone> {
+	const cached = await getCachedFilmTone(filmId);
+	if (cached) return cached;
+
+	const film = await getFilmDetails(filmId);
+	const year = film.release_date ? new Date(film.release_date).getFullYear() : null;
+	const tone = await scoreFilmTone(film.title, year);
+
+	await putCachedFilmTone(filmId, tone);
+	return tone;
 }

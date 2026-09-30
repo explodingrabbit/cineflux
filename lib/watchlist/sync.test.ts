@@ -7,6 +7,7 @@ import {
 	syncWatchlistOnSignIn,
 	addToWatchlistRemote,
 	removeFromWatchlistRemote,
+	backfillWatchlistToneIfMissing,
 	useSyncedWatchlist,
 	__resetSyncedAccessTokenForTests,
 } from './sync';
@@ -16,6 +17,8 @@ vi.mock('../cognito/client', () => ({ useAuth: vi.fn(), onSignOut: vi.fn() }));
 
 const mockedAuthFetch = vi.mocked(authFetch);
 const mockedUseAuth = vi.mocked(useAuth);
+const mockedFetch = vi.fn();
+vi.stubGlobal('fetch', mockedFetch);
 
 type AuthState = ReturnType<typeof useAuth>;
 
@@ -52,6 +55,7 @@ beforeEach(() => {
 	mockedAuthFetch.mockReset();
 	mockedUseAuth.mockReset();
 	mockedUseAuth.mockReturnValue(authState());
+	mockedFetch.mockReset();
 });
 
 afterEach(() => {
@@ -214,6 +218,39 @@ describe('removeFromWatchlistRemote', () => {
 		mockedAuthFetch.mockRejectedValue(new Error('offline'));
 
 		await expect(removeFromWatchlistRemote('token-123', entry.filmId)).resolves.toBeUndefined();
+	});
+});
+
+describe('backfillWatchlistToneIfMissing', () => {
+	it('does not call fetch when the entry already has a tone', async () => {
+		await backfillWatchlistToneIfMissing({ ...entry, tone });
+
+		expect(mockedFetch).not.toHaveBeenCalled();
+	});
+
+	it('applies the tone from a successful fetch to the local entry', async () => {
+		addToWatchlist(entry);
+		mockedFetch.mockResolvedValue(jsonResponse({ tone }));
+
+		await backfillWatchlistToneIfMissing(entry);
+
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/tone`);
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('leaves the local entry untouched on a non-ok response', async () => {
+		addToWatchlist(entry);
+		mockedFetch.mockResolvedValue(jsonResponse({ tone }, false));
+
+		await backfillWatchlistToneIfMissing(entry);
+
+		expect(getWatchlist()[0].tone).toBeUndefined();
+	});
+
+	it('fails open when fetch rejects', async () => {
+		mockedFetch.mockRejectedValue(new Error('offline'));
+
+		await expect(backfillWatchlistToneIfMissing(entry)).resolves.toBeUndefined();
 	});
 });
 
@@ -390,15 +427,30 @@ describe('useSyncedWatchlist', () => {
 		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', expect.objectContaining({ method: 'PUT' }));
 	});
 
-	it('addToWatchlist does not touch the network when signed out', async () => {
+	it('addToWatchlist does not use authFetch when signed out, but backfills a missing tone via plain fetch', async () => {
+		mockedFetch.mockResolvedValue(jsonResponse({ tone }));
+		const { result } = renderHook(() => useSyncedWatchlist());
+
+		await act(async () => {
+			result.current.addToWatchlist(entry);
+		});
+		await flush();
+
+		expect(mockedAuthFetch).not.toHaveBeenCalled();
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/tone`);
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('addToWatchlist does not call fetch when signed out and the entry already has a tone', async () => {
 		const { result } = renderHook(() => useSyncedWatchlist());
 
 		act(() => {
-			result.current.addToWatchlist(entry);
+			result.current.addToWatchlist({ ...entry, tone });
 		});
 
 		expect(mockedAuthFetch).not.toHaveBeenCalled();
-		expect(getWatchlist()).toEqual([entry]);
+		expect(mockedFetch).not.toHaveBeenCalled();
+		expect(getWatchlist()[0].tone).toEqual(tone);
 	});
 
 	describe('isLoading', () => {

@@ -11,11 +11,13 @@ import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
 import Tag from '@/components/Tag';
-import { fetchFilmData, fetchWatchProviders, type FilmData } from '@/lib/film-detail-fetchers';
+import MoodTag from '@/components/MoodTag';
+import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+import { describeFilmTone, type FilmTone } from '@/lib/watchlist';
 
 type SuggestionsTab = 'thematic' | 'lineage';
 
@@ -51,6 +53,21 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			revalidateOnReconnect: false,
 		}
 	);
+
+	// Independent of the film-details load above (which gates the whole page):
+	// tone is the slowest, OpenAI-backed piece, so genres/poster/rating keep
+	// painting immediately rather than waiting on it — same reasoning already
+	// applied to the lineage tab's own independent loading state.
+	const { data: toneData } = useSWR<{ tone: FilmTone }>(
+		filmId ? ['film-tone', filmId] : null,
+		fetchFilmTone,
+		{
+			revalidateOnFocus: false,
+			revalidateOnReconnect: false,
+			dedupingInterval: 60000,
+		}
+	);
+	const tone = toneData?.tone ?? null;
 
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
@@ -145,6 +162,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			posterPath: film.poster_path,
 			addedAt: new Date().toISOString(),
 			genres: film.genres.map(genre => genre.name),
+			...(tone ? { tone } : {}),
 		});
 	};
 
@@ -213,6 +231,14 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 											<div className={styles.genres}>
 												{film.genres.map(genre => (
 													<Tag key={genre.id}>{genre.name}</Tag>
+												))}
+											</div>
+										)}
+
+										{tone && (
+											<div className={styles.tone}>
+												{describeFilmTone(tone).map(tag => (
+													<MoodTag key={tag.label} label={tag.label} strength={tag.strength} variant="muted" />
 												))}
 											</div>
 										)}

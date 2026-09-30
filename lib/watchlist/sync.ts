@@ -164,6 +164,27 @@ export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry)
 	});
 }
 
+// Handles the one case the film page's own tone display doesn't fully cover:
+// a signed-out user clicking "Add" before the film page's own tone fetch has
+// resolved (tone is the slowest of that page's fetches, being OpenAI-backed).
+// Hits the same shared, cached /api/film/[id]/tone route the film page uses,
+// so this is a cheap cache read in the common case, not a fresh OpenAI call —
+// fail-open and fire-and-forget like addToWatchlistRemote above, reusing the
+// same per-filmId dedup so a rapid re-add can't race itself.
+export function backfillWatchlistToneIfMissing(entry: WatchlistEntry): Promise<void> {
+	if (entry.tone) return Promise.resolve();
+	return serializedByFilmId(entry.filmId, async () => {
+		try {
+			const res = await fetch(`/api/film/${entry.filmId}/tone`);
+			if (!res.ok) return;
+			const data: { tone?: FilmTone } = await res.json();
+			if (data.tone) setFilmTone(entry.filmId, data.tone);
+		} catch {
+			// fail open — see syncWatchlistOnSignIn
+		}
+	});
+}
+
 export function removeFromWatchlistRemote(accessToken: string, filmId: number): Promise<void> {
 	return serializedByFilmId(filmId, async () => {
 		try {
@@ -208,6 +229,8 @@ export function useSyncedWatchlist() {
 		addLocal(entry);
 		if (auth.isAuthenticated && auth.user?.access_token) {
 			addToWatchlistRemote(auth.user.access_token, entry);
+		} else {
+			backfillWatchlistToneIfMissing(entry);
 		}
 	}, [addLocal, auth.isAuthenticated, auth.user?.access_token]);
 

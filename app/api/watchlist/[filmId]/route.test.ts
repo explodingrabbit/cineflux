@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { PUT, DELETE } from './route';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
-import { scoreFilmTone } from '@/lib/watchlist/tone';
+import { generateFilmTone } from '@/lib/watchlist/tone';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import type { FilmTone } from '@/lib/watchlist';
 
@@ -13,14 +13,14 @@ vi.mock('@/lib/watchlist/db', () => ({
 	putWatchlistEntry: vi.fn(),
 	deleteWatchlistEntry: vi.fn(),
 }));
-vi.mock('@/lib/watchlist/tone', () => ({ scoreFilmTone: vi.fn() }));
+vi.mock('@/lib/watchlist/tone', () => ({ generateFilmTone: vi.fn() }));
 vi.mock('@/lib/tmdb/film', () => ({ getFilmDetails: vi.fn() }));
 
 const mockedGetUserSub = vi.mocked(getUserSub);
 const mockedGetWatchlistEntry = vi.mocked(getWatchlistEntry);
 const mockedPut = vi.mocked(putWatchlistEntry);
 const mockedDelete = vi.mocked(deleteWatchlistEntry);
-const mockedScoreFilmTone = vi.mocked(scoreFilmTone);
+const mockedGenerateFilmTone = vi.mocked(generateFilmTone);
 const mockedGetFilmDetails = vi.mocked(getFilmDetails);
 
 const tone: FilmTone = {
@@ -50,7 +50,7 @@ beforeEach(() => {
 	mockedGetWatchlistEntry.mockReset();
 	mockedPut.mockReset();
 	mockedDelete.mockReset();
-	mockedScoreFilmTone.mockReset();
+	mockedGenerateFilmTone.mockReset();
 	// Fails open by default, same as an unreachable TMDB — keeps every test
 	// that isn't specifically about genre backfill unaffected by it (no
 	// genres end up on the written entry unless a test opts in below).
@@ -153,22 +153,22 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		expect('watchedAt' in written).toBe(false);
 	});
 
-	it('scores tone and persists it on a genuine new add', async () => {
+	it('scores tone via the shared cache and persists it on a genuine new add', async () => {
 		mockedGetUserSub.mockResolvedValue('user-1');
 		mockedGetWatchlistEntry.mockResolvedValue(null);
-		mockedScoreFilmTone.mockResolvedValue(tone);
+		mockedGenerateFilmTone.mockResolvedValue(tone);
 		mockedPut.mockResolvedValue(undefined);
 
 		const res = await PUT(putRequest(validBody), { params: params('27205') });
 
 		expect(res.status).toBe(200);
-		expect(mockedScoreFilmTone).toHaveBeenCalledWith('Inception', 2010);
+		expect(mockedGenerateFilmTone).toHaveBeenCalledWith('27205');
 		const written = mockedPut.mock.calls[0][1];
 		expect(written.tone).toEqual(tone);
 		expect((await res.json()).tone).toEqual(tone);
 	});
 
-	it('reuses the existing tone and does not call scoreFilmTone on a re-PUT', async () => {
+	it('reuses the existing tone and does not call generateFilmTone on a re-PUT', async () => {
 		mockedGetUserSub.mockResolvedValue('user-1');
 		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205, tone });
 		mockedPut.mockResolvedValue(undefined);
@@ -176,26 +176,26 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		const res = await PUT(putRequest({ ...validBody, watchedAt: '2026-02-01T00:00:00.000Z' }), { params: params('27205') });
 
 		expect(res.status).toBe(200);
-		expect(mockedScoreFilmTone).not.toHaveBeenCalled();
+		expect(mockedGenerateFilmTone).not.toHaveBeenCalled();
 		const written = mockedPut.mock.calls[0][1];
 		expect(written.tone).toEqual(tone);
 	});
 
-	it('calls scoreFilmTone when an existing row has no tone yet', async () => {
+	it('calls generateFilmTone when an existing row has no tone yet', async () => {
 		mockedGetUserSub.mockResolvedValue('user-1');
 		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205 });
-		mockedScoreFilmTone.mockResolvedValue(tone);
+		mockedGenerateFilmTone.mockResolvedValue(tone);
 		mockedPut.mockResolvedValue(undefined);
 
 		await PUT(putRequest(validBody), { params: params('27205') });
 
-		expect(mockedScoreFilmTone).toHaveBeenCalledWith('Inception', 2010);
+		expect(mockedGenerateFilmTone).toHaveBeenCalledWith('27205');
 	});
 
 	it('still writes the entry (without tone) when scoring fails', async () => {
 		mockedGetUserSub.mockResolvedValue('user-1');
 		mockedGetWatchlistEntry.mockResolvedValue(null);
-		mockedScoreFilmTone.mockRejectedValue(new Error('openai down'));
+		mockedGenerateFilmTone.mockRejectedValue(new Error('openai down'));
 		mockedPut.mockResolvedValue(undefined);
 
 		const res = await PUT(putRequest(validBody), { params: params('27205') });
