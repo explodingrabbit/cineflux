@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { Bookmarks, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { Bookmarks, MagnifyingGlass } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import FilmSearchPanel from './FilmSearchPanel';
@@ -95,7 +95,7 @@ export default function FilmHeaderBar() {
 					<HeaderActionButton
 						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
 						label="Watchlist"
-						ariaLabel={isWatchlistOpen ? 'Close watchlist' : 'Open watchlist'}
+						ariaLabel="Open watchlist"
 						isActive={isWatchlistOpen}
 						badgeCount={unwatchedCount}
 						onClick={() => {
@@ -106,11 +106,9 @@ export default function FilmHeaderBar() {
 					/>
 					{!isSearchPage && (
 						<HeaderActionButton
-							icon={isSearchOpen
-								? <X size={18} weight="bold" />
-								: <MagnifyingGlass size={18} weight="bold" />}
-							label={isSearchOpen ? 'Close' : 'Search'}
-							ariaLabel={isSearchOpen ? 'Close search' : 'Search for a film'}
+							icon={<MagnifyingGlass size={18} weight="bold" />}
+							label="Search"
+							ariaLabel="Search for a film"
 							isActive={isSearchOpen}
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
