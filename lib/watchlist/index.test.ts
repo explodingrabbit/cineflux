@@ -17,7 +17,7 @@ import {
 	pickedMoodAxisCount,
 	isFullMoodMatch,
 	moodMatchStrength,
-	matchedMoodLabels,
+	matchedMoodTags,
 	pickedMoodLabels,
 	isGenreFilterActive,
 	matchesGenreFilter,
@@ -449,37 +449,47 @@ describe('mood filter', () => {
 		});
 	});
 
-	describe('matchedMoodLabels', () => {
+	describe('matchedMoodTags', () => {
 		it('is empty when no axis is picked', () => {
-			expect(matchedMoodLabels(entry(1, { tone }), EMPTY_MOOD_FILTER)).toEqual([]);
+			expect(matchedMoodTags(entry(1, { tone }), EMPTY_MOOD_FILTER)).toEqual([]);
 		});
 
 		it('is empty for an unscored entry even when axes are picked', () => {
-			expect(matchedMoodLabels(entry(1), filterFor({ impact: -1 }))).toEqual([]);
+			expect(matchedMoodTags(entry(1), filterFor({ impact: -1 }))).toEqual([]);
 		});
 
 		it('returns the negative pole label for a matched negative pick', () => {
-			expect(matchedMoodLabels(entry(1, { tone }), filterFor({ impact: -1 }))).toEqual([MOOD_AXIS_LABELS.impact.negative]);
+			expect(matchedMoodTags(entry(1, { tone }), filterFor({ impact: -1 })))
+				.toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
 		});
 
 		it('returns the positive pole label for a matched positive pick', () => {
-			expect(matchedMoodLabels(entry(1, { tone }), filterFor({ energy: 1 }))).toEqual([MOOD_AXIS_LABELS.energy.positive]);
+			expect(matchedMoodTags(entry(1, { tone }), filterFor({ energy: 1 })))
+				.toEqual([{ label: MOOD_AXIS_LABELS.energy.positive, strength: 2 }]);
 		});
 
 		it('excludes a picked axis the entry misses', () => {
 			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), so it
 			// must not appear; impact: -1 (bleak) is correct and should.
 			const filter = filterFor({ energy: -1, impact: -1 });
-			expect(matchedMoodLabels(entry(1, { tone }), filter)).toEqual([MOOD_AXIS_LABELS.impact.negative]);
+			expect(matchedMoodTags(entry(1, { tone }), filter))
+				.toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
 		});
 
 		it('orders multiple matches by descending strength', () => {
 			// impact: -2 (picked, abs 2) should lead world: 1 (picked, abs 1).
 			const filter = filterFor({ impact: -1, world: 1 });
-			expect(matchedMoodLabels(entry(1, { tone }), filter)).toEqual([
-				MOOD_AXIS_LABELS.impact.negative,
-				MOOD_AXIS_LABELS.world.positive,
+			expect(matchedMoodTags(entry(1, { tone }), filter)).toEqual([
+				{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 },
+				{ label: MOOD_AXIS_LABELS.world.positive, strength: 1 },
 			]);
+		});
+
+		it('reports strength as the absolute value of a weaker (±1) lean', () => {
+			// stimulus: -1 (picked) has abs 1, distinct from the ±2 axes above.
+			const filter = filterFor({ stimulus: -1 });
+			expect(matchedMoodTags(entry(1, { tone }), filter))
+				.toEqual([{ label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 }]);
 		});
 	});
 });

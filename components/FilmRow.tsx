@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { CircleHalfIcon, CircleIcon } from '@phosphor-icons/react';
 import FilmPoster from './FilmPoster';
 import Tag from './Tag';
 import type { WatchStatus } from './WatchStatusBadge';
@@ -10,6 +11,10 @@ import styles from './FilmRow.module.css';
 export type FilmRowTag = {
 	label: string;
 	variant?: 'filled' | 'muted';
+	// How strongly the film leans on this tag's mood axis (1 or 2 — see
+	// matchedMoodTags) — rendered as a half/full circle icon. Omitted
+	// entirely for tags with no such notion (e.g. genre).
+	strength?: number;
 };
 
 export type FilmRowAction = {
@@ -76,7 +81,16 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 				{tags && tags.length > 0 && (
 					<span className={styles.tags}>
 						{tags.map(tag => (
-							<Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
+							<Tag
+								key={tag.label}
+								variant={tag.variant}
+								size="sm"
+								icon={tag.strength === undefined ? undefined : tag.strength >= 2
+									? <CircleIcon size={10} weight="fill" aria-hidden="true" />
+									: <CircleHalfIcon size={10} weight="fill" aria-hidden="true" />}
+							>
+								{tag.label}
+							</Tag>
 						))}
 					</span>
 				)}

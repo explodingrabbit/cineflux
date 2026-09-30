@@ -89,13 +89,21 @@ export const isMoodFilterActive = (filter: MoodFilter): boolean =>
 export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number =>
 	matchedMoodAxes(entry, filter).reduce((total, axis) => total + Math.abs(entry.tone![axis]), 0);
 
-// The human-readable pole label for each axis a film actually matched,
-// strongest lean first — for showing "why" a row matched, alongside
-// moodMatchStrength's "how well" it matched.
-export const matchedMoodLabels = (entry: WatchlistEntry, filter: MoodFilter): string[] =>
+export type MatchedMoodTag = { label: string; strength: number };
+
+// The human-readable pole label (plus how strongly the film leans on that
+// axis) for each axis a film actually matched, strongest lean first — for
+// showing "why" a row matched, alongside moodMatchStrength's aggregate "how
+// well" it matched overall. strength is always 1 or 2, since scoreFilmTone
+// scores every axis as an integer from -2 to 2 and a tag is only ever shown
+// for a nonzero score.
+export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): MatchedMoodTag[] =>
 	matchedMoodAxes(entry, filter)
 		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
-		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));
+		.map(axis => ({
+			label: filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive,
+			strength: Math.abs(entry.tone![axis]),
+		}));
 
 // The human-readable pole label for each picked mood axis, regardless of
 // whether any entry matches it — for the results-view summary pill, which no
@@ -228,7 +236,7 @@ export type WatchlistEntry = {
 	tone?: FilmTone;
 	// Genre names as returned by TMDB when the film was added (or later
 	// backfilled) — plain display strings, not ids, matching how
-	// matchedMoodLabels already deals in display strings rather than raw keys.
+	// matchedMoodTags already deals in display strings rather than raw keys.
 	genres?: string[];
 	// Otherwise deliberately open: sync/merge/db round-trip whatever
 	// attributes an entry actually carries (e.g. a future field a newer

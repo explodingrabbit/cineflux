@@ -29,7 +29,7 @@ import {
 	isMoodFilterActive,
 	joinWithOr,
 	matchedGenreLabels,
-	matchedMoodLabels,
+	matchedMoodTags,
 	pickedMoodLabels,
 	type GenreFilter,
 	type MoodFilter,
@@ -139,7 +139,9 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	};
 
 	const rowTags = (entry: WatchlistEntry): FilmRowTag[] => [
-		...(isMoodFilterActive(moodFilter) ? matchedMoodLabels(entry, moodFilter).map(label => ({ label })) : []),
+		...(isMoodFilterActive(moodFilter)
+			? matchedMoodTags(entry, moodFilter).map(({ label, strength }) => ({ label, strength }))
+			: []),
 		...(isGenreFilterActive(genreFilter)
 			? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'muted' as const }))
 			: []),
