@@ -149,7 +149,7 @@ class ProgressStore {
 // already print "for free" as a side effect of calling it; this intercepts
 // console.info to parse the running total out of them, rather than
 // duplicating OpenAI usage accounting in the script.
-const SCORE_LOG_PATTERN = /^\[watchlist-tone] scored .* in \d+ms, (.+)$/;
+const SCORE_LOG_PATTERN = /^\[tone] scored .* in \d+ms, (.+)$/;
 
 function installCostTracker() {
 	let totalCost = 0;

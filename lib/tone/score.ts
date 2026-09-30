@@ -96,7 +96,7 @@ export async function scoreFilmTone(title: string, year: number | null): Promise
 		function_call: { name: "score_film_tone" },
 	});
 
-	logCompletionCost(`[watchlist-tone] scored "${title}" in`, MODEL, aiRes.usage, startedAt);
+	logCompletionCost(`[tone] scored "${title}" in`, MODEL, aiRes.usage, startedAt);
 
 	const raw = aiRes.choices[0].message?.function_call?.arguments ?? '';
 	const parsed = JSON.parse(raw) as FilmTone & { reasoning?: Record<string, string> };
@@ -105,7 +105,7 @@ export async function scoreFilmTone(title: string, year: number | null): Promise
 	// confidence get persisted below — reasoning improves the model's own
 	// scoring per the prompt's own rationale, but isn't kept in storage, so
 	// this is the only place it's visible after the fact.
-	console.info(`[watchlist-tone] full response for "${title}":`, parsed);
+	console.info(`[tone] full response for "${title}":`, parsed);
 
 	const { energy, impact, world, stimulus, tone, logic, confidence } = parsed;
 	return { energy, impact, world, stimulus, tone, logic, confidence };
