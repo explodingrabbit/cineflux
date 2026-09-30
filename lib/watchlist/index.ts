@@ -201,13 +201,16 @@ export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: 
 // How long ago a film was added, for the "Recently added" sort's per-row
 // label. now is a parameter (not just `new Date()` inline) so it's testable
 // deterministically.
+// No "Added" prefix — the caller (the "Recently added" sort) already says
+// what this date means, and repeating it on every row costs width a mobile
+// row can't spare.
 export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): string => {
 	const days = Math.floor((now.getTime() - new Date(addedAt).getTime()) / 86400000);
-	if (days <= 0) return 'Added today';
-	if (days === 1) return 'Added yesterday';
-	if (days < 7) return `Added ${days} days ago`;
-	if (days < 60) return `Added ${Math.round(days / 7)} wk ago`;
-	return `Added ${Math.round(days / 30)} mo ago`;
+	if (days <= 0) return 'Today';
+	if (days === 1) return 'Yesterday';
+	if (days < 7) return `${days}d ago`;
+	if (days < 60) return `${Math.round(days / 7)}wk ago`;
+	return `${Math.round(days / 30)}mo ago`;
 };
 
 export type WatchlistEntry = {

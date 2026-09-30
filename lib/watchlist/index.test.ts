@@ -663,24 +663,24 @@ describe('search & sort', () => {
 	describe('formatRelativeAddedAt', () => {
 		const now = new Date('2026-01-10T00:00:00.000Z');
 
-		it('is "Added today" for the same day', () => {
-			expect(formatRelativeAddedAt('2026-01-10T00:00:00.000Z', now)).toBe('Added today');
+		it('is "Today" for the same day', () => {
+			expect(formatRelativeAddedAt('2026-01-10T00:00:00.000Z', now)).toBe('Today');
 		});
 
-		it('is "Added yesterday" for exactly one day ago', () => {
-			expect(formatRelativeAddedAt('2026-01-09T00:00:00.000Z', now)).toBe('Added yesterday');
+		it('is "Yesterday" for exactly one day ago', () => {
+			expect(formatRelativeAddedAt('2026-01-09T00:00:00.000Z', now)).toBe('Yesterday');
 		});
 
-		it('is "Added N days ago" under a week', () => {
-			expect(formatRelativeAddedAt('2026-01-07T00:00:00.000Z', now)).toBe('Added 3 days ago');
+		it('is "Nd ago" under a week', () => {
+			expect(formatRelativeAddedAt('2026-01-07T00:00:00.000Z', now)).toBe('3d ago');
 		});
 
-		it('is "Added N wk ago" under two months', () => {
-			expect(formatRelativeAddedAt('2025-12-13T00:00:00.000Z', now)).toBe('Added 4 wk ago');
+		it('is "Nwk ago" under two months', () => {
+			expect(formatRelativeAddedAt('2025-12-13T00:00:00.000Z', now)).toBe('4wk ago');
 		});
 
-		it('is "Added N mo ago" at two months or more', () => {
-			expect(formatRelativeAddedAt('2025-09-10T00:00:00.000Z', now)).toBe('Added 4 mo ago');
+		it('is "Nmo ago" at two months or more', () => {
+			expect(formatRelativeAddedAt('2025-09-10T00:00:00.000Z', now)).toBe('4mo ago');
 		});
 	});
 });
