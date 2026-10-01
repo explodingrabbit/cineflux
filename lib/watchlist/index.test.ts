@@ -13,6 +13,7 @@ import {
 	markUnwatched,
 	setFilmTone,
 	setFilmGenres,
+	setFilmProviders,
 	matchesMoodFilter,
 	isMoodFilterActive,
 	pickedMoodAxisCount,
@@ -25,6 +26,12 @@ import {
 	genreMatchCount,
 	matchedGenreLabels,
 	genreCountsForWatchlist,
+	isProviderFilterActive,
+	matchesProviderFilter,
+	providerCountsForWatchlist,
+	pickedProviderNames,
+	flattenWatchProviders,
+	isProvidersStale,
 	joinWithOr,
 	matchesSearchQuery,
 	compareByQueueSort,
@@ -254,6 +261,26 @@ describe('watchlist', () => {
 		addToWatchlist(entry(1));
 
 		setFilmGenres(404, ['Horror']);
+
+		expect(getWatchlist()).toEqual([entry(1)]);
+	});
+
+	it('setFilmProviders sets providers/region/fetchedAt on a matching entry and persists them', () => {
+		addToWatchlist(entry(1));
+
+		setFilmProviders(1, [{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }], 'AU', '2026-01-02T00:00:00.000Z');
+
+		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }]);
+		expect(getWatchlist()[0].providersRegion).toBe('AU');
+		expect(getWatchlist()[0].providersFetchedAt).toBe('2026-01-02T00:00:00.000Z');
+		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+		expect(stored[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }]);
+	});
+
+	it('setFilmProviders is a no-op for a filmId not on the watchlist', () => {
+		addToWatchlist(entry(1));
+
+		setFilmProviders(404, [{ id: 8, name: 'Netflix', logoPath: null }], 'AU', '2026-01-02T00:00:00.000Z');
 
 		expect(getWatchlist()).toEqual([entry(1)]);
 	});
@@ -609,6 +636,131 @@ describe('genre filter', () => {
 
 		it('joins three or more items with commas and a final "or", no Oxford comma', () => {
 			expect(joinWithOr(['Horror', 'Comedy', 'Sci-fi'])).toBe('Horror, Comedy or Sci-fi');
+		});
+	});
+});
+
+describe('provider filter', () => {
+	const netflix = { id: 8, name: 'Netflix', logoPath: '/netflix.png' };
+	const stan = { id: 21, name: 'Stan', logoPath: null };
+
+	describe('isProviderFilterActive', () => {
+		it('is false when off, even with picks', () => {
+			expect(isProviderFilterActive({ enabled: false, ids: [8] })).toBe(false);
+		});
+
+		it('is false when on but nothing is picked', () => {
+			expect(isProviderFilterActive({ enabled: true, ids: [] })).toBe(false);
+		});
+
+		it('is true only once both on and something is picked', () => {
+			expect(isProviderFilterActive({ enabled: true, ids: [8] })).toBe(true);
+		});
+	});
+
+	describe('matchesProviderFilter', () => {
+		it('matches everything when the filter is off, including an entry with no providers', () => {
+			expect(matchesProviderFilter(entry(1), { enabled: false, ids: [8] })).toBe(true);
+		});
+
+		it('matches everything when on but nothing is picked', () => {
+			expect(matchesProviderFilter(entry(1), { enabled: true, ids: [] })).toBe(true);
+		});
+
+		it('excludes an entry with no providers once the filter is active', () => {
+			expect(matchesProviderFilter(entry(1), { enabled: true, ids: [8] })).toBe(false);
+		});
+
+		it('ORs picked providers together — matching just one is enough', () => {
+			expect(matchesProviderFilter(entry(1, { providers: [netflix] }), { enabled: true, ids: [8, 21] })).toBe(true);
+		});
+
+		it('excludes an entry whose providers overlap none of the picks', () => {
+			expect(matchesProviderFilter(entry(1, { providers: [netflix] }), { enabled: true, ids: [21] })).toBe(false);
+		});
+	});
+
+	describe('providerCountsForWatchlist', () => {
+		it('is empty for an empty watchlist', () => {
+			expect(providerCountsForWatchlist([])).toEqual([]);
+		});
+
+		it('ignores entries with no providers', () => {
+			expect(providerCountsForWatchlist([entry(1)])).toEqual([]);
+		});
+
+		it('counts each provider across entries and sorts by count descending', () => {
+			const watchlist = [
+				entry(1, { providers: [netflix, stan] }),
+				entry(2, { providers: [netflix] }),
+			];
+			expect(providerCountsForWatchlist(watchlist)).toEqual([
+				{ id: 8, name: 'Netflix', logoPath: '/netflix.png', count: 2 },
+				{ id: 21, name: 'Stan', logoPath: null, count: 1 },
+			]);
+		});
+	});
+
+	describe('pickedProviderNames', () => {
+		const counts = [
+			{ id: 8, name: 'Netflix' },
+			{ id: 21, name: 'Stan' },
+		];
+
+		it('is empty when the filter is off, even with picks', () => {
+			expect(pickedProviderNames({ enabled: false, ids: [8] }, counts)).toEqual([]);
+		});
+
+		it('returns the picked names in catalogue order when active', () => {
+			expect(pickedProviderNames({ enabled: true, ids: [21, 8] }, counts)).toEqual(['Netflix', 'Stan']);
+		});
+	});
+
+	describe('flattenWatchProviders', () => {
+		it('is empty for null', () => {
+			expect(flattenWatchProviders(null)).toEqual([]);
+		});
+
+		it('flattens every category, ordered by display_priority', () => {
+			const providers = {
+				flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/netflix.png', display_priority: 2 }],
+				rent: [{ provider_id: 2, provider_name: 'Apple TV', logo_path: null, display_priority: 1 }],
+			};
+			expect(flattenWatchProviders(providers)).toEqual([
+				{ id: 2, name: 'Apple TV', logoPath: null },
+				{ id: 8, name: 'Netflix', logoPath: '/netflix.png' },
+			]);
+		});
+
+		it('dedupes a provider offered under more than one category, keeping its best priority', () => {
+			const providers = {
+				flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/netflix.png', display_priority: 1 }],
+				rent: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/netflix.png', display_priority: 5 }],
+			};
+			expect(flattenWatchProviders(providers)).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }]);
+		});
+	});
+
+	describe('isProvidersStale', () => {
+		const now = new Date('2026-02-01T00:00:00.000Z');
+
+		it('is stale when there are no providers yet', () => {
+			expect(isProvidersStale(entry(1), 'AU', now)).toBe(true);
+		});
+
+		it('is stale when the stored region differs from the current one', () => {
+			const e = entry(1, { providers: [netflix], providersRegion: 'US', providersFetchedAt: now.toISOString() });
+			expect(isProvidersStale(e, 'AU', now)).toBe(true);
+		});
+
+		it('is not stale within the staleness window for the same region', () => {
+			const e = entry(1, { providers: [netflix], providersRegion: 'AU', providersFetchedAt: '2026-01-29T00:00:00.000Z' });
+			expect(isProvidersStale(e, 'AU', now)).toBe(false);
+		});
+
+		it('is stale once older than PROVIDERS_STALE_MS', () => {
+			const e = entry(1, { providers: [netflix], providersRegion: 'AU', providersFetchedAt: '2026-01-01T00:00:00.000Z' });
+			expect(isProvidersStale(e, 'AU', now)).toBe(true);
 		});
 	});
 });

@@ -2,6 +2,11 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis } from '@/lib/tone';
+// Type-only — lib/tmdb/film.ts pulls in 'server-only' transitively (via its
+// own client.ts), but a `import type` is erased entirely at compile time, so
+// it carries none of that into this client-safe module. Same pattern
+// FilmLinks.tsx already relies on for the same two types.
+import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
 
 // Re-exported for every existing consumer that reaches these via
 // '@/lib/watchlist' — the definitions themselves now live in lib/tone.ts,
@@ -135,6 +140,97 @@ export const genreCountsForWatchlist = (watchlist: WatchlistEntry[]): Array<{ na
 		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 };
 
+// A watch provider as stored on a WatchlistEntry — just enough to render an
+// icon and filter by it, not the full TMDB shape (which also carries
+// display_priority and is split by flatrate/free/ads/rent/buy).
+export type WatchlistProvider = { id: number; name: string; logoPath: string | null };
+
+// Flattens TMDB's category-nested response into one deduped list ordered by
+// display_priority, dropping the flatrate/free/ads/rent/buy split — unlike
+// FilmLinks (which groups by category to show *how* a film is available),
+// filtering and the watchlist row icons only care *whether* a provider
+// offers it, by any means. The same provider can appear in more than one
+// category (e.g. both rent and buy); only its first, highest-priority
+// occurrence survives.
+export const flattenWatchProviders = (providers: WatchProviders | null): WatchlistProvider[] => {
+	if (!providers) return [];
+	const categories: Array<WatchProvider[] | undefined> = [
+		providers.flatrate, providers.free, providers.ads, providers.rent, providers.buy,
+	];
+	const sorted = categories.flatMap(list => list ?? []).sort((a, b) => a.display_priority - b.display_priority);
+	const seen = new Set<number>();
+	const result: WatchlistProvider[] = [];
+	for (const p of sorted) {
+		if (seen.has(p.provider_id)) continue;
+		seen.add(p.provider_id);
+		result.push({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path });
+	}
+	return result;
+};
+
+// How long a film's stored provider snapshot is trusted before the
+// background refresh (see sync.ts) treats it as due for a re-fetch —
+// providers change often enough (licensing deals, regional catalogue
+// shuffles) that a one-time fetch at add time would go stale silently.
+export const PROVIDERS_STALE_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Also stale if the region changed (e.g. travelling) — a snapshot fetched
+// for a different region isn't just old, it's for the wrong catalogue
+// entirely. `now` is a parameter for the same testability reason
+// formatRelativeAddedAt takes one.
+export const isProvidersStale = (entry: WatchlistEntry, region: string, now: Date = new Date()): boolean => {
+	if (!entry.providers || !entry.providersFetchedAt || entry.providersRegion !== region) return true;
+	return now.getTime() - new Date(entry.providersFetchedAt).getTime() > PROVIDERS_STALE_MS;
+};
+
+// Unlike mood/genre, "which providers are picked" and "is the filter
+// actually applying" are tracked separately — toggling the filter off
+// doesn't forget the picks, so turning it back on restores them (see
+// filter-by-provider.md). isProviderFilterActive requires both: a filter
+// that's on but has nothing picked yet doesn't narrow anything either.
+export type ProviderFilter = { enabled: boolean; ids: number[] };
+
+export const EMPTY_PROVIDER_FILTER: ProviderFilter = { enabled: false, ids: [] };
+
+export const isProviderFilterActive = (filter: ProviderFilter): boolean => filter.enabled && filter.ids.length > 0;
+
+// OR semantics, same rationale as matchesGenreFilter — any one of the picked
+// providers is enough.
+export const matchesProviderFilter = (entry: WatchlistEntry, filter: ProviderFilter): boolean => {
+	if (!isProviderFilterActive(filter)) return true;
+	if (!entry.providers) return false;
+	return entry.providers.some(p => filter.ids.includes(p.id));
+};
+
+// Every provider actually present across the watchlist, with how many
+// entries have it — the option list for the provider filter chips, same
+// convention as genreCountsForWatchlist. First-seen name/logoPath wins for a
+// given id; in practice a provider's own name/logo don't vary between films.
+export const providerCountsForWatchlist = (
+	watchlist: WatchlistEntry[]
+): Array<{ id: number; name: string; logoPath: string | null; count: number }> => {
+	const counts = new Map<number, { name: string; logoPath: string | null; count: number }>();
+	for (const entry of watchlist) {
+		for (const provider of entry.providers ?? []) {
+			const existing = counts.get(provider.id);
+			if (existing) existing.count += 1;
+			else counts.set(provider.id, { name: provider.name, logoPath: provider.logoPath, count: 1 });
+		}
+	}
+	return [...counts.entries()]
+		.map(([id, v]) => ({ id, ...v }))
+		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+};
+
+// The human-readable name for each picked provider, in providerCounts' own
+// (popularity) order — for the results-view summary pill, same role
+// pickedMoodLabels plays for mood.
+export const pickedProviderNames = (
+	filter: ProviderFilter,
+	providerCounts: Array<{ id: number; name: string }>
+): string[] =>
+	isProviderFilterActive(filter) ? providerCounts.filter(p => filter.ids.includes(p.id)).map(p => p.name) : [];
+
 // English "or"-list join for the genre summary pill — "Horror", "Horror or
 // Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
 // Intl.ListFormat(locale, {type:'disjunction'}): CLDR's English disjunction
@@ -235,6 +331,13 @@ export type WatchlistEntry = {
 	// Minutes, as returned by TMDB when the film was added (or later
 	// backfilled) — same provenance/backfill convention as genres above.
 	runtime?: number;
+	// Where this film can be watched, as of providersFetchedAt/providersRegion
+	// — unlike genres/runtime (fetched once and never touched again),
+	// providers get periodically refreshed in the background (see sync.ts)
+	// since licensing deals and regional catalogues shift over time.
+	providers?: WatchlistProvider[];
+	providersRegion?: string;
+	providersFetchedAt?: string;
 	// Otherwise deliberately open: sync/merge/db round-trip whatever
 	// attributes an entry actually carries (e.g. a future field a newer
 	// client attaches) rather than only the fields this version of the app
@@ -378,6 +481,21 @@ export const setFilmGenres = (filmId: number, genres: string[]): void => {
 // backfilled runtime, ahead of the next sign-in sync.
 export const setFilmRuntime = (filmId: number, runtime: number): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, runtime } : e)));
+};
+
+// Adopts a freshly (re)fetched provider snapshot — called both right after
+// adding a film (see app/film/[id]/layout.tsx) and by the background
+// refresh in sync.ts. A no-op if the film isn't (or is no longer) on the
+// local watchlist.
+export const setFilmProviders = (
+	filmId: number,
+	providers: WatchlistProvider[],
+	region: string,
+	fetchedAt: string
+): void => {
+	setStore(prev => prev.map(e => (
+		e.filmId === filmId ? { ...e, providers, providersRegion: region, providersFetchedAt: fetchedAt } : e
+	)));
 };
 
 export const useWatchlist = () => {
