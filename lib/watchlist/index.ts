@@ -202,6 +202,13 @@ export const matchesProviderFilter = (entry: WatchlistEntry, filter: ProviderFil
 	return entry.providers.some(p => filter.ids.includes(p.id));
 };
 
+// The picked-and-present providers for this entry, in the entry's own
+// provider order — for showing only the providers a row was actually
+// matched on, alongside matchesProviderFilter's yes/no. Empty whenever the
+// filter isn't active, same convention as pickedProviderNames below.
+export const matchedProviders = (entry: WatchlistEntry, filter: ProviderFilter): WatchlistProvider[] =>
+	isProviderFilterActive(filter) ? (entry.providers ?? []).filter(p => filter.ids.includes(p.id)) : [];
+
 // Every provider actually present across the watchlist, with how many
 // entries have it — the option list for the provider filter chips, same
 // convention as genreCountsForWatchlist. First-seen name/logoPath wins for a

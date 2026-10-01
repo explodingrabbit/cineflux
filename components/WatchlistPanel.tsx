@@ -31,10 +31,10 @@ import {
 	genreCountsForWatchlist,
 	isGenreFilterActive,
 	isMoodFilterActive,
-	isProviderFilterActive,
 	joinWithOr,
 	matchedGenreLabels,
 	matchedMoodTags,
+	matchedProviders,
 	pickedMoodLabels,
 	pickedProviderNames,
 	providerCountsForWatchlist,
@@ -193,7 +193,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						title={entry.title}
 						year={entry.year}
 						tags={rowTags(entry)}
-						providers={isProviderFilterActive(providerFilter) ? entry.providers : undefined}
+						providers={matchedProviders(entry, providerFilter)}
 						highlightQuery={debouncedSearchQuery}
 						meta={
 							sortMode === 'added'
@@ -386,7 +386,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 											year={entry.year}
 											status="watched"
 											tags={rowTags(entry)}
-											providers={isProviderFilterActive(providerFilter) ? entry.providers : undefined}
+											providers={matchedProviders(entry, providerFilter)}
 											onClick={() => dialogRef.current?.close()}
 											actions={[
 												{

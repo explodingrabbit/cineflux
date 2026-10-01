@@ -28,6 +28,7 @@ import {
 	genreCountsForWatchlist,
 	isProviderFilterActive,
 	matchesProviderFilter,
+	matchedProviders,
 	providerCountsForWatchlist,
 	pickedProviderNames,
 	flattenWatchProviders,
@@ -677,6 +678,20 @@ describe('provider filter', () => {
 
 		it('excludes an entry whose providers overlap none of the picks', () => {
 			expect(matchesProviderFilter(entry(1, { providers: [netflix] }), { enabled: true, ids: [21] })).toBe(false);
+		});
+	});
+
+	describe('matchedProviders', () => {
+		it('is empty when the filter is off, even with providers present', () => {
+			expect(matchedProviders(entry(1, { providers: [netflix, stan] }), { enabled: false, ids: [8] })).toEqual([]);
+		});
+
+		it('is empty when the entry has no providers', () => {
+			expect(matchedProviders(entry(1), { enabled: true, ids: [8] })).toEqual([]);
+		});
+
+		it('returns only the picked-and-present providers, in the entry\'s own order', () => {
+			expect(matchedProviders(entry(1, { providers: [stan, netflix] }), { enabled: true, ids: [8] })).toEqual([netflix]);
 		});
 	});
 
