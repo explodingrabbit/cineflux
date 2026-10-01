@@ -8,6 +8,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
+import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
@@ -15,6 +16,7 @@ import FilmRow, { type FilmRowTag } from './FilmRow';
 import FilterControls from './FilterControls';
 import GenreFilterPanel from './GenreFilterPanel';
 import MoodFilterPanel from './MoodFilterPanel';
+import ProviderFilterPanel from './ProviderFilterPanel';
 import SearchField from './SearchField';
 import SortMenu from './SortMenu';
 import Spinner from './Spinner';
@@ -22,6 +24,7 @@ import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	EMPTY_MOOD_FILTER,
+	EMPTY_PROVIDER_FILTER,
 	QUEUE_SORT_OPTIONS,
 	formatRelativeAddedAt,
 	formatRuntime,
@@ -32,13 +35,16 @@ import {
 	matchedGenreLabels,
 	matchedMoodTags,
 	pickedMoodLabels,
+	pickedProviderNames,
+	providerCountsForWatchlist,
 	type GenreFilter,
 	type MoodFilter,
+	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
-import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 
 type WatchlistPanelProps = {
 	isOpen: boolean;
@@ -53,6 +59,20 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const [viewMode, setViewMode] = useState<'list' | 'filters'>('list');
 	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
+	const [providerFilter, setProviderFilter] = useState<ProviderFilter>(EMPTY_PROVIDER_FILTER);
+	// Sticky once true — the background provider refresh (and the region
+	// lookup it needs) only starts once this panel has actually been opened,
+	// so a visitor who never touches the watchlist is never prompted for
+	// location on every page load (see useUserRegion's own `enabled` doc),
+	// but it then keeps running for the rest of the session rather than
+	// stopping the moment the panel closes again — "in the background" per
+	// plans/filter-by-provider.md, not "only while this sheet is visible".
+	const [hasOpened, setHasOpened] = useState(isOpen);
+	useEffect(() => {
+		if (isOpen) setHasOpened(true);
+	}, [isOpen]);
+	const { region } = useUserRegion(hasOpened);
+	useWatchlistProviderRefresh(hasOpened, region);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value above so typing
 	// never feels laggy — only the actual filtering/highlighting/scroll-reset
@@ -105,6 +125,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	};
 
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
+	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
 
 	const {
 		matchCount,
@@ -115,7 +136,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 		hasGroupedMoodMatches,
 		queueFull,
 		queuePartial,
-	} = deriveWatchlistQueue(watchlist, moodFilter, genreFilter, debouncedSearchQuery, sortMode, pendingWatchedIds);
+	} = deriveWatchlistQueue(watchlist, moodFilter, genreFilter, debouncedSearchQuery, sortMode, pendingWatchedIds, providerFilter);
 
 	// Edge fades on .results/.filtersBody hint that there's more to scroll to
 	// (see WatchlistPanel.module.css) — same mask-image pattern as
@@ -126,11 +147,12 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [moodFilter, genreFilter, debouncedSearchQuery, sortMode, viewMode, resultsRef]);
+	}, [moodFilter, genreFilter, providerFilter, debouncedSearchQuery, sortMode, viewMode, resultsRef]);
 
 	const handleShowAll = () => {
 		setMoodFilter(EMPTY_MOOD_FILTER);
 		setGenreFilter([]);
+		setProviderFilter(EMPTY_PROVIDER_FILTER);
 	};
 
 	const rowTags = (entry: WatchlistEntry): FilmRowTag[] => [
@@ -170,6 +192,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						title={entry.title}
 						year={entry.year}
 						tags={rowTags(entry)}
+						providers={entry.providers}
 						highlightQuery={debouncedSearchQuery}
 						meta={
 							sortMode === 'added'
@@ -236,6 +259,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 				<div className={styles.filtersBody} ref={filtersBodyRef} data-at-start={filtersBodyAtStart} data-at-end={filtersBodyAtEnd}>
 					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
 					<GenreFilterPanel genreCounts={genreCounts} selected={genreFilter} onChange={setGenreFilter} />
+					<ProviderFilterPanel providerCounts={providerCounts} filter={providerFilter} onChange={setProviderFilter} />
 				</div>
 				<div className={styles.filtersFooter}>
 					<span className={styles.filtersFooterCount}>
@@ -275,6 +299,14 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 							join: joinWithOr,
 							onEdit: () => setViewMode('filters'),
 							onClear: () => setGenreFilter([]),
+						},
+						{
+							key: 'providers',
+							label: 'Watch providers',
+							picks: pickedProviderNames(providerFilter, providerCounts),
+							join: joinWithOr,
+							onEdit: () => setViewMode('filters'),
+							onClear: () => setProviderFilter(prev => ({ ...prev, ids: [] })),
 						},
 					]}
 				/>
@@ -353,6 +385,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 											year={entry.year}
 											status="watched"
 											tags={rowTags(entry)}
+											providers={entry.providers}
 											onClick={() => dialogRef.current?.close()}
 											actions={[
 												{
