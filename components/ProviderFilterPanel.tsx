@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import type { ProviderCount, ProviderFilter, ProviderKind } from '@/lib/watchlist';
+import { useRevealList } from '@/lib/hooks/useRevealList';
 import FilterSection from './FilterSection';
 import ProviderChip from './ProviderChip';
+import RevealMoreButton from './RevealMoreButton';
 import Switch from './Switch';
 import styles from './ProviderFilterPanel.module.css';
 
@@ -48,13 +49,11 @@ type ProviderGroupProps = {
 // providers shouldn't be held hostage by another group's reveal, or vice
 // versa.
 function ProviderGroup({ label, providers, filter, onChange }: ProviderGroupProps) {
-	// Same rationale as GenreFilterPanel's showAll default: a pick that would
-	// otherwise be hidden behind "+N more" should never start invisible.
-	const [showAll, setShowAll] = useState(() =>
-		filter.ids.some(id => !providers.slice(0, VISIBLE_COUNT).some(provider => provider.id === id))
+	const { visible, hiddenCount, reveal } = useRevealList(
+		providers,
+		provider => filter.ids.includes(provider.id),
+		VISIBLE_COUNT
 	);
-	const visible = showAll ? providers : providers.slice(0, VISIBLE_COUNT);
-	const hiddenCount = providers.length - VISIBLE_COUNT;
 
 	const toggleProvider = (id: number) => {
 		onChange({ ...filter, ids: filter.ids.includes(id) ? filter.ids.filter(pickedId => pickedId !== id) : [...filter.ids, id] });
@@ -77,11 +76,7 @@ function ProviderGroup({ label, providers, filter, onChange }: ProviderGroupProp
 						onToggle={() => toggleProvider(provider.id)}
 					/>
 				))}
-				{!showAll && hiddenCount > 0 && (
-					<button type="button" className={styles.moreChip} onClick={() => setShowAll(true)}>
-						+ {hiddenCount} more
-					</button>
-				)}
+				<RevealMoreButton hiddenCount={hiddenCount} onClick={reveal} />
 			</div>
 		</div>
 	);
