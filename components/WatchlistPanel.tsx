@@ -24,6 +24,7 @@ import {
 	EMPTY_MOOD_FILTER,
 	QUEUE_SORT_OPTIONS,
 	formatRelativeAddedAt,
+	formatRuntime,
 	genreCountsForWatchlist,
 	isGenreFilterActive,
 	isMoodFilterActive,
@@ -176,7 +177,13 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						year={entry.year}
 						tags={rowTags(entry)}
 						highlightQuery={debouncedSearchQuery}
-						meta={sortMode === 'added' ? formatRelativeAddedAt(entry.addedAt) : undefined}
+						meta={
+							sortMode === 'added'
+								? formatRelativeAddedAt(entry.addedAt)
+								: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
+									? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
+									: undefined
+						}
 						onClick={() => dialogRef.current?.close()}
 						actions={[
 							{

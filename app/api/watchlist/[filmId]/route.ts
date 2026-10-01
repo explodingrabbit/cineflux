@@ -45,14 +45,17 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 		// Same backfill convention as tone above, and the same fail-open
 		// requirement: a TMDB error must not block the watchlist write. `[]`
 		// (a film with genuinely no genres) counts as already resolved, so
-		// this only ever fetches once per row.
+		// this only ever fetches once per row. Runtime rides along on the same
+		// TMDB call rather than triggering a second fetch.
 		let genres: string[] | undefined = existing?.genres;
-		if (!genres) {
+		let runtime: number | undefined = existing?.runtime;
+		if (!genres || runtime === undefined) {
 			try {
 				const details = await getFilmDetails(String(filmId));
-				genres = details.genres.map(genre => genre.name);
+				genres ??= details.genres.map(genre => genre.name);
+				runtime ??= details.runtime;
 			} catch (error) {
-				console.error(`[watchlist] genre backfill failed for filmId=${filmId}:`, error);
+				console.error(`[watchlist] genre/runtime backfill failed for filmId=${filmId}:`, error);
 			}
 		}
 
@@ -75,9 +78,13 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			...(typeof watchedAt === 'string' ? { watchedAt } : {}),
 			...(tone ? { tone } : {}),
 			...(genres ? { genres } : {}),
+			...(typeof runtime === 'number' ? { runtime } : {}),
 		});
 
-		return NextResponse.json({ status: 'ok', ...(tone ? { tone } : {}), ...(genres ? { genres } : {}) }, { status: 200 });
+		return NextResponse.json(
+			{ status: 'ok', ...(tone ? { tone } : {}), ...(genres ? { genres } : {}), ...(typeof runtime === 'number' ? { runtime } : {}) },
+			{ status: 200 }
+		);
 	} catch (error) {
 		return NextResponse.json(
 			{ status: 'error', error: error instanceof Error ? error.message : String(error) },

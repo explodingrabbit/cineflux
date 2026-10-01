@@ -17,6 +17,7 @@ import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+import { formatRuntime } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
 type SuggestionsTab = 'thematic' | 'lineage';
@@ -107,12 +108,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		// even when this layout instance itself persists across the tab switch.
 	}, [film, pathname]);
 
-	const formatRuntime = (minutes: number) => {
-		const hours = Math.floor(minutes / 60);
-		const mins = minutes % 60;
-		return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
-	};
-
 	if (loading) {
 		return (
 			<div className={styles.page}>
@@ -162,6 +157,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			posterPath: film.poster_path,
 			addedAt: new Date().toISOString(),
 			genres: film.genres.map(genre => genre.name),
+			runtime: film.runtime,
 			...(tone ? { tone } : {}),
 		});
 	};

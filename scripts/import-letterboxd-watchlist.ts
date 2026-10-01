@@ -247,10 +247,12 @@ async function processRow(row: LetterboxdRow, progress: ProgressStore, counters:
 	}
 
 	let genres;
+	let runtime;
 	let genresFailed = false;
 	try {
 		const details = await retryOnThrow(() => getFilmDetails(String(match.id)), GENRE_RETRY_ATTEMPTS);
 		genres = details.genres.map(genre => genre.name);
+		runtime = details.runtime;
 		counters.genresFetched += 1;
 	} catch (error) {
 		genresFailed = true;
@@ -258,7 +260,7 @@ async function processRow(row: LetterboxdRow, progress: ProgressStore, counters:
 		console.error(`[letterboxd-import] genre fetch failed for "${row.name}" (${row.uri}):`, error);
 	}
 
-	const entry = buildWatchlistEntry({ row, match, posterPath, tone, genres });
+	const entry = buildWatchlistEntry({ row, match, posterPath, tone, genres, runtime });
 	await progress.record({ status: 'ok', uri: row.uri, name: row.name, year: row.year, entry, toneFailed, genresFailed });
 }
 
