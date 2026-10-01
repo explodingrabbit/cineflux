@@ -94,7 +94,7 @@ describe('deriveWatchlistQueue', () => {
 	});
 
 	it('excludes provider-filtered-out entries only once the provider filter is enabled', () => {
-		const netflix = { id: 8, name: 'Netflix', logoPath: null };
+		const netflix = { id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' as const };
 		const watchlist = [
 			entry(1, { providers: [netflix] }),
 			entry(2),

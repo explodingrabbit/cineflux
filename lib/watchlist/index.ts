@@ -143,27 +143,43 @@ export const genreCountsForWatchlist = (watchlist: WatchlistEntry[]): Array<{ na
 // A watch provider as stored on a WatchlistEntry — just enough to render an
 // icon and filter by it, not the full TMDB shape (which also carries
 // display_priority and is split by flatrate/free/ads/rent/buy).
-export type WatchlistProvider = { id: number; name: string; logoPath: string | null };
+// FilmLinks' own three where-to-watch groups (Free / Stream / Rent or Buy),
+// collapsed from TMDB's five raw categories (free+ads merge into "free",
+// rent+buy merge into "rentBuy") — the provider filter groups its catalogue
+// the same way, so a provider sits in one bucket consistently rather than
+// exposing all five.
+export type ProviderKind = 'free' | 'flatrate' | 'rentBuy';
+
+export type WatchlistProvider = { id: number; name: string; logoPath: string | null; kind: ProviderKind };
 
 // Flattens TMDB's category-nested response into one deduped list ordered by
-// display_priority, dropping the flatrate/free/ads/rent/buy split — unlike
-// FilmLinks (which groups by category to show *how* a film is available),
-// filtering and the watchlist row icons only care *whether* a provider
-// offers it, by any means. The same provider can appear in more than one
-// category (e.g. both rent and buy); only its first, highest-priority
-// occurrence survives.
+// kind then display_priority — unlike FilmLinks (which can show the same
+// provider under more than one of its groups for a single film), this
+// collapses each provider to a single kind, since the provider filter's
+// catalogue needs to put it in exactly one bucket. The same provider can
+// appear under more than one TMDB category for a film (e.g. both rent and
+// buy, or both flatrate and free); free > flatrate > rentBuy precedence
+// picks the most valuable way to watch it as that provider's kind here.
+const KIND_PRECEDENCE: Record<ProviderKind, number> = { free: 0, flatrate: 1, rentBuy: 2 };
+
 export const flattenWatchProviders = (providers: WatchProviders | null): WatchlistProvider[] => {
 	if (!providers) return [];
-	const categories: Array<WatchProvider[] | undefined> = [
-		providers.flatrate, providers.free, providers.ads, providers.rent, providers.buy,
+	const tagged: Array<WatchProvider & { kind: ProviderKind }> = [
+		...(providers.free ?? []).map(p => ({ ...p, kind: 'free' as const })),
+		...(providers.ads ?? []).map(p => ({ ...p, kind: 'free' as const })),
+		...(providers.flatrate ?? []).map(p => ({ ...p, kind: 'flatrate' as const })),
+		...(providers.rent ?? []).map(p => ({ ...p, kind: 'rentBuy' as const })),
+		...(providers.buy ?? []).map(p => ({ ...p, kind: 'rentBuy' as const })),
 	];
-	const sorted = categories.flatMap(list => list ?? []).sort((a, b) => a.display_priority - b.display_priority);
+	const sorted = tagged.sort((a, b) => (
+		KIND_PRECEDENCE[a.kind] - KIND_PRECEDENCE[b.kind] || a.display_priority - b.display_priority
+	));
 	const seen = new Set<number>();
 	const result: WatchlistProvider[] = [];
 	for (const p of sorted) {
 		if (seen.has(p.provider_id)) continue;
 		seen.add(p.provider_id);
-		result.push({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path });
+		result.push({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path, kind: p.kind });
 	}
 	return result;
 };
@@ -219,19 +235,20 @@ export const matchesProviderFilter = (entry: WatchlistEntry, filter: ProviderFil
 export const matchedProviders = (entry: WatchlistEntry, filter: ProviderFilter): WatchlistProvider[] =>
 	isProviderFilterActive(filter) ? (entry.providers ?? []).filter(p => filter.ids.includes(p.id)) : [];
 
+export type ProviderCount = { id: number; name: string; logoPath: string | null; kind: ProviderKind; count: number };
+
 // Every provider actually present across the watchlist, with how many
 // entries have it — the option list for the provider filter chips, same
-// convention as genreCountsForWatchlist. First-seen name/logoPath wins for a
-// given id; in practice a provider's own name/logo don't vary between films.
-export const providerCountsForWatchlist = (
-	watchlist: WatchlistEntry[]
-): Array<{ id: number; name: string; logoPath: string | null; count: number }> => {
-	const counts = new Map<number, { name: string; logoPath: string | null; count: number }>();
+// convention as genreCountsForWatchlist. First-seen name/logoPath/kind wins
+// for a given id; in practice a provider's own name/logo/kind don't vary
+// between films.
+export const providerCountsForWatchlist = (watchlist: WatchlistEntry[]): ProviderCount[] => {
+	const counts = new Map<number, Omit<ProviderCount, 'id'>>();
 	for (const entry of watchlist) {
 		for (const provider of entry.providers ?? []) {
 			const existing = counts.get(provider.id);
 			if (existing) existing.count += 1;
-			else counts.set(provider.id, { name: provider.name, logoPath: provider.logoPath, count: 1 });
+			else counts.set(provider.id, { name: provider.name, logoPath: provider.logoPath, kind: provider.kind, count: 1 });
 		}
 	}
 	return [...counts.entries()]

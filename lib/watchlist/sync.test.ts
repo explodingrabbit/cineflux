@@ -203,7 +203,7 @@ describe('addToWatchlistRemote', () => {
 		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
 		const withProviders: WatchlistEntry = {
 			...entry,
-			providers: [{ id: 8, name: 'Netflix', logoPath: null }],
+			providers: [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }],
 			providersRegion: 'AU',
 			providersFetchedAt: '2026-01-02T00:00:00.000Z',
 		};
@@ -218,7 +218,7 @@ describe('addToWatchlistRemote', () => {
 				year: entry.year,
 				posterPath: entry.posterPath,
 				addedAt: entry.addedAt,
-				providers: [{ id: 8, name: 'Netflix', logoPath: null }],
+				providers: [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }],
 				providersRegion: 'AU',
 				providersFetchedAt: '2026-01-02T00:00:00.000Z',
 			}),
@@ -301,7 +301,7 @@ describe('refreshNextStaleWatchlistProvider', () => {
 
 		expect(didWork).toBe(true);
 		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/watch-providers?region=AU`);
-		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: null }]);
+		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }]);
 		expect(getWatchlist()[0].providersRegion).toBe('AU');
 	});
 

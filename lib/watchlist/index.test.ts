@@ -270,19 +270,19 @@ describe('watchlist', () => {
 	it('setFilmProviders sets providers/region/fetchedAt on a matching entry and persists them', () => {
 		addToWatchlist(entry(1));
 
-		setFilmProviders(1, [{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }], 'AU', '2026-01-02T00:00:00.000Z');
+		setFilmProviders(1, [{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }], 'AU', '2026-01-02T00:00:00.000Z');
 
-		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }]);
+		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }]);
 		expect(getWatchlist()[0].providersRegion).toBe('AU');
 		expect(getWatchlist()[0].providersFetchedAt).toBe('2026-01-02T00:00:00.000Z');
 		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
-		expect(stored[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }]);
+		expect(stored[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }]);
 	});
 
 	it('setFilmProviders is a no-op for a filmId not on the watchlist', () => {
 		addToWatchlist(entry(1));
 
-		setFilmProviders(404, [{ id: 8, name: 'Netflix', logoPath: null }], 'AU', '2026-01-02T00:00:00.000Z');
+		setFilmProviders(404, [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }], 'AU', '2026-01-02T00:00:00.000Z');
 
 		expect(getWatchlist()).toEqual([entry(1)]);
 	});
@@ -643,8 +643,8 @@ describe('genre filter', () => {
 });
 
 describe('provider filter', () => {
-	const netflix = { id: 8, name: 'Netflix', logoPath: '/netflix.png' };
-	const stan = { id: 21, name: 'Stan', logoPath: null };
+	const netflix = { id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' as const };
+	const stan = { id: 21, name: 'Stan', logoPath: null, kind: 'flatrate' as const };
 
 	describe('isProviderFilter', () => {
 		it('accepts a well-formed filter', () => {
@@ -731,8 +731,8 @@ describe('provider filter', () => {
 				entry(2, { providers: [netflix] }),
 			];
 			expect(providerCountsForWatchlist(watchlist)).toEqual([
-				{ id: 8, name: 'Netflix', logoPath: '/netflix.png', count: 2 },
-				{ id: 21, name: 'Stan', logoPath: null, count: 1 },
+				{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate', count: 2 },
+				{ id: 21, name: 'Stan', logoPath: null, kind: 'flatrate', count: 1 },
 			]);
 		});
 	});
@@ -757,23 +757,35 @@ describe('provider filter', () => {
 			expect(flattenWatchProviders(null)).toEqual([]);
 		});
 
-		it('flattens every category, ordered by display_priority', () => {
+		it('merges free+ads into "free" and rent+buy into "rentBuy", ordered free > flatrate > rentBuy', () => {
 			const providers = {
+				buy: [{ provider_id: 2, provider_name: 'Apple TV', logo_path: null, display_priority: 1 }],
 				flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/netflix.png', display_priority: 2 }],
-				rent: [{ provider_id: 2, provider_name: 'Apple TV', logo_path: null, display_priority: 1 }],
+				ads: [{ provider_id: 99, provider_name: 'Tubi', logo_path: null, display_priority: 5 }],
 			};
 			expect(flattenWatchProviders(providers)).toEqual([
-				{ id: 2, name: 'Apple TV', logoPath: null },
-				{ id: 8, name: 'Netflix', logoPath: '/netflix.png' },
+				{ id: 99, name: 'Tubi', logoPath: null, kind: 'free' },
+				{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' },
+				{ id: 2, name: 'Apple TV', logoPath: null, kind: 'rentBuy' },
 			]);
 		});
 
-		it('dedupes a provider offered under more than one category, keeping its best priority', () => {
+		it('orders providers within the same kind by display_priority', () => {
+			const providers = {
+				flatrate: [
+					{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priority: 2 },
+					{ provider_id: 2, provider_name: 'Disney+', logo_path: null, display_priority: 1 },
+				],
+			};
+			expect(flattenWatchProviders(providers).map(p => p.id)).toEqual([2, 8]);
+		});
+
+		it('dedupes a provider offered under more than one category, keeping the higher-precedence kind', () => {
 			const providers = {
 				flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/netflix.png', display_priority: 1 }],
 				rent: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/netflix.png', display_priority: 5 }],
 			};
-			expect(flattenWatchProviders(providers)).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png' }]);
+			expect(flattenWatchProviders(providers)).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }]);
 		});
 	});
 
