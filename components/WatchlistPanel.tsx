@@ -121,14 +121,8 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	// (see WatchlistPanel.module.css) — same mask-image pattern as
 	// PathSection's horizontal strip, just toggled on scrollTop/scrollHeight
 	// instead of scrollLeft/scrollWidth.
-	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>(
-		[queueBeforeSearch.length, watched.length],
-		'y'
-	);
-	const { ref: filtersBodyRef, atStart: filtersBodyAtStart, atEnd: filtersBodyAtEnd } = useScrollEdges<HTMLDivElement>(
-		[],
-		'y'
-	);
+	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
+	const { ref: filtersBodyRef, atStart: filtersBodyAtStart, atEnd: filtersBodyAtEnd } = useScrollEdges<HTMLDivElement>('y');
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);

@@ -40,10 +40,7 @@ export default function FilmSearchPanel({
 	// Edge fade on .results hints there's more to scroll to — same mask-image
 	// pattern as PathSection's horizontal strip and WatchlistPanel's scroll
 	// regions, toggled on scrollTop/scrollHeight instead of scrollLeft/scrollWidth.
-	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>(
-		[],
-		'y'
-	);
+	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
 	// Safe to call even in the inline variant, which never renders a <dialog>
 	// — see useControlledDialog for why its effects just no-op there.
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);

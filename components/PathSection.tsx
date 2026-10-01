@@ -76,7 +76,7 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 			{isLoading ? (
 				<LoadingIndicator />
 			) : (
-				<HorizontalScrollRow className={styles.pathFilmsStrip} deps={[resolvedFilms.length]}>
+				<HorizontalScrollRow className={styles.pathFilmsStrip}>
 					{resolvedFilms.map(film => (
 						<PathFilmCard key={film.id} film={film} onHighlightChange={handleHighlightChange} />
 					))}

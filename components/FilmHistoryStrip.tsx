@@ -19,7 +19,7 @@ type FilmHistoryStripProps = {
 
 export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
-	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>([history.length]);
+	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>();
 	const { isInWatchlist, isWatched } = useWatchlist();
 	const watchStatus = (filmId: number): WatchStatus | undefined => {
 		if (!isInWatchlist(filmId)) return undefined;

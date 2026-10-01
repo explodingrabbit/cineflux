@@ -8,11 +8,10 @@ import styles from './HorizontalScrollRow.module.css';
 type HorizontalScrollRowProps = {
 	children: ReactNode;
 	className: string;
-	deps?: unknown[];
 };
 
-export const HorizontalScrollRow = ({ children, className, deps = [] }: HorizontalScrollRowProps) => {
-	const { ref, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLDivElement>(deps);
+export const HorizontalScrollRow = ({ children, className }: HorizontalScrollRowProps) => {
+	const { ref, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLDivElement>();
 
 	return (
 		<div className={styles.wrapper}>

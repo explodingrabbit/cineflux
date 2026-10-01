@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 type Direction = 'left' | 'right';
 type Axis = 'x' | 'y';
 
-export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = [], axis: Axis = 'x') => {
+export const useScrollEdges = <T extends HTMLElement>(axis: Axis = 'x') => {
 	const ref = useRef<T>(null);
 	const [atStart, setAtStart] = useState(true);
 	const [atEnd, setAtEnd] = useState(true);
@@ -43,8 +43,15 @@ export const useScrollEdges = <T extends HTMLElement>(deps: unknown[] = [], axis
 			mutationObserver.disconnect();
 			window.removeEventListener('resize', update);
 		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [update, ...deps]);
+		// No dependency array: `ref.current` can point at a brand-new element
+		// after a conditional unmount/remount (e.g. WatchlistPanel swapping its
+		// whole view) without `deps` (a proxy for "content changed") changing
+		// alongside it, which left the new element's listeners never attached.
+		// Re-running after every render keeps this in sync with whatever
+		// element the ref currently holds; React already skips the re-render
+		// that would trigger this when atStart/atEnd don't actually change, so
+		// this doesn't thrash during ordinary scrolling.
+	});
 
 	const scrollByPage = useCallback((direction: Direction) => {
 		const el = ref.current;
