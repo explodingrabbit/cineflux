@@ -37,7 +37,6 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 		<section className={styles.section}>
 			<div className={styles.heading}>
 				<h3 className={styles.headingText}>Genre</h3>
-				<span className={styles.pickedCount}>{selected.length} picked</span>
 			</div>
 			<div className={styles.grid}>
 				{visible.map(genre => (

@@ -10,8 +10,6 @@ type MoodFilterPanelProps = {
 };
 
 export default function MoodFilterPanel({ filter, onChange }: MoodFilterPanelProps) {
-	const pickedCount = MOOD_AXES.filter(axis => filter[axis] !== 0).length;
-
 	const setAxis = (axis: (typeof MOOD_AXES)[number], value: -1 | 0 | 1) => {
 		onChange({ ...filter, [axis]: value });
 	};
@@ -20,7 +18,6 @@ export default function MoodFilterPanel({ filter, onChange }: MoodFilterPanelPro
 		<section className={styles.section}>
 			<div className={styles.heading}>
 				<h3 className={styles.headingText}>Mood</h3>
-				<span className={styles.pickedCount}>{pickedCount} picked</span>
 			</div>
 			<div className={styles.grid}>
 				{MOOD_AXES.map(axis => (

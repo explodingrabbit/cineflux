@@ -226,7 +226,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 						<ArrowLeft size={18} weight="bold" aria-hidden="true" />
 					</button>
 				}
-				trailing={
+				/* trailing={
 					<button
 						type="button"
 						className={styles.resetButton}
@@ -237,7 +237,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 					>
 						Reset all
 					</button>
-				}
+				} */
 			>
 				<div className={styles.filtersBody} ref={filtersBodyRef} data-at-start={filtersBodyAtStart} data-at-end={filtersBodyAtEnd}>
 					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
