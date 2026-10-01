@@ -25,6 +25,28 @@
 	color: var(--color-ink-500);
 }
 
+.groups {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+/* Same small uppercase label FilmLinks uses for its own Free/Stream/Rent or
+   Buy sidebar groups. */
+.groupLabel {
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--color-ink-500);
+}
+
 .grid {
 	display: flex;
 	flex-wrap: wrap;
