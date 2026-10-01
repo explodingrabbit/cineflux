@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/re
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useLocalStorageState } from '@/lib/hooks/useLocalStorageState';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
@@ -31,6 +32,7 @@ import {
 	genreCountsForWatchlist,
 	isGenreFilterActive,
 	isMoodFilterActive,
+	isProviderFilter,
 	joinWithOr,
 	matchedGenreLabels,
 	matchedMoodTags,
@@ -52,6 +54,8 @@ type WatchlistPanelProps = {
 	onClose: () => void;
 };
 
+const PROVIDER_FILTER_STORAGE_KEY = 'cineflux:watchlist-provider-filter';
+
 export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
@@ -60,7 +64,14 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 	const [viewMode, setViewMode] = useState<'list' | 'filters'>('list');
 	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
-	const [providerFilter, setProviderFilter] = useState<ProviderFilter>(EMPTY_PROVIDER_FILTER);
+	// Unlike moodFilter/genreFilter above, this one's meant to survive a
+	// reload — "remembered" in plans/filter-by-provider.md's own wording
+	// isn't just about toggling the switch off within a session.
+	const [providerFilter, setProviderFilter] = useLocalStorageState<ProviderFilter>(
+		PROVIDER_FILTER_STORAGE_KEY,
+		EMPTY_PROVIDER_FILTER,
+		isProviderFilter
+	);
 	// Sticky once true — the background provider refresh (and the region
 	// lookup it needs) only starts once this panel has actually been opened,
 	// so a visitor who never touches the watchlist is never prompted for
