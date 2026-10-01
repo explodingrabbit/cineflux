@@ -7,7 +7,7 @@ export function slugify(title: string): string {
 		.replace(/^-+|-+$/g, '');
 }
 
-export function buildFilmPath(id: number, title?: string | null, tab?: 'theme' | 'lineage'): string {
+export function buildFilmPath(id: number, title?: string | null, tab?: 'theme' | 'lineage' | 'people'): string {
 	const slug = title ? slugify(title) : '';
 	const base = slug ? `/film/${id}-${slug}` : `/film/${id}`;
 	return tab ? `${base}/${tab}` : base;

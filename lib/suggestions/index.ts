@@ -2,8 +2,9 @@ import 'server-only';
 import { getFilmData } from '@/lib/tmdb/film';
 import { generateThematicGroups } from './generators/thematic';
 import { generateLineageGroups } from './generators/lineage';
+import { generatePeopleGroups } from './generators/people';
 import { getCachedFilmPaths, putCachedFilmPaths, getCachedFilmLineage, putCachedFilmLineage } from '@/lib/cache/dynamodb';
-import type { FilmSuggestions, FilmLineage } from './types';
+import type { FilmSuggestions, FilmLineage, FilmPeople } from './types';
 
 export async function generateFilmSuggestions(movieId: string): Promise<FilmSuggestions> {
 	const cached = await getCachedFilmPaths(movieId);
@@ -36,4 +37,14 @@ export async function generateFilmLineage(movieId: string): Promise<FilmLineage>
 
 	await putCachedFilmLineage(movieId, result);
 	return result;
+}
+
+// No film-level cache read/write here, unlike the two above — People has no
+// OpenAI call to avoid re-running, and the per-person DynamoDB cache (see
+// lib/cache/dynamodb.ts) already makes a repeat request to the same film
+// cheap: every group it'd rebuild is itself a cache hit.
+export async function generateFilmPeople(movieId: string): Promise<FilmPeople> {
+	const { film: movie, credits } = await getFilmData(movieId);
+	const groups = await generatePeopleGroups(movie, credits);
+	return { movie: movie.title, groups };
 }

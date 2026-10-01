@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DISPLAY_KIND_LABELS, getDisplayKind, type SuggestionGroup } from '@/lib/suggestions/types';
+import { getDisplayKind, getEyebrowLabel, type SuggestionGroup } from '@/lib/suggestions/types';
 import { PathFilmCard, type HighlightedPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
@@ -52,11 +52,12 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	// header/explanation over an empty strip.
 	if (!isLoading && resolvedFilms.length === 0) return null;
 
-	const eyebrow = DISPLAY_KIND_LABELS[getDisplayKind(path)];
-	// Title is model-written per film for both Thematic and Lineage now, so
-	// it should always differ from the fixed eyebrow — this is a defensive
-	// fallback for the rare case the model echoes the category label back
-	// verbatim as its title, to avoid showing the same text twice stacked.
+	const eyebrow = getEyebrowLabel(path);
+	// Title is model-written per film for both Thematic and Lineage (and is
+	// the person's name for People), so it should always differ from the
+	// fixed eyebrow — this is a defensive fallback for the rare case the
+	// model echoes the category label back verbatim as its title, to avoid
+	// showing the same text twice stacked.
 	const showEyebrow = eyebrow.toLowerCase() !== path.title.toLowerCase();
 
 	return (

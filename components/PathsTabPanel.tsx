@@ -9,9 +9,14 @@ type PathsTabPanelProps = {
 	groups: SuggestionGroup[] | undefined;
 	currentFilmId: number;
 	loadingMessage: string;
+	// Shown only once `groups` has actually loaded and come back genuinely
+	// empty (an empty array, not `undefined` — which still means loading).
+	// Without this, a film whose people/lineage/etc. turned up nothing
+	// renders a blank tab with no explanation.
+	emptyMessage?: string;
 };
 
-export default function PathsTabPanel({ isLoading, error, groups, currentFilmId, loadingMessage }: PathsTabPanelProps) {
+export default function PathsTabPanel({ isLoading, error, groups, currentFilmId, loadingMessage, emptyMessage }: PathsTabPanelProps) {
 	return (
 		<>
 			{isLoading && (
@@ -23,6 +28,12 @@ export default function PathsTabPanel({ isLoading, error, groups, currentFilmId,
 			{!isLoading && error && (
 				<div className={styles.pathsStatus}>
 					<p className={styles.pathsError}>{error}</p>
+				</div>
+			)}
+
+			{!isLoading && !error && groups && groups.length === 0 && emptyMessage && (
+				<div className={styles.pathsStatus}>
+					<p>{emptyMessage}</p>
 				</div>
 			)}
 
