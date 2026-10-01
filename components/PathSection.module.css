@@ -3,13 +3,9 @@
 }
 
 .pathEyebrow {
+	composes: eyebrowLabel from global;
 	display: block;
 	margin-bottom: 0.25rem;
-	font-size: 0.7rem;
-	font-weight: 700;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--color-ink-500);
 }
 
 .pathHeaderRow {

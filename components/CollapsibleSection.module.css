@@ -11,10 +11,8 @@
 }
 
 .summary {
+	composes: eyebrowLabel from global;
 	cursor: pointer;
-	font-size: 0.875rem;
-	font-weight: 600;
-	color: var(--color-ink-300);
 	padding: 0.25rem;
 	list-style: revert;
 }

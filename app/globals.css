@@ -114,3 +114,15 @@ a {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Shared "eyebrow" treatment for small section headings (result group
+   labels, collapsible section summaries, ...), composed in via CSS
+   Modules' `composes: eyebrowLabel from global;` so they stay visually
+   consistent without duplicating the rule per component. */
+.eyebrowLabel {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-500);
+}
