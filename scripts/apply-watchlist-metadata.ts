@@ -1,25 +1,26 @@
 // Developer-run maintenance script — NOT a user-facing feature.
 //
 // Takes an existing WatchlistEntry[] JSON file (e.g. output from
-// import-letterboxd-watchlist.ts generated before genre backfill existed,
-// or one where some genre fetches failed) and fills in `genres` for entries
-// that don't have one yet, via the same TMDB call the app's own PUT-route
-// backfill uses (lib/tmdb/film.ts's getFilmDetails). Never touches tone,
-// watchedAt, or any other field.
+// import-letterboxd-watchlist.ts generated before genre/runtime backfill
+// existed, or one where some TMDB fetches failed) and fills in `genres`
+// and/or `runtime` for entries missing either, via the same TMDB call the
+// app's own PUT-route backfill uses (lib/tmdb/film.ts's getFilmDetails) —
+// one fetch per film covers both fields. Never touches tone, watchedAt, or
+// any other field.
 //
 // Usage:
-//   yarn apply-genres path/to/watchlist.json [options]
+//   yarn apply-metadata path/to/watchlist.json [options]
 //
 // Options:
 //   --output <path>    Where to write the updated WatchlistEntry[] JSON
-//                       (default: <input>.with-genres.json alongside the
+//                       (default: <input>.with-metadata.json alongside the
 //                       input — never overwrites the input by default).
 //   --in-place         Overwrite the input file itself instead of writing a
 //                       new one. Ignored if --output is also given.
-//   --force            Refetch genres even for entries that already have a
-//                       `genres` field (default: only fill in entries
-//                       missing one — an entry with `genres: []` already
-//                       counts as resolved, same as the app's own backfill).
+//   --force            Refetch genres/runtime even for entries that already
+//                       have them (default: only fill in what's missing —
+//                       an entry with `genres: []` already counts as
+//                       resolved, same as the app's own backfill).
 //   --concurrency <n>  Concurrent TMDB calls in flight (default 4).
 //   -h, --help         Show this help.
 //
@@ -36,20 +37,20 @@ import { getFilmDetails } from '@/lib/tmdb/film';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import { retryOnThrow, runPool } from './task-pool';
 
-const GENRE_RETRY_ATTEMPTS = 3;
+const FETCH_RETRY_ATTEMPTS = 3;
 
 const HELP_TEXT = `
-Fill in genres on the entries of an existing watchlist JSON file (a
-WatchlistEntry[]) that don't have one yet, via TMDB. Developer tool only —
-not a user-facing feature.
+Fill in genres and/or runtime on the entries of an existing watchlist JSON
+file (a WatchlistEntry[]) that don't have them yet, via TMDB. Developer tool
+only — not a user-facing feature.
 
 Usage:
-  yarn apply-genres <path-to-watchlist.json> [options]
+  yarn apply-metadata <path-to-watchlist.json> [options]
 
 Options:
-  --output <path>    Output path (default: <input>.with-genres.json).
+  --output <path>    Output path (default: <input>.with-metadata.json).
   --in-place         Overwrite the input file itself. Ignored if --output is given.
-  --force            Refetch genres even for entries that already have one.
+  --force            Refetch genres/runtime even for entries that already have them.
   --concurrency <n>  Concurrent TMDB calls in flight (default 4).
   -h, --help         Show this help.
 `;
@@ -90,10 +91,14 @@ function needsGenres(entry: WatchlistEntry, force: boolean): boolean {
 	return force || !entry.genres;
 }
 
+function needsRuntime(entry: WatchlistEntry, force: boolean): boolean {
+	return force || typeof entry.runtime !== 'number';
+}
+
 function defaultOutputPath(inputPath: string): string {
 	const ext = path.extname(inputPath);
 	const base = inputPath.slice(0, inputPath.length - ext.length);
-	return `${base}.with-genres${ext}`;
+	return `${base}.with-metadata${ext}`;
 }
 
 async function main() {
@@ -113,28 +118,35 @@ async function main() {
 	}
 
 	const entries = parsed;
-	const targets = entries.filter(entry => needsGenres(entry, args.force));
+	const targets = entries.filter(entry => needsGenres(entry, args.force) || needsRuntime(entry, args.force));
 	console.info(
 		`${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} loaded, ` +
-		`${targets.length} need${targets.length === 1 ? 's' : ''} genres` +
+		`${targets.length} need${targets.length === 1 ? 's' : ''} genres and/or runtime` +
 		(args.force ? ' (--force: refetching all)' : '')
 	);
 
-	let fetched = 0;
+	let genresFetched = 0;
+	let runtimeFetched = 0;
 	let failed = 0;
 	let completed = 0;
 
 	await runPool(targets, args.concurrency, async entry => {
 		try {
-			const details = await retryOnThrow(() => getFilmDetails(String(entry.filmId)), GENRE_RETRY_ATTEMPTS);
-			entry.genres = details.genres.map(genre => genre.name);
-			fetched += 1;
+			const details = await retryOnThrow(() => getFilmDetails(String(entry.filmId)), FETCH_RETRY_ATTEMPTS);
+			if (needsGenres(entry, args.force)) {
+				entry.genres = details.genres.map(genre => genre.name);
+				genresFetched += 1;
+			}
+			if (needsRuntime(entry, args.force)) {
+				entry.runtime = details.runtime;
+				runtimeFetched += 1;
+			}
 		} catch (error) {
 			failed += 1;
-			console.error(`[apply-genres] failed for filmId=${entry.filmId} ("${entry.title}"):`, error);
+			console.error(`[apply-metadata] failed for filmId=${entry.filmId} ("${entry.title}"):`, error);
 		} finally {
 			completed += 1;
-			console.info(`[${completed}/${targets.length}] fetched=${fetched} failed=${failed}`);
+			console.info(`[${completed}/${targets.length}] genres=${genresFetched} runtime=${runtimeFetched} failed=${failed}`);
 		}
 	});
 
@@ -151,7 +163,7 @@ async function main() {
 	await rename(tmpPath, outputPath);
 
 	console.info(
-		`\nDone. ${fetched} genre set(s) fetched, ${failed} failed (left as-is). ` +
+		`\nDone. ${genresFetched} genre set(s) and ${runtimeFetched} runtime(s) fetched, ${failed} film(s) failed (left as-is). ` +
 		`Wrote ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} to ${outputPath}` +
 		(outputPath === inputPath ? ' (overwrote the input file)' : '')
 	);
