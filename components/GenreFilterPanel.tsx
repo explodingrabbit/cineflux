@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { GenreFilter } from '@/lib/watchlist';
+import FilterSection from './FilterSection';
 import GenreChip from './GenreChip';
 import styles from './GenreFilterPanel.module.css';
 
@@ -34,10 +35,7 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 	if (genreCounts.length === 0) return null;
 
 	return (
-		<section className={styles.section}>
-			<div className={styles.heading}>
-				<h3 className={styles.headingText}>Genre</h3>
-			</div>
+		<FilterSection title="Genre">
 			<div className={styles.grid}>
 				{visible.map(genre => (
 					<GenreChip
@@ -54,6 +52,6 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 					</button>
 				)}
 			</div>
-		</section>
+		</FilterSection>
 	);
 }

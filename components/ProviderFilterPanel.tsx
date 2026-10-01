@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ProviderCount, ProviderFilter, ProviderKind } from '@/lib/watchlist';
+import FilterSection from './FilterSection';
 import ProviderChip from './ProviderChip';
 import Switch from './Switch';
 import styles from './ProviderFilterPanel.module.css';
@@ -90,15 +91,16 @@ export default function ProviderFilterPanel({ providerCounts, filter, onChange }
 	if (providerCounts.length === 0) return null;
 
 	return (
-		<section className={styles.section}>
-			<div className={styles.heading}>
-				<h3 className={styles.headingText}>Filter by watch providers</h3>
+		<FilterSection
+			title="Filter by watch providers"
+			headingExtra={
 				<Switch
 					checked={filter.enabled}
 					onChange={enabled => onChange({ ...filter, enabled })}
 					label="Filter by watch providers"
 				/>
-			</div>
+			}
+		>
 			<p className={styles.helper}>{helperText(filter.enabled, filter.ids.length)}</p>
 			<div className={styles.groups}>
 				{GROUPS.map(({ kind, label }) => (
@@ -111,6 +113,6 @@ export default function ProviderFilterPanel({ providerCounts, filter, onChange }
 					/>
 				))}
 			</div>
-		</section>
+		</FilterSection>
 	);
 }
