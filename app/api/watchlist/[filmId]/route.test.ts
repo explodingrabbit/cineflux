@@ -223,7 +223,7 @@ describe('PUT /api/watchlist/[filmId]', () => {
 
 	it('reuses existing genres and does not call getFilmDetails on a re-PUT', async () => {
 		mockedGetUserSub.mockResolvedValue('user-1');
-		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205, tone, genres: ['Horror'] });
+		mockedGetWatchlistEntry.mockResolvedValue({ ...validBody, filmId: 27205, tone, genres: ['Horror'], runtime: 113 });
 		mockedPut.mockResolvedValue(undefined);
 
 		const res = await PUT(putRequest({ ...validBody, watchedAt: '2026-02-01T00:00:00.000Z' }), { params: params('27205') });
@@ -232,6 +232,7 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		expect(mockedGetFilmDetails).not.toHaveBeenCalled();
 		const written = mockedPut.mock.calls[0][1];
 		expect(written.genres).toEqual(['Horror']);
+		expect(written.runtime).toBe(113);
 	});
 
 	it('calls getFilmDetails when an existing row has no genres yet', async () => {
