@@ -14,10 +14,8 @@
 }
 
 .headingText {
+	composes: eyebrowLabel from global;
 	margin: 0;
-	font-size: 1rem;
-	font-weight: 600;
-	color: var(--color-ink-100);
 	flex-grow: 1;
 }
 
