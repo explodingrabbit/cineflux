@@ -810,6 +810,12 @@ describe('provider filter', () => {
 			const e = entry(1, { providers: [netflix], providersRegion: 'AU', providersFetchedAt: '2026-01-01T00:00:00.000Z' });
 			expect(isProvidersStale(e, 'AU', now)).toBe(true);
 		});
+
+		it('is stale when a stored provider predates `kind` and has none, even if otherwise fresh', () => {
+			const legacyProvider = { id: 8, name: 'Netflix', logoPath: null } as unknown as typeof netflix;
+			const e = entry(1, { providers: [legacyProvider], providersRegion: 'AU', providersFetchedAt: now.toISOString() });
+			expect(isProvidersStale(e, 'AU', now)).toBe(true);
+		});
 	});
 });
 

@@ -190,12 +190,20 @@ export const flattenWatchProviders = (providers: WatchProviders | null): Watchli
 // shuffles) that a one-time fetch at add time would go stale silently.
 export const PROVIDERS_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
+const VALID_PROVIDER_KINDS: ReadonlySet<string> = new Set<ProviderKind>(['free', 'flatrate', 'rentBuy']);
+
 // Also stale if the region changed (e.g. travelling) — a snapshot fetched
 // for a different region isn't just old, it's for the wrong catalogue
-// entirely. `now` is a parameter for the same testability reason
-// formatRelativeAddedAt takes one.
+// entirely — or if any stored provider predates `kind` (added after this
+// field already existed on some watchlists) and so has none: without this,
+// a snapshot that already has `providers` would never be considered due for
+// a re-fetch on its own, leaving it permanently missing `kind` and
+// invisible to every group in ProviderFilterPanel until the 7-day window or
+// a region change happened to roll around. `now` is a parameter for the
+// same testability reason formatRelativeAddedAt takes one.
 export const isProvidersStale = (entry: WatchlistEntry, region: string, now: Date = new Date()): boolean => {
 	if (!entry.providers || !entry.providersFetchedAt || entry.providersRegion !== region) return true;
+	if (entry.providers.some(p => !VALID_PROVIDER_KINDS.has(p.kind))) return true;
 	return now.getTime() - new Date(entry.providersFetchedAt).getTime() > PROVIDERS_STALE_MS;
 };
 
