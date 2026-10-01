@@ -52,7 +52,7 @@ Why this shape, in brief (so the reasoning travels with the plan):
 | Ordering within a group | descending vote-weighted rating (not chronological, no re-sort in the UI) |
 | Overlap across *different* people's groups | allowed (a film credited to both the director and the cinematographer appears in both) |
 | Co-directors | each gets their own group |
-| Eyebrow / title | eyebrow = person's primary role; title = person's name; combined roles go in `explanation` and in per-film credit lines |
+| Eyebrow / title | eyebrow = **all** the roles the person held on this film, e.g. "Director & writer"; title = person's name. Roles also appear in `explanation` and in per-film credit lines |
 
 ## 1. Types — `lib/suggestions/types.ts`
 
@@ -66,13 +66,20 @@ export type PersonRole = 'director' | 'writer' | 'cinematographer' | 'composer';
 export type SuggestionGroup =
 	| (BaseGroup & { category: 'thematic'; dimension: SuggestionDimension })
 	| (BaseGroup & { category: 'lineage'; relationship: LineageRelationship })
-	| (BaseGroup & { category: 'people'; role: PersonRole; personId: number });
+	| (BaseGroup & { category: 'people'; role: PersonRole; roles: PersonRole[]; personId: number });
 
 export type SuggestionDisplayKind = SuggestionDimension | LineageRelationship | PersonRole;
 ```
 
-- `getDisplayKind`: `people` returns `group.role` (the person's **primary** role:
-  director > writer > cinematographer > composer).
+- `role` is the person's **primary** role (director > writer > cinematographer >
+  composer) and drives sorting and `data-category`. `roles` is **every** key role
+  they held on this film, in priority order, and drives the eyebrow text.
+- `getDisplayKind`: `people` returns `group.role`.
+- Add `getEyebrowLabel(group: SuggestionGroup): string`. For `thematic`/`lineage`
+  it returns `DISPLAY_KIND_LABELS[getDisplayKind(group)]` as today. For `people`
+  it joins the labels of `group.roles`: first word capitalised, the rest
+  lowercased, `&` before the last. For example `Director`,
+  `Director & writer`, `Director, writer & composer`.
 - `DISPLAY_KIND_LABELS` (typed `Record<SuggestionDisplayKind, string>`, so
   `tsc` will force the new entries): `director: 'Director'`, `writer: 'Writer'`,
   `cinematographer: 'Cinematographer'`, `composer: 'Composer'`.
@@ -168,7 +175,7 @@ backdrop_path }`. Because `id` and `poster_path` are populated,
 4. Drop any group with `< MIN_FILMS_PER_GROUP` films (debut directors etc. simply
    don't get a group).
 5. Build each group:
-   - `category: 'people'`, `role: <primary role>`, `personId`
+   - `category: 'people'`, `role: <primary role>`, `roles: <all roles>`, `personId`
    - `title: <person name>`
    - `explanation`: a template, no AI, e.g. `"{Name} directed and wrote {movie}.
      More of their work, highest-rated first."` Verbs: directed / wrote / shot /
@@ -246,11 +253,13 @@ free because the component only mounts when the route is visited.
   lightness/chroma in the same range as those two; if the file defines dark-mode
   overrides for the existing mode tokens, add this one there too.
 
-**`PathSection`** needs essentially no change: it already shows
-`DISPLAY_KIND_LABELS[getDisplayKind(path)]` as the eyebrow (role) over
-`path.title` (person name), and the existing "hide eyebrow if it equals the
-title" guard is irrelevant here. It only re-sorts by year for `category ===
-'lineage'`, so people groups keep their rating order. `PathFilmCard` /
+**`PathSection`** needs one small change: replace
+`DISPLAY_KIND_LABELS[getDisplayKind(path)]` with `getEyebrowLabel(path)` (section
+1), so the eyebrow shows every role the person held on this film over `path.title`
+(person name). Theme and lineage groups get the same string as before. The
+existing "hide eyebrow if it equals the title" guard is irrelevant here. It only
+re-sorts by year for `category === 'lineage'`, so people groups keep their
+rating order. `PathFilmCard` /
 `PathFilmReasonPanel` display `film.reason` as-is (the credit line).
 
 **Empty state** — one small addition to `components/PathsTabPanel.tsx`: an
@@ -297,10 +306,9 @@ whose people have thin filmographies renders a blank tab. (`PathSection` returni
   constant if it needs to move.
 - **TV-movie genre ID** `10770` ("TV Movie") is TMDB's current ID — confirm against
   the genre list rather than trusting this plan.
-- **Eyebrow for multi-role people** shows only the primary role (the combined
-  roles live in the explanation and credit lines). If that reads wrong in the UI,
-  a combined eyebrow would need `PathSection` to take a label override rather than
-  the static `DISPLAY_KIND_LABELS` lookup — a small separate change.
+- **Eyebrow length.** A person holding all four roles produces "Director, writer,
+  cinematographer & composer". That's rare and probably fine, but check it doesn't
+  wrap badly in `.pathEyebrow`.
 
 ## Testing checklist
 
@@ -319,6 +327,8 @@ Unit tests (vitest, colocated `*.test.ts`; follow the mocking pattern in
 - Person cache: version mismatch and `fetchedAt` older than 30 days are misses;
   a stored empty result is a hit; get/put failures fall back to a miss and never
   throw.
+- `getEyebrowLabel`: one role → `Director`; two → `Director & writer`; three →
+  `Director, writer & composer`; thematic and lineage groups unchanged.
 - `generatePeopleGroups`: one person's TMDB failure drops only that group; groups
   with fewer than 2 films are dropped; groups come back in role-priority order.
 
@@ -335,4 +345,5 @@ Manual:
 - Open a second film sharing a cinematographer: the person-cache hit means no
   `movie_credits` call for them (check the `[film-suggestions]` log line).
 - `DISPLAY_KIND_LABELS` has entries for all four roles (`tsc` should catch a
-  missing one); `yarn lint`, `yarn test` and a typecheck are clean.
+  missing one); `getEyebrowLabel` returns the same strings as before for theme and
+  lineage groups; `yarn lint`, `yarn test` and a typecheck are clean.
