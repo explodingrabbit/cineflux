@@ -51,11 +51,19 @@ const resolveRegionFromCoords = async (latitude: number, longitude: number): Pro
  * browser's Geolocation API (reverse-geocoded via BigDataCloud) rather than
  * a server-side geo header — this project deploys to AWS Amplify, which
  * doesn't inject one the way Vercel does. Falls back to AU on denial/error.
+ *
+ * `enabled` (default true) gates the whole lookup, cached or not — a caller
+ * that's always mounted (e.g. the watchlist's background provider refresh,
+ * via the globally-mounted WatchlistPanel) passes false until there's an
+ * actual reason to resolve a region, so a visitor who never touches
+ * watch-provider filtering is never prompted for location on every page.
  */
-export function useUserRegion(): { region: string; loading: boolean } {
+export function useUserRegion(enabled: boolean = true): { region: string; loading: boolean } {
 	const [region, setRegion] = useState<string | null>(null);
 
 	useEffect(() => {
+		if (!enabled) return;
+
 		const cached = readCachedRegion();
 		if (cached) {
 			setRegion(cached);
@@ -86,7 +94,7 @@ export function useUserRegion(): { region: string; loading: boolean } {
 			},
 			{ timeout: 8000 }
 		);
-	}, []);
+	}, [enabled]);
 
-	return { region: region ?? FALLBACK_REGION, loading: region === null };
+	return { region: region ?? FALLBACK_REGION, loading: enabled && region === null };
 }
