@@ -46,11 +46,11 @@ export default function ProviderFilterPanel({ providerCounts, filter, onChange }
 	return (
 		<section className={styles.section}>
 			<div className={styles.heading}>
-				<h3 className={styles.headingText}>Watch providers</h3>
+				<h3 className={styles.headingText}>Filter by watch providers</h3>
 				<Switch
 					checked={filter.enabled}
 					onChange={enabled => onChange({ ...filter, enabled })}
-					label="Filter by watch provider"
+					label="Filter by watch providers"
 				/>
 			</div>
 			<p className={styles.helper}>{helperText(filter.enabled, filter.ids.length)}</p>
