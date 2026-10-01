@@ -20,7 +20,15 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import { flattenWatchProviders, formatRuntime } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
-type SuggestionsTab = 'thematic' | 'lineage';
+type SuggestionsTab = 'thematic' | 'lineage' | 'people';
+
+// Tab value -> its route segment. Explicit map rather than a nested
+// ternary, now that there are three tabs rather than two.
+const TAB_ROUTE_SEGMENT: Record<SuggestionsTab, 'theme' | 'lineage' | 'people'> = {
+	thematic: 'theme',
+	lineage: 'lineage',
+	people: 'people',
+};
 
 export default function FilmDetailsLayout({ children }: { children: ReactNode }) {
 	const params = useParams();
@@ -29,7 +37,11 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const filmId = parseFilmId(params.id as string);
 	const { addToWatchlist, removeFromWatchlist, isInWatchlist, isWatched: isFilmWatched, markWatched, markUnwatched } = useSyncedWatchlist();
 
-	const activeTab: SuggestionsTab = pathname.endsWith('/lineage') ? 'lineage' : 'thematic';
+	const activeTab: SuggestionsTab = pathname.endsWith('/lineage')
+		? 'lineage'
+		: pathname.endsWith('/people')
+			? 'people'
+			: 'thematic';
 
 	const { data: filmData, error: filmFetchError, isLoading: loading } = useSWR<FilmData>(
 		filmId ? ['film-details', filmId] : null,
@@ -287,10 +299,11 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							<h3 className={styles.pathsLeadIn}>Suggestions</h3>
 							<SegmentedTabs
 								value={activeTab}
-								onChange={(tab) => router.replace(buildFilmPath(film.id, film.title, tab === 'lineage' ? 'lineage' : 'theme'), { scroll: false })}
+								onChange={(tab) => router.replace(buildFilmPath(film.id, film.title, TAB_ROUTE_SEGMENT[tab]), { scroll: false })}
 								options={[
 									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-mode-theme)' },
 									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-mode-lineage)' },
+									{ value: 'people', label: 'by people', activeColor: 'var(--color-mode-people)' },
 								]}
 							/>
 						</div>

@@ -24,11 +24,12 @@
   --color-accent-wash-hover: color-mix(in oklch, var(--color-accent) 26%, var(--color-ink-900));
   --color-on-accent: #16120E; /* type on a solid accent fill */
 
-  /* Suggestion modes — tier three. Reserved pair; stops at the active pill,
-     never leaks into hovers, cards, or anything else. Text on both active
-     mode pills is --color-ink-900 — no separate token needed. */
+  /* Suggestion modes — tier three. Reserved trio; stops at the active pill,
+     never leaks into hovers, cards, or anything else. Text on every active
+     mode pill is --color-ink-900 — no separate token needed. */
   --color-mode-theme: oklch(0.62 0.13 210);
   --color-mode-lineage: oklch(0.62 0.13 285);
+  --color-mode-people: oklch(0.62 0.13 140);
 
   /* Destructive / error — narrowed from general-purpose red. */
   --color-destructive: oklch(0.60 0.19 25);
