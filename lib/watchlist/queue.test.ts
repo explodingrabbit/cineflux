@@ -92,4 +92,19 @@ describe('deriveWatchlistQueue', () => {
 
 		expect(result.queue.map(e => e.filmId)).toEqual([1, 2]);
 	});
+
+	it('excludes provider-filtered-out entries only once the provider filter is enabled', () => {
+		const netflix = { id: 8, name: 'Netflix', logoPath: null };
+		const watchlist = [
+			entry(1, { providers: [netflix] }),
+			entry(2),
+		];
+
+		const off = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set(), { enabled: false, ids: [8] });
+		expect(off.matchCount).toBe(2);
+
+		const on = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set(), { enabled: true, ids: [8] });
+		expect(on.matchCount).toBe(1);
+		expect(on.queue.map(e => e.filmId)).toEqual([1]);
+	});
 });
