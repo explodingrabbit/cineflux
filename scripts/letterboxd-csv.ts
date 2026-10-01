@@ -201,8 +201,9 @@ export function buildWatchlistEntry(params: {
 	posterPath: string | null;
 	tone?: FilmTone;
 	genres?: string[];
+	runtime?: number;
 }): WatchlistEntry {
-	const { row, match, posterPath, tone, genres } = params;
+	const { row, match, posterPath, tone, genres, runtime } = params;
 	// Number('') is 0, not NaN — guard explicitly so an empty release_year
 	// (both the TMDB release_date and the CSV's own Year column absent)
 	// reports as "no year" rather than the misleading year 0.
@@ -216,6 +217,7 @@ export function buildWatchlistEntry(params: {
 		addedAt: letterboxdDateToIso(row.date),
 		...(tone ? { tone } : {}),
 		...(genres ? { genres } : {}),
+		...(typeof runtime === 'number' ? { runtime } : {}),
 	};
 }
 

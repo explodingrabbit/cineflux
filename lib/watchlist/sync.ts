@@ -9,6 +9,7 @@ import {
 	replaceWatchlist,
 	setFilmTone,
 	setFilmGenres,
+	setFilmRuntime,
 	useWatchlist,
 	type FilmTone,
 	type WatchlistEntry,
@@ -93,10 +94,12 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 			// right now.
 			const currentTones = new Map(getWatchlist().map(entry => [entry.filmId, entry.tone]));
 			const currentGenres = new Map(getWatchlist().map(entry => [entry.filmId, entry.genres]));
+			const currentRuntimes = new Map(getWatchlist().map(entry => [entry.filmId, entry.runtime]));
 			replaceWatchlist(data.entries.map(entry => {
 				const tone = entry.tone ?? currentTones.get(entry.filmId);
 				const genres = entry.genres ?? currentGenres.get(entry.filmId);
-				return { ...entry, ...(tone ? { tone } : {}), ...(genres ? { genres } : {}) };
+				const runtime = entry.runtime ?? currentRuntimes.get(entry.filmId);
+				return { ...entry, ...(tone ? { tone } : {}), ...(genres ? { genres } : {}), ...(typeof runtime === 'number' ? { runtime } : {}) };
 			}));
 		}
 	} catch {
@@ -151,13 +154,15 @@ export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry)
 			});
 			if (!res.ok) return;
 
-			// A film's tone and genres are resolved server-side (tone scored via
-			// OpenAI, genres fetched from TMDB); this is the immediate path for
-			// either to reach the local copy, rather than waiting on a later
-			// sign-in sync (see mergeEntries in ./merge.ts for that path).
-			const data: { tone?: FilmTone; genres?: string[] } = await res.json();
+			// A film's tone, genres, and runtime are resolved server-side (tone
+			// scored via OpenAI, genres/runtime fetched from TMDB); this is the
+			// immediate path for any of them to reach the local copy, rather
+			// than waiting on a later sign-in sync (see mergeEntries in
+			// ./merge.ts for that path).
+			const data: { tone?: FilmTone; genres?: string[]; runtime?: number } = await res.json();
 			if (data.tone) setFilmTone(entry.filmId, data.tone);
 			if (data.genres) setFilmGenres(entry.filmId, data.genres);
+			if (typeof data.runtime === 'number') setFilmRuntime(entry.filmId, data.runtime);
 		} catch {
 			// see syncWatchlistOnSignIn
 		}

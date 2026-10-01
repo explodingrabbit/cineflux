@@ -153,7 +153,7 @@ export const matchesSearchQuery = (entry: WatchlistEntry, query: string): boolea
 	return entry.title.toLowerCase().includes(needle) || String(entry.year ?? '').includes(needle);
 };
 
-export type QueueSortMode = 'best' | 'added' | 'title' | 'yearDesc' | 'yearAsc';
+export type QueueSortMode = 'best' | 'added' | 'title' | 'yearDesc' | 'yearAsc' | 'runtimeDesc' | 'runtimeAsc';
 
 export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
 	{ id: 'best', label: 'Best match' },
@@ -161,6 +161,8 @@ export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
 	{ id: 'title', label: 'Title A–Z' },
 	{ id: 'yearDesc', label: 'Year, newest' },
 	{ id: 'yearAsc', label: 'Year, oldest' },
+	{ id: 'runtimeDesc', label: 'Runtime, longest' },
+	{ id: 'runtimeAsc', label: 'Runtime, shortest' },
 ];
 
 // Ignores a leading "The " so it alphabetizes by the meaningful word, same
@@ -176,6 +178,8 @@ export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: 
 		case 'title': return compareByTitle(a, b);
 		case 'yearDesc': return (b.year ?? -Infinity) - (a.year ?? -Infinity) || compareByTitle(a, b);
 		case 'yearAsc': return (a.year ?? Infinity) - (b.year ?? Infinity) || compareByTitle(a, b);
+		case 'runtimeDesc': return (b.runtime ?? -Infinity) - (a.runtime ?? -Infinity) || compareByTitle(a, b);
+		case 'runtimeAsc': return (a.runtime ?? Infinity) - (b.runtime ?? Infinity) || compareByTitle(a, b);
 		default: {
 			// Compile-time guard against a future QueueSortMode value landing
 			// here unhandled — this project's tsconfig doesn't set
@@ -203,6 +207,14 @@ export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): 
 	return `${Math.round(days / 30)}mo ago`;
 };
 
+// "2h 15m" / "45m" — shared by the film page's own runtime display and the
+// watchlist panel's per-row label when sorted by runtime.
+export const formatRuntime = (minutes: number): string => {
+	const hours = Math.floor(minutes / 60);
+	const mins = minutes % 60;
+	return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+};
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;
@@ -220,6 +232,9 @@ export type WatchlistEntry = {
 	// backfilled) — plain display strings, not ids, matching how
 	// matchedMoodTags already deals in display strings rather than raw keys.
 	genres?: string[];
+	// Minutes, as returned by TMDB when the film was added (or later
+	// backfilled) — same provenance/backfill convention as genres above.
+	runtime?: number;
 	// Otherwise deliberately open: sync/merge/db round-trip whatever
 	// attributes an entry actually carries (e.g. a future field a newer
 	// client attaches) rather than only the fields this version of the app
@@ -357,6 +372,12 @@ export const setFilmTone = (filmId: number, tone: FilmTone): void => {
 // genres array, ahead of the next sign-in sync.
 export const setFilmGenres = (filmId: number, genres: string[]): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, genres } : e)));
+};
+
+// Mirrors setFilmGenres above — immediate local adoption of a server-
+// backfilled runtime, ahead of the next sign-in sync.
+export const setFilmRuntime = (filmId: number, runtime: number): void => {
+	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, runtime } : e)));
 };
 
 export const useWatchlist = () => {
