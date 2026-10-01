@@ -17,7 +17,7 @@ import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
-import { formatRuntime } from '@/lib/watchlist';
+import { flattenWatchProviders, formatRuntime } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
 type SuggestionsTab = 'thematic' | 'lineage';
@@ -159,6 +159,17 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			genres: film.genres.map(genre => genre.name),
 			runtime: film.runtime,
 			...(tone ? { tone } : {}),
+			// Already fetched for this page's own FilmLinks display — reuse it
+			// rather than making a second TMDB call. If it hasn't resolved yet
+			// (region still loading, or the fetch is still in flight), this is
+			// just left off and the watchlist's own background refresh (see
+			// useWatchlistProviderRefresh in sync.ts) picks it up shortly after,
+			// same fail-open convention as tone above.
+			...(watchProviders !== undefined ? {
+				providers: flattenWatchProviders(watchProviders),
+				providersRegion: region,
+				providersFetchedAt: new Date().toISOString(),
+			} : {}),
 		});
 	};
 

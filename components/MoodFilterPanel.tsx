@@ -1,6 +1,7 @@
 'use client';
 
 import { MOOD_AXES, MOOD_AXIS_LABELS, type MoodFilter } from '@/lib/watchlist';
+import FilterSection from './FilterSection';
 import TonePairToggle from './TonePairToggle';
 import styles from './MoodFilterPanel.module.css';
 
@@ -15,10 +16,7 @@ export default function MoodFilterPanel({ filter, onChange }: MoodFilterPanelPro
 	};
 
 	return (
-		<section className={styles.section}>
-			<div className={styles.heading}>
-				<h3 className={styles.headingText}>Mood</h3>
-			</div>
+		<FilterSection title="Mood">
 			<div className={styles.grid}>
 				{MOOD_AXES.map(axis => (
 					<TonePairToggle
@@ -31,6 +29,6 @@ export default function MoodFilterPanel({ filter, onChange }: MoodFilterPanelPro
 					/>
 				))}
 			</div>
-		</section>
+		</FilterSection>
 	);
 }

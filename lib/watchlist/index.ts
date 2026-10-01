@@ -1,142 +1,18 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis } from '@/lib/tone';
+import type { FilmTone } from '@/lib/tone';
+import type { WatchlistProvider } from './providers';
 
-// Re-exported for every existing consumer that reaches these via
-// '@/lib/watchlist' — the definitions themselves now live in lib/tone.ts,
-// independent of the watchlist domain (see its own file comment for why).
-export { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis };
+// Each filter domain (mood/genre/provider) lives in its own file now that
+// this one had grown to cover four unrelated concerns at once — re-exported
+// here so every existing '@/lib/watchlist' import keeps working unchanged.
+export * from './mood';
+export * from './genre';
+export * from './providers';
 
-// -1/1 = which pole of the axis is picked, 0 = "Any" (axis not filtered).
-export type MoodFilter = Record<MoodAxis, -1 | 0 | 1>;
-
-export const EMPTY_MOOD_FILTER: MoodFilter = {
-	energy: 0,
-	impact: 0,
-	world: 0,
-	stimulus: 0,
-	tone: 0,
-	logic: 0,
-};
-
-// A film with no tone score at all can't match any active filter — there's
-// nothing to check it against. 0 is treated as a genuine "balanced" score
-// (the scoring prompt asks for that explicitly), so a picked pole requires a
-// strict sign match rather than a >=1 magnitude threshold.
-const axisMatches = (entry: WatchlistEntry, filter: MoodFilter, axis: MoodAxis): boolean => {
-	const pick = filter[axis];
-	if (pick === 0 || !entry.tone) return false;
-	const score = entry.tone[axis];
-	return pick === -1 ? score < 0 : score > 0;
-};
-
-const matchedMoodAxes = (entry: WatchlistEntry, filter: MoodFilter): MoodAxis[] =>
-	MOOD_AXES.filter(axis => axisMatches(entry, filter, axis));
-
-// How many axes the current filter has picked. Shared by matchesMoodFilter,
-// isFullMoodMatch, and the "2+ picks" check that gates queue grouping in
-// WatchlistPanel.
-export const pickedMoodAxisCount = (filter: MoodFilter): number =>
-	MOOD_AXES.filter(axis => filter[axis] !== 0).length;
-
-// Picked axes are OR'd together — a film only needs to hit one of the
-// selected moods to qualify — since requiring every axis at once made
-// multi-mood filters collapse to near-empty results.
-export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
-	if (pickedMoodAxisCount(filter) === 0) return true;
-	if (!entry.tone) return false;
-
-	return matchedMoodAxes(entry, filter).length > 0;
-};
-
-// Whether an entry matches every picked axis, not just some of them. Used to
-// split OR'd matches into "full match" vs "partial match" groups once 2+ axes
-// are picked — at 0 or 1 picks "some" and "every" are the same concept, so
-// callers should only branch on this once pickedMoodAxisCount(filter) >= 2.
-export const isFullMoodMatch = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
-	const pickedCount = pickedMoodAxisCount(filter);
-	return pickedCount === 0 || matchedMoodAxes(entry, filter).length === pickedCount;
-};
-
-export const isMoodFilterActive = (filter: MoodFilter): boolean =>
-	MOOD_AXES.some(axis => filter[axis] !== 0);
-
-// How strongly a film leans toward the picked poles. Since matchesMoodFilter
-// OR's axes together, a picked axis is no longer guaranteed to be on the
-// right side of zero for an entry that passes — an axis the film misses
-// contributes nothing, so films matching more of the selected moods (and
-// matching them more strongly) rank above films that only hit one. Used to
-// rank matches, not to decide them.
-export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number =>
-	matchedMoodAxes(entry, filter).reduce((total, axis) => total + Math.abs(entry.tone![axis]), 0);
-
-export type MatchedMoodTag = { label: string; strength: number };
-
-// The human-readable pole label (plus how strongly the film leans on that
-// axis) for each axis a film actually matched, strongest lean first — for
-// showing "why" a row matched, alongside moodMatchStrength's aggregate "how
-// well" it matched overall. strength is always 1 or 2, since scoreFilmTone
-// scores every axis as an integer from -2 to 2 and a tag is only ever shown
-// for a nonzero score.
-export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): MatchedMoodTag[] =>
-	matchedMoodAxes(entry, filter)
-		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
-		.map(axis => ({
-			label: filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive,
-			strength: Math.abs(entry.tone![axis]),
-		}));
-
-// The human-readable pole label for each picked mood axis, regardless of
-// whether any entry matches it — for the results-view summary pill, which no
-// longer knows about MoodFilter directly (see FilterSummaryPill.tsx).
-export const pickedMoodLabels = (filter: MoodFilter): string[] =>
-	MOOD_AXES.filter(axis => filter[axis] !== 0)
-		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));
-
-// Genre is a flat, open multi-select — unlike mood's fixed six bipolar axes,
-// there's no "opposite genre" concept and the set of possible values is
-// whatever's actually on the user's watchlist, so a plain array is simpler
-// than a Record keyed by a fixed axis set.
-export type GenreFilter = string[];
-
-export const isGenreFilterActive = (genres: GenreFilter): boolean => genres.length > 0;
-
-// OR semantics, same rationale as matchesMoodFilter: requiring every picked
-// genre at once would collapse a multi-genre pick to near-empty results.
-export const matchesGenreFilter = (entry: WatchlistEntry, genres: GenreFilter): boolean => {
-	if (genres.length === 0) return true;
-	if (!entry.genres) return false;
-	return entry.genres.some(genre => genres.includes(genre));
-};
-
-// How many of the picked genres this entry actually has — the secondary sort
-// key used to rank within whatever mood-based ordering already exists (or
-// the primary key when no mood axis is picked at all).
-export const genreMatchCount = (entry: WatchlistEntry, genres: GenreFilter): number =>
-	entry.genres ? entry.genres.filter(genre => genres.includes(genre)).length : 0;
-
-// The picked genres this entry actually has, in the entry's own genre order —
-// for showing "why" a row matched, alongside genreMatchCount's "how many".
-export const matchedGenreLabels = (entry: WatchlistEntry, genres: GenreFilter): string[] =>
-	entry.genres ? entry.genres.filter(genre => genres.includes(genre)) : [];
-
-// Every genre actually present across the watchlist, with how many entries
-// have it — the option list for the genre filter chips, so a pick can never
-// return zero results. Sorted by count descending, then name ascending as a
-// stable tie-break.
-export const genreCountsForWatchlist = (watchlist: WatchlistEntry[]): Array<{ name: string; count: number }> => {
-	const counts = new Map<string, number>();
-	for (const entry of watchlist) {
-		for (const genre of entry.genres ?? []) counts.set(genre, (counts.get(genre) ?? 0) + 1);
-	}
-	return [...counts.entries()]
-		.map(([name, count]) => ({ name, count }))
-		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-};
-
-// English "or"-list join for the genre summary pill — "Horror", "Horror or
-// Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
+// English "or"-list join for the genre/provider summary pills — "Horror",
+// "Horror or Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
 // Intl.ListFormat(locale, {type:'disjunction'}): CLDR's English disjunction
 // pattern inserts an Oxford comma before the last item, which isn't the
 // wording wanted here.
@@ -235,6 +111,13 @@ export type WatchlistEntry = {
 	// Minutes, as returned by TMDB when the film was added (or later
 	// backfilled) — same provenance/backfill convention as genres above.
 	runtime?: number;
+	// Where this film can be watched, as of providersFetchedAt/providersRegion
+	// — unlike genres/runtime (fetched once and never touched again),
+	// providers get periodically refreshed in the background (see sync.ts)
+	// since licensing deals and regional catalogues shift over time.
+	providers?: WatchlistProvider[];
+	providersRegion?: string;
+	providersFetchedAt?: string;
 	// Otherwise deliberately open: sync/merge/db round-trip whatever
 	// attributes an entry actually carries (e.g. a future field a newer
 	// client attaches) rather than only the fields this version of the app
@@ -378,6 +261,21 @@ export const setFilmGenres = (filmId: number, genres: string[]): void => {
 // backfilled runtime, ahead of the next sign-in sync.
 export const setFilmRuntime = (filmId: number, runtime: number): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, runtime } : e)));
+};
+
+// Adopts a freshly (re)fetched provider snapshot — called both right after
+// adding a film (see app/film/[id]/layout.tsx) and by the background
+// refresh in sync.ts. A no-op if the film isn't (or is no longer) on the
+// local watchlist.
+export const setFilmProviders = (
+	filmId: number,
+	providers: WatchlistProvider[],
+	region: string,
+	fetchedAt: string
+): void => {
+	setStore(prev => prev.map(e => (
+		e.filmId === filmId ? { ...e, providers, providersRegion: region, providersFetchedAt: fetchedAt } : e
+	)));
 };
 
 export const useWatchlist = () => {

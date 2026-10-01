@@ -8,8 +8,10 @@ import {
 	addToWatchlistRemote,
 	removeFromWatchlistRemote,
 	backfillWatchlistToneIfMissing,
+	refreshNextStaleWatchlistProvider,
 	useSyncedWatchlist,
 	__resetSyncedAccessTokenForTests,
+	__resetFailedProviderFetchesForTests,
 } from './sync';
 
 vi.mock('../api-fetch', () => ({ authFetch: vi.fn() }));
@@ -51,6 +53,7 @@ const flush = () => act(async () => {
 beforeEach(() => {
 	__resetWatchlistForTests();
 	__resetSyncedAccessTokenForTests();
+	__resetFailedProviderFetchesForTests();
 	window.localStorage.clear();
 	mockedAuthFetch.mockReset();
 	mockedUseAuth.mockReset();
@@ -196,6 +199,32 @@ describe('addToWatchlistRemote', () => {
 		});
 	});
 
+	it('includes providers/providersRegion/providersFetchedAt in the PUT body when present — unlike tone/genres/runtime, these are resolved client-side', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
+		const withProviders: WatchlistEntry = {
+			...entry,
+			providers: [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }],
+			providersRegion: 'AU',
+			providersFetchedAt: '2026-01-02T00:00:00.000Z',
+		};
+
+		await addToWatchlistRemote('token-123', withProviders);
+
+		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				title: entry.title,
+				year: entry.year,
+				posterPath: entry.posterPath,
+				addedAt: entry.addedAt,
+				providers: [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }],
+				providersRegion: 'AU',
+				providersFetchedAt: '2026-01-02T00:00:00.000Z',
+			}),
+		});
+	});
+
 	it('swallows a rejection from authFetch', async () => {
 		mockedAuthFetch.mockRejectedValue(new Error('offline'));
 
@@ -251,6 +280,80 @@ describe('backfillWatchlistToneIfMissing', () => {
 		mockedFetch.mockRejectedValue(new Error('offline'));
 
 		await expect(backfillWatchlistToneIfMissing(entry)).resolves.toBeUndefined();
+	});
+});
+
+describe('refreshNextStaleWatchlistProvider', () => {
+	it('returns false and fetches nothing when no entry is stale', async () => {
+		addToWatchlist({ ...entry, providers: [], providersRegion: 'AU', providersFetchedAt: new Date().toISOString() });
+
+		const didWork = await refreshNextStaleWatchlistProvider('AU', undefined);
+
+		expect(didWork).toBe(false);
+		expect(mockedFetch).not.toHaveBeenCalled();
+	});
+
+	it('fetches and applies providers for a stale entry, keyed to the given region', async () => {
+		addToWatchlist(entry);
+		mockedFetch.mockResolvedValue(jsonResponse({ flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: null, display_priority: 1 }] }));
+
+		const didWork = await refreshNextStaleWatchlistProvider('AU', undefined);
+
+		expect(didWork).toBe(true);
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/watch-providers?region=AU`);
+		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }]);
+		expect(getWatchlist()[0].providersRegion).toBe('AU');
+	});
+
+	it('also pushes the refreshed entry to the account when an access token is given', async () => {
+		addToWatchlist(entry);
+		mockedFetch.mockResolvedValue(jsonResponse(null));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
+
+		await refreshNextStaleWatchlistProvider('AU', 'token-123');
+
+		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', expect.objectContaining({ method: 'PUT' }));
+	});
+
+	it('does not push to the account when no access token is given', async () => {
+		addToWatchlist(entry);
+		mockedFetch.mockResolvedValue(jsonResponse(null));
+
+		await refreshNextStaleWatchlistProvider('AU', undefined);
+
+		expect(mockedAuthFetch).not.toHaveBeenCalled();
+	});
+
+	it('marks the film as failed (rather than retrying immediately) on a non-ok response, so a second call moves on', async () => {
+		addToWatchlist(entry);
+		addToWatchlist({ ...entry, filmId: 603, title: 'The Matrix' });
+		mockedFetch.mockResolvedValueOnce(jsonResponse({}, false));
+		mockedFetch.mockResolvedValueOnce(jsonResponse(null));
+
+		const first = await refreshNextStaleWatchlistProvider('AU', undefined);
+		const second = await refreshNextStaleWatchlistProvider('AU', undefined);
+
+		expect(first).toBe(true);
+		expect(second).toBe(true);
+		expect(mockedFetch).toHaveBeenCalledTimes(2);
+		expect(mockedFetch).toHaveBeenNthCalledWith(1, `/api/film/${entry.filmId}/watch-providers?region=AU`);
+		expect(mockedFetch).toHaveBeenNthCalledWith(2, `/api/film/603/watch-providers?region=AU`);
+	});
+
+	it('fails open and marks the film as failed when fetch rejects', async () => {
+		addToWatchlist(entry);
+		mockedFetch.mockRejectedValueOnce(new Error('offline'));
+		mockedFetch.mockResolvedValueOnce(jsonResponse(null));
+
+		const first = await refreshNextStaleWatchlistProvider('AU', undefined);
+		expect(first).toBe(true);
+		expect(getWatchlist()[0].providers).toBeUndefined();
+
+		// A second call doesn't retry the same (now-failed-this-session) film —
+		// nothing else is stale, so there's no more work to do.
+		const second = await refreshNextStaleWatchlistProvider('AU', undefined);
+		expect(second).toBe(false);
+		expect(mockedFetch).toHaveBeenCalledTimes(1);
 	});
 });
 

@@ -47,6 +47,21 @@
 	background: var(--color-accent-hover);
 }
 
+.button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.button:disabled:hover {
+	border-color: var(--color-ink-700);
+	background: var(--color-control-bg);
+}
+
+.active:disabled:hover {
+	border-color: var(--color-accent);
+	background: var(--color-accent-wash);
+}
+
 .fullWidth {
 	width: 100%;
 }

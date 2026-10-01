@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import type { GenreFilter } from '@/lib/watchlist';
+import { useRevealList } from '@/lib/hooks/useRevealList';
+import FilterSection from './FilterSection';
 import GenreChip from './GenreChip';
+import RevealMoreButton from './RevealMoreButton';
 import styles from './GenreFilterPanel.module.css';
 
 type GenreFilterPanelProps = {
@@ -16,16 +18,11 @@ type GenreFilterPanelProps = {
 const VISIBLE_COUNT = 8;
 
 export default function GenreFilterPanel({ genreCounts, selected, onChange }: GenreFilterPanelProps) {
-	// Starts expanded if a genre already picked (e.g. from before the sheet
-	// was last reopened) would otherwise be hidden — a selected chip should
-	// never be invisible behind "+N more" with no sign it's active. Only
-	// checked on mount: once open, "+N more" is a one-way reveal, not
-	// something that should collapse again as picks change.
-	const [showAll, setShowAll] = useState(() =>
-		selected.some(name => !genreCounts.slice(0, VISIBLE_COUNT).some(genre => genre.name === name))
+	const { visible, hiddenCount, reveal } = useRevealList(
+		genreCounts,
+		genre => selected.includes(genre.name),
+		VISIBLE_COUNT
 	);
-	const visible = showAll ? genreCounts : genreCounts.slice(0, VISIBLE_COUNT);
-	const hiddenCount = genreCounts.length - VISIBLE_COUNT;
 
 	const toggle = (name: string) => {
 		onChange(selected.includes(name) ? selected.filter(g => g !== name) : [...selected, name]);
@@ -34,10 +31,7 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 	if (genreCounts.length === 0) return null;
 
 	return (
-		<section className={styles.section}>
-			<div className={styles.heading}>
-				<h3 className={styles.headingText}>Genre</h3>
-			</div>
+		<FilterSection title="Genre">
 			<div className={styles.grid}>
 				{visible.map(genre => (
 					<GenreChip
@@ -48,12 +42,8 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 						onToggle={() => toggle(genre.name)}
 					/>
 				))}
-				{!showAll && hiddenCount > 0 && (
-					<button type="button" className={styles.moreChip} onClick={() => setShowAll(true)}>
-						+ {hiddenCount} more
-					</button>
-				)}
+				<RevealMoreButton hiddenCount={hiddenCount} onClick={reveal} />
 			</div>
-		</section>
+		</FilterSection>
 	);
 }

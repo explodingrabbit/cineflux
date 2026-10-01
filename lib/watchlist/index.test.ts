@@ -13,28 +13,14 @@ import {
 	markUnwatched,
 	setFilmTone,
 	setFilmGenres,
-	matchesMoodFilter,
-	isMoodFilterActive,
-	pickedMoodAxisCount,
-	isFullMoodMatch,
-	moodMatchStrength,
-	matchedMoodTags,
-	pickedMoodLabels,
-	isGenreFilterActive,
-	matchesGenreFilter,
-	genreMatchCount,
-	matchedGenreLabels,
-	genreCountsForWatchlist,
+	setFilmProviders,
 	joinWithOr,
 	matchesSearchQuery,
 	compareByQueueSort,
 	formatRelativeAddedAt,
-	EMPTY_MOOD_FILTER,
-	MOOD_AXIS_LABELS,
 	__resetWatchlistForTests,
 	type WatchlistEntry,
 	type FilmTone,
-	type MoodFilter,
 } from './index';
 
 const STORAGE_KEY = 'cineflux:watchlist';
@@ -258,6 +244,26 @@ describe('watchlist', () => {
 		expect(getWatchlist()).toEqual([entry(1)]);
 	});
 
+	it('setFilmProviders sets providers/region/fetchedAt on a matching entry and persists them', () => {
+		addToWatchlist(entry(1));
+
+		setFilmProviders(1, [{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }], 'AU', '2026-01-02T00:00:00.000Z');
+
+		expect(getWatchlist()[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }]);
+		expect(getWatchlist()[0].providersRegion).toBe('AU');
+		expect(getWatchlist()[0].providersFetchedAt).toBe('2026-01-02T00:00:00.000Z');
+		const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!);
+		expect(stored[0].providers).toEqual([{ id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' }]);
+	});
+
+	it('setFilmProviders is a no-op for a filmId not on the watchlist', () => {
+		addToWatchlist(entry(1));
+
+		setFilmProviders(404, [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }], 'AU', '2026-01-02T00:00:00.000Z');
+
+		expect(getWatchlist()).toEqual([entry(1)]);
+	});
+
 	it('markWatched/markUnwatched never touch addedAt or other entries', () => {
 		addToWatchlist(entry(1));
 		addToWatchlist(entry(2));
@@ -304,312 +310,21 @@ describe('watchlist', () => {
 	});
 });
 
-describe('mood filter', () => {
-	const tone: FilmTone = {
-		energy: 2, impact: -2, world: 1, stimulus: -1, tone: 0, logic: 0, confidence: 'high',
-	};
-
-	const filterFor = (overrides: Partial<MoodFilter>): MoodFilter => ({ ...EMPTY_MOOD_FILTER, ...overrides });
-
-	describe('isMoodFilterActive', () => {
-		it('is false when nothing is picked', () => {
-			expect(isMoodFilterActive(EMPTY_MOOD_FILTER)).toBe(false);
-		});
-
-		it('is true when any single axis is picked', () => {
-			expect(isMoodFilterActive(filterFor({ impact: -1 }))).toBe(true);
-		});
+describe('joinWithOr', () => {
+	it('returns a single item unchanged', () => {
+		expect(joinWithOr(['Horror'])).toBe('Horror');
 	});
 
-	describe('pickedMoodLabels', () => {
-		it('is empty for EMPTY_MOOD_FILTER', () => {
-			expect(pickedMoodLabels(EMPTY_MOOD_FILTER)).toEqual([]);
-		});
-
-		it('returns the negative pole label for a negative pick', () => {
-			expect(pickedMoodLabels(filterFor({ impact: -1 }))).toEqual([MOOD_AXIS_LABELS.impact.negative]);
-		});
-
-		it('returns the positive pole label for a positive pick', () => {
-			expect(pickedMoodLabels(filterFor({ energy: 1 }))).toEqual([MOOD_AXIS_LABELS.energy.positive]);
-		});
-
-		it('returns one label per picked axis regardless of any entry', () => {
-			const filter = filterFor({ energy: 1, impact: -1 });
-			expect(pickedMoodLabels(filter)).toEqual([MOOD_AXIS_LABELS.energy.positive, MOOD_AXIS_LABELS.impact.negative]);
-		});
+	it('returns an empty string for an empty list', () => {
+		expect(joinWithOr([])).toBe('');
 	});
 
-	describe('pickedMoodAxisCount', () => {
-		it('is 0 for EMPTY_MOOD_FILTER', () => {
-			expect(pickedMoodAxisCount(EMPTY_MOOD_FILTER)).toBe(0);
-		});
-
-		it('counts a single picked axis', () => {
-			expect(pickedMoodAxisCount(filterFor({ impact: -1 }))).toBe(1);
-		});
-
-		it('counts multiple picked axes regardless of which pole is picked', () => {
-			expect(pickedMoodAxisCount(filterFor({ energy: 1, impact: -1 }))).toBe(2);
-		});
+	it('joins two items with "or" and no comma', () => {
+		expect(joinWithOr(['Horror', 'Comedy'])).toBe('Horror or Comedy');
 	});
 
-	describe('isFullMoodMatch', () => {
-		it('is true when no axis is picked, including for an unscored entry', () => {
-			expect(isFullMoodMatch(entry(1), EMPTY_MOOD_FILTER)).toBe(true);
-			expect(isFullMoodMatch(entry(1, { tone }), EMPTY_MOOD_FILTER)).toBe(true);
-		});
-
-		it('is true for a single picked axis the entry matches', () => {
-			expect(isFullMoodMatch(entry(1, { tone }), filterFor({ impact: -1 }))).toBe(true);
-		});
-
-		it('is false for a single picked axis the entry misses', () => {
-			expect(isFullMoodMatch(entry(1, { tone }), filterFor({ energy: -1 }))).toBe(false);
-		});
-
-		it('is true when the entry matches every one of 2+ picked axes', () => {
-			// energy: 1 (fast paced) matches tone.energy=2; impact: -1 (bleak)
-			// matches tone.impact=-2 — both picked axes hit.
-			const filter = filterFor({ energy: 1, impact: -1 });
-			expect(isFullMoodMatch(entry(1, { tone }), filter)).toBe(true);
-		});
-
-		it('is false when the entry matches only some of 2+ picked axes', () => {
-			// energy: -1 is the wrong direction (tone.energy is +2); impact: -1
-			// matches. matchesMoodFilter would still be true (OR), but this is
-			// only a partial match.
-			const filter = filterFor({ energy: -1, impact: -1 });
-			expect(isFullMoodMatch(entry(1, { tone }), filter)).toBe(false);
-		});
-
-		it('is false when the entry matches none of 2+ picked axes', () => {
-			// Unreachable via the UI — matchesMoodFilter already excludes such
-			// entries upstream — but tested here for robustness in isolation.
-			const filter = filterFor({ energy: -1, world: -1 }); // both wrong direction
-			expect(isFullMoodMatch(entry(1, { tone }), filter)).toBe(false);
-		});
-
-		it('is false for a toneless entry once 2+ axes are picked', () => {
-			expect(isFullMoodMatch(entry(1), filterFor({ energy: 1, impact: -1 }))).toBe(false);
-		});
-	});
-
-	describe('matchesMoodFilter', () => {
-		it('matches everything when no axis is picked, including an unscored entry', () => {
-			expect(matchesMoodFilter(entry(1), EMPTY_MOOD_FILTER)).toBe(true);
-			expect(matchesMoodFilter(entry(1, { tone }), EMPTY_MOOD_FILTER)).toBe(true);
-		});
-
-		it('excludes an unscored entry once any axis is picked', () => {
-			expect(matchesMoodFilter(entry(1), filterFor({ impact: -1 }))).toBe(false);
-		});
-
-		it('requires a strict sign match on a picked axis', () => {
-			const filter = filterFor({ energy: 1, impact: -1 }); // fast paced + bleak
-			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(true); // energy: 2, impact: -2
-
-			const wrongDirection = filterFor({ energy: -1 }); // slow burn, but tone.energy is +2
-			expect(matchesMoodFilter(entry(1, { tone }), wrongDirection)).toBe(false);
-		});
-
-		it('ORs picked axes together — matching just one is enough', () => {
-			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), but
-			// impact: -1 (bleak) is correct (tone.impact is -2), so the entry
-			// should still match overall.
-			const filter = filterFor({ energy: -1, impact: -1 });
-			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(true);
-		});
-
-		it('treats a genuinely balanced (0) score as matching neither pole', () => {
-			const filter = filterFor({ tone: 1 }); // tone axis is 0 (balanced) above
-			expect(matchesMoodFilter(entry(1, { tone }), filter)).toBe(false);
-			expect(matchesMoodFilter(entry(1, { tone }), filterFor({ tone: -1 }))).toBe(false);
-		});
-	});
-
-	describe('moodMatchStrength', () => {
-		it('is 0 when no axis is picked, regardless of tone', () => {
-			expect(moodMatchStrength(entry(1, { tone }), EMPTY_MOOD_FILTER)).toBe(0);
-		});
-
-		it('is 0 for an unscored entry even when axes are picked', () => {
-			expect(moodMatchStrength(entry(1), filterFor({ impact: -1 }))).toBe(0);
-		});
-
-		it('sums the magnitude of only the picked axes', () => {
-			// impact: -2 (picked) + world: 1 (picked); energy: 2 is not picked, so
-			// it must not contribute despite being the largest magnitude.
-			const filter = filterFor({ impact: -1, world: 1 });
-			expect(moodMatchStrength(entry(1, { tone }), filter)).toBe(3);
-		});
-
-		it('excludes a picked axis the entry misses, even though matchesMoodFilter still passes overall', () => {
-			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), so it
-			// must not contribute; impact: -1 (bleak) is correct (tone.impact is
-			// -2) and contributes its magnitude.
-			const filter = filterFor({ energy: -1, impact: -1 });
-			expect(moodMatchStrength(entry(1, { tone }), filter)).toBe(2);
-		});
-
-		it('ranks a stronger lean above a weaker one on the same picked axis', () => {
-			const filter = filterFor({ energy: 1 });
-			const strong = entry(1, { tone: { ...tone, energy: 2 } });
-			const weak = entry(2, { tone: { ...tone, energy: 1 } });
-
-			expect(moodMatchStrength(strong, filter)).toBeGreaterThan(moodMatchStrength(weak, filter));
-		});
-	});
-
-	describe('matchedMoodTags', () => {
-		it('is empty when no axis is picked', () => {
-			expect(matchedMoodTags(entry(1, { tone }), EMPTY_MOOD_FILTER)).toEqual([]);
-		});
-
-		it('is empty for an unscored entry even when axes are picked', () => {
-			expect(matchedMoodTags(entry(1), filterFor({ impact: -1 }))).toEqual([]);
-		});
-
-		it('returns the negative pole label for a matched negative pick', () => {
-			expect(matchedMoodTags(entry(1, { tone }), filterFor({ impact: -1 })))
-				.toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
-		});
-
-		it('returns the positive pole label for a matched positive pick', () => {
-			expect(matchedMoodTags(entry(1, { tone }), filterFor({ energy: 1 })))
-				.toEqual([{ label: MOOD_AXIS_LABELS.energy.positive, strength: 2 }]);
-		});
-
-		it('excludes a picked axis the entry misses', () => {
-			// energy: -1 (slow burn) is wrong direction (tone.energy is +2), so it
-			// must not appear; impact: -1 (bleak) is correct and should.
-			const filter = filterFor({ energy: -1, impact: -1 });
-			expect(matchedMoodTags(entry(1, { tone }), filter))
-				.toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
-		});
-
-		it('orders multiple matches by descending strength', () => {
-			// impact: -2 (picked, abs 2) should lead world: 1 (picked, abs 1).
-			const filter = filterFor({ impact: -1, world: 1 });
-			expect(matchedMoodTags(entry(1, { tone }), filter)).toEqual([
-				{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 },
-				{ label: MOOD_AXIS_LABELS.world.positive, strength: 1 },
-			]);
-		});
-
-		it('reports strength as the absolute value of a weaker (±1) lean', () => {
-			// stimulus: -1 (picked) has abs 1, distinct from the ±2 axes above.
-			const filter = filterFor({ stimulus: -1 });
-			expect(matchedMoodTags(entry(1, { tone }), filter))
-				.toEqual([{ label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 }]);
-		});
-	});
-});
-
-describe('genre filter', () => {
-	describe('isGenreFilterActive', () => {
-		it('is false when nothing is picked', () => {
-			expect(isGenreFilterActive([])).toBe(false);
-		});
-
-		it('is true when any genre is picked', () => {
-			expect(isGenreFilterActive(['Horror'])).toBe(true);
-		});
-	});
-
-	describe('matchesGenreFilter', () => {
-		it('matches everything when no genre is picked, including an entry with no genres', () => {
-			expect(matchesGenreFilter(entry(1), [])).toBe(true);
-			expect(matchesGenreFilter(entry(1, { genres: ['Horror'] }), [])).toBe(true);
-		});
-
-		it('excludes an entry with no genres once any genre is picked', () => {
-			expect(matchesGenreFilter(entry(1), ['Horror'])).toBe(false);
-		});
-
-		it('ORs picked genres together — matching just one is enough', () => {
-			expect(matchesGenreFilter(entry(1, { genres: ['Horror'] }), ['Horror', 'Comedy'])).toBe(true);
-		});
-
-		it('excludes an entry whose genres overlap none of the picks', () => {
-			expect(matchesGenreFilter(entry(1, { genres: ['Drama'] }), ['Horror', 'Comedy'])).toBe(false);
-		});
-	});
-
-	describe('genreMatchCount', () => {
-		it('is 0 when the entry has no genres', () => {
-			expect(genreMatchCount(entry(1), ['Horror', 'Comedy'])).toBe(0);
-		});
-
-		it('is 0 when no picked genre overlaps', () => {
-			expect(genreMatchCount(entry(1, { genres: ['Drama'] }), ['Horror', 'Comedy'])).toBe(0);
-		});
-
-		it('counts how many of the picked genres the entry has', () => {
-			expect(genreMatchCount(entry(1, { genres: ['Horror', 'Comedy', 'Drama'] }), ['Horror', 'Comedy'])).toBe(2);
-		});
-	});
-
-	describe('matchedGenreLabels', () => {
-		it('is empty when the entry has no genres', () => {
-			expect(matchedGenreLabels(entry(1), ['Horror'])).toEqual([]);
-		});
-
-		it('returns only the picked-and-present genres, in the entry\'s own order', () => {
-			expect(matchedGenreLabels(entry(1, { genres: ['Drama', 'Horror', 'Comedy'] }), ['Comedy', 'Horror'])).toEqual([
-				'Horror',
-				'Comedy',
-			]);
-		});
-	});
-
-	describe('genreCountsForWatchlist', () => {
-		it('is empty for an empty watchlist', () => {
-			expect(genreCountsForWatchlist([])).toEqual([]);
-		});
-
-		it('ignores entries with no genres', () => {
-			expect(genreCountsForWatchlist([entry(1)])).toEqual([]);
-		});
-
-		it('counts each genre across entries and sorts by count descending', () => {
-			const watchlist = [
-				entry(1, { genres: ['Horror', 'Comedy'] }),
-				entry(2, { genres: ['Horror'] }),
-				entry(3, { genres: ['Drama'] }),
-			];
-			expect(genreCountsForWatchlist(watchlist)).toEqual([
-				{ name: 'Horror', count: 2 },
-				{ name: 'Comedy', count: 1 },
-				{ name: 'Drama', count: 1 },
-			]);
-		});
-
-		it('breaks a count tie alphabetically', () => {
-			const watchlist = [entry(1, { genres: ['Western'] }), entry(2, { genres: ['Comedy'] })];
-			expect(genreCountsForWatchlist(watchlist)).toEqual([
-				{ name: 'Comedy', count: 1 },
-				{ name: 'Western', count: 1 },
-			]);
-		});
-	});
-
-	describe('joinWithOr', () => {
-		it('returns a single item unchanged', () => {
-			expect(joinWithOr(['Horror'])).toBe('Horror');
-		});
-
-		it('returns an empty string for an empty list', () => {
-			expect(joinWithOr([])).toBe('');
-		});
-
-		it('joins two items with "or" and no comma', () => {
-			expect(joinWithOr(['Horror', 'Comedy'])).toBe('Horror or Comedy');
-		});
-
-		it('joins three or more items with commas and a final "or", no Oxford comma', () => {
-			expect(joinWithOr(['Horror', 'Comedy', 'Sci-fi'])).toBe('Horror, Comedy or Sci-fi');
-		});
+	it('joins three or more items with commas and a final "or", no Oxford comma', () => {
+		expect(joinWithOr(['Horror', 'Comedy', 'Sci-fi'])).toBe('Horror, Comedy or Sci-fi');
 	});
 });
 

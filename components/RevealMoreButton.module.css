@@ -1,0 +1,16 @@
+.moreChip {
+	padding: 8px 14px;
+	border: 1px dashed var(--color-ink-700);
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--color-ink-500);
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.moreChip:hover {
+	border-color: var(--color-control-border-hover);
+	color: var(--color-ink-300);
+}

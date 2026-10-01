@@ -1,0 +1,41 @@
+.helper {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--color-ink-500);
+}
+
+.groups {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+/* Same small uppercase label FilmLinks uses for its own Free/Stream/Rent or
+   Buy sidebar groups. */
+.groupLabel {
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--color-ink-500);
+}
+
+.grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* Picks are still shown (and still toggleable) while the filter itself is
+   off — see ProviderChip's own `disabled` comment — just muted so the
+   section visually reads as "not currently filtering". */
+.gridOff {
+	opacity: 0.5;
+}

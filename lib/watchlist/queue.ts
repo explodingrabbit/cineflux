@@ -1,16 +1,20 @@
 import {
 	compareByQueueSort,
+	EMPTY_PROVIDER_FILTER,
 	genreMatchCount,
 	isFullMoodMatch,
 	isGenreFilterActive,
 	isMoodFilterActive,
+	isProviderFilterActive,
 	matchesGenreFilter,
 	matchesMoodFilter,
+	matchesProviderFilter,
 	matchesSearchQuery,
 	moodMatchStrength,
 	pickedMoodAxisCount,
 	type GenreFilter,
 	type MoodFilter,
+	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from './index';
@@ -49,10 +53,13 @@ export const deriveWatchlistQueue = (
 	genreFilter: GenreFilter,
 	searchQuery: string,
 	sortMode: QueueSortMode,
-	pendingWatchedIds: Set<number>
+	pendingWatchedIds: Set<number>,
+	providerFilter: ProviderFilter = EMPTY_PROVIDER_FILTER
 ): WatchlistQueue => {
 	const filtered = watchlist.filter(
-		entry => matchesMoodFilter(entry, moodFilter) && matchesGenreFilter(entry, genreFilter)
+		entry => matchesMoodFilter(entry, moodFilter)
+			&& matchesGenreFilter(entry, genreFilter)
+			&& matchesProviderFilter(entry, providerFilter)
 	);
 	const matchCount = filtered.length;
 	const hiddenCount = watchlist.length - matchCount;
@@ -63,7 +70,10 @@ export const deriveWatchlistQueue = (
 	// primary key and genre-match-count a secondary tie-break within it; when
 	// no mood axis is picked, moodMatchStrength is uniformly 0 for every
 	// entry, so this collapses to ranking by genre-match-count alone.
-	const isAnyFilterActive = isMoodFilterActive(moodFilter) || isGenreFilterActive(genreFilter);
+	// Provider is a binary pass/fail with no strength of its own, so it only
+	// ever contributes by being part of `filtered` above — it doesn't add a
+	// third ranking key.
+	const isAnyFilterActive = isMoodFilterActive(moodFilter) || isGenreFilterActive(genreFilter) || isProviderFilterActive(providerFilter);
 	const orderedFiltered = isAnyFilterActive
 		? [...filtered].sort((a, b) => {
 				const moodDiff = moodMatchStrength(b, moodFilter) - moodMatchStrength(a, moodFilter);
