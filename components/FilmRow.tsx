@@ -2,11 +2,18 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import type { WatchlistProvider } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
+import ProviderLogo from './ProviderLogo';
 import Tag from './Tag';
 import MoodTag from './MoodTag';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
+
+// Caps the inline icon row so a film available (almost) everywhere doesn't
+// crowd out the title on a narrow row — the rest just collapse into the
+// "+N" count, same affordance GenreFilterPanel's "+N more" chip uses.
+const MAX_INLINE_PROVIDERS = 5;
 
 export type FilmRowTag = {
 	label: string;
@@ -44,6 +51,9 @@ type FilmRowProps = {
 	// Generic trailing label rendered before the action buttons — e.g. "Added
 	// 3 days ago". Not tied to any one caller's reason for wanting one.
 	meta?: string;
+	// Where this film can be watched — rendered as a row of small logo icons,
+	// same provenance as WatchlistEntry.providers (see lib/watchlist).
+	providers?: WatchlistProvider[];
 };
 
 function renderTitle(title: string, highlightQuery?: string): ReactNode {
@@ -61,7 +71,7 @@ function renderTitle(title: string, highlightQuery?: string): ReactNode {
 	);
 }
 
-export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags, highlightQuery, meta }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags, highlightQuery, meta, providers }: FilmRowProps) {
 	return (
 		<Link href={href} className={styles.row} onClick={onClick}>
 			<FilmPoster
@@ -85,6 +95,18 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 								? <Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
 								: <MoodTag key={tag.label} label={tag.label} strength={tag.strength} variant={tag.variant} />
 						))}
+					</span>
+				)}
+				{providers && providers.length > 0 && (
+					<span className={styles.providers}>
+						{providers.slice(0, MAX_INLINE_PROVIDERS).map(provider => (
+							<span key={provider.id} className={styles.providerIcon} title={provider.name}>
+								<ProviderLogo name={provider.name} logoPath={provider.logoPath} size={16} className={styles.providerIconLogo} />
+							</span>
+						))}
+						{providers.length > MAX_INLINE_PROVIDERS && (
+							<span className={styles.providerOverflow}>+{providers.length - MAX_INLINE_PROVIDERS}</span>
+						)}
 					</span>
 				)}
 			</span>
