@@ -437,9 +437,7 @@ export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps)
 				<div className={styles.footer}>
 					<CheckCircle size={18} weight="fill" className={styles.footerConfirmIcon} aria-hidden="true" />
 					<p className={styles.footerConfirmText}>
-						Saved to your account. {watchlist.length === 1
-							? 'This film will'
-							: `These ${watchlist.length} films will`} be here on any device.
+						{watchlist.length} film{watchlist.length === 1 ? '' : 's'} synced to your account.
 					</p>
 				</div>
 			) : (
