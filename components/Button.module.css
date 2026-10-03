@@ -72,3 +72,8 @@
 	flex-shrink: 0;
 	white-space: nowrap;
 }
+
+.stacked {
+	flex-direction: column;
+	gap: 0.5rem;
+}
