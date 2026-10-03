@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { FilmTone } from '@/lib/tone';
 import type { WatchlistProvider } from './providers';
+import { EMPTY_MOOD_FILTER, type MoodFilter } from './mood';
 
 // Each filter domain (mood/genre/provider) lives in its own file now that
 // this one had grown to cover four unrelated concerns at once — re-exported
@@ -300,4 +301,38 @@ export const useWatchlist = () => {
 		markWatched: watch,
 		markUnwatched: unwatch,
 	};
+};
+
+// Shared across every reader — the landing page's mood filter bar and the
+// Watchlist dialog's own filters sheet pick from the same selection rather
+// than each holding an independent copy (see plans/watchlist-landing-mood-
+// filter.md). Same module-level useSyncExternalStore pattern as the
+// watchlist store above, just for a much smaller piece of state.
+let moodFilterStore: MoodFilter = EMPTY_MOOD_FILTER;
+const moodFilterListeners = new Set<() => void>();
+
+export const setWatchlistMoodFilter = (
+	updater: MoodFilter | ((prev: MoodFilter) => MoodFilter)
+): void => {
+	moodFilterStore = typeof updater === 'function' ? (updater as (prev: MoodFilter) => MoodFilter)(moodFilterStore) : updater;
+	moodFilterListeners.forEach(listener => listener());
+};
+
+// Test-only escape hatch, same purpose as __resetWatchlistForTests above.
+export const __resetWatchlistMoodFilterForTests = (): void => {
+	moodFilterStore = EMPTY_MOOD_FILTER;
+	moodFilterListeners.clear();
+};
+
+const subscribeMoodFilter = (listener: () => void) => {
+	moodFilterListeners.add(listener);
+	return () => moodFilterListeners.delete(listener);
+};
+
+const getMoodFilterSnapshot = () => moodFilterStore;
+
+export const useWatchlistMoodFilter = () => {
+	const moodFilter = useSyncExternalStore(subscribeMoodFilter, getMoodFilterSnapshot, () => EMPTY_MOOD_FILTER);
+	const setMoodFilter = useCallback(setWatchlistMoodFilter, []);
+	return [moodFilter, setMoodFilter] as const;
 };

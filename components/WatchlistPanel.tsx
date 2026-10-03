@@ -10,6 +10,7 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
+import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
@@ -40,8 +41,8 @@ import {
 	pickedMoodLabels,
 	pickedProviderNames,
 	providerCountsForWatchlist,
+	useWatchlistMoodFilter,
 	type GenreFilter,
-	type MoodFilter,
 	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
@@ -49,20 +50,15 @@ import {
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 
-type WatchlistPanelProps = {
-	isOpen: boolean;
-	onClose: () => void;
-};
-
 const PROVIDER_FILTER_STORAGE_KEY = 'cineflux:watchlist-provider-filter';
 
-export default function WatchlistPanel({ isOpen, onClose }: WatchlistPanelProps) {
+export default function WatchlistPanel() {
+	const { isOpen, view: viewMode, setView: setViewMode, close: onClose } = useWatchlistPanel();
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
-	const [viewMode, setViewMode] = useState<'list' | 'filters'>('list');
-	const [moodFilter, setMoodFilter] = useState<MoodFilter>(EMPTY_MOOD_FILTER);
+	const [moodFilter, setMoodFilter] = useWatchlistMoodFilter();
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
 	// Unlike moodFilter/genreFilter above, this one's meant to survive a
 	// reload — "remembered" in plans/filter-by-provider.md's own wording

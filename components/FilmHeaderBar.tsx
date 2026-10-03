@@ -11,6 +11,7 @@ import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
+import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
@@ -43,10 +44,10 @@ export default function FilmHeaderBar() {
 	// The queue, not the whole watchlist — watched films don't need attention.
 	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
-	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
+	const { isOpen: isWatchlistOpen, scrollY: watchlistScrollY, open: openWatchlistPanel, close: closeWatchlistPanel } = useWatchlistPanel();
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
-	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen);
+	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen, isWatchlistOpen ? watchlistScrollY : undefined);
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -99,9 +100,9 @@ export default function FilmHeaderBar() {
 						isActive={isWatchlistOpen}
 						badgeCount={unwatchedCount}
 						onClick={() => {
-							if (!isWatchlistOpen) captureScrollPosition();
 							setIsSearchOpen(false);
-							setIsWatchlistOpen(open => !open);
+							if (isWatchlistOpen) closeWatchlistPanel();
+							else openWatchlistPanel('list');
 						}}
 					/>
 					{!isSearchPage && (
@@ -112,17 +113,14 @@ export default function FilmHeaderBar() {
 							isActive={isSearchOpen}
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
-								setIsWatchlistOpen(false);
+								if (isWatchlistOpen) closeWatchlistPanel();
 								setIsSearchOpen(open => !open);
 							}}
 						/>
 					)}
 				</div>
 			</div>
-			<WatchlistPanel
-				isOpen={isWatchlistOpen}
-				onClose={() => setIsWatchlistOpen(false)}
-			/>
+			<WatchlistPanel />
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={isSearchOpen}

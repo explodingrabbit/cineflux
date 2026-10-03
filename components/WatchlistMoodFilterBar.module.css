@@ -1,0 +1,28 @@
+/* Pushed to the row's far edge regardless of FilterSection's own
+   heading-row layout (gap, not space-between) — margin-left: auto on a flex
+   item is enough, with no need to touch that shared file. */
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-left: auto;
+}
+
+/* Mirrors WatchlistPanel.module.css's .showAllButton text-link style. */
+.clear {
+	border: none;
+	background: transparent;
+	color: var(--color-accent);
+	font-family: inherit;
+	font-weight: 600;
+	font-size: 0.8125rem;
+	text-decoration: underline;
+	cursor: pointer;
+	padding: 0;
+}
+
+.clear:disabled {
+	color: var(--color-ink-600);
+	cursor: not-allowed;
+	text-decoration: none;
+}

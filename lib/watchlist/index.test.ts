@@ -18,7 +18,11 @@ import {
 	matchesSearchQuery,
 	compareByQueueSort,
 	formatRelativeAddedAt,
+	useWatchlistMoodFilter,
+	setWatchlistMoodFilter,
 	__resetWatchlistForTests,
+	__resetWatchlistMoodFilterForTests,
+	EMPTY_MOOD_FILTER,
 	type WatchlistEntry,
 	type FilmTone,
 } from './index';
@@ -39,6 +43,7 @@ beforeEach(() => {
 	// watchlist.ts) so it can be shared across every call site. That same
 	// singleton would leak state between tests without an explicit reset.
 	__resetWatchlistForTests();
+	__resetWatchlistMoodFilterForTests();
 	window.localStorage.clear();
 });
 
@@ -419,5 +424,44 @@ describe('search & sort', () => {
 		it('is "Nmo ago" at two months or more', () => {
 			expect(formatRelativeAddedAt('2025-09-10T00:00:00.000Z', now)).toBe('4mo ago');
 		});
+	});
+});
+
+describe('useWatchlistMoodFilter', () => {
+	it('starts at EMPTY_MOOD_FILTER', () => {
+		const { result } = renderHook(() => useWatchlistMoodFilter());
+		expect(result.current[0]).toEqual(EMPTY_MOOD_FILTER);
+	});
+
+	it('setWatchlistMoodFilter updates every subscriber', () => {
+		const a = renderHook(() => useWatchlistMoodFilter());
+		const b = renderHook(() => useWatchlistMoodFilter());
+
+		act(() => {
+			setWatchlistMoodFilter({ ...EMPTY_MOOD_FILTER, energy: 1 });
+		});
+
+		expect(a.result.current[0].energy).toBe(1);
+		expect(b.result.current[0].energy).toBe(1);
+	});
+
+	it('the hook’s bound setter accepts a direct value', () => {
+		const { result } = renderHook(() => useWatchlistMoodFilter());
+
+		act(() => {
+			result.current[1]({ ...EMPTY_MOOD_FILTER, impact: -1 });
+		});
+
+		expect(result.current[0].impact).toBe(-1);
+	});
+
+	it('the hook’s bound setter accepts an updater function', () => {
+		const { result } = renderHook(() => useWatchlistMoodFilter());
+
+		act(() => {
+			result.current[1](prev => ({ ...prev, tone: 1 }));
+		});
+
+		expect(result.current[0].tone).toBe(1);
 	});
 });
