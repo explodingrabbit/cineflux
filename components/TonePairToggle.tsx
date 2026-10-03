@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Button from './Button';
 import styles from './TonePairToggle.module.css';
 
@@ -9,6 +10,8 @@ type TonePairToggleProps = {
 	legend: string;
 	negativeLabel: string;
 	positiveLabel: string;
+	negativeIcon?: ReactNode;
+	positiveIcon?: ReactNode;
 	value: -1 | 0 | 1;
 	onChange: (value: -1 | 0 | 1) => void;
 };
@@ -17,6 +20,8 @@ export default function TonePairToggle({
 	legend,
 	negativeLabel,
 	positiveLabel,
+	negativeIcon,
+	positiveIcon,
 	value,
 	onChange,
 }: TonePairToggleProps) {
@@ -26,10 +31,10 @@ export default function TonePairToggle({
 
 	return (
 		<div className={styles.group} role="group" aria-label={legend}>
-			<Button isActive={value === -1} onClick={() => toggle(-1)}>
+			<Button stacked icon={negativeIcon} isActive={value === -1} onClick={() => toggle(-1)}>
 				{negativeLabel}
 			</Button>
-			<Button isActive={value === 1} onClick={() => toggle(1)}>
+			<Button stacked icon={positiveIcon} isActive={value === 1} onClick={() => toggle(1)}>
 				{positiveLabel}
 			</Button>
 		</div>
