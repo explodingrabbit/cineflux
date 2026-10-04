@@ -12,7 +12,7 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     if (auth.isAuthenticated) {
       const { returnTo } = (auth.user?.state as { returnTo?: string }) ?? {};
-      router.replace(returnTo ?? "/search");
+      router.replace(returnTo ?? "/");
     }
   }, [auth.isAuthenticated, auth.user, router]);
 

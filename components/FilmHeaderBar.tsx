@@ -21,7 +21,6 @@ export default function FilmHeaderBar() {
 	const pathname = usePathname();
 	const rawId = params.id as string | undefined;
 	const filmId = rawId ? parseFilmId(rawId) : rawId;
-	const isSearchPage = pathname === '/search';
 
 	const { data: filmData } = useSWR<FilmData>(
 		filmId ? ['film-details', filmId] : null,
@@ -43,6 +42,10 @@ export default function FilmHeaderBar() {
 	const { watchlist } = useWatchlist();
 	// The queue, not the whole watchlist — watched films don't need attention.
 	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
+	// Hidden only on the new-user home — that layout already has its own
+	// inline search; the returning-user home (also at '/') has no hero of
+	// its own, so the header's search button needs to stay available there.
+	const isNewUserHome = pathname === '/' && watchlist.length === 0;
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const { isOpen: isWatchlistOpen, scrollY: watchlistScrollY, open: openWatchlistPanel, close: closeWatchlistPanel } = useWatchlistPanel();
 	const topRowRef = useRef<HTMLDivElement>(null);
@@ -55,9 +58,9 @@ export default function FilmHeaderBar() {
 		if (!el || !topRow) return;
 		// .actions is absolutely positioned (see FilmHeaderBar.module.css) so
 		// it never reserves flex space of its own, and its real width varies
-		// by route (the search toggle is hidden on /search) — measure it live
-		// so FilmHistoryStrip can keep its scroll arrow and trailing spacer
-		// clear of it instead of guessing a fixed width.
+		// by route (the search toggle is hidden on the new-user home) —
+		// measure it live so FilmHistoryStrip can keep its scroll arrow and
+		// trailing spacer clear of it instead of guessing a fixed width.
 		const updateActionsWidth = () => {
 			topRow.style.setProperty('--actions-width', `${el.getBoundingClientRect().width}px`);
 		};
@@ -105,7 +108,7 @@ export default function FilmHeaderBar() {
 							else openWatchlistPanel('list');
 						}}
 					/>
-					{!isSearchPage && (
+					{!isNewUserHome && (
 						<HeaderActionButton
 							icon={<MagnifyingGlass size={18} weight="bold" />}
 							label="Search"
