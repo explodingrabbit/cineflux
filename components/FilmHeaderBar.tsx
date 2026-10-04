@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { Bookmarks, MagnifyingGlass } from '@phosphor-icons/react';
+import { Bookmarks, CompassIcon, MagnifyingGlass } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import FilmSearchPanel from './FilmSearchPanel';
@@ -96,6 +96,15 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
+					{watchlist.length > 0 && (
+						<HeaderActionButton
+							icon={<CompassIcon size={18} weight="bold" />}
+							label="What to watch?"
+							ariaLabel="What to watch? See suggestions from your watchlist"
+							href="/"
+							isCurrent={pathname === '/'}
+						/>
+					)}
 					<HeaderActionButton
 						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
 						label="Watchlist"
