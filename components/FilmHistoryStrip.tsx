@@ -104,13 +104,18 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 									status={watchStatus(entry.id)}
 									className={styles.historyThumbWrap}
 								/>
-								<span className={styles.historyTitle}>
-									<span className={styles.historyTitleText}>{entry.title}</span>
-									{entry.release_date && (
-										<span className={styles.historyYear}>
-											{new Date(entry.release_date).getFullYear()}
-										</span>
-									)}
+								<span
+									className={`${styles.historyTitle} ${isCurrent ? styles.historyTitleVisible : ''}`}
+									aria-hidden={!isCurrent}
+								>
+									<span className={styles.historyTitleInner}>
+										<span className={styles.historyTitleText}>{entry.title}</span>
+										{entry.release_date && (
+											<span className={styles.historyYear}>
+												{new Date(entry.release_date).getFullYear()}
+											</span>
+										)}
+									</span>
 								</span>
 							</Link>
 						);
