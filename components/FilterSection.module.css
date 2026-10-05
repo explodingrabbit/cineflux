@@ -5,6 +5,12 @@
 	margin-top: 1.25rem;
 	padding-top: 1.25rem;
 	border-top: 1px solid var(--color-ink-700);
+	/* Lets a panel's own children (e.g. MoodAxisToggleGrid) query this
+	   section's actual available width via @container — this section is
+	   rendered at very different widths depending on caller (the Watchlist
+	   dialog, the landing page's full-width mood bar, /watchlist's narrow
+	   sidebar column), which a viewport media query can't tell apart. */
+	container-type: inline-size;
 }
 
 /* The first section in the filter sheet has nothing above it to separate

@@ -4,7 +4,13 @@
 	gap: 0.625rem 0.75rem;
 }
 
-@media (max-width: 768px) {
+/* Below this, a pair column (each cell itself a side-by-side negative/
+   positive button pair) doesn't have room to sit next to a second one
+   without cramping — true in a ~230px sidebar column at any viewport size,
+   not just on a narrow phone, hence a container query (against
+   FilterSection's own box, see FilterSection.module.css) rather than the
+   old viewport media query. */
+@container (max-width: 420px) {
 	.grid {
 		grid-template-columns: 1fr;
 	}
