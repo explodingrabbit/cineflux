@@ -11,6 +11,8 @@ type FilterFacet = {
 	join: (labels: string[]) => string;
 	onEdit: () => void;
 	onClear: () => void;
+	// Passed straight through to this facet's own FilterSummaryPill.
+	className?: string;
 };
 
 type FilterControlsProps = {
@@ -42,6 +44,7 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 					join={facet.join}
 					onEdit={facet.onEdit}
 					onClear={facet.onClear}
+					className={facet.className}
 				/>
 			))}
 		</div>

@@ -15,15 +15,18 @@ type FilterSummaryPillProps = {
 	join: (labels: string[]) => string;
 	onEdit: () => void;
 	onClear: () => void;
+	// Escape hatch for a caller that needs to style this one pill
+	// differently from its siblings (e.g. hiding it at some breakpoint).
+	className?: string;
 };
 
 const MAX_VISIBLE_PICKS = 3;
 
-export default function FilterSummaryPill({ label, picks, join, onEdit, onClear }: FilterSummaryPillProps) {
+export default function FilterSummaryPill({ label, picks, join, onEdit, onClear, className }: FilterSummaryPillProps) {
 	const overflow = picks.length - MAX_VISIBLE_PICKS;
 
 	return (
-		<div className={styles.pillFilled}>
+		<div className={`${styles.pillFilled} ${className ?? ''}`}>
 			<button type="button" className={styles.pillFilledMain} onClick={onEdit}>
 				<Funnel size={16} weight="regular" aria-hidden="true" />
 				<span className={styles.pillFilledTextGroup}>

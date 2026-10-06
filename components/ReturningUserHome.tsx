@@ -131,6 +131,11 @@ export default function ReturningUserHome() {
 									join: labels => labels.join(' · '),
 									onEdit: openFilters,
 									onClear: () => setMoodFilter(EMPTY_MOOD_FILTER),
+									// Hidden on desktop (see ReturningUserHome.module.css) — the
+									// mood toggle grid above already shows picked mood state
+									// directly there; only mobile (where that grid is hidden)
+									// needs this chip for it.
+									className: styles.moodChip,
 								},
 								{
 									key: 'genre',
