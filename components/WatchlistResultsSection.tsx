@@ -4,16 +4,18 @@ import { useMemo, useState } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useRevealList } from '@/lib/hooks/useRevealList';
 import {
+	EMPTY_PROVIDER_FILTER,
 	QUEUE_SORT_OPTIONS,
-	isMoodFilterActive,
-	matchedMoodTags,
 	pickedMoodLabels,
+	type GenreFilter,
 	type MoodFilter,
+	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import FilmGridCard from './FilmGridCard';
+import { matchedRowTags } from './FilmRow';
 import ShowMoreButton from './ShowMoreButton';
 import SortMenu from './SortMenu';
 import styles from './WatchlistResultsSection.module.css';
@@ -22,28 +24,38 @@ const PAGE_SIZE = 12;
 
 // Stable identity across renders — deriveWatchlistQueue takes this to know
 // which watched entries are mid-undo-window (see WatchlistPanel), a concept
-// this read-only landing-page grid has no equivalent of.
+// this read-only grid has no equivalent of.
 const EMPTY_PENDING_WATCHED_IDS: Set<number> = new Set();
+const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
 	moodFilter: MoodFilter;
+	// Both default to "off" — a caller that only ever filters by mood (the
+	// old behavior) doesn't need to pass either.
+	genreFilter?: GenreFilter;
+	providerFilter?: ProviderFilter;
 };
 
-export default function WatchlistResultsSection({ watchlist, moodFilter }: WatchlistResultsSectionProps) {
+export default function WatchlistResultsSection({
+	watchlist,
+	moodFilter,
+	genreFilter = EMPTY_GENRE_FILTER,
+	providerFilter = EMPTY_PROVIDER_FILTER,
+}: WatchlistResultsSectionProps) {
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
 
 	const { queue } = useMemo(
-		() => deriveWatchlistQueue(watchlist, moodFilter, [], '', sortMode, EMPTY_PENDING_WATCHED_IDS),
-		[watchlist, moodFilter, sortMode]
+		() => deriveWatchlistQueue(watchlist, moodFilter, genreFilter, '', sortMode, EMPTY_PENDING_WATCHED_IDS, providerFilter),
+		[watchlist, moodFilter, genreFilter, providerFilter, sortMode]
 	);
 
 	const sortLabel = QUEUE_SORT_OPTIONS.find(option => option.id === sortMode)?.label;
 
-	// Remounts (resetting pagination to page 1) whenever the mood picks or
-	// sort change — a stale "page 3" of a now completely different filtered
-	// set reads as broken.
-	const paginationKey = `${pickedMoodLabels(moodFilter).join(',')}|${sortMode}`;
+	// Remounts (resetting pagination to page 1) whenever the filters or sort
+	// change — a stale "page 3" of a now completely different filtered set
+	// reads as broken.
+	const paginationKey = `${pickedMoodLabels(moodFilter).join(',')}|${genreFilter.join(',')}|${providerFilter.enabled}:${providerFilter.ids.join(',')}|${sortMode}`;
 
 	return (
 		<section className={styles.section}>
@@ -58,7 +70,7 @@ export default function WatchlistResultsSection({ watchlist, moodFilter }: Watch
 				</div>
 				<SortMenu label="Sort results" options={QUEUE_SORT_OPTIONS} selected={sortMode} onChange={setSortMode} />
 			</div>
-			<PaginatedGrid key={paginationKey} queue={queue} moodFilter={moodFilter} />
+			<PaginatedGrid key={paginationKey} queue={queue} moodFilter={moodFilter} genreFilter={genreFilter} />
 		</section>
 	);
 }
@@ -66,13 +78,14 @@ export default function WatchlistResultsSection({ watchlist, moodFilter }: Watch
 type PaginatedGridProps = {
 	queue: WatchlistEntry[];
 	moodFilter: MoodFilter;
+	genreFilter: GenreFilter;
 };
 
-function PaginatedGrid({ queue, moodFilter }: PaginatedGridProps) {
+function PaginatedGrid({ queue, moodFilter, genreFilter }: PaginatedGridProps) {
 	const { visible, hiddenCount, reveal } = useRevealList(queue, () => false, PAGE_SIZE, PAGE_SIZE);
 
 	if (queue.length === 0) {
-		return <p className={styles.empty}>No films match these moods. Try clearing a filter.</p>;
+		return <p className={styles.empty}>No films match these filters. Try clearing one.</p>;
 	}
 
 	return (
@@ -86,7 +99,7 @@ function PaginatedGrid({ queue, moodFilter }: PaginatedGridProps) {
 							title={entry.title}
 							year={entry.year}
 							runtime={entry.runtime}
-							tags={isMoodFilterActive(moodFilter) ? matchedMoodTags(entry, moodFilter) : []}
+							tags={matchedRowTags(entry, moodFilter, genreFilter)}
 						/>
 					</li>
 				))}
@@ -94,7 +107,7 @@ function PaginatedGrid({ queue, moodFilter }: PaginatedGridProps) {
 			<div className={styles.footer}>
 				<span className={styles.counter}>Showing {visible.length} of {queue.length}</span>
 				<ShowMoreButton hiddenCount={hiddenCount} step={PAGE_SIZE} onClick={reveal} />
-				{hiddenCount > 0 && <p className={styles.hint}>Too many? Pick another mood to narrow these down.</p>}
+				{hiddenCount > 0 && <p className={styles.hint}>Too many? Pick another filter to narrow these down.</p>}
 			</div>
 		</>
 	);
