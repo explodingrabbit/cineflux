@@ -3,10 +3,8 @@
 import { useMemo, useState } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { useRevealList } from '@/lib/hooks/useRevealList';
 import {
 	EMPTY_PROVIDER_FILTER,
-	pickedMoodLabels,
 	type GenreFilter,
 	type MoodFilter,
 	type ProviderFilter,
@@ -16,11 +14,8 @@ import {
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import FilmGridCard from './FilmGridCard';
 import { matchedRowTags } from './FilmRow';
-import ShowMoreButton from './ShowMoreButton';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
-
-const PAGE_SIZE = 12;
 
 // Stable identity across renders — deriveWatchlistQueue takes this to know
 // which watched entries are mid-undo-window (see WatchlistPanel), a concept
@@ -56,11 +51,6 @@ export default function WatchlistResultsSection({
 		[watchlist, moodFilter, genreFilter, providerFilter, debouncedSearchQuery, sortMode]
 	);
 
-	// Remounts (resetting pagination to page 1) whenever the filters, search,
-	// or sort change — a stale "page 3" of a now completely different
-	// filtered set reads as broken.
-	const paginationKey = `${pickedMoodLabels(moodFilter).join(',')}|${genreFilter.join(',')}|${providerFilter.enabled}:${providerFilter.ids.join(',')}|${debouncedSearchQuery}|${sortMode}`;
-
 	return (
 		<section className={styles.section}>
 			<WatchlistSearchSortBar
@@ -72,45 +62,24 @@ export default function WatchlistResultsSection({
 				sortMode={sortMode}
 				onSortChange={setSortMode}
 			/>
-			<PaginatedGrid key={paginationKey} queue={queue} moodFilter={moodFilter} genreFilter={genreFilter} />
+			{queue.length === 0 ? (
+				<p className={styles.empty}>No films match. Try a different search or filter.</p>
+			) : (
+				<ul className={styles.grid}>
+					{queue.map(entry => (
+						<li key={entry.filmId}>
+							<FilmGridCard
+								href={buildFilmPath(entry.filmId, entry.title)}
+								posterPath={entry.posterPath}
+								title={entry.title}
+								year={entry.year}
+								runtime={entry.runtime}
+								tags={matchedRowTags(entry, moodFilter, genreFilter)}
+							/>
+						</li>
+					))}
+				</ul>
+			)}
 		</section>
-	);
-}
-
-type PaginatedGridProps = {
-	queue: WatchlistEntry[];
-	moodFilter: MoodFilter;
-	genreFilter: GenreFilter;
-};
-
-function PaginatedGrid({ queue, moodFilter, genreFilter }: PaginatedGridProps) {
-	const { visible, hiddenCount, reveal } = useRevealList(queue, () => false, PAGE_SIZE, PAGE_SIZE);
-
-	if (queue.length === 0) {
-		return <p className={styles.empty}>No films match. Try a different search or filter.</p>;
-	}
-
-	return (
-		<>
-			<ul className={styles.grid}>
-				{visible.map(entry => (
-					<li key={entry.filmId}>
-						<FilmGridCard
-							href={buildFilmPath(entry.filmId, entry.title)}
-							posterPath={entry.posterPath}
-							title={entry.title}
-							year={entry.year}
-							runtime={entry.runtime}
-							tags={matchedRowTags(entry, moodFilter, genreFilter)}
-						/>
-					</li>
-				))}
-			</ul>
-			<div className={styles.footer}>
-				<span className={styles.counter}>Showing {visible.length} of {queue.length}</span>
-				<ShowMoreButton hiddenCount={hiddenCount} step={PAGE_SIZE} onClick={reveal} />
-				{hiddenCount > 0 && <p className={styles.hint}>Too many? Pick another filter to narrow these down.</p>}
-			</div>
-		</>
 	);
 }
