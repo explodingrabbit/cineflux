@@ -64,7 +64,6 @@ export default function WatchlistResultsSection({
 	return (
 		<section className={styles.section}>
 			<WatchlistSearchSortBar
-				id="watchlist-results-search"
 				searchQuery={searchQuery}
 				onSearchChange={setSearchQuery}
 				queueBeforeSearchCount={queueBeforeSearch.length}

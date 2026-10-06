@@ -301,7 +301,6 @@ export default function WatchlistPanel() {
 			{watchlist.length > 0 && (
 				<div className={styles.toolbarWrapper}>
 					<WatchlistSearchSortBar
-						id="watchlist-search"
 						searchQuery={searchQuery}
 						onSearchChange={setSearchQuery}
 						queueBeforeSearchCount={queueBeforeSearch.length}

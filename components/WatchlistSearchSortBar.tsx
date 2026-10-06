@@ -7,10 +7,6 @@ import SortMenu from './SortMenu';
 import styles from './WatchlistSearchSortBar.module.css';
 
 type WatchlistSearchSortBarProps = {
-	// Must be unique per mounted instance — the Watchlist dialog is globally
-	// mounted, so a caller rendering this alongside it (e.g. the returning-
-	// user landing page) needs its own id to avoid a duplicate DOM id.
-	id: string;
 	searchQuery: string;
 	onSearchChange: (value: string) => void;
 	// The count before the search box narrows things further — folded into
@@ -29,7 +25,6 @@ type WatchlistSearchSortBarProps = {
 // dialog's bleed-to-the-edges strip (border/background) wraps it in its own
 // class rather than that living here, since the landing page wants neither.
 export default function WatchlistSearchSortBar({
-	id,
 	searchQuery,
 	onSearchChange,
 	queueBeforeSearchCount,
@@ -45,7 +40,6 @@ export default function WatchlistSearchSortBar({
 	return (
 		<div className={styles.toolbar}>
 			<SearchField
-				id={id}
 				label="Search watchlist"
 				value={searchQuery}
 				onChange={onSearchChange}
