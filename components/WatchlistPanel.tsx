@@ -6,7 +6,6 @@ import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useLocalStorageState } from '@/lib/hooks/useLocalStorageState';
-import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -16,16 +15,14 @@ import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
 import FilmRow, { matchedRowTags } from './FilmRow';
 import FilterControls from './FilterControls';
-import SearchField from './SearchField';
-import SortMenu from './SortMenu';
 import Spinner from './Spinner';
 import WatchlistFilterPanels from './WatchlistFilterPanels';
+import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	EMPTY_MOOD_FILTER,
 	EMPTY_PROVIDER_FILTER,
-	QUEUE_SORT_OPTIONS,
 	formatRelativeAddedAt,
 	formatRuntime,
 	genreCountsForWatchlist,
@@ -82,10 +79,6 @@ export default function WatchlistPanel() {
 	// (and jump the scroll position) on every keystroke.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
-	// Below this width the toolbar has no room for both the search box and a
-	// separate "X of Y films" count — the count folds into the search
-	// placeholder instead (see the toolbar JSX below).
-	const isMobile = useMediaQuery('(max-width: 768px)');
 	// Set right before an interaction that removes a row a screen reader/
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
@@ -306,18 +299,17 @@ export default function WatchlistPanel() {
 				/>
 			</div>
 			{watchlist.length > 0 && (
-				<div className={styles.toolbar}>
-					<SearchField
+				<div className={styles.toolbarWrapper}>
+					<WatchlistSearchSortBar
 						id="watchlist-search"
-						label="Search watchlist"
-						value={searchQuery}
-						onChange={setSearchQuery}
-						placeholder={isMobile ? `Search ${queueBeforeSearch.length} films` : 'Search by title or year'}
+						searchQuery={searchQuery}
+						onSearchChange={setSearchQuery}
+						queueBeforeSearchCount={queueBeforeSearch.length}
+						matchCount={queue.length}
+						totalCount={watchlist.length}
+						sortMode={sortMode}
+						onSortChange={setSortMode}
 					/>
-					<span className={styles.toolbarCount}>
-						{queue.length} of {watchlist.length} films
-					</span>
-					<SortMenu label="Sort watchlist" options={QUEUE_SORT_OPTIONS} selected={sortMode} onChange={setSortMode} />
 				</div>
 			)}
 			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>

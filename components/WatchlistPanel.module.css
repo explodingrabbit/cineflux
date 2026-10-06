@@ -9,31 +9,16 @@
 /* Bleeds edge-to-edge to cancel DialogPanel's own 1rem padding, same trick
    as .footer/.filtersFooter below — but no border-radius (this bar isn't
    flush against a panel corner) and a border on both edges (the bottom bars
-   only need border-top, since the panel's own border closes their far edge). */
-.toolbar {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
+   only need border-top, since the panel's own border closes their far edge).
+   Just the chrome around WatchlistSearchSortBar — its own layout/count
+   styling lives in that component's module, since a caller without a
+   dialog to bleed against (the landing page) doesn't want this wrapper. */
+.toolbarWrapper {
 	margin: 0 -1rem;
 	padding: 0.75rem 1rem;
 	border-top: 1px solid var(--color-ink-700);
 	border-bottom: 1px solid var(--color-ink-700);
 	background: var(--color-ink-900);
-}
-
-.toolbarCount {
-	flex-shrink: 0;
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
-	white-space: nowrap;
-}
-
-@media (max-width: 768px) {
-	/* No room for both the search box and this count — the count folds into
-	   the search placeholder instead (see WatchlistPanel.tsx). */
-	.toolbarCount {
-		display: none;
-	}
 }
 
 .empty {

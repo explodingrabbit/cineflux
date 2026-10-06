@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useRevealList } from '@/lib/hooks/useRevealList';
 import {
 	EMPTY_PROVIDER_FILTER,
-	QUEUE_SORT_OPTIONS,
 	pickedMoodLabels,
 	type GenreFilter,
 	type MoodFilter,
@@ -17,7 +17,7 @@ import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import FilmGridCard from './FilmGridCard';
 import { matchedRowTags } from './FilmRow';
 import ShowMoreButton from './ShowMoreButton';
-import SortMenu from './SortMenu';
+import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
 
 const PAGE_SIZE = 12;
@@ -44,32 +44,35 @@ export default function WatchlistResultsSection({
 	providerFilter = EMPTY_PROVIDER_FILTER,
 }: WatchlistResultsSectionProps) {
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
+	const [searchQuery, setSearchQuery] = useState('');
+	// Same reasoning as WatchlistSearchSortBar's other owner, WatchlistPanel:
+	// the input itself stays bound to the raw, instant value so typing never
+	// feels laggy — only the actual filtering below reacts to the debounced
+	// value.
+	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 
-	const { queue } = useMemo(
-		() => deriveWatchlistQueue(watchlist, moodFilter, genreFilter, '', sortMode, EMPTY_PENDING_WATCHED_IDS, providerFilter),
-		[watchlist, moodFilter, genreFilter, providerFilter, sortMode]
+	const { queue, queueBeforeSearch } = useMemo(
+		() => deriveWatchlistQueue(watchlist, moodFilter, genreFilter, debouncedSearchQuery, sortMode, EMPTY_PENDING_WATCHED_IDS, providerFilter),
+		[watchlist, moodFilter, genreFilter, providerFilter, debouncedSearchQuery, sortMode]
 	);
 
-	const sortLabel = QUEUE_SORT_OPTIONS.find(option => option.id === sortMode)?.label;
-
-	// Remounts (resetting pagination to page 1) whenever the filters or sort
-	// change — a stale "page 3" of a now completely different filtered set
-	// reads as broken.
-	const paginationKey = `${pickedMoodLabels(moodFilter).join(',')}|${genreFilter.join(',')}|${providerFilter.enabled}:${providerFilter.ids.join(',')}|${sortMode}`;
+	// Remounts (resetting pagination to page 1) whenever the filters, search,
+	// or sort change — a stale "page 3" of a now completely different
+	// filtered set reads as broken.
+	const paginationKey = `${pickedMoodLabels(moodFilter).join(',')}|${genreFilter.join(',')}|${providerFilter.enabled}:${providerFilter.ids.join(',')}|${debouncedSearchQuery}|${sortMode}`;
 
 	return (
 		<section className={styles.section}>
-			<div className={styles.heading}>
-				<div className={styles.headingText}>
-					<h2 className={styles.count}>
-						{queue.length} film{queue.length === 1 ? '' : 's'} match{queue.length === 1 ? 'es' : ''}
-					</h2>
-					<p className={styles.subtext}>
-						From {watchlist.length} on your watchlist, {sortMode === 'best' ? 'best matches first' : `sorted by ${sortLabel?.toLowerCase()}`}
-					</p>
-				</div>
-				<SortMenu label="Sort results" options={QUEUE_SORT_OPTIONS} selected={sortMode} onChange={setSortMode} />
-			</div>
+			<WatchlistSearchSortBar
+				id="watchlist-results-search"
+				searchQuery={searchQuery}
+				onSearchChange={setSearchQuery}
+				queueBeforeSearchCount={queueBeforeSearch.length}
+				matchCount={queue.length}
+				totalCount={watchlist.length}
+				sortMode={sortMode}
+				onSortChange={setSortMode}
+			/>
 			<PaginatedGrid key={paginationKey} queue={queue} moodFilter={moodFilter} genreFilter={genreFilter} />
 		</section>
 	);
@@ -85,7 +88,7 @@ function PaginatedGrid({ queue, moodFilter, genreFilter }: PaginatedGridProps) {
 	const { visible, hiddenCount, reveal } = useRevealList(queue, () => false, PAGE_SIZE, PAGE_SIZE);
 
 	if (queue.length === 0) {
-		return <p className={styles.empty}>No films match these filters. Try clearing one.</p>;
+		return <p className={styles.empty}>No films match. Try a different search or filter.</p>;
 	}
 
 	return (
