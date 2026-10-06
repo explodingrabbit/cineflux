@@ -2,6 +2,7 @@
 
 import { Funnel } from '@phosphor-icons/react';
 import FilterSummaryPill from './FilterSummaryPill';
+import HorizontalScrollRow from './HorizontalScrollRow';
 import styles from './FilterControls.module.css';
 
 type FilterFacet = {
@@ -35,7 +36,7 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 	}
 
 	return (
-		<div className={styles.pillRow}>
+		<HorizontalScrollRow className={styles.pillRow}>
 			{active.map(facet => (
 				<FilterSummaryPill
 					key={facet.key}
@@ -47,6 +48,6 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 					className={facet.className}
 				/>
 			))}
-		</div>
+		</HorizontalScrollRow>
 	);
 }
