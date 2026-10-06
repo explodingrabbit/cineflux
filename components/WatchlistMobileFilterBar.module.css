@@ -1,0 +1,53 @@
+.bar {
+	display: none;
+}
+
+/* The mood toggle grid shown inline above this width doesn't have room on a
+   phone, so this fixed bottom bar stands in for it instead — same 768px
+   breakpoint ReturningUserHome.module.css hides that inline section at. */
+@media (max-width: 768px) {
+	.bar {
+		display: flex;
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 5;
+		padding: 1rem;
+		padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+.moodIcon {
+	flex-shrink: 0;
+}
+
+.moodText {
+	/* Grows to fill the Button's row past the icon, rather than sitting
+	   centered as a fixed-size block — lets moodSubtitle's own ellipsis
+	   below actually have a bounded width to truncate against. */
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.125rem;
+	text-align: left;
+}
+
+.moodTitle {
+	font-size: 0.95rem;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.moodSubtitle {
+	width: 100%;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.2;
+	color: color-mix(in oklch, var(--color-on-accent) 70%, transparent);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

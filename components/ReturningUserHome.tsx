@@ -17,7 +17,9 @@ import {
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import PageHeading from './PageHeading';
+import styles from './ReturningUserHome.module.css';
 import WatchlistFiltersDialog from './WatchlistFiltersDialog';
+import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
 import WatchlistMoodFilterBar from './WatchlistMoodFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
 
@@ -87,12 +89,14 @@ export default function ReturningUserHome() {
 			    FilterSection the first child of ITS parent, so its :first-child
 			    rule still strips its top border/margin even though PageHeading
 			    now comes before it in <main>. */}
-			<div>
-				<WatchlistMoodFilterBar
-					moodFilter={moodFilter}
-					onChange={setMoodFilter}
-					onMoreFilters={openFilters}
-				/>
+			<div className={styles.content}>
+				<div className={styles.moodBarWrapper}>
+					<WatchlistMoodFilterBar
+						moodFilter={moodFilter}
+						onChange={setMoodFilter}
+						onMoreFilters={openFilters}
+					/>
+				</div>
 				<WatchlistResultsSection
 					watchlist={watchlist}
 					moodFilter={moodFilter}
@@ -100,6 +104,7 @@ export default function ReturningUserHome() {
 					providerFilter={providerFilter}
 				/>
 			</div>
+			<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}
 				onClose={() => setIsFiltersOpen(false)}
