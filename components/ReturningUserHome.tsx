@@ -63,6 +63,10 @@ export default function ReturningUserHome() {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
+	// Same definition as the header's own Watchlist badge count (see
+	// FilmHeaderBar) — watched films don't need attention.
+	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
+
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
 	// Only for the filters dialog's own "N of M films match" footer —
@@ -83,7 +87,7 @@ export default function ReturningUserHome() {
 		<>
 			<PageHeading
 				title="What to watch?"
-				subtitle={`${watchlist.length} film${watchlist.length === 1 ? '' : 's'} on your watchlist`}
+				subtitle={`${unwatchedCount} unwatched film${unwatchedCount === 1 ? '' : 's'} on your watchlist`}
 			/>
 			{/* A real DOM wrapper, not a Fragment — keeps WatchlistMoodFilterBar's
 			    FilterSection the first child of ITS parent, so its :first-child
