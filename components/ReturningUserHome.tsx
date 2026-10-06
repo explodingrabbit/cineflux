@@ -1,13 +1,20 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { FunnelIcon } from '@phosphor-icons/react';
 import { useLocalStorageState } from '@/lib/hooks/useLocalStorageState';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import {
+	EMPTY_MOOD_FILTER,
 	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
+	isMoodFilterActive,
 	isProviderFilter,
+	isProviderFilterActive,
+	joinWithOr,
+	pickedMoodLabels,
+	pickedProviderNames,
 	providerCountsForWatchlist,
 	useWatchlist,
 	useWatchlistMoodFilter,
@@ -16,6 +23,8 @@ import {
 } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
+import Button from './Button';
+import FilterControls from './FilterControls';
 import PageHeading from './PageHeading';
 import styles from './ReturningUserHome.module.css';
 import WatchlistFiltersDialog from './WatchlistFiltersDialog';
@@ -69,13 +78,18 @@ export default function ReturningUserHome() {
 
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
-	// Only for the filters dialog's own "N of M films match" footer —
-	// WatchlistResultsSection derives its own (sort-order-dependent) queue
-	// from the same filter state independently.
-	const { matchCount } = useMemo(
+	// matchCount is only for the filters dialog's own "N of M films match"
+	// footer (every entry matching the current filters, watched or not).
+	// queueBeforeSearch is the heading subtitle's own count below: just the
+	// unwatched entries matching those same filters, ignoring the results
+	// grid's own (separately debounced) search text — WatchlistResultsSection
+	// derives its own, sort-order-dependent queue from the same filter state
+	// independently.
+	const { matchCount, queueBeforeSearch } = useMemo(
 		() => deriveWatchlistQueue(watchlist, moodFilter, genreFilter, '', 'best', EMPTY_PENDING_WATCHED_IDS, providerFilter),
 		[watchlist, moodFilter, genreFilter, providerFilter]
 	);
+	const filteredUnwatchedCount = queueBeforeSearch.length;
 
 	const openFilters = () => {
 		captureScrollPosition();
@@ -83,11 +97,19 @@ export default function ReturningUserHome() {
 		setIsFiltersOpen(true);
 	};
 
+	const handleClearAllFilters = () => {
+		setMoodFilter(EMPTY_MOOD_FILTER);
+		setGenreFilter([]);
+		setProviderFilter(EMPTY_PROVIDER_FILTER);
+	};
+
+	const hasActiveFilters = isMoodFilterActive(moodFilter) || genreFilter.length > 0 || isProviderFilterActive(providerFilter);
+
 	return (
 		<>
 			<PageHeading
 				title="What to watch?"
-				subtitle={`${unwatchedCount} unwatched film${unwatchedCount === 1 ? '' : 's'} on your watchlist`}
+				subtitle={`${filteredUnwatchedCount} of ${unwatchedCount} unwatched film${unwatchedCount === 1 ? '' : 's'}`}
 			/>
 			{/* A real DOM wrapper, not a Fragment — keeps WatchlistMoodFilterBar's
 			    FilterSection the first child of ITS parent, so its :first-child
@@ -95,11 +117,56 @@ export default function ReturningUserHome() {
 			    now comes before it in <main>. */}
 			<div className={styles.content}>
 				<div className={styles.moodBarWrapper}>
-					<WatchlistMoodFilterBar
-						moodFilter={moodFilter}
-						onChange={setMoodFilter}
-						onMoreFilters={openFilters}
-					/>
+					<WatchlistMoodFilterBar moodFilter={moodFilter} onChange={setMoodFilter} />
+				</div>
+				<div className={styles.filterBar}>
+					{hasActiveFilters && (
+						<FilterControls
+							onEditAny={openFilters}
+							facets={[
+								{
+									key: 'mood',
+									label: 'Mood',
+									picks: pickedMoodLabels(moodFilter),
+									join: labels => labels.join(' · '),
+									onEdit: openFilters,
+									onClear: () => setMoodFilter(EMPTY_MOOD_FILTER),
+								},
+								{
+									key: 'genre',
+									label: 'Genre',
+									picks: genreFilter,
+									join: joinWithOr,
+									onEdit: openFilters,
+									onClear: () => setGenreFilter([]),
+								},
+								{
+									key: 'providers',
+									label: 'Watch providers',
+									picks: pickedProviderNames(providerFilter, providerCounts),
+									join: joinWithOr,
+									onEdit: openFilters,
+									onClear: () => setProviderFilter(prev => ({ ...prev, ids: [] })),
+								},
+							]}
+						/>
+					)}
+					{/* Hidden on mobile (see ReturningUserHome.module.css) — the fixed
+					    bottom bar (WatchlistMobileFilterBar) is that viewport's own
+					    entry point into the filters dialog instead. */}
+					<div className={styles.actions}>
+						<button
+							type="button"
+							className={styles.clear}
+							disabled={!hasActiveFilters}
+							onClick={handleClearAllFilters}
+						>
+							Clear
+						</button>
+						<Button size="sm" icon={<FunnelIcon size={16} weight="regular" aria-hidden="true" />} onClick={openFilters}>
+							More filters
+						</Button>
+					</div>
 				</div>
 				<WatchlistResultsSection
 					watchlist={watchlist}
