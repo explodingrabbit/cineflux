@@ -2,7 +2,16 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { WatchlistProvider } from '@/lib/watchlist';
+import {
+	isGenreFilterActive,
+	isMoodFilterActive,
+	matchedGenreLabels,
+	matchedMoodTags,
+	type GenreFilter,
+	type MoodFilter,
+	type WatchlistEntry,
+	type WatchlistProvider,
+} from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 //import ProviderLogo from './ProviderLogo';
 import Tag from './Tag';
@@ -23,6 +32,19 @@ export type FilmRowTag = {
 	// entirely for tags with no such notion (e.g. genre).
 	strength?: number;
 };
+
+// Why a watchlist entry matched the current mood/genre filters, as the tag
+// chips FilmRow/FilmGridCard already know how to render — shared so every
+// place that lists filtered watchlist entries (the Watchlist dialog, the
+// returning-user landing page) builds the same tags the same way.
+export const matchedRowTags = (entry: WatchlistEntry, moodFilter: MoodFilter, genreFilter: GenreFilter): FilmRowTag[] => [
+	...(isMoodFilterActive(moodFilter)
+		? matchedMoodTags(entry, moodFilter).map(({ label, strength }) => ({ label, strength }))
+		: []),
+	...(isGenreFilterActive(genreFilter)
+		? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'muted' as const }))
+		: []),
+];
 
 export type FilmRowAction = {
 	icon: ReactNode;

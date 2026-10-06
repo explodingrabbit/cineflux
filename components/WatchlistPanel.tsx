@@ -14,7 +14,7 @@ import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
-import FilmRow, { type FilmRowTag } from './FilmRow';
+import FilmRow, { matchedRowTags } from './FilmRow';
 import FilterControls from './FilterControls';
 import GenreFilterPanel from './GenreFilterPanel';
 import MoodFilterPanel from './MoodFilterPanel';
@@ -31,12 +31,8 @@ import {
 	formatRelativeAddedAt,
 	formatRuntime,
 	genreCountsForWatchlist,
-	isGenreFilterActive,
-	isMoodFilterActive,
 	isProviderFilter,
 	joinWithOr,
-	matchedGenreLabels,
-	matchedMoodTags,
 	matchedProviders,
 	pickedMoodLabels,
 	pickedProviderNames,
@@ -163,14 +159,7 @@ export default function WatchlistPanel() {
 		setProviderFilter(EMPTY_PROVIDER_FILTER);
 	};
 
-	const rowTags = (entry: WatchlistEntry): FilmRowTag[] => [
-		...(isMoodFilterActive(moodFilter)
-			? matchedMoodTags(entry, moodFilter).map(({ label, strength }) => ({ label, strength }))
-			: []),
-		...(isGenreFilterActive(genreFilter)
-			? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'muted' as const }))
-			: []),
-	];
+	const rowTags = (entry: WatchlistEntry) => matchedRowTags(entry, moodFilter, genreFilter);
 
 	const renderQueueRow = (entry: WatchlistEntry) => {
 		const isPending = pendingWatchedIds.has(entry.filmId);
