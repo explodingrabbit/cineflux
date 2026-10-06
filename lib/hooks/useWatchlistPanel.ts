@@ -14,10 +14,11 @@ type WatchlistPanelState = {
 };
 
 // Module-level singleton, same pattern as useWatchlist's own store — the
-// Watchlist dialog can now be opened from more than one place in the tree
-// (the header's Watchlist button, and the landing page's "More filters"
-// button), so "is it open" and "which view" can no longer live as local
-// state owned by whichever component happens to render <WatchlistPanel>.
+// Watchlist dialog is globally mounted (in FilmHeaderBar) rather than owned
+// by whichever component wants to open it, so "is it open" and "which view"
+// have to live outside any one component's local state. `view` itself is
+// also driven from inside WatchlistPanel's own UI (its facet pills' "edit"
+// buttons switch it to 'filters' via setView, not via a fresh open() call).
 let state: WatchlistPanelState = { isOpen: false, view: 'list', scrollY: 0 };
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
