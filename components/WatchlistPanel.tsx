@@ -16,12 +16,10 @@ import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
 import FilmRow, { matchedRowTags } from './FilmRow';
 import FilterControls from './FilterControls';
-import GenreFilterPanel from './GenreFilterPanel';
-import MoodFilterPanel from './MoodFilterPanel';
-import ProviderFilterPanel from './ProviderFilterPanel';
 import SearchField from './SearchField';
 import SortMenu from './SortMenu';
 import Spinner from './Spinner';
+import WatchlistFilterPanels from './WatchlistFilterPanels';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
@@ -147,7 +145,6 @@ export default function WatchlistPanel() {
 	// PathSection's horizontal strip, just toggled on scrollTop/scrollHeight
 	// instead of scrollLeft/scrollWidth.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
-	const { ref: filtersBodyRef, atStart: filtersBodyAtStart, atEnd: filtersBodyAtEnd } = useScrollEdges<HTMLDivElement>('y');
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
@@ -253,19 +250,19 @@ export default function WatchlistPanel() {
 					</button>
 				} */
 			>
-				<div className={styles.filtersBody} ref={filtersBodyRef} data-at-start={filtersBodyAtStart} data-at-end={filtersBodyAtEnd}>
-					<MoodFilterPanel filter={moodFilter} onChange={setMoodFilter} />
-					<GenreFilterPanel genreCounts={genreCounts} selected={genreFilter} onChange={setGenreFilter} />
-					<ProviderFilterPanel providerCounts={providerCounts} filter={providerFilter} onChange={setProviderFilter} />
-				</div>
-				<div className={styles.filtersFooter}>
-					<span className={styles.filtersFooterCount}>
-						{matchCount} of {watchlist.length} films match
-					</span>
-					<Button commit onClick={() => setViewMode('list')}>
-						Show {matchCount} films
-					</Button>
-				</div>
+				<WatchlistFilterPanels
+					moodFilter={moodFilter}
+					onMoodChange={setMoodFilter}
+					genreFilter={genreFilter}
+					onGenreChange={setGenreFilter}
+					genreCounts={genreCounts}
+					providerFilter={providerFilter}
+					onProviderChange={setProviderFilter}
+					providerCounts={providerCounts}
+					matchCount={matchCount}
+					totalCount={watchlist.length}
+					onConfirm={() => setViewMode('list')}
+				/>
 			</DialogPanel>
 		);
 	}
