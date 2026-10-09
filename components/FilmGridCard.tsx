@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { formatRuntime } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 import FilmRowTags from './FilmRowTags';
+import PosterWatchedToggle from './PosterWatchedToggle';
 import type { FilmRowTag } from './FilmRow';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmGridCard.module.css';
@@ -21,6 +22,8 @@ type FilmGridCardProps = {
 	// its one caller. Skips lazy-loading and preloads the poster instead,
 	// since it's already on screen at first paint rather than scrolled to.
 	priority?: boolean;
+	watched?: boolean;
+	onToggleWatched?: () => void;
 };
 
 // Matches WatchlistResultsSection.module.css's own .grid breakpoints (6/4/2
@@ -34,7 +37,19 @@ const POSTER_SIZES = '(max-width: 640px) 45vw, (max-width: 1024px) 23vw, 180px';
 // title/year only, no tags) don't cover between them. Reuses the same
 // pieces both of those already reuse (FilmPoster, Tag/MoodTag) rather than
 // duplicating their markup.
-export default function FilmGridCard({ href, posterPath, title, year, runtime, status, tags, onClick, priority }: FilmGridCardProps) {
+export default function FilmGridCard({
+	href,
+	posterPath,
+	title,
+	year,
+	runtime,
+	status,
+	tags,
+	onClick,
+	priority,
+	watched,
+	onToggleWatched,
+}: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
 
 	return (
@@ -49,6 +64,19 @@ export default function FilmGridCard({ href, posterPath, title, year, runtime, s
 				className={styles.poster}
 				sizes={POSTER_SIZES}
 				priority={priority}
+				overlay={(
+					<>
+						{watched && <span className={styles.scrim} aria-hidden="true" />}
+						{onToggleWatched && (
+							<PosterWatchedToggle
+								checked={Boolean(watched)}
+								label={watched ? `Mark ${title} as unwatched` : `Mark ${title} as watched`}
+								onChange={onToggleWatched}
+								className={styles.watchedToggle}
+							/>
+						)}
+					</>
+				)}
 			/>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Image from 'next/image';
 import WatchStatusBadge, { type WatchStatus } from './WatchStatusBadge';
 import styles from './FilmPoster.module.css';
@@ -10,6 +11,12 @@ type FilmPosterProps = {
 	posterSize: 92 | 154 | 342 | 500;
 	status?: WatchStatus;
 	className?: string;
+	// Layered over the poster after the status badge, inside the same
+	// relative-positioned, container-queried wrapper — e.g. a hover-reveal
+	// control a caller wants anchored to the poster itself rather than its
+	// own, larger layout (see FilmGridCard's watched checkbox). This
+	// component stays agnostic to what that overlay actually is.
+	overlay?: ReactNode;
 	// Passed straight through to next/image — a caller rendering many
 	// posters in a responsive grid supplies this so the browser requests an
 	// appropriately-sized source per breakpoint instead of guessing from the
@@ -43,6 +50,7 @@ export default function FilmPoster({
 	posterSize,
 	status,
 	className,
+	overlay,
 	sizes,
 	loading = 'lazy',
 	priority,
@@ -62,6 +70,7 @@ export default function FilmPoster({
 				className={styles.image}
 			/>
 			{status && <WatchStatusBadge status={status} />}
+			{overlay}
 		</span>
 	);
 }

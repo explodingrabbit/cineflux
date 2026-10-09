@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
@@ -13,10 +13,9 @@ import {
 	pickedMoodLabels,
 	pickedProviderNames,
 	providerCountsForWatchlist,
-	useWatchlist,
 } from '@/lib/watchlist';
 import { deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
-import { useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
+import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import Button from './Button';
 import FilterControls from './FilterControls';
 import PageHeading from './PageHeading';
@@ -26,17 +25,12 @@ import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
 import WatchlistMoodFilterBar from './WatchlistMoodFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
 
-// deriveWatchlistQueue takes this to know which watched entries are
-// mid-undo-window (see WatchlistPanel) — a concept the match count below,
-// used only for the filters dialog's own footer, has no equivalent of.
-const EMPTY_PENDING_WATCHED_IDS: Set<number> = new Set();
-
 // The landing page for a returning visitor — someone who's already saved
 // something to their watchlist. Rendered at '/' by app/page.tsx's
 // dispatcher, which only mounts this once watchlist.length > 0, so this
 // component doesn't need its own empty-watchlist guard.
 export default function ReturningUserHome() {
-	const { watchlist } = useWatchlist();
+	const { watchlist, markWatched, markUnwatched } = useSyncedWatchlist();
 	const {
 		moodFilter,
 		setMoodFilter,
@@ -68,15 +62,45 @@ export default function ReturningUserHome() {
 
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
+
+	// A film the results grid's own checkbox just marked watched: kept here
+	// (rather than in WatchlistResultsSection, which doesn't own the filters)
+	// so it can stay in queueBeforeSearch below despite now being watched,
+	// until the mood/genre/provider filters themselves change — unlike
+	// WatchlistPanel's own pending-watched state, this has no timer; nothing
+	// evicts an id except that reset.
+	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
+	useEffect(() => {
+		setPendingWatchedIds(new Set());
+	}, [moodFilter, genreFilter, providerFilter]);
+
+	const handleToggleWatched = (filmId: number) => {
+		const entry = watchlist.find(e => e.filmId === filmId);
+		if (!entry) return;
+		if (entry.watchedAt) {
+			markUnwatched(filmId);
+			setPendingWatchedIds(prev => {
+				if (!prev.has(filmId)) return prev;
+				const next = new Set(prev);
+				next.delete(filmId);
+				return next;
+			});
+		} else {
+			markWatched(filmId);
+			setPendingWatchedIds(prev => new Set(prev).add(filmId));
+		}
+	};
+
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).
 	// queueBeforeSearch is the heading subtitle's own count below: just the
-	// unwatched entries matching those same filters, ignoring the results
-	// grid's own (separately debounced) search text — passed down to
-	// WatchlistResultsSection so it isn't recomputed a second time there.
+	// unwatched (or pending-watched, see above) entries matching those same
+	// filters, ignoring the results grid's own (separately debounced) search
+	// text — passed down to WatchlistResultsSection so it isn't recomputed a
+	// second time there.
 	const { matchCount, queueBeforeSearch } = useMemo(
-		() => deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, EMPTY_PENDING_WATCHED_IDS, providerFilter),
-		[watchlist, moodFilter, genreFilter, providerFilter]
+		() => deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter),
+		[watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter]
 	);
 	const filteredUnwatchedCount = queueBeforeSearch.length;
 
@@ -175,6 +199,7 @@ export default function ReturningUserHome() {
 					moodFilter={moodFilter}
 					genreFilter={genreFilter}
 					queueBeforeSearch={queueBeforeSearch}
+					onToggleWatched={handleToggleWatched}
 				/>
 			</div>
 			<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />
