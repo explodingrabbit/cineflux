@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { isProviderIds, type ProviderFilter } from '@/lib/watchlist';
 import { useLocalStorageState } from './useLocalStorageState';
 
@@ -9,16 +8,17 @@ import { useLocalStorageState } from './useLocalStorageState';
 // own identical useLocalStorageState call under this same key, persisting
 // the whole {enabled, ids} object together.
 const PROVIDER_IDS_STORAGE_KEY = 'cineflux:watchlist-provider-filter';
+// Separate key, and separate useLocalStorageState entry, from the ids above
+// — per plans/filter-by-provider.md, which providers are picked is
+// remembered independently of whether the filter is actually switched on,
+// so a reset/clear of one is never forced to touch the other.
+const PROVIDER_ENABLED_STORAGE_KEY = 'cineflux:watchlist-provider-enabled';
 
-/**
- * Per plans/filter-by-provider.md: which providers are picked is remembered
- * independently of whether the filter is actually switched on. The picks
- * persist in localStorage; `enabled` doesn't — it starts fresh (off) each
- * session, same as the mood and genre filters.
- */
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
 export function useProviderFilter() {
 	const [ids, setIds] = useLocalStorageState<number[]>(PROVIDER_IDS_STORAGE_KEY, [], isProviderIds);
-	const [enabled, setEnabled] = useState(false);
+	const [enabled, setEnabled] = useLocalStorageState<boolean>(PROVIDER_ENABLED_STORAGE_KEY, false, isBoolean);
 
 	const providerFilter: ProviderFilter = { enabled, ids };
 

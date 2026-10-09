@@ -5,6 +5,8 @@ import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/re
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useGenreFilter } from '@/lib/hooks/useGenreFilter';
+import { useMoodFilter } from '@/lib/hooks/useMoodFilter';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useProviderFilter } from '@/lib/hooks/useProviderFilter';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
@@ -31,8 +33,6 @@ import {
 	pickedMoodLabels,
 	pickedProviderNames,
 	providerCountsForWatchlist,
-	useWatchlistMoodFilter,
-	type GenreFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
@@ -45,8 +45,8 @@ export default function WatchlistPanel() {
 	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
-	const [moodFilter, setMoodFilter] = useWatchlistMoodFilter();
-	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
+	const [moodFilter, setMoodFilter] = useMoodFilter();
+	const [genreFilter, setGenreFilter] = useGenreFilter();
 	const [providerFilter, setProviderFilter] = useProviderFilter();
 	// Sticky once true — the background provider refresh (and the region
 	// lookup it needs) only starts once this panel has actually been opened,

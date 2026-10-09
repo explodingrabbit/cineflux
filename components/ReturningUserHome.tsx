@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
+import { useGenreFilter } from '@/lib/hooks/useGenreFilter';
+import { useMoodFilter } from '@/lib/hooks/useMoodFilter';
 import { useProviderFilter } from '@/lib/hooks/useProviderFilter';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -16,8 +18,6 @@ import {
 	pickedProviderNames,
 	providerCountsForWatchlist,
 	useWatchlist,
-	useWatchlistMoodFilter,
-	type GenreFilter,
 } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
@@ -41,8 +41,8 @@ const EMPTY_PENDING_WATCHED_IDS: Set<number> = new Set();
 // component doesn't need its own empty-watchlist guard.
 export default function ReturningUserHome() {
 	const { watchlist } = useWatchlist();
-	const [moodFilter, setMoodFilter] = useWatchlistMoodFilter();
-	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
+	const [moodFilter, setMoodFilter] = useMoodFilter();
+	const [genreFilter, setGenreFilter] = useGenreFilter();
 	// Shared with WatchlistPanel.tsx's own filters view — picking a provider
 	// here or in the header's Watchlist dialog updates the same remembered
 	// selection either way.
