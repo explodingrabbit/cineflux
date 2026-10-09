@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
-import { useLocalStorageState } from '@/lib/hooks/useLocalStorageState';
+import { useProviderFilter } from '@/lib/hooks/useProviderFilter';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import {
@@ -10,7 +10,6 @@ import {
 	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
 	isMoodFilterActive,
-	isProviderFilter,
 	isProviderFilterActive,
 	joinWithOr,
 	pickedMoodLabels,
@@ -19,7 +18,6 @@ import {
 	useWatchlist,
 	useWatchlistMoodFilter,
 	type GenreFilter,
-	type ProviderFilter,
 } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
@@ -31,11 +29,6 @@ import WatchlistFiltersDialog from './WatchlistFiltersDialog';
 import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
 import WatchlistMoodFilterBar from './WatchlistMoodFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
-
-// Shared with WatchlistPanel.tsx's own filters view — picking a provider
-// here or in the header's Watchlist dialog updates the same remembered
-// selection either way.
-const PROVIDER_FILTER_STORAGE_KEY = 'cineflux:watchlist-provider-filter';
 
 // deriveWatchlistQueue takes this to know which watched entries are
 // mid-undo-window (see WatchlistPanel) — a concept the match count below,
@@ -50,13 +43,10 @@ export default function ReturningUserHome() {
 	const { watchlist } = useWatchlist();
 	const [moodFilter, setMoodFilter] = useWatchlistMoodFilter();
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
-	// Unlike moodFilter/genreFilter above, this one's meant to survive a
-	// reload, same rationale (and storage key) as WatchlistPanel's own.
-	const [providerFilter, setProviderFilter] = useLocalStorageState<ProviderFilter>(
-		PROVIDER_FILTER_STORAGE_KEY,
-		EMPTY_PROVIDER_FILTER,
-		isProviderFilter
-	);
+	// Shared with WatchlistPanel.tsx's own filters view — picking a provider
+	// here or in the header's Watchlist dialog updates the same remembered
+	// selection either way.
+	const [providerFilter, setProviderFilter] = useProviderFilter();
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 	// Sticky once true, same reasoning as WatchlistPanel's own `hasOpened` —

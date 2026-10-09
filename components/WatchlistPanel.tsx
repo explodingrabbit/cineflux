@@ -5,8 +5,8 @@ import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/re
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { useLocalStorageState } from '@/lib/hooks/useLocalStorageState';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
+import { useProviderFilter } from '@/lib/hooks/useProviderFilter';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
@@ -26,7 +26,6 @@ import {
 	formatRelativeAddedAt,
 	formatRuntime,
 	genreCountsForWatchlist,
-	isProviderFilter,
 	joinWithOr,
 	matchedProviders,
 	pickedMoodLabels,
@@ -34,14 +33,11 @@ import {
 	providerCountsForWatchlist,
 	useWatchlistMoodFilter,
 	type GenreFilter,
-	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
-
-const PROVIDER_FILTER_STORAGE_KEY = 'cineflux:watchlist-provider-filter';
 
 export default function WatchlistPanel() {
 	const { isOpen, view: viewMode, setView: setViewMode, close: onClose } = useWatchlistPanel();
@@ -51,14 +47,7 @@ export default function WatchlistPanel() {
 
 	const [moodFilter, setMoodFilter] = useWatchlistMoodFilter();
 	const [genreFilter, setGenreFilter] = useState<GenreFilter>([]);
-	// Unlike moodFilter/genreFilter above, this one's meant to survive a
-	// reload — "remembered" in plans/filter-by-provider.md's own wording
-	// isn't just about toggling the switch off within a session.
-	const [providerFilter, setProviderFilter] = useLocalStorageState<ProviderFilter>(
-		PROVIDER_FILTER_STORAGE_KEY,
-		EMPTY_PROVIDER_FILTER,
-		isProviderFilter
-	);
+	const [providerFilter, setProviderFilter] = useProviderFilter();
 	// Sticky once true — the background provider refresh (and the region
 	// lookup it needs) only starts once this panel has actually been opened,
 	// so a visitor who never touches the watchlist is never prompted for

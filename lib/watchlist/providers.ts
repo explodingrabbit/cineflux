@@ -91,6 +91,12 @@ export const isProviderFilter = (value: unknown): value is ProviderFilter => {
 	return typeof enabled === 'boolean' && Array.isArray(ids) && ids.every(id => typeof id === 'number');
 };
 
+// Shape guard for the ids-only value useProviderFilter persists (see
+// lib/hooks/useProviderFilter.ts) — just the picks, not the on/off switch,
+// which that hook keeps in memory only rather than persisting alongside them.
+export const isProviderIds = (value: unknown): value is number[] =>
+	Array.isArray(value) && value.every(id => typeof id === 'number');
+
 export const isProviderFilterActive = (filter: ProviderFilter): boolean => filter.enabled && filter.ids.length > 0;
 
 // OR semantics, same rationale as matchesGenreFilter — any one of the picked
