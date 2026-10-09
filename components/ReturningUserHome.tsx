@@ -121,7 +121,6 @@ export default function ReturningUserHome() {
 				<div className={styles.filterBar}>
 					{hasActiveFilters && (
 						<FilterControls
-							onEditAny={openFilters}
 							facets={[
 								{
 									key: 'mood',

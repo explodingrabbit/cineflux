@@ -1,6 +1,5 @@
 'use client';
 
-import { FunnelIcon } from '@phosphor-icons/react';
 import FilterSummaryPill from './FilterSummaryPill';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import styles from './FilterControls.module.css';
@@ -18,22 +17,10 @@ type FilterFacet = {
 
 type FilterControlsProps = {
 	facets: FilterFacet[];
-	// Opens the filter sheet — used by the empty-state CTA, which isn't tied
-	// to any one facet.
-	onEditAny: () => void;
 };
 
-export default function FilterControls({ facets, onEditAny }: FilterControlsProps) {
+export default function FilterControls({ facets }: FilterControlsProps) {
 	const active = facets.filter(facet => facet.picks.length > 0);
-
-	if (active.length === 0) {
-		return (
-			<button type="button" className={styles.pill} onClick={onEditAny}>
-				<FunnelIcon size={16} weight="regular" aria-hidden="true" />
-				What to watch?
-			</button>
-		);
-	}
 
 	return (
 		<HorizontalScrollRow className={styles.pillRow} smallArrows>
