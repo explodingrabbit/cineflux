@@ -10,6 +10,24 @@ type FilmPosterProps = {
 	posterSize: 92 | 154 | 342 | 500;
 	status?: WatchStatus;
 	className?: string;
+	// Passed straight through to next/image — a caller rendering many
+	// posters in a responsive grid supplies this so the browser requests an
+	// appropriately-sized source per breakpoint instead of guessing from the
+	// intrinsic width/height alone.
+	sizes?: string;
+	// 'lazy' (the default) defers loading until the poster nears the
+	// viewport; 'eager' loads it immediately. Ignored when priority is set,
+	// since Next forces eager loading for a priority image regardless.
+	loading?: 'lazy' | 'eager';
+	// For a poster that's almost certainly above the fold (e.g. a long,
+	// non-paginated grid's first row) — disables lazy loading and preloads
+	// it, same as Next's own guidance for a page's LCP image. Also sets
+	// fetchPriority to 'high' automatically unless overridden below.
+	priority?: boolean;
+	// Hints the browser's own fetch scheduling independently of priority —
+	// for a poster that's visible but not the page's LCP image, so it still
+	// isn't starved behind lazier ones without opting into full preload.
+	fetchPriority?: 'high' | 'low' | 'auto';
 };
 
 const getPosterUrl = (posterPath: string | null | undefined, posterSize: number) => {
@@ -17,7 +35,19 @@ const getPosterUrl = (posterPath: string | null | undefined, posterSize: number)
 	return `https://image.tmdb.org/t/p/w${posterSize}${posterPath}`;
 };
 
-export default function FilmPoster({ posterPath, alt, width, height, posterSize, status, className }: FilmPosterProps) {
+export default function FilmPoster({
+	posterPath,
+	alt,
+	width,
+	height,
+	posterSize,
+	status,
+	className,
+	sizes,
+	loading = 'lazy',
+	priority,
+	fetchPriority,
+}: FilmPosterProps) {
 	return (
 		<span className={`${styles.wrapper} ${className ?? ''}`}>
 			<Image
@@ -25,6 +55,10 @@ export default function FilmPoster({ posterPath, alt, width, height, posterSize,
 				alt={alt}
 				width={width}
 				height={height}
+				sizes={sizes}
+				loading={priority ? undefined : loading}
+				priority={priority}
+				fetchPriority={fetchPriority}
 				className={styles.image}
 			/>
 			{status && <WatchStatusBadge status={status} />}

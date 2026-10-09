@@ -23,6 +23,12 @@ import styles from './WatchlistResultsSection.module.css';
 const EMPTY_PENDING_WATCHED_IDS: Set<number> = new Set();
 const EMPTY_GENRE_FILTER: GenreFilter = [];
 
+// Matches .grid's own widest breakpoint (WatchlistResultsSection.module.css)
+// — this many cards are already on screen at first paint, so they skip lazy
+// loading rather than waiting their turn behind the rest of a long,
+// unpaginated result set.
+const PRIORITY_CARD_COUNT = 6;
+
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
 	moodFilter: MoodFilter;
@@ -66,7 +72,7 @@ export default function WatchlistResultsSection({
 				<p className={styles.empty}>No films match. Try a different search or filter.</p>
 			) : (
 				<ul className={styles.grid}>
-					{queue.map(entry => (
+					{queue.map((entry, index) => (
 						<li key={entry.filmId}>
 							<FilmGridCard
 								href={buildFilmPath(entry.filmId, entry.title)}
@@ -75,6 +81,7 @@ export default function WatchlistResultsSection({
 								year={entry.year}
 								runtime={entry.runtime}
 								tags={matchedRowTags(entry, moodFilter, genreFilter)}
+								priority={index < PRIORITY_CARD_COUNT}
 							/>
 						</li>
 					))}
