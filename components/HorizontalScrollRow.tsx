@@ -8,9 +8,10 @@ import styles from './HorizontalScrollRow.module.css';
 type HorizontalScrollRowProps = {
 	children: ReactNode;
 	className: string;
+	smallArrows?: boolean;
 };
 
-export const HorizontalScrollRow = ({ children, className }: HorizontalScrollRowProps) => {
+export const HorizontalScrollRow = ({ children, className, smallArrows }: HorizontalScrollRowProps) => {
 	const { ref, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLDivElement>();
 
 	return (
@@ -20,6 +21,7 @@ export const HorizontalScrollRow = ({ children, className }: HorizontalScrollRow
 				visible={!atStart}
 				onClick={() => scrollByPage('left')}
 				label="Scroll left"
+				small={smallArrows}
 			/>
 			<div ref={ref} className={className} data-at-start={atStart} data-at-end={atEnd}>
 				{children}
@@ -29,6 +31,7 @@ export const HorizontalScrollRow = ({ children, className }: HorizontalScrollRow
 				visible={!atEnd}
 				onClick={() => scrollByPage('right')}
 				label="Scroll right"
+				small={smallArrows}
 			/>
 		</div>
 	);

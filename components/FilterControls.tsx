@@ -36,7 +36,7 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 	}
 
 	return (
-		<HorizontalScrollRow className={styles.pillRow}>
+		<HorizontalScrollRow className={styles.pillRow} smallArrows>
 			{active.map(facet => (
 				<FilterSummaryPill
 					key={facet.key}

@@ -34,13 +34,6 @@
 	text-decoration: none;
 }
 
-/* Redundant on desktop — the mood toggle grid is visible there and already
-   shows picked mood state directly. Re-shown on mobile below, where that
-   grid is hidden instead. */
-.moodChip {
-	display: none;
-}
-
 @media (max-width: 768px) {
 	/* The inline mood bar's own grid has no room on a phone — replaced by
 	   WatchlistMobileFilterBar's fixed bottom bar instead (see
@@ -54,10 +47,6 @@
 	   dialog instead. The filter chips above it stay visible. */
 	.actions {
 		display: none;
-	}
-
-	.moodChip {
-		display: flex;
 	}
 
 	/* Room for that fixed bar so it doesn't permanently cover the results
