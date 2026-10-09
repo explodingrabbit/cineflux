@@ -6,19 +6,24 @@ import Link from 'next/link';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
-import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import { EMPTY_MOOD_FILTER, QUEUE_SORT_OPTIONS, formatRelativeAddedAt, formatRuntime, type QueueSortMode, type WatchlistEntry } from '@/lib/watchlist';
-import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
+import {
+	QUEUE_SORT_OPTIONS,
+	compareByQueueSort,
+	formatRelativeAddedAt,
+	formatRuntime,
+	matchesSearchQuery,
+	type QueueSortMode,
+	type WatchlistEntry,
+} from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 // "Best match" ranks by mood/genre match strength — this panel doesn't
@@ -43,28 +48,15 @@ export default function WatchlistPanel() {
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
 	// sensible instead. Harmless (a no-op) when focus wasn't actually there.
-	// Shared with usePendingWatched below, which also sets it once a pending
-	// mark's undo window expires and its row disappears from the queue.
 	const pendingFocusRestore = useRef(false);
-	const {
-		pendingWatchedIds,
-		justMarkedFilmId,
-		justUndoneFilmId,
-		markWatched: handleMarkWatched,
-		undoWatched: handleUndoWatched,
-	} = usePendingWatched(markWatched, markUnwatched, pendingFocusRestore);
 	const queueListRef = useRef<HTMLDivElement>(null);
-	const watchedSummaryRef = useRef<HTMLElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 
 	useEffect(() => {
 		if (!pendingFocusRestore.current) return;
 		pendingFocusRestore.current = false;
 		if (document.activeElement !== document.body) return;
-		const target =
-			queueListRef.current?.querySelector<HTMLElement>('li a, li button') ??
-			watchedSummaryRef.current ??
-			titleRef.current;
+		const target = queueListRef.current?.querySelector<HTMLElement>('li a, li button') ?? titleRef.current;
 		target?.focus();
 	});
 
@@ -79,12 +71,15 @@ export default function WatchlistPanel() {
 		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
-	// No mood/genre/provider filtering here — that lives on the returning-
-	// user landing page now (see the "What to watch?" link below). This
-	// panel only ever searches and sorts the whole watchlist.
-	const { queueBeforeSearch, watched, queue } = deriveWatchlistQueue(
-		watchlist, EMPTY_MOOD_FILTER, [], debouncedSearchQuery, sortMode, pendingWatchedIds
-	);
+	// No mood/genre/provider filtering, and no separate "Watched" group,
+	// here — that's all on the returning-user landing page now (see the
+	// "What to watch?" link below). This panel is just the whole watchlist,
+	// watched and unwatched films together, searched and sorted.
+	const searchedWatchlist = watchlist.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery));
+	// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
+	// nothing can ever set it — but the state itself is typed as the full
+	// QueueSortMode to match WatchlistSearchSortBar's own prop type.
+	const queue = [...searchedWatchlist].sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>));
 
 	// Edge fade on .results hints there's more to scroll to — same mask-image
 	// pattern as PathSection's horizontal strip, just toggled on scrollTop/
@@ -96,61 +91,53 @@ export default function WatchlistPanel() {
 	}, [debouncedSearchQuery, sortMode, resultsRef]);
 
 	const renderQueueRow = (entry: WatchlistEntry) => {
-		const isPending = pendingWatchedIds.has(entry.filmId);
+		const isWatched = Boolean(entry.watchedAt);
 		return (
 			<li key={entry.filmId}>
-				{isPending ? (
-					<div className={styles.pendingRow}>
-						<span className={styles.pendingText}>Marked &ldquo;{entry.title}&rdquo; as watched</span>
-						<button
-							type="button"
-							className={styles.undoButton}
-							ref={el => {
-								if (el && justMarkedFilmId.current === entry.filmId) {
-									el.focus();
-									justMarkedFilmId.current = null;
-								}
-							}}
-							onClick={() => handleUndoWatched(entry.filmId)}
-						>
-							Undo
-						</button>
-					</div>
-				) : (
-					<FilmRow
-						href={buildFilmPath(entry.filmId, entry.title)}
-						posterPath={entry.posterPath}
-						title={entry.title}
-						year={entry.year}
-						highlightQuery={debouncedSearchQuery}
-						meta={
-							sortMode === 'added'
-								? formatRelativeAddedAt(entry.addedAt)
-								: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
-									? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
-									: undefined
-						}
-						onClick={() => dialogRef.current?.close()}
-						actions={[
-							{
-								icon: <Check size={14} weight="regular" aria-hidden="true" />,
-								label: `Mark ${entry.title} as watched`,
-								onClick: () => handleMarkWatched(entry.filmId),
-								ref: el => {
-									if (el && justUndoneFilmId.current === entry.filmId) {
-										el.focus();
-										justUndoneFilmId.current = null;
-									}
+				<FilmRow
+					href={buildFilmPath(entry.filmId, entry.title)}
+					posterPath={entry.posterPath}
+					title={entry.title}
+					year={entry.year}
+					status={isWatched ? 'watched' : undefined}
+					highlightQuery={debouncedSearchQuery}
+					meta={
+						sortMode === 'added'
+							? formatRelativeAddedAt(entry.addedAt)
+							: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
+								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
+								: undefined
+					}
+					onClick={() => dialogRef.current?.close()}
+					actions={
+						isWatched
+							? [
+								{
+									icon: <Check size={14} weight="fill" aria-hidden="true" />,
+									label: `Mark ${entry.title} as unwatched`,
+									pressed: true,
+									onClick: () => handleMarkUnwatched(entry.filmId),
 								},
-							},
-							{
-								icon: <X size={12} weight="bold" aria-hidden="true" />,
-								label: `Remove ${entry.title} from watchlist`,
-								onClick: () => removeFromWatchlist(entry.filmId),
-							},
-						]}
-					/>
-				)}
+								{
+									icon: <X size={12} weight="bold" aria-hidden="true" />,
+									label: `Remove ${entry.title} from watchlist`,
+									onClick: () => removeFromWatchlist(entry.filmId),
+								},
+							]
+							: [
+								{
+									icon: <Check size={14} weight="regular" aria-hidden="true" />,
+									label: `Mark ${entry.title} as watched`,
+									onClick: () => markWatched(entry.filmId),
+								},
+								{
+									icon: <X size={12} weight="bold" aria-hidden="true" />,
+									label: `Remove ${entry.title} from watchlist`,
+									onClick: () => removeFromWatchlist(entry.filmId),
+								},
+							]
+					}
+				/>
 			</li>
 		);
 	};
@@ -173,7 +160,7 @@ export default function WatchlistPanel() {
 					<WatchlistSearchSortBar
 						searchQuery={searchQuery}
 						onSearchChange={setSearchQuery}
-						queueBeforeSearchCount={queueBeforeSearch.length}
+						queueBeforeSearchCount={watchlist.length}
 						matchCount={queue.length}
 						totalCount={watchlist.length}
 						sortMode={sortMode}
@@ -185,57 +172,17 @@ export default function WatchlistPanel() {
 			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
+				) : queue.length === 0 ? (
+					<p className={styles.empty}>
+						No films match &ldquo;{debouncedSearchQuery}&rdquo;.{' '}
+						<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
+							Clear search
+						</button>
+					</p>
 				) : (
-					<>
-						{queueBeforeSearch.length === 0 ? (
-							<p className={styles.empty}>Everything on your watchlist is marked watched.</p>
-						) : queue.length === 0 ? (
-							<p className={styles.empty}>
-								No films match &ldquo;{debouncedSearchQuery}&rdquo;.{' '}
-								<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
-									Clear search
-								</button>
-							</p>
-						) : (
-							<div ref={queueListRef}>
-								<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>
-							</div>
-						)}
-						{watched.length > 0 && (
-							<CollapsibleSection
-								label="Watched"
-								count={watched.length}
-								summaryRef={watchedSummaryRef}
-								summaryTabIndex={-1}
-							>
-								{watched.map(entry => (
-									<li key={entry.filmId}>
-										<FilmRow
-											href={buildFilmPath(entry.filmId, entry.title)}
-											posterPath={entry.posterPath}
-											title={entry.title}
-											year={entry.year}
-											status="watched"
-											onClick={() => dialogRef.current?.close()}
-											actions={[
-												{
-													icon: <Check size={14} weight="fill" aria-hidden="true" />,
-													label: `Mark ${entry.title} as unwatched`,
-													pressed: true,
-													onClick: () => handleMarkUnwatched(entry.filmId),
-												},
-												{
-													icon: <X size={12} weight="bold" aria-hidden="true" />,
-													label: `Remove ${entry.title} from watchlist`,
-													onClick: () => removeFromWatchlist(entry.filmId),
-												},
-											]}
-										/>
-									</li>
-								))}
-							</CollapsibleSection>
-						)}
-					</>
+					<div ref={queueListRef}>
+						<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>
+					</div>
 				)}
 			</div>
 			{isLoading ? (
