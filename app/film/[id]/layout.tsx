@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { BookmarkSimple, Check, StarIcon } from '@phosphor-icons/react';
@@ -14,6 +14,7 @@ import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
+import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
@@ -92,23 +93,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// already restores correctly on its own. Keyed on filmId only (not the
 	// tab segment) so switching between /theme and /lineage for the same
 	// film doesn't also jump scroll to top.
-	const isPopNavigation = useRef(false);
-
-	useEffect(() => {
-		const onPopState = () => {
-			isPopNavigation.current = true;
-		};
-		window.addEventListener('popstate', onPopState);
-		return () => window.removeEventListener('popstate', onPopState);
-	}, []);
-
-	useEffect(() => {
-		if (isPopNavigation.current) {
-			isPopNavigation.current = false;
-			return;
-		}
-		window.scrollTo(0, 0);
-	}, [filmId]);
+	usePopstateAwareScrollReset([filmId]);
 
 	useEffect(() => {
 		if (!film) return;
