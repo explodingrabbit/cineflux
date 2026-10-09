@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
 import { useGenreFilter } from '@/lib/hooks/useGenreFilter';
 import { useMoodFilter } from '@/lib/hooks/useMoodFilter';
@@ -94,6 +94,38 @@ export default function ReturningUserHome() {
 	};
 
 	const hasActiveFilters = isMoodFilterActive(moodFilter) || genreFilter.length > 0 || isProviderFilterActive(providerFilter);
+
+	// Scrolls back to the heading whenever a filter changes, so picking one
+	// further down the page (e.g. from the fixed mobile bar's dialog) doesn't
+	// leave the results grid's new (shorter) content scrolled past. Skipped
+	// on back/forward navigation to this page — same popstate-tracked
+	// approach as /film/[id]'s own scroll reset — so returning here doesn't
+	// fight the browser's own scroll-position restoration.
+	const isPopNavigation = useRef(false);
+	useEffect(() => {
+		const onPopState = () => {
+			isPopNavigation.current = true;
+		};
+		window.addEventListener('popstate', onPopState);
+		return () => window.removeEventListener('popstate', onPopState);
+	}, []);
+	useEffect(() => {
+		// Mood/genre/provider changes made inside the filters dialog land
+		// here too (it's the same state), but scrolling while it's open is
+		// both invisible (useScrollLock has the background pinned via
+		// position: fixed) and pointless — useScrollLock's own cleanup
+		// restores the pre-open scroll position the instant it closes,
+		// which would just undo this anyway. Wait for isFiltersOpen to flip
+		// back to false instead, so this runs (and wins — useScrollLock's
+		// hook is called earlier in this component, so its effects run
+		// first) right after that restore.
+		if (isFiltersOpen) return;
+		if (isPopNavigation.current) {
+			isPopNavigation.current = false;
+			return;
+		}
+		window.scrollTo(0, 0);
+	}, [moodFilter, genreFilter, providerFilter, isFiltersOpen]);
 
 	return (
 		<>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { isProviderIds, type ProviderFilter } from '@/lib/watchlist';
 import { useLocalStorageState } from './useLocalStorageState';
 
@@ -20,7 +21,11 @@ export function useProviderFilter() {
 	const [ids, setIds] = useLocalStorageState<number[]>(PROVIDER_IDS_STORAGE_KEY, [], isProviderIds);
 	const [enabled, setEnabled] = useLocalStorageState<boolean>(PROVIDER_ENABLED_STORAGE_KEY, false, isBoolean);
 
-	const providerFilter: ProviderFilter = { enabled, ids };
+	// Memoized so callers that depend on it by reference (a useMemo/useEffect
+	// dependency array, React.memo, ...) don't see it change on every render
+	// — without this it was a fresh object every call, even when neither
+	// enabled nor ids actually changed.
+	const providerFilter: ProviderFilter = useMemo(() => ({ enabled, ids }), [enabled, ids]);
 
 	const setProviderFilter = (updater: ProviderFilter | ((prev: ProviderFilter) => ProviderFilter)) => {
 		const next = typeof updater === 'function' ? (updater as (prev: ProviderFilter) => ProviderFilter)(providerFilter) : updater;
