@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import {
 	EMPTY_MOOD_FILTER,
-	EMPTY_PROVIDER_FILTER,
 	MOOD_AXES,
 	isMoodFilterActive,
 	isProviderFilterActive,
@@ -75,7 +74,7 @@ export function useWatchlistFilterState() {
 	const clearAll = () => {
 		setMoodFilter(EMPTY_MOOD_FILTER);
 		setGenreFilter([]);
-		setProviderFilter(EMPTY_PROVIDER_FILTER);
+		setProviderEnabled(false);
 	};
 
 	return {
