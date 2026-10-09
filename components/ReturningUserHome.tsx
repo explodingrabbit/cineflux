@@ -2,18 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
-import { useGenreFilter } from '@/lib/hooks/useGenreFilter';
-import { useMoodFilter } from '@/lib/hooks/useMoodFilter';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
-import { useProviderFilter } from '@/lib/hooks/useProviderFilter';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
+import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
 import {
 	EMPTY_MOOD_FILTER,
-	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
-	isMoodFilterActive,
-	isProviderFilterActive,
 	joinWithOr,
 	pickedMoodLabels,
 	pickedProviderNames,
@@ -42,12 +37,16 @@ const EMPTY_PENDING_WATCHED_IDS: Set<number> = new Set();
 // component doesn't need its own empty-watchlist guard.
 export default function ReturningUserHome() {
 	const { watchlist } = useWatchlist();
-	const [moodFilter, setMoodFilter] = useMoodFilter();
-	const [genreFilter, setGenreFilter] = useGenreFilter();
-	// Shared with WatchlistPanel.tsx's own filters view — picking a provider
-	// here or in the header's Watchlist dialog updates the same remembered
-	// selection either way.
-	const [providerFilter, setProviderFilter] = useProviderFilter();
+	const {
+		moodFilter,
+		setMoodFilter,
+		genreFilter,
+		setGenreFilter,
+		providerFilter,
+		setProviderFilter,
+		hasActiveFilters,
+		clearAll: handleClearAllFilters,
+	} = useWatchlistFilterState();
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 	// Sticky once true, same reasoning as WatchlistPanel's own `hasOpened` —
@@ -87,14 +86,6 @@ export default function ReturningUserHome() {
 		setHasOpenedFilters(true);
 		setIsFiltersOpen(true);
 	};
-
-	const handleClearAllFilters = () => {
-		setMoodFilter(EMPTY_MOOD_FILTER);
-		setGenreFilter([]);
-		setProviderFilter(EMPTY_PROVIDER_FILTER);
-	};
-
-	const hasActiveFilters = isMoodFilterActive(moodFilter) || genreFilter.length > 0 || isProviderFilterActive(providerFilter);
 
 	// Scrolls back to the heading whenever a filter changes, so picking one
 	// further down the page (e.g. from the fixed mobile bar's dialog) doesn't

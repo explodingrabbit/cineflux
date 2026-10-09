@@ -91,9 +91,9 @@ export const isProviderFilter = (value: unknown): value is ProviderFilter => {
 	return typeof enabled === 'boolean' && Array.isArray(ids) && ids.every(id => typeof id === 'number');
 };
 
-// Shape guard for the ids-only value useProviderFilter persists (see
-// lib/hooks/useProviderFilter.ts) — just the picks, not the on/off switch,
-// which that hook keeps in memory only rather than persisting alongside them.
+// Shape guard for the ids-only value useWatchlistFilterState persists (see
+// lib/hooks/useWatchlistFilterState.ts) — just the picks, kept under their
+// own storage key separately from the on/off switch.
 export const isProviderIds = (value: unknown): value is number[] =>
 	Array.isArray(value) && value.every(id => typeof id === 'number');
 
