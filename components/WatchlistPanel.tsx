@@ -149,25 +149,27 @@ export default function WatchlistPanel() {
 			title="Watchlist"
 			titleRef={titleRef}
 		>
-			<div className={styles.controls}>
-				<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
-					<CompassIcon size={16} weight="regular" aria-hidden="true" />
-					What to watch?
-				</Link>
-			</div>
 			{watchlist.length > 0 && (
-				<div className={styles.toolbarWrapper}>
-					<WatchlistSearchSortBar
-						searchQuery={searchQuery}
-						onSearchChange={setSearchQuery}
-						queueBeforeSearchCount={watchlist.length}
-						matchCount={queue.length}
-						totalCount={watchlist.length}
-						sortMode={sortMode}
-						onSortChange={setSortMode}
-						sortOptions={SORT_OPTIONS}
-					/>
-				</div>
+				<>				
+					<div className={styles.controls}>
+						<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
+							<CompassIcon size={16} weight="regular" aria-hidden="true" />
+							What to watch?
+						</Link>
+					</div>
+					<div className={styles.toolbarWrapper}>
+						<WatchlistSearchSortBar
+							searchQuery={searchQuery}
+							onSearchChange={setSearchQuery}
+							queueBeforeSearchCount={watchlist.length}
+							matchCount={queue.length}
+							totalCount={watchlist.length}
+							sortMode={sortMode}
+							onSortChange={setSortMode}
+							sortOptions={SORT_OPTIONS}
+						/>
+					</div>
+				</>
 			)}
 			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
 				{watchlist.length === 0 ? (
