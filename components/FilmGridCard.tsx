@@ -53,7 +53,7 @@ export default function FilmGridCard({
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
 
 	return (
-		<Link href={href} className={styles.card} onClick={onClick}>
+		<div className={styles.card}>
 			<FilmPoster
 				posterPath={posterPath}
 				alt={title}
@@ -64,23 +64,25 @@ export default function FilmGridCard({
 				className={styles.poster}
 				sizes={POSTER_SIZES}
 				priority={priority}
-				overlay={(
-					<>
-						{watched && <span className={styles.scrim} aria-hidden="true" />}
-						{onToggleWatched && (
-							<PosterWatchedToggle
-								checked={Boolean(watched)}
-								label={watched ? `Mark ${title} as unwatched` : `Mark ${title} as watched`}
-								onChange={onToggleWatched}
-								className={styles.watchedToggle}
-							/>
-						)}
-					</>
-				)}
+				overlay={watched && <span className={styles.scrim} aria-hidden="true" />}
 			/>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
 			<FilmRowTags tags={tags} className={styles.tags} />
-		</Link>
+			{/* Covers the whole card (painted on top of the content above, since
+			    it comes later in the DOM) so the card stays clickable everywhere
+			    except .watchedToggle below, which is painted on top of THIS in
+			    turn. A sibling, not an ancestor, of that button: a button nested
+			    inside an <a> is invalid HTML. */}
+			<Link href={href} className={styles.cardLink} aria-label={title} onClick={onClick} />
+			{onToggleWatched && (
+				<PosterWatchedToggle
+					checked={Boolean(watched)}
+					label={watched ? `Mark ${title} as unwatched` : `Mark ${title} as watched`}
+					onChange={onToggleWatched}
+					className={styles.watchedToggle}
+				/>
+			)}
+		</div>
 	);
 }
