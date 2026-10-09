@@ -21,4 +21,8 @@
 	.title {
 		font-size: 2rem;
 	}
+
+	.title, .subtitle {
+		text-align: left;
+	}
 }
