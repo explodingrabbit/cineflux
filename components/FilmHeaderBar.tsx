@@ -114,7 +114,7 @@ export default function FilmHeaderBar() {
 						onClick={() => {
 							setIsSearchOpen(false);
 							if (isWatchlistOpen) closeWatchlistPanel();
-							else openWatchlistPanel('list');
+							else openWatchlistPanel();
 						}}
 					/>
 					{!isNewUserHome && (

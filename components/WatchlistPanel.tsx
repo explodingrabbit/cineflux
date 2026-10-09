@@ -1,73 +1,44 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, CheckCircle, GoogleLogo, X } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, CheckCircle, CompassIcon, GoogleLogo, X } from '@phosphor-icons/react';
+import Link from 'next/link';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { useGenreFilter } from '@/lib/hooks/useGenreFilter';
-import { useMoodFilter } from '@/lib/hooks/useMoodFilter';
 import { usePendingWatched } from '@/lib/hooks/usePendingWatched';
-import { useProviderFilter } from '@/lib/hooks/useProviderFilter';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
 import CollapsibleSection from './CollapsibleSection';
 import DialogPanel from './DialogPanel';
-import FilmRow, { matchedRowTags } from './FilmRow';
-import FilterControls from './FilterControls';
+import FilmRow from './FilmRow';
 import Spinner from './Spinner';
-import WatchlistFilterPanels from './WatchlistFilterPanels';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
-import {
-	EMPTY_MOOD_FILTER,
-	EMPTY_PROVIDER_FILTER,
-	formatRelativeAddedAt,
-	formatRuntime,
-	genreCountsForWatchlist,
-	joinWithOr,
-	matchedProviders,
-	pickedMoodLabels,
-	pickedProviderNames,
-	providerCountsForWatchlist,
-	type QueueSortMode,
-	type WatchlistEntry,
-} from '@/lib/watchlist';
+import { EMPTY_MOOD_FILTER, QUEUE_SORT_OPTIONS, formatRelativeAddedAt, formatRuntime, type QueueSortMode, type WatchlistEntry } from '@/lib/watchlist';
 import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
-import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
+import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+
+// "Best match" ranks by mood/genre match strength — this panel doesn't
+// filter by either (see the "What to watch?" link below instead), so there's
+// nothing for it to rank against here.
+const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
 
 export default function WatchlistPanel() {
-	const { isOpen, view: viewMode, setView: setViewMode, close: onClose } = useWatchlistPanel();
+	const { isOpen, close: onClose } = useWatchlistPanel();
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
-	const [moodFilter, setMoodFilter] = useMoodFilter();
-	const [genreFilter, setGenreFilter] = useGenreFilter();
-	const [providerFilter, setProviderFilter] = useProviderFilter();
-	// Sticky once true — the background provider refresh (and the region
-	// lookup it needs) only starts once this panel has actually been opened,
-	// so a visitor who never touches the watchlist is never prompted for
-	// location on every page load (see useUserRegion's own `enabled` doc),
-	// but it then keeps running for the rest of the session rather than
-	// stopping the moment the panel closes again — "in the background" per
-	// plans/filter-by-provider.md, not "only while this sheet is visible".
-	const [hasOpened, setHasOpened] = useState(isOpen);
-	useEffect(() => {
-		if (isOpen) setHasOpened(true);
-	}, [isOpen]);
-	const { region } = useUserRegion(hasOpened);
-	useWatchlistProviderRefresh(hasOpened, region);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value above so typing
 	// never feels laggy — only the actual filtering/highlighting/scroll-reset
 	// below reacts to the debounced value, so a fast typist doesn't re-filter
 	// (and jump the scroll position) on every keystroke.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
-	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
+	const [sortMode, setSortMode] = useState<QueueSortMode>('added');
 	// Set right before an interaction that removes a row a screen reader/
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
@@ -108,37 +79,21 @@ export default function WatchlistPanel() {
 		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
-	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
-	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
+	// No mood/genre/provider filtering here — that lives on the returning-
+	// user landing page now (see the "What to watch?" link below). This
+	// panel only ever searches and sorts the whole watchlist.
+	const { queueBeforeSearch, watched, queue } = deriveWatchlistQueue(
+		watchlist, EMPTY_MOOD_FILTER, [], debouncedSearchQuery, sortMode, pendingWatchedIds
+	);
 
-	const {
-		matchCount,
-		hiddenCount,
-		queueBeforeSearch,
-		watched,
-		queue,
-		hasGroupedMoodMatches,
-		queueFull,
-		queuePartial,
-	} = deriveWatchlistQueue(watchlist, moodFilter, genreFilter, debouncedSearchQuery, sortMode, pendingWatchedIds, providerFilter);
-
-	// Edge fades on .results/.filtersBody hint that there's more to scroll to
-	// (see WatchlistPanel.module.css) — same mask-image pattern as
-	// PathSection's horizontal strip, just toggled on scrollTop/scrollHeight
-	// instead of scrollLeft/scrollWidth.
+	// Edge fade on .results hints there's more to scroll to — same mask-image
+	// pattern as PathSection's horizontal strip, just toggled on scrollTop/
+	// scrollHeight instead of scrollLeft/scrollWidth.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [moodFilter, genreFilter, providerFilter, debouncedSearchQuery, sortMode, viewMode, resultsRef]);
-
-	const handleShowAll = () => {
-		setMoodFilter(EMPTY_MOOD_FILTER);
-		setGenreFilter([]);
-		setProviderFilter(EMPTY_PROVIDER_FILTER);
-	};
-
-	const rowTags = (entry: WatchlistEntry) => matchedRowTags(entry, moodFilter, genreFilter);
+	}, [debouncedSearchQuery, sortMode, resultsRef]);
 
 	const renderQueueRow = (entry: WatchlistEntry) => {
 		const isPending = pendingWatchedIds.has(entry.filmId);
@@ -167,8 +122,6 @@ export default function WatchlistPanel() {
 						posterPath={entry.posterPath}
 						title={entry.title}
 						year={entry.year}
-						tags={rowTags(entry)}
-						providers={matchedProviders(entry, providerFilter)}
 						highlightQuery={debouncedSearchQuery}
 						meta={
 							sortMode === 'added'
@@ -202,53 +155,6 @@ export default function WatchlistPanel() {
 		);
 	};
 
-	if (viewMode === 'filters') {
-		return (
-			<DialogPanel
-				dialogRef={dialogRef}
-				onBackdropClick={handleBackdropClick}
-				title="What to watch"
-				titleRef={titleRef}
-				leading={
-					<button
-						type="button"
-						className={styles.backButton}
-						aria-label="Back to watchlist"
-						onClick={() => setViewMode('list')}
-					>
-						<ArrowLeft size={18} weight="bold" aria-hidden="true" />
-					</button>
-				}
-				/* trailing={
-					<button
-						type="button"
-						className={styles.resetButton}
-						onClick={() => {
-							handleShowAll();
-							setViewMode('list');
-						}}
-					>
-						Reset all
-					</button>
-				} */
-			>
-				<WatchlistFilterPanels
-					moodFilter={moodFilter}
-					onMoodChange={setMoodFilter}
-					genreFilter={genreFilter}
-					onGenreChange={setGenreFilter}
-					genreCounts={genreCounts}
-					providerFilter={providerFilter}
-					onProviderChange={setProviderFilter}
-					providerCounts={providerCounts}
-					matchCount={matchCount}
-					totalCount={watchlist.length}
-					onConfirm={() => setViewMode('list')}
-				/>
-			</DialogPanel>
-		);
-	}
-
 	return (
 		<DialogPanel
 			dialogRef={dialogRef}
@@ -257,35 +163,10 @@ export default function WatchlistPanel() {
 			titleRef={titleRef}
 		>
 			<div className={styles.controls}>
-				<FilterControls
-					onEditAny={() => setViewMode('filters')}
-					facets={[
-						{
-							key: 'mood',
-							label: 'Mood',
-							picks: pickedMoodLabels(moodFilter),
-							join: labels => labels.join(' · '),
-							onEdit: () => setViewMode('filters'),
-							onClear: () => setMoodFilter(EMPTY_MOOD_FILTER),
-						},
-						{
-							key: 'genre',
-							label: 'Genre',
-							picks: genreFilter,
-							join: joinWithOr,
-							onEdit: () => setViewMode('filters'),
-							onClear: () => setGenreFilter([]),
-						},
-						{
-							key: 'providers',
-							label: 'Watch providers',
-							picks: pickedProviderNames(providerFilter, providerCounts),
-							join: joinWithOr,
-							onEdit: () => setViewMode('filters'),
-							onClear: () => setProviderFilter(prev => ({ ...prev, ids: [] })),
-						},
-					]}
-				/>
+				<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
+					<CompassIcon size={16} weight="regular" aria-hidden="true" />
+					What to watch?
+				</Link>
 			</div>
 			{watchlist.length > 0 && (
 				<div className={styles.toolbarWrapper}>
@@ -297,50 +178,27 @@ export default function WatchlistPanel() {
 						totalCount={watchlist.length}
 						sortMode={sortMode}
 						onSortChange={setSortMode}
+						sortOptions={SORT_OPTIONS}
 					/>
 				</div>
 			)}
 			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
-				) : queueBeforeSearch.length === 0 && watched.length === 0 ? (
-					<p className={styles.empty}>
-						No films on your watchlist match these filters.{' '}
-						<button type="button" className={styles.showAllButton} onClick={handleShowAll}>
-							Show all
-						</button>
-					</p>
 				) : (
 					<>
 						{queueBeforeSearch.length === 0 ? (
 							<p className={styles.empty}>Everything on your watchlist is marked watched.</p>
 						) : queue.length === 0 ? (
 							<p className={styles.empty}>
-								No films match &ldquo;{debouncedSearchQuery}&rdquo; with these filters.
-								<br />
-								<span className={styles.emptyHint}>Search only looks inside the current filters.</span>{' '}
+								No films match &ldquo;{debouncedSearchQuery}&rdquo;.{' '}
 								<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
 									Clear search
 								</button>
 							</p>
 						) : (
 							<div ref={queueListRef}>
-								{hasGroupedMoodMatches ? (
-									<>
-										{queueFull.length > 0 && (
-											<CollapsibleSection key="full" label="Best matches" count={queueFull.length} defaultOpen>
-												{queueFull.map(renderQueueRow)}
-											</CollapsibleSection>
-										)}
-										{queuePartial.length > 0 && (
-											<CollapsibleSection key="partial" label="Partial matches" count={queuePartial.length} defaultOpen={queueFull.length === 0}>
-												{queuePartial.map(renderQueueRow)}
-											</CollapsibleSection>
-										)}
-									</>
-								) : (
-									<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>
-								)}
+								<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>
 							</div>
 						)}
 						{watched.length > 0 && (
@@ -358,8 +216,6 @@ export default function WatchlistPanel() {
 											title={entry.title}
 											year={entry.year}
 											status="watched"
-											tags={rowTags(entry)}
-											providers={matchedProviders(entry, providerFilter)}
 											onClick={() => dialogRef.current?.close()}
 											actions={[
 												{
@@ -378,14 +234,6 @@ export default function WatchlistPanel() {
 									</li>
 								))}
 							</CollapsibleSection>
-						)}
-						{hiddenCount > 0 && (
-							<p className={styles.hiddenNote}>
-								{hiddenCount} more film{hiddenCount === 1 ? '' : 's'} hidden by filters ·{' '}
-								<button type="button" className={styles.showAllButton} onClick={handleShowAll}>
-									Show all
-								</button>
-							</p>
 						)}
 					</>
 				)}

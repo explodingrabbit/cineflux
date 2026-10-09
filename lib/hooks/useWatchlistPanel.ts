@@ -2,11 +2,8 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-export type WatchlistPanelView = 'list' | 'filters';
-
 type WatchlistPanelState = {
 	isOpen: boolean;
-	view: WatchlistPanelView;
 	// Captured by openWatchlistPanel itself (see its own comment) — read by
 	// whichever component renders the scroll lock (FilmHeaderBar) via
 	// useScrollLock's presetScrollY param.
@@ -15,11 +12,9 @@ type WatchlistPanelState = {
 
 // Module-level singleton, same pattern as useWatchlist's own store — the
 // Watchlist dialog is globally mounted (in FilmHeaderBar) rather than owned
-// by whichever component wants to open it, so "is it open" and "which view"
-// have to live outside any one component's local state. `view` itself is
-// also driven from inside WatchlistPanel's own UI (its facet pills' "edit"
-// buttons switch it to 'filters' via setView, not via a fresh open() call).
-let state: WatchlistPanelState = { isOpen: false, view: 'list', scrollY: 0 };
+// by whichever component wants to open it, so "is it open" has to live
+// outside any one component's local state.
+let state: WatchlistPanelState = { isOpen: false, scrollY: 0 };
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
 
@@ -30,13 +25,8 @@ const notify = () => listeners.forEach(listener => listener());
 // get a chance to capture it. Centralizing the capture here, rather than in
 // a ref owned by one particular caller, is what lets any caller trigger the
 // same correct behavior.
-export const openWatchlistPanel = (view: WatchlistPanelView = 'list'): void => {
-	state = { isOpen: true, view, scrollY: window.scrollY };
-	notify();
-};
-
-export const setWatchlistPanelView = (view: WatchlistPanelView): void => {
-	state = { ...state, view };
+export const openWatchlistPanel = (): void => {
+	state = { isOpen: true, scrollY: window.scrollY };
 	notify();
 };
 
@@ -47,7 +37,7 @@ export const closeWatchlistPanel = (): void => {
 
 // Test-only escape hatch, same purpose as useWatchlist's __resetWatchlistForTests.
 export const __resetWatchlistPanelForTests = (): void => {
-	state = { isOpen: false, view: 'list', scrollY: 0 };
+	state = { isOpen: false, scrollY: 0 };
 	listeners.clear();
 };
 
@@ -57,7 +47,7 @@ const subscribe = (listener: () => void) => {
 };
 
 const getSnapshot = () => state;
-const EMPTY_STATE: WatchlistPanelState = { isOpen: false, view: 'list', scrollY: 0 };
+const EMPTY_STATE: WatchlistPanelState = { isOpen: false, scrollY: 0 };
 const getServerSnapshot = () => EMPTY_STATE;
 
 export function useWatchlistPanel() {
@@ -65,10 +55,8 @@ export function useWatchlistPanel() {
 
 	return {
 		isOpen: snapshot.isOpen,
-		view: snapshot.view,
 		scrollY: snapshot.scrollY,
 		open: useCallback(openWatchlistPanel, []),
-		setView: useCallback(setWatchlistPanelView, []),
 		close: useCallback(closeWatchlistPanel, []),
 	};
 }

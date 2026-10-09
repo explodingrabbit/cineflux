@@ -1,6 +1,6 @@
 'use client';
 
-import { Funnel } from '@phosphor-icons/react';
+import { FunnelIcon } from '@phosphor-icons/react';
 import FilterSummaryPill from './FilterSummaryPill';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import styles from './FilterControls.module.css';
@@ -29,7 +29,7 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 	if (active.length === 0) {
 		return (
 			<button type="button" className={styles.pill} onClick={onEditAny}>
-				<Funnel size={16} weight="regular" aria-hidden="true" />
+				<FunnelIcon size={16} weight="regular" aria-hidden="true" />
 				What to watch?
 			</button>
 		);

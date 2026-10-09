@@ -16,6 +16,11 @@ type WatchlistSearchSortBarProps = {
 	totalCount: number;
 	sortMode: QueueSortMode;
 	onSortChange: (mode: QueueSortMode) => void;
+	// Defaults to every QUEUE_SORT_OPTIONS — a caller passes a narrower list
+	// to drop an option that doesn't make sense for it. WatchlistPanel drops
+	// "Best match", which ranks by mood/genre match strength and no longer
+	// filters by either.
+	sortOptions?: typeof QUEUE_SORT_OPTIONS;
 };
 
 // Search box + "N of M films" count + sort menu, in one row — shared by the
@@ -32,6 +37,7 @@ export default function WatchlistSearchSortBar({
 	totalCount,
 	sortMode,
 	onSortChange,
+	sortOptions = QUEUE_SORT_OPTIONS,
 }: WatchlistSearchSortBarProps) {
 	// Below this width there's no room for both the search box and a separate
 	// count — the count folds into the search placeholder instead.
@@ -48,7 +54,7 @@ export default function WatchlistSearchSortBar({
 			<span className={styles.toolbarCount}>
 				{matchCount} of {totalCount} films
 			</span>
-			<SortMenu label="Sort watchlist" options={QUEUE_SORT_OPTIONS} selected={sortMode} onChange={onSortChange} />
+			<SortMenu label="Sort watchlist" options={sortOptions} selected={sortMode} onChange={onSortChange} />
 		</div>
 	);
 }

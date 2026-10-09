@@ -21,13 +21,10 @@ type WatchlistFiltersDialogProps = {
 	totalCount: number;
 };
 
-// A standalone counterpart to the Watchlist dialog's own filters view, for
-// callers that aren't that dialog — currently just the returning-user
-// landing page's "More filters" button. Same three panels (via the shared
-// WatchlistFilterPanels), but its own independently-opened dialog rather
-// than a view switch inside the globally-mounted WatchlistPanel, and no
-// "back to the watchlist list" affordance, since this dialog has no such
-// list to go back to — just the default close button.
+// Opened from the returning-user landing page's "More filters" button — the
+// only mood/genre/provider filtering UI left in the app (the globally-
+// mounted WatchlistPanel just searches and sorts the whole watchlist now).
+// No "back" affordance, just the default close button.
 export default function WatchlistFiltersDialog({
 	isOpen,
 	onClose,

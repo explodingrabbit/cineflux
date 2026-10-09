@@ -4,7 +4,6 @@ import {
 	useWatchlistPanel,
 	openWatchlistPanel,
 	closeWatchlistPanel,
-	setWatchlistPanelView,
 	__resetWatchlistPanelForTests,
 } from './useWatchlistPanel';
 
@@ -16,13 +15,12 @@ beforeEach(() => {
 });
 
 describe('useWatchlistPanel', () => {
-	it('starts closed, in list view', () => {
+	it('starts closed', () => {
 		const { result } = renderHook(() => useWatchlistPanel());
 		expect(result.current.isOpen).toBe(false);
-		expect(result.current.view).toBe('list');
 	});
 
-	it('open() opens into list view by default and captures scrollY', () => {
+	it('open() opens and captures scrollY', () => {
 		Object.defineProperty(window, 'scrollY', { value: 240, configurable: true });
 		const { result } = renderHook(() => useWatchlistPanel());
 
@@ -31,46 +29,20 @@ describe('useWatchlistPanel', () => {
 		});
 
 		expect(result.current.isOpen).toBe(true);
-		expect(result.current.view).toBe('list');
 		expect(result.current.scrollY).toBe(240);
 	});
 
-	it('open(view) opens straight into the given view', () => {
+	it('close() closes', () => {
 		const { result } = renderHook(() => useWatchlistPanel());
 
 		act(() => {
-			result.current.open('filters');
-		});
-
-		expect(result.current.view).toBe('filters');
-	});
-
-	it('setView switches view without closing', () => {
-		const { result } = renderHook(() => useWatchlistPanel());
-
-		act(() => {
-			result.current.open('list');
-		});
-		act(() => {
-			result.current.setView('filters');
-		});
-
-		expect(result.current.isOpen).toBe(true);
-		expect(result.current.view).toBe('filters');
-	});
-
-	it('close() closes without resetting the view', () => {
-		const { result } = renderHook(() => useWatchlistPanel());
-
-		act(() => {
-			result.current.open('filters');
+			result.current.open();
 		});
 		act(() => {
 			result.current.close();
 		});
 
 		expect(result.current.isOpen).toBe(false);
-		expect(result.current.view).toBe('filters');
 	});
 
 	it('shares state across independent useWatchlistPanel() instances', () => {
@@ -78,16 +50,10 @@ describe('useWatchlistPanel', () => {
 		const b = renderHook(() => useWatchlistPanel());
 
 		act(() => {
-			openWatchlistPanel('filters');
+			openWatchlistPanel();
 		});
 
 		expect(b.result.current.isOpen).toBe(true);
-		expect(b.result.current.view).toBe('filters');
-
-		act(() => {
-			setWatchlistPanelView('list');
-		});
-		expect(a.result.current.view).toBe('list');
 
 		act(() => {
 			closeWatchlistPanel();

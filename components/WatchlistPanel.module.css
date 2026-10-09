@@ -6,6 +6,29 @@
 	margin-bottom: 0.75rem;
 }
 
+/* Mirrors Button's default (unpicked) state, same as FilterControls'
+   own .pill — this dialog just links straight to the richer filtering UI on
+   the landing page instead of hosting one of its own. */
+.whatToWatch {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 2.75rem;
+	padding: 0 1.125rem 0 0.875rem;
+	border-radius: var(--radius-full);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-control-bg);
+	color: var(--color-ink-100);
+	font-size: 0.9375rem;
+	font-weight: 500;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.whatToWatch:hover {
+	border-color: var(--color-control-border-hover);
+	background: var(--color-control-bg-hover);
+}
+
 /* Bleeds edge-to-edge to cancel DialogPanel's own 1rem padding, same trick
    as .footer/.filtersFooter below — but no border-radius (this bar isn't
    flush against a panel corner) and a border on both edges (the bottom bars
@@ -26,11 +49,6 @@
 	padding: 0.5rem 0.25rem;
 }
 
-.emptyHint {
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
-}
-
 .showAllButton {
 	border: none;
 	background: transparent;
@@ -43,60 +61,22 @@
 	padding: 0;
 }
 
-.hiddenNote {
-	margin: 0.75rem 0 0;
-	padding: 0 0.25rem;
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
-}
-
-.backButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 2rem;
-	height: 2rem;
-	flex-shrink: 0;
-	border: none;
-	border-radius: var(--radius-full);
-	background: transparent;
-	color: var(--color-ink-100);
-	cursor: pointer;
-}
-
-.backButton:hover {
-	background: var(--color-ink-800);
-}
-
-.resetButton {
-	flex-shrink: 0;
-	border: none;
-	background: transparent;
-	color: var(--color-ink-300);
-	font-size: 0.875rem;
-	text-decoration: underline;
-	cursor: pointer;
-	padding: 0.25rem;
-}
-
-.resetButton:hover {
-	color: var(--color-ink-100);
-}
-
 .results {
 	flex: 1;
 	min-height: 0;
-	/* See .filtersBody above — same bleed-then-repad trick, but on all four
-	   edges: top/bottom carry the gaps that used to be .toolbar's margin-bottom
-	   and .footer's margin-top, so the box itself stays flush against their
-	   borders while its content keeps the breathing room. */
+	/* Bleeds to the panel's true edges (cancelling its 1rem padding) on all
+	   four sides, then re-adds the top/bottom as padding inside the
+	   scrolling box itself — same trick WatchlistFilterPanels.module.css's
+	   own .body uses — so the box stays flush against .toolbarWrapper/
+	   .footer's borders while its content keeps the breathing room. */
 	margin: 0 -1rem;
 	padding-inline: 0.5rem;
 	padding-block: 0.75rem 1rem;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	/* See .filtersBody's edge fade above — same trick. */
+	/* Edge fade hinting more content above/below — same mask-image trick as
+	   WatchlistFilterPanels.module.css's own .body. */
 	--fade-start: transparent;
 	--fade-end: transparent;
 	mask-image: linear-gradient(
