@@ -46,4 +46,42 @@ describe('useRevealList', () => {
 		expect(result.current.visible).toEqual(short);
 		expect(result.current.hiddenCount).toBe(0);
 	});
+
+	describe('with a step', () => {
+		it('reveals exactly step more items per call, rather than everything at once', () => {
+			const { result } = renderHook(() => useRevealList(items, isSelected([]), 4, 4));
+
+			act(() => {
+				result.current.reveal();
+			});
+
+			expect(result.current.visible).toEqual(items.slice(0, 8));
+			expect(result.current.hiddenCount).toBe(2);
+		});
+
+		it('clamps the final page at items.length instead of overshooting', () => {
+			const { result } = renderHook(() => useRevealList(items, isSelected([]), 4, 4));
+
+			act(() => {
+				result.current.reveal(); // 4 -> 8
+			});
+			act(() => {
+				result.current.reveal(); // 8 -> 10 (clamped, not 12)
+			});
+
+			expect(result.current.visible).toEqual(items);
+			expect(result.current.hiddenCount).toBe(0);
+		});
+
+		it('a further reveal() past full is a no-op', () => {
+			const { result } = renderHook(() => useRevealList(items, isSelected([]), 4, 4));
+
+			act(() => { result.current.reveal(); });
+			act(() => { result.current.reveal(); });
+			act(() => { result.current.reveal(); });
+
+			expect(result.current.visible).toEqual(items);
+			expect(result.current.hiddenCount).toBe(0);
+		});
+	});
 });

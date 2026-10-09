@@ -14,6 +14,16 @@
 	transition: background 0.15s ease, border-color 0.15s ease;
 }
 
+@media (max-width: 768px) {
+	/* FilterControls.module.css switches .pillRow to a non-wrapping,
+	   horizontally scrolling row at this width — without this, a flex
+	   item still shrinks (and its own text ellipsizes) to fit before ever
+	   overflowing into that scroll. */
+	.pillFilled {
+		flex-shrink: 0;
+	}
+}
+
 .pillFilled:has(.pillFilledMain:hover) {
 	border-color: var(--color-accent-hover);
 	background: var(--color-accent-hover);

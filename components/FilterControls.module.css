@@ -29,3 +29,58 @@
 	gap: 0.5rem;
 	min-width: 0;
 }
+
+@media (max-width: 768px) {
+	/* No room to wrap multiple facet pills without eating into the page —
+	   scroll them in one row instead. */
+	.pillRow {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+
+		/* Bleeds to the true viewport edges (cancelling the page's own 16px
+		   mobile horizontal padding — see app/page.module.css's .page rule)
+		   so the scrollable row reaches them too, then re-adds that 16px as
+		   padding inside the scrolling box itself so the pills keep the same
+		   visual inset as the rest of the page. Same trick WatchlistPanel's
+		   own scrolling regions use against its dialog's padding. */
+		margin-inline: -1rem;
+		padding-inline: 1rem;
+
+		/* Edge fade hinting more pills to scroll to — data-at-start/
+		   data-at-end come from HorizontalScrollRow (see FilterControls.tsx),
+		   which also supplies the click-to-scroll arrows for pointer/mouse
+		   input; this mask-image is this component's own to add, same as
+		   PathSection's .pathFilmsStrip. */
+		--fade-start: transparent;
+		--fade-end: transparent;
+		mask-image: linear-gradient(
+			to right,
+			var(--fade-start),
+			black 1.5rem,
+			black calc(100% - 1.5rem),
+			var(--fade-end)
+		);
+		-webkit-mask-image: linear-gradient(
+			to right,
+			var(--fade-start),
+			black 1.5rem,
+			black calc(100% - 1.5rem),
+			var(--fade-end)
+		);
+	}
+
+	.pillRow[data-at-start='true'] {
+		--fade-start: black;
+	}
+
+	.pillRow[data-at-end='true'] {
+		--fade-end: black;
+	}
+
+	.pillRow::-webkit-scrollbar {
+		display: none;
+	}
+}

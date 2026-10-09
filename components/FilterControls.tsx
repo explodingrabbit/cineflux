@@ -1,7 +1,8 @@
 'use client';
 
-import { Funnel } from '@phosphor-icons/react';
+import { FunnelIcon } from '@phosphor-icons/react';
 import FilterSummaryPill from './FilterSummaryPill';
+import HorizontalScrollRow from './HorizontalScrollRow';
 import styles from './FilterControls.module.css';
 
 type FilterFacet = {
@@ -11,6 +12,8 @@ type FilterFacet = {
 	join: (labels: string[]) => string;
 	onEdit: () => void;
 	onClear: () => void;
+	// Passed straight through to this facet's own FilterSummaryPill.
+	className?: string;
 };
 
 type FilterControlsProps = {
@@ -26,14 +29,14 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 	if (active.length === 0) {
 		return (
 			<button type="button" className={styles.pill} onClick={onEditAny}>
-				<Funnel size={16} weight="regular" aria-hidden="true" />
+				<FunnelIcon size={16} weight="regular" aria-hidden="true" />
 				What to watch?
 			</button>
 		);
 	}
 
 	return (
-		<div className={styles.pillRow}>
+		<HorizontalScrollRow className={styles.pillRow} smallArrows>
 			{active.map(facet => (
 				<FilterSummaryPill
 					key={facet.key}
@@ -42,8 +45,9 @@ export default function FilterControls({ facets, onEditAny }: FilterControlsProp
 					join={facet.join}
 					onEdit={facet.onEdit}
 					onClear={facet.onClear}
+					className={facet.className}
 				/>
 			))}
-		</div>
+		</HorizontalScrollRow>
 	);
 }

@@ -1,0 +1,57 @@
+.filterBar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1.5rem;
+}
+
+/* Pushed to the row's far edge regardless of .filterBar's own gap-based
+   layout — margin-left: auto on a flex item is enough. */
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-left: auto;
+}
+
+/* Mirrors WatchlistPanel.module.css's .showAllButton text-link style. */
+.clear {
+	border: none;
+	background: transparent;
+	color: var(--color-accent);
+	font-family: inherit;
+	font-weight: 600;
+	font-size: 0.8125rem;
+	text-decoration: underline;
+	cursor: pointer;
+	padding: 0;
+}
+
+.clear:disabled {
+	color: var(--color-ink-600);
+	cursor: not-allowed;
+	text-decoration: none;
+}
+
+@media (max-width: 768px) {
+	/* The inline mood bar's own grid has no room on a phone — replaced by
+	   WatchlistMobileFilterBar's fixed bottom bar instead (see
+	   ReturningUserHome.tsx). */
+	.moodBarWrapper {
+		display: none;
+	}
+
+	/* Same replacement covers this row's Clear/More-filters actions too —
+	   the fixed bottom bar is this viewport's entry point into the filters
+	   dialog instead. The filter chips above it stay visible. */
+	.actions {
+		display: none;
+	}
+
+	/* Room for that fixed bar so it doesn't permanently cover the results
+	   grid's last row. */
+	.content {
+		padding-bottom: 6rem;
+	}
+}

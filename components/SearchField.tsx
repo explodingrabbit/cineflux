@@ -1,10 +1,10 @@
 'use client';
 
+import { useId } from 'react';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import styles from './SearchField.module.css';
 
 type SearchFieldProps = {
-	id: string;
 	// Visually hidden — the field has no visible label of its own (it sits
 	// inline in a toolbar), so this is for screen readers only.
 	label: string;
@@ -13,7 +13,9 @@ type SearchFieldProps = {
 	placeholder?: string;
 };
 
-export default function SearchField({ id, label, value, onChange, placeholder }: SearchFieldProps) {
+export default function SearchField({ label, value, onChange, placeholder }: SearchFieldProps) {
+	const id = useId();
+
 	return (
 		<div className={styles.wrapper}>
 			<MagnifyingGlass size={16} weight="bold" className={styles.icon} aria-hidden="true" />

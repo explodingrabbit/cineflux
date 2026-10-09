@@ -1,0 +1,60 @@
+.body {
+	flex: 1;
+	min-height: 0;
+	/* Bleeds to the panel's true edges (cancelling its 1rem padding) so the
+	   scrollbar sits flush against them instead of inset by a gutter, then
+	   re-adds that 1rem as padding inside the scrolling box itself so the
+	   content keeps the same visual inset. Bottom also carries the gap that
+	   used to be .footer's margin-top, so the box itself stays flush against
+	   the footer's border while its content keeps the breathing room. */
+	margin: 0 -1rem;
+	padding: 0 1rem 1rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	/* Edge fade hinting more content above/below — same mask-image trick as
+	   PathSection's horizontal strip, vertical instead of horizontal.
+	   data-at-start/data-at-end (set from scrollTop/scrollHeight) switch off
+	   the fade at whichever edge there's nothing left to scroll to. */
+	--fade-start: transparent;
+	--fade-end: transparent;
+	mask-image: linear-gradient(
+		to bottom,
+		var(--fade-start),
+		black 1.5rem,
+		black calc(100% - 1.5rem),
+		var(--fade-end)
+	);
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		var(--fade-start),
+		black 1.5rem,
+		black calc(100% - 1.5rem),
+		var(--fade-end)
+	);
+}
+
+.body[data-at-start='true'] {
+	--fade-start: black;
+}
+
+.body[data-at-end='true'] {
+	--fade-end: black;
+}
+
+.footer {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin: 0 -1rem -1rem;
+	padding: 0.75rem 1rem;
+	border-top: 1px solid var(--color-ink-700);
+	background: var(--color-ink-900);
+	border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.footerCount {
+	flex: 1;
+	font-size: 0.8125rem;
+	color: var(--color-ink-500);
+}

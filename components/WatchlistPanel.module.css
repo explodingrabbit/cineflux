@@ -6,14 +6,37 @@
 	margin-bottom: 0.75rem;
 }
 
+/* Mirrors Button's default (unpicked) state, same as FilterControls'
+   own .pill — this dialog just links straight to the richer filtering UI on
+   the landing page instead of hosting one of its own. */
+.whatToWatch {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 2.75rem;
+	padding: 0 1.125rem 0 0.875rem;
+	border-radius: var(--radius-full);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-control-bg);
+	color: var(--color-ink-100);
+	font-size: 0.9375rem;
+	font-weight: 500;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.whatToWatch:hover {
+	border-color: var(--color-control-border-hover);
+	background: var(--color-control-bg-hover);
+}
+
 /* Bleeds edge-to-edge to cancel DialogPanel's own 1rem padding, same trick
    as .footer/.filtersFooter below — but no border-radius (this bar isn't
    flush against a panel corner) and a border on both edges (the bottom bars
-   only need border-top, since the panel's own border closes their far edge). */
-.toolbar {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
+   only need border-top, since the panel's own border closes their far edge).
+   Just the chrome around WatchlistSearchSortBar — its own layout/count
+   styling lives in that component's module, since a caller without a
+   dialog to bleed against (the landing page) doesn't want this wrapper. */
+.toolbarWrapper {
 	margin: 0 -1rem;
 	padding: 0.75rem 1rem;
 	border-top: 1px solid var(--color-ink-700);
@@ -21,29 +44,9 @@
 	background: var(--color-ink-900);
 }
 
-.toolbarCount {
-	flex-shrink: 0;
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
-	white-space: nowrap;
-}
-
-@media (max-width: 768px) {
-	/* No room for both the search box and this count — the count folds into
-	   the search placeholder instead (see WatchlistPanel.tsx). */
-	.toolbarCount {
-		display: none;
-	}
-}
-
 .empty {
 	color: var(--color-ink-500);
 	padding: 0.5rem 0.25rem;
-}
-
-.emptyHint {
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
 }
 
 .showAllButton {
@@ -58,121 +61,22 @@
 	padding: 0;
 }
 
-.hiddenNote {
-	margin: 0.75rem 0 0;
-	padding: 0 0.25rem;
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
-}
-
-.backButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 2rem;
-	height: 2rem;
-	flex-shrink: 0;
-	border: none;
-	border-radius: var(--radius-full);
-	background: transparent;
-	color: var(--color-ink-100);
-	cursor: pointer;
-}
-
-.backButton:hover {
-	background: var(--color-ink-800);
-}
-
-.resetButton {
-	flex-shrink: 0;
-	border: none;
-	background: transparent;
-	color: var(--color-ink-300);
-	font-size: 0.875rem;
-	text-decoration: underline;
-	cursor: pointer;
-	padding: 0.25rem;
-}
-
-.resetButton:hover {
-	color: var(--color-ink-100);
-}
-
-.filtersBody {
-	flex: 1;
-	min-height: 0;
-	/* Bleeds to the panel's true edges (cancelling its 1rem padding) so the
-	   scrollbar sits flush against them instead of inset by a gutter, then
-	   re-adds that 1rem as padding inside the scrolling box itself so the
-	   content keeps the same visual inset. Bottom also carries the gap that
-	   used to be .filtersFooter's margin-top, so the box itself stays flush
-	   against the footer's border while its content keeps the breathing room. */
-	margin: 0 -1rem;
-	padding: 0 1rem 1rem;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-
-	/* Edge fade hinting more content above/below — same mask-image trick as
-	   PathSection's horizontal strip, vertical instead of horizontal.
-	   data-at-start/data-at-end (set from scrollTop/scrollHeight) switch off
-	   the fade at whichever edge there's nothing left to scroll to. */
-	--fade-start: transparent;
-	--fade-end: transparent;
-	mask-image: linear-gradient(
-		to bottom,
-		var(--fade-start),
-		black 1.5rem,
-		black calc(100% - 1.5rem),
-		var(--fade-end)
-	);
-	-webkit-mask-image: linear-gradient(
-		to bottom,
-		var(--fade-start),
-		black 1.5rem,
-		black calc(100% - 1.5rem),
-		var(--fade-end)
-	);
-}
-
-.filtersBody[data-at-start='true'] {
-	--fade-start: black;
-}
-
-.filtersBody[data-at-end='true'] {
-	--fade-end: black;
-}
-
-.filtersFooter {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
-	margin: 0 -1rem -1rem;
-	padding: 0.75rem 1rem;
-	border-top: 1px solid var(--color-ink-700);
-	background: var(--color-ink-900);
-	border-radius: 0 0 var(--radius-md) var(--radius-md);
-}
-
-.filtersFooterCount {
-	flex: 1;
-	font-size: 0.8125rem;
-	color: var(--color-ink-500);
-}
-
 .results {
 	flex: 1;
 	min-height: 0;
-	/* See .filtersBody above — same bleed-then-repad trick, but on all four
-	   edges: top/bottom carry the gaps that used to be .toolbar's margin-bottom
-	   and .footer's margin-top, so the box itself stays flush against their
-	   borders while its content keeps the breathing room. */
+	/* Bleeds to the panel's true edges (cancelling its 1rem padding) on all
+	   four sides, then re-adds the top/bottom as padding inside the
+	   scrolling box itself — same trick WatchlistFilterPanels.module.css's
+	   own .body uses — so the box stays flush against .toolbarWrapper/
+	   .footer's borders while its content keeps the breathing room. */
 	margin: 0 -1rem;
 	padding-inline: 0.5rem;
 	padding-block: 0.75rem 1rem;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	/* See .filtersBody's edge fade above — same trick. */
+	/* Edge fade hinting more content above/below — same mask-image trick as
+	   WatchlistFilterPanels.module.css's own .body. */
 	--fade-start: transparent;
 	--fade-end: transparent;
 	mask-image: linear-gradient(
@@ -204,38 +108,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
-}
-
-.pendingRow {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
-	padding: 0.5rem;
-	color: var(--color-ink-300);
-	font-size: 0.875rem;
-}
-
-.pendingText {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.undoButton {
-	flex-shrink: 0;
-	border: none;
-	background: transparent;
-	color: var(--color-accent);
-	font-weight: 600;
-	font-size: 0.875rem;
-	cursor: pointer;
-	padding: 0.25rem 0.5rem;
-	border-radius: var(--radius-sm);
-}
-
-.undoButton:hover {
-	background: var(--color-ink-800);
 }
 
 .footer {

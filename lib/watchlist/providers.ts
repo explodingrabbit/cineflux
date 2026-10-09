@@ -91,6 +91,12 @@ export const isProviderFilter = (value: unknown): value is ProviderFilter => {
 	return typeof enabled === 'boolean' && Array.isArray(ids) && ids.every(id => typeof id === 'number');
 };
 
+// Shape guard for the ids-only value useWatchlistFilterState persists (see
+// lib/hooks/useWatchlistFilterState.ts) — just the picks, kept under their
+// own storage key separately from the on/off switch.
+export const isProviderIds = (value: unknown): value is number[] =>
+	Array.isArray(value) && value.every(id => typeof id === 'number');
+
 export const isProviderFilterActive = (filter: ProviderFilter): boolean => filter.enabled && filter.ids.length > 0;
 
 // OR semantics, same rationale as matchesGenreFilter — any one of the picked

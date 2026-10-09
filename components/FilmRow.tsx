@@ -2,11 +2,19 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { WatchlistProvider } from '@/lib/watchlist';
+import {
+	isGenreFilterActive,
+	isMoodFilterActive,
+	matchedGenreLabels,
+	matchedMoodTags,
+	type GenreFilter,
+	type MoodFilter,
+	type WatchlistEntry,
+	type WatchlistProvider,
+} from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 //import ProviderLogo from './ProviderLogo';
-import Tag from './Tag';
-import MoodTag from './MoodTag';
+import FilmRowTags from './FilmRowTags';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
@@ -23,6 +31,19 @@ export type FilmRowTag = {
 	// entirely for tags with no such notion (e.g. genre).
 	strength?: number;
 };
+
+// Why a watchlist entry matched the current mood/genre filters, as the tag
+// chips FilmRow/FilmGridCard already know how to render — shared so every
+// place that lists filtered watchlist entries (the Watchlist dialog, the
+// returning-user landing page) builds the same tags the same way.
+export const matchedRowTags = (entry: WatchlistEntry, moodFilter: MoodFilter, genreFilter: GenreFilter): FilmRowTag[] => [
+	...(isMoodFilterActive(moodFilter)
+		? matchedMoodTags(entry, moodFilter).map(({ label, strength }) => ({ label, strength }))
+		: []),
+	...(isGenreFilterActive(genreFilter)
+		? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'muted' as const }))
+		: []),
+];
 
 export type FilmRowAction = {
 	icon: ReactNode;
@@ -88,15 +109,7 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 					<span className={styles.title}>{renderTitle(title, highlightQuery)}</span>
 					{year && <span className={styles.year}>{year}</span>}
 				</span>
-				{tags && tags.length > 0 && (
-					<span className={styles.tags}>
-						{tags.map(tag => (
-							tag.strength === undefined
-								? <Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
-								: <MoodTag key={tag.label} label={tag.label} strength={tag.strength} variant={tag.variant} />
-						))}
-					</span>
-				)}
+				<FilmRowTags tags={tags} className={styles.tags} />
 				{/* {providers && providers.length > 0 && (
 					<span className={styles.providers}>
 						{providers.slice(0, MAX_INLINE_PROVIDERS).map(provider => (

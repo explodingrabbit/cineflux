@@ -140,7 +140,6 @@
 .historyItem {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
 	flex-shrink: 0;
 	padding: 0.25rem 0.5rem;
 	border-radius: var(--radius-xs);
@@ -170,13 +169,34 @@
 	border-radius: var(--radius-xs);
 }
 
+/* A clipping viewport, not the text's own box — .historyTitleInner below is
+   a fixed 120px regardless of this element's own (animated) width, so text
+   wrapping/line-clamp is computed once against a stable width and the
+   expand animation only reveals/hides more of it, rather than reflowing
+   the text at every intermediate width. */
 .historyTitle {
+	display: block;
+	max-width: 0;
+	margin-left: 0;
+	opacity: 0;
+	overflow: hidden;
+	transition: max-width 0.25s ease, margin-left 0.25s ease, opacity 0.2s ease;
+}
+
+/* Only the current tile carries this — expands to reveal the title/year
+   that .historyTitle's collapsed state above hides for every other tile. */
+.historyTitleVisible {
+	max-width: 120px;
+	margin-left: 0.4rem;
+	opacity: 1;
+}
+
+.historyTitleInner {
 	display: flex;
 	flex-direction: column;
 	gap: 0.1rem;
 	font-size: 0.8rem;
-	max-width: 120px;
-	overflow: hidden;
+	width: 120px;
 	text-wrap: pretty;
 }
 

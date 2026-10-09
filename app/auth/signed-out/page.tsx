@@ -10,7 +10,7 @@ export default function SignedOutPage() {
 
   useEffect(() => {
     const returnTo = consumeLogoutReturnTo();
-    router.replace(returnTo ?? "/search");
+    router.replace(returnTo ?? "/");
   }, [router]);
 
   return <LoadingIndicator message="Signing out..." />;

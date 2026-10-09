@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { Bookmarks, MagnifyingGlass } from '@phosphor-icons/react';
+import { Bookmarks, CompassIcon, MagnifyingGlass } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import FilmSearchPanel from './FilmSearchPanel';
@@ -11,6 +11,7 @@ import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
+import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
@@ -20,7 +21,6 @@ export default function FilmHeaderBar() {
 	const pathname = usePathname();
 	const rawId = params.id as string | undefined;
 	const filmId = rawId ? parseFilmId(rawId) : rawId;
-	const isSearchPage = pathname === '/search';
 
 	const { data: filmData } = useSWR<FilmData>(
 		filmId ? ['film-details', filmId] : null,
@@ -42,11 +42,15 @@ export default function FilmHeaderBar() {
 	const { watchlist } = useWatchlist();
 	// The queue, not the whole watchlist — watched films don't need attention.
 	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
+	// Hidden only on the new-user home — that layout already has its own
+	// inline search; the returning-user home (also at '/') has no hero of
+	// its own, so the header's search button needs to stay available there.
+	const isNewUserHome = pathname === '/' && watchlist.length === 0;
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
-	const [isWatchlistOpen, setIsWatchlistOpen] = useState(false);
+	const { isOpen: isWatchlistOpen, scrollY: watchlistScrollY, open: openWatchlistPanel, close: closeWatchlistPanel } = useWatchlistPanel();
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
-	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen);
+	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen, isWatchlistOpen ? watchlistScrollY : undefined);
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -54,9 +58,9 @@ export default function FilmHeaderBar() {
 		if (!el || !topRow) return;
 		// .actions is absolutely positioned (see FilmHeaderBar.module.css) so
 		// it never reserves flex space of its own, and its real width varies
-		// by route (the search toggle is hidden on /search) — measure it live
-		// so FilmHistoryStrip can keep its scroll arrow and trailing spacer
-		// clear of it instead of guessing a fixed width.
+		// by route (the search toggle is hidden on the new-user home) —
+		// measure it live so FilmHistoryStrip can keep its scroll arrow and
+		// trailing spacer clear of it instead of guessing a fixed width.
 		const updateActionsWidth = () => {
 			topRow.style.setProperty('--actions-width', `${el.getBoundingClientRect().width}px`);
 		};
@@ -92,6 +96,15 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
+					{watchlist.length > 0 && (
+						<HeaderActionButton
+							icon={<CompassIcon size={18} weight="bold" />}
+							label="What to watch?"
+							ariaLabel="What to watch? See suggestions from your watchlist"
+							href="/"
+							isCurrent={pathname === '/'}
+						/>
+					)}
 					<HeaderActionButton
 						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
 						label="Watchlist"
@@ -99,12 +112,12 @@ export default function FilmHeaderBar() {
 						isActive={isWatchlistOpen}
 						badgeCount={unwatchedCount}
 						onClick={() => {
-							if (!isWatchlistOpen) captureScrollPosition();
 							setIsSearchOpen(false);
-							setIsWatchlistOpen(open => !open);
+							if (isWatchlistOpen) closeWatchlistPanel();
+							else openWatchlistPanel();
 						}}
 					/>
-					{!isSearchPage && (
+					{!isNewUserHome && (
 						<HeaderActionButton
 							icon={<MagnifyingGlass size={18} weight="bold" />}
 							label="Search"
@@ -112,17 +125,14 @@ export default function FilmHeaderBar() {
 							isActive={isSearchOpen}
 							onClick={() => {
 								if (!isSearchOpen) captureScrollPosition();
-								setIsWatchlistOpen(false);
+								if (isWatchlistOpen) closeWatchlistPanel();
 								setIsSearchOpen(open => !open);
 							}}
 						/>
 					)}
 				</div>
 			</div>
-			<WatchlistPanel
-				isOpen={isWatchlistOpen}
-				onClose={() => setIsWatchlistOpen(false)}
-			/>
+			<WatchlistPanel />
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={isSearchOpen}
