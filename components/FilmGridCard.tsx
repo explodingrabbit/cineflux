@@ -3,8 +3,7 @@
 import Link from 'next/link';
 import { formatRuntime } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
-import MoodTag from './MoodTag';
-import Tag from './Tag';
+import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmGridCard.module.css';
@@ -53,15 +52,7 @@ export default function FilmGridCard({ href, posterPath, title, year, runtime, s
 			/>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
-			{tags && tags.length > 0 && (
-				<span className={styles.tags}>
-					{tags.map(tag => (
-						tag.strength === undefined
-							? <Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
-							: <MoodTag key={tag.label} label={tag.label} strength={tag.strength} variant={tag.variant} />
-					))}
-				</span>
-			)}
+			<FilmRowTags tags={tags} className={styles.tags} />
 		</Link>
 	);
 }

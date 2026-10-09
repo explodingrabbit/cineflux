@@ -14,8 +14,7 @@ import {
 } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 //import ProviderLogo from './ProviderLogo';
-import Tag from './Tag';
-import MoodTag from './MoodTag';
+import FilmRowTags from './FilmRowTags';
 import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
@@ -110,15 +109,7 @@ export default function FilmRow({ href, posterPath, title, year, status, onClick
 					<span className={styles.title}>{renderTitle(title, highlightQuery)}</span>
 					{year && <span className={styles.year}>{year}</span>}
 				</span>
-				{tags && tags.length > 0 && (
-					<span className={styles.tags}>
-						{tags.map(tag => (
-							tag.strength === undefined
-								? <Tag key={tag.label} variant={tag.variant} size="sm">{tag.label}</Tag>
-								: <MoodTag key={tag.label} label={tag.label} strength={tag.strength} variant={tag.variant} />
-						))}
-					</span>
-				)}
+				<FilmRowTags tags={tags} className={styles.tags} />
 				{/* {providers && providers.length > 0 && (
 					<span className={styles.providers}>
 						{providers.slice(0, MAX_INLINE_PROVIDERS).map(provider => (
