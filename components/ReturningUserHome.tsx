@@ -136,7 +136,11 @@ export default function ReturningUserHome() {
 									picks: pickedProviderNames(providerFilter, providerCounts),
 									join: joinWithOr,
 									onEdit: openFilters,
-									onClear: () => setProviderFilter(prev => ({ ...prev, ids: [] })),
+									// Switches filtering off without forgetting which providers
+									// were picked — same "remembered independently of enabled"
+									// behavior as ProviderFilterPanel's own switch (see
+									// plans/filter-by-provider.md), not a provider-filter reset.
+									onClear: () => setProviderFilter(prev => ({ ...prev, enabled: false })),
 								},
 							]}
 						/>
