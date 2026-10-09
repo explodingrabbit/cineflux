@@ -4,23 +4,17 @@ import { useMemo, useState } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import {
-	EMPTY_PROVIDER_FILTER,
 	type GenreFilter,
 	type MoodFilter,
-	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
-import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
+import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
 import FilmGridCard from './FilmGridCard';
 import { matchedRowTags } from './FilmRow';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
 
-// Stable identity across renders — deriveWatchlistQueue takes this to know
-// which watched entries are mid-undo-window (see WatchlistPanel), a concept
-// this read-only grid has no equivalent of.
-const EMPTY_PENDING_WATCHED_IDS: Set<number> = new Set();
 const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 // Matches .grid's own widest breakpoint (WatchlistResultsSection.module.css)
@@ -32,17 +26,20 @@ const PRIORITY_CARD_COUNT = 6;
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
 	moodFilter: MoodFilter;
-	// Both default to "off" — a caller that only ever filters by mood (the
-	// old behavior) doesn't need to pass either.
+	// Defaults to "off" — a caller that only ever filters by mood (the old
+	// behavior) doesn't need to pass it.
 	genreFilter?: GenreFilter;
-	providerFilter?: ProviderFilter;
+	// Mood/genre/provider-filtered already, by the caller — see
+	// deriveFilteredWatchlistQueue. This grid only ever needs to search and
+	// sort it further, so it doesn't re-derive the same filtered set itself.
+	queueBeforeSearch: WatchlistEntry[];
 };
 
 export default function WatchlistResultsSection({
 	watchlist,
 	moodFilter,
 	genreFilter = EMPTY_GENRE_FILTER,
-	providerFilter = EMPTY_PROVIDER_FILTER,
+	queueBeforeSearch,
 }: WatchlistResultsSectionProps) {
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
 	const [searchQuery, setSearchQuery] = useState('');
@@ -52,9 +49,9 @@ export default function WatchlistResultsSection({
 	// value.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 
-	const { queue, queueBeforeSearch } = useMemo(
-		() => deriveWatchlistQueue(watchlist, moodFilter, genreFilter, debouncedSearchQuery, sortMode, EMPTY_PENDING_WATCHED_IDS, providerFilter),
-		[watchlist, moodFilter, genreFilter, providerFilter, debouncedSearchQuery, sortMode]
+	const { queue } = useMemo(
+		() => deriveSearchedSortedQueue(queueBeforeSearch, moodFilter, debouncedSearchQuery, sortMode),
+		[queueBeforeSearch, moodFilter, debouncedSearchQuery, sortMode]
 	);
 
 	return (

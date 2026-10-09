@@ -15,7 +15,7 @@ import {
 	providerCountsForWatchlist,
 	useWatchlist,
 } from '@/lib/watchlist';
-import { deriveWatchlistQueue } from '@/lib/watchlist/queue';
+import { deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import Button from './Button';
 import FilterControls from './FilterControls';
@@ -72,11 +72,10 @@ export default function ReturningUserHome() {
 	// footer (every entry matching the current filters, watched or not).
 	// queueBeforeSearch is the heading subtitle's own count below: just the
 	// unwatched entries matching those same filters, ignoring the results
-	// grid's own (separately debounced) search text — WatchlistResultsSection
-	// derives its own, sort-order-dependent queue from the same filter state
-	// independently.
+	// grid's own (separately debounced) search text — passed down to
+	// WatchlistResultsSection so it isn't recomputed a second time there.
 	const { matchCount, queueBeforeSearch } = useMemo(
-		() => deriveWatchlistQueue(watchlist, moodFilter, genreFilter, '', 'best', EMPTY_PENDING_WATCHED_IDS, providerFilter),
+		() => deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, EMPTY_PENDING_WATCHED_IDS, providerFilter),
 		[watchlist, moodFilter, genreFilter, providerFilter]
 	);
 	const filteredUnwatchedCount = queueBeforeSearch.length;
@@ -176,7 +175,7 @@ export default function ReturningUserHome() {
 					watchlist={watchlist}
 					moodFilter={moodFilter}
 					genreFilter={genreFilter}
-					providerFilter={providerFilter}
+					queueBeforeSearch={queueBeforeSearch}
 				/>
 			</div>
 			<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />

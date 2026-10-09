@@ -19,7 +19,7 @@ import {
 	type WatchlistEntry,
 } from './index';
 
-export type WatchlistQueue = {
+export type FilteredWatchlistQueue = {
 	// How many entries pass the mood/genre filter, and how many don't —
 	// shown in the filters sheet's own count and the list view's "N hidden
 	// by filters" note, respectively.
@@ -32,6 +32,9 @@ export type WatchlistQueue = {
 	// debounced search value.
 	queueBeforeSearch: WatchlistEntry[];
 	watched: WatchlistEntry[];
+};
+
+export type SearchedSortedQueue = {
 	// queueBeforeSearch narrowed by the search query, then sorted.
 	queue: WatchlistEntry[];
 	// Whether queue is currently split into queueFull/queuePartial below —
@@ -43,19 +46,20 @@ export type WatchlistQueue = {
 	queuePartial: WatchlistEntry[];
 };
 
-// Pure derivation of everything WatchlistPanel's list view renders from the
-// raw watchlist plus its current filter/search/sort state — kept separate
-// from the component so it can be tested directly, the way every other
-// watchlist rule in this module already is.
-export const deriveWatchlistQueue = (
+export type WatchlistQueue = FilteredWatchlistQueue & SearchedSortedQueue;
+
+// The mood/genre/provider-filtered half of deriveWatchlistQueue below, split
+// out so a caller that needs this but not the search/sort half too (the
+// returning-user landing page's own heading count, which has no search box
+// or sort control of its own) doesn't have to recompute it a second time
+// the way WatchlistResultsSection separately would.
+export const deriveFilteredWatchlistQueue = (
 	watchlist: WatchlistEntry[],
 	moodFilter: MoodFilter,
 	genreFilter: GenreFilter,
-	searchQuery: string,
-	sortMode: QueueSortMode,
 	pendingWatchedIds: Set<number>,
 	providerFilter: ProviderFilter = EMPTY_PROVIDER_FILTER
-): WatchlistQueue => {
+): FilteredWatchlistQueue => {
 	const filtered = watchlist.filter(
 		entry => matchesMoodFilter(entry, moodFilter)
 			&& matchesGenreFilter(entry, genreFilter)
@@ -88,8 +92,19 @@ export const deriveWatchlistQueue = (
 			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
 			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
 
-	// Search and sort apply only to the queue — the Watched section above is
-	// untouched by either, on purpose.
+	return { matchCount, hiddenCount, queueBeforeSearch, watched };
+};
+
+// The search/sort half of deriveWatchlistQueue below — takes the other
+// half's queueBeforeSearch rather than re-deriving it, so a caller that
+// already has one (see deriveFilteredWatchlistQueue above) only pays for
+// this part again when its own search query or sort mode actually changes.
+export const deriveSearchedSortedQueue = (
+	queueBeforeSearch: WatchlistEntry[],
+	moodFilter: MoodFilter,
+	searchQuery: string,
+	sortMode: QueueSortMode
+): SearchedSortedQueue => {
 	const searchedQueue = queueBeforeSearch.filter(entry => matchesSearchQuery(entry, searchQuery));
 
 	// Below 2 picks, "matches everything picked" and "matches something picked"
@@ -97,12 +112,34 @@ export const deriveWatchlistQueue = (
 	// meaningful — and only under the default "Best match" sort: picking any
 	// other sort abandons the mood grouping entirely for one flat list,
 	// regardless of how many mood axes are picked. searchedQueue is already
-	// sorted by moodMatchStrength when sortMode is 'best', so filtering it
+	// sorted by moodMatchStrength when sortMode is 'best' (queueBeforeSearch
+	// inherits that order from deriveFilteredWatchlistQueue), so filtering it
 	// twice keeps each group's internal order without a re-sort.
 	const hasGroupedMoodMatches = sortMode === 'best' && pickedMoodAxisCount(moodFilter) >= 2;
 	const queue = sortMode === 'best' ? searchedQueue : [...searchedQueue].sort(compareByQueueSort(sortMode));
 	const queueFull = hasGroupedMoodMatches ? queue.filter(entry => isFullMoodMatch(entry, moodFilter)) : [];
 	const queuePartial = hasGroupedMoodMatches ? queue.filter(entry => !isFullMoodMatch(entry, moodFilter)) : [];
 
-	return { matchCount, hiddenCount, queueBeforeSearch, watched, queue, hasGroupedMoodMatches, queueFull, queuePartial };
+	return { queue, hasGroupedMoodMatches, queueFull, queuePartial };
+};
+
+// Pure derivation of everything WatchlistPanel's list view renders from the
+// raw watchlist plus its current filter/search/sort state — kept separate
+// from the component so it can be tested directly, the way every other
+// watchlist rule in this module already is. Delegates to the two halves
+// above; a caller that doesn't need both (the returning-user landing page
+// and the results grid it hosts, which each need only one) calls whichever
+// half it actually needs instead.
+export const deriveWatchlistQueue = (
+	watchlist: WatchlistEntry[],
+	moodFilter: MoodFilter,
+	genreFilter: GenreFilter,
+	searchQuery: string,
+	sortMode: QueueSortMode,
+	pendingWatchedIds: Set<number>,
+	providerFilter: ProviderFilter = EMPTY_PROVIDER_FILTER
+): WatchlistQueue => {
+	const filteredQueue = deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter);
+	const searchedSortedQueue = deriveSearchedSortedQueue(filteredQueue.queueBeforeSearch, moodFilter, searchQuery, sortMode);
+	return { ...filteredQueue, ...searchedSortedQueue };
 };
