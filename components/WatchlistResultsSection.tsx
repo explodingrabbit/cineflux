@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { buildFilmPath } from '@/lib/film-routes';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import {
 	type GenreFilter,
@@ -10,18 +9,11 @@ import {
 	type WatchlistEntry,
 } from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
-import FilmGridCard from './FilmGridCard';
-import { matchedRowTags } from './FilmRow';
+import WatchlistGrid from './WatchlistGrid';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
 
 const EMPTY_GENRE_FILTER: GenreFilter = [];
-
-// Matches .grid's own widest breakpoint (WatchlistResultsSection.module.css)
-// — this many cards are already on screen at first paint, so they skip lazy
-// loading rather than waiting their turn behind the rest of a long,
-// unpaginated result set.
-const PRIORITY_CARD_COUNT = 6;
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
@@ -73,23 +65,12 @@ export default function WatchlistResultsSection({
 			{queue.length === 0 ? (
 				<p className={styles.empty}>No films match. Try a different search or filter.</p>
 			) : (
-				<ul className={styles.grid}>
-					{queue.map((entry, index) => (
-						<li key={entry.filmId}>
-							<FilmGridCard
-								href={buildFilmPath(entry.filmId, entry.title)}
-								posterPath={entry.posterPath}
-								title={entry.title}
-								year={entry.year}
-								runtime={entry.runtime}
-								tags={matchedRowTags(entry, moodFilter, genreFilter)}
-								priority={index < PRIORITY_CARD_COUNT}
-								watched={Boolean(entry.watchedAt)}
-								onToggleWatched={() => onToggleWatched(entry.filmId)}
-							/>
-						</li>
-					))}
-				</ul>
+				<WatchlistGrid
+					entries={queue}
+					moodFilter={moodFilter}
+					genreFilter={genreFilter}
+					onToggleWatched={onToggleWatched}
+				/>
 			)}
 		</section>
 	);

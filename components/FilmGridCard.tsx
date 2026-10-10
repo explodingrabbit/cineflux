@@ -18,18 +18,16 @@ type FilmGridCardProps = {
 	status?: WatchStatus;
 	tags?: FilmRowTag[];
 	onClick?: () => void;
-	// For a card in the grid's first visible row — see WatchlistResultsSection,
-	// its one caller. Skips lazy-loading and preloads the poster instead,
-	// since it's already on screen at first paint rather than scrolled to.
+	// For a card in the grid's first visible row (see FILM_GRID_PRIORITY_COUNT).
+	// Skips lazy-loading and preloads the poster instead, since it's already
+	// on screen at first paint rather than scrolled to.
 	priority?: boolean;
 	watched?: boolean;
 	onToggleWatched?: () => void;
 };
 
-// Matches WatchlistResultsSection.module.css's own .grid breakpoints (6/4/2
-// columns, with its 20px column gap) — this card has exactly one caller, so
-// it's simpler to mirror that grid's math here than to thread a `sizes`
-// prop through for a single, unchanging shape.
+// Matches FilmGrid.module.css's own breakpoints (6/4/2 columns, with its
+// 20px column gap) — every caller renders this card inside that grid.
 const POSTER_SIZES = '(max-width: 640px) 45vw, (max-width: 1024px) 23vw, 180px';
 
 // Poster-first grid card: poster, title, "year · runtime", then a row of
