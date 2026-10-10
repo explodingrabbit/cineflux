@@ -68,11 +68,13 @@ export function onSignOut(listener: () => void): () => void {
     return () => signOutListeners.delete(listener);
 }
 
+const origin = typeof window !== "undefined" ? window.location.origin : "";
+
 const cognitoAuthConfig = {
     authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
     client_id: "26i590dur4cjmq2ak3dbbtapf",
     //redirect_uri: "https://d84l1y8p4kdic.cloudfront.net",
-    redirect_uri: process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI + redirectPath,
+    redirect_uri: origin + redirectPath,
     response_type: "code",
     scope: "email openid phone",
     // Default oidc-client-ts store is sessionStorage, which isn't shared
@@ -131,7 +133,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 const signOutRedirect = () => {
     const clientId = cognitoAuthConfig.client_id;
-    const logoutUri = process.env.NEXT_PUBLIC_COGNITO_REDIRECT_URI + logoutPath;
+    const logoutUri = window.location.origin + logoutPath;
     const cognitoDomain = "https://ap-southeast-291f42cezo.auth.ap-southeast-2.amazoncognito.com";
     window.location.href = `${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
 };
