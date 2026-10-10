@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { formatRuntime } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
@@ -17,6 +18,9 @@ type FilmGridCardProps = {
 	runtime?: number;
 	status?: WatchStatus;
 	tags?: FilmRowTag[];
+	// A line under the tags — e.g. a suggestion's reason (see
+	// WatchlistSuggestions).
+	caption?: ReactNode;
 	onClick?: () => void;
 	// For a card in the grid's first visible row (see FILM_GRID_PRIORITY_COUNT).
 	// Skips lazy-loading and preloads the poster instead, since it's already
@@ -43,6 +47,7 @@ export default function FilmGridCard({
 	runtime,
 	status,
 	tags,
+	caption,
 	onClick,
 	priority,
 	watched,
@@ -67,6 +72,7 @@ export default function FilmGridCard({
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
 			<FilmRowTags tags={tags} className={styles.tags} />
+			{caption && <span className={styles.caption}>{caption}</span>}
 			{/* Covers the whole card (painted on top of the content above, since
 			    it comes later in the DOM) so the card stays clickable everywhere
 			    except .watchedToggle below, which is painted on top of THIS in
