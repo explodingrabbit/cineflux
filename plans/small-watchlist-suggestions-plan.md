@@ -400,3 +400,24 @@ Manual:
   identically to before (6 / 4 / 2 columns), and the existing mark-watched
   behaviour is unchanged after the hook extraction.
 - `yarn lint`, `yarn test` and a typecheck are clean.
+
+## Implementation notes (2026-10-09)
+
+Deviations from the plan above, made while implementing:
+
+- **`weightedRating`, `TV_MOVIE_GENRE_ID` and the eligibility rule moved to
+  `lib/suggestions/tmdb-ranking.ts`** instead of exporting `weightedRating` from
+  `generators/people.ts`. That module is `server-only`, and the client-side
+  `mergeSuggestions` needs `weightedRating`. The eligibility filter is now one
+  shared `isEligibleTmdbFilm`, used by both `curateFilmography` and
+  `curateRecommendations`, rather than a copy.
+- **`WatchlistGrid`** (watchlist entries as `FilmGridCard`s with the
+  mark-watched checkbox) was extracted alongside `FilmGrid`, so
+  `WatchlistResultsSection` and `SmallWatchlistHome` share the card loop.
+  `WatchlistSuggestions` uses `FilmGrid` directly.
+- **`FILM_GRID_PRIORITY_COUNT`** (the "first row skips lazy-loading" count)
+  moved from `WatchlistResultsSection` into `FilmGrid.tsx`.
+- The "Fits {n} of your films" chip reuses `Tag` (`size="sm"`, filled) as-is,
+  not an accent-bordered chip: an edge would read as pressable, and it isn't.
+  The seed titles are on a wrapping span's `title`.
+- The browser-cache read/write take an optional `now` for testing.
