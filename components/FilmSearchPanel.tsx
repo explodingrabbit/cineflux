@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import useSWR from 'swr';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
+import type { PopularFilmsResult } from '@/lib/tmdb/popular';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
@@ -24,6 +26,15 @@ type FilmSearchPanelProps = {
 };
 
 const RESULT_LIMIT = 8;
+// Below this many history entries, popular films top up the empty-field
+// suggestions, so they phase out as the user's own history builds up.
+const POPULAR_FILL_HISTORY_THRESHOLD = 3;
+
+const fetchPopularFilms = async (): Promise<PopularFilmsResult> => {
+	const res = await fetch('/api/film/popular');
+	if (!res.ok) throw new Error('Failed to fetch popular films');
+	return res.json();
+};
 
 export default function FilmSearchPanel({
 	variant = 'modal',
@@ -68,6 +79,18 @@ export default function FilmSearchPanel({
 	// live API results below it.
 	const matchedHistoryIds = new Set(matchedHistory.map(entry => entry.id));
 	const dedupedResults = results.filter(movie => !matchedHistoryIds.has(movie.id));
+	const showPopular = !trimmedQuery && allHistory.length < POPULAR_FILL_HISTORY_THRESHOLD;
+	const { data: popularData } = useSWR(showPopular ? 'popular-films' : null, fetchPopularFilms, {
+		revalidateOnFocus: false,
+		revalidateOnReconnect: false,
+	});
+	// Fills whatever room the recents leave, so the combined list stays at
+	// the same length as a full recents list.
+	const popularFilms = showPopular
+		? (popularData?.results ?? [])
+			.filter(movie => !matchedHistoryIds.has(movie.id))
+			.slice(0, MAX_VISIBLE_HISTORY - matchedHistory.length)
+		: [];
 
 	useEffect(() => {
 		if (!isModal || isOpen) inputRef.current?.focus();
@@ -150,6 +173,24 @@ export default function FilmSearchPanel({
 									posterPath={entry.poster_path}
 									year={entry.release_date?.slice(0, 4)}
 									status={watchStatus(entry.id)}
+									onClick={() => dialogRef.current?.close()}
+								/>
+							))}
+						</ul>
+					</div>
+				)}
+				{popularFilms.length > 0 && (
+					<div className={styles.resultSection}>
+						<span className={styles.sectionLabel}>Popular films</span>
+						<ul className={styles.resultList}>
+							{popularFilms.map(movie => (
+								<FilmRow
+									key={movie.id}
+									href={buildFilmPath(movie.id, movie.title ?? '')}
+									title={movie.title ?? ''}
+									posterPath={movie.poster_path}
+									year={movie.release_date?.slice(0, 4)}
+									status={watchStatus(movie.id)}
 									onClick={() => dialogRef.current?.close()}
 								/>
 							))}
