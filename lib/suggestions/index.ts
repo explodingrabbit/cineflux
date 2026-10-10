@@ -1,10 +1,12 @@
 import 'server-only';
 import { getFilmData } from '@/lib/tmdb/film';
+import { getFilmRecommendations } from '@/lib/tmdb/recommendations';
 import { generateThematicGroups } from './generators/thematic';
 import { generateLineageGroups } from './generators/lineage';
 import { generatePeopleGroups } from './generators/people';
+import { curateRecommendations } from './recommendations';
 import { getCachedFilmPaths, putCachedFilmPaths, getCachedFilmLineage, putCachedFilmLineage } from '@/lib/cache/dynamodb';
-import type { FilmSuggestions, FilmLineage, FilmPeople } from './types';
+import type { FilmSuggestions, FilmLineage, FilmPeople, FilmRecommendations } from './types';
 
 export async function generateFilmSuggestions(movieId: string): Promise<FilmSuggestions> {
 	const cached = await getCachedFilmPaths(movieId);
@@ -47,4 +49,20 @@ export async function generateFilmPeople(movieId: string): Promise<FilmPeople> {
 	const { film: movie, credits } = await getFilmData(movieId);
 	const groups = await generatePeopleGroups(movie, credits);
 	return { movie: movie.title, groups };
+}
+
+// For the landing page's small-watchlist suggestions. No film-level cache,
+// same as generateFilmPeople — one cheap TMDB call, no OpenAI, and the
+// browser cache (lib/cache/browser.ts) already absorbs repeat visits.
+export async function generateFilmRecommendations(movieId: string): Promise<FilmRecommendations> {
+	const startedAt = Date.now();
+	const filmId = Number(movieId);
+	const raw = await getFilmRecommendations(filmId);
+	const films = curateRecommendations(raw, { seedFilmId: filmId });
+
+	console.info(
+		`[film-suggestions] recommendations for ${filmId}: ${films.length} of ${raw.length} kept in ${Date.now() - startedAt}ms`
+	);
+
+	return { filmId, films };
 }
