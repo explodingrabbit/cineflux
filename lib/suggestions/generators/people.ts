@@ -3,6 +3,7 @@ import { getFilmData, getFilmDetails, type CrewMember } from '@/lib/tmdb/film';
 import { getPersonMovieCredits, type PersonMovieCredit } from '@/lib/tmdb/person';
 import { getCachedPersonFilmography, putCachedPersonFilmography } from '@/lib/cache/dynamodb';
 import type { PersonRole, SuggestionFilm, SuggestionGroup } from '../types';
+import { isEligibleTmdbFilm, weightedRating } from '../tmdb-ranking';
 
 // --- Tunable constants, all in one place --------------------------------
 
@@ -44,15 +45,6 @@ export const MAX_GROUPS = 6;
 export const MAX_FILMS_PER_GROUP = 6;
 export const MIN_FILMS_PER_GROUP = 2;
 export const SHORT_FILM_MAX_MINUTES = 40;
-
-// Weighted-rating (IMDB-style Bayesian average) inputs — unbenchmarked
-// starting guesses; see plans/people-tab-plan.md's "Open questions". Keep
-// as named constants so they're easy to find and retune.
-export const WEIGHTED_RATING_MIN_VOTES = 300; // m
-export const WEIGHTED_RATING_GLOBAL_MEAN = 6.4; // C
-
-// TMDB's genre id for "TV Movie" in its movie genre list.
-export const TV_MOVIE_GENRE_ID = 10770;
 
 // --- 3a. pickKeyPeople ----------------------------------------------------
 
@@ -122,16 +114,6 @@ const jobsForRoles = (roles: PersonRole[]): Set<string> => {
 const rolesMatchedByJob = (job: string, roles: PersonRole[]): PersonRole[] =>
 	ROLE_PRIORITY.filter(role => roles.includes(role) && ROLE_JOBS[role].includes(job));
 
-// IMDB-style Bayesian weighted rating: pulls a low-vote-count film's
-// average toward the global mean, so a handful-of-votes 9.0 doesn't
-// outrank a well-attested 7.8, and keeps obscure/short films out of the
-// top slots without a per-film runtime lookup at this stage.
-const weightedRating = (voteAverage: number, voteCount: number): number => {
-	const v = voteCount;
-	const m = WEIGHTED_RATING_MIN_VOTES;
-	return (v / (v + m)) * voteAverage + (m / (v + m)) * WEIGHTED_RATING_GLOBAL_MEAN;
-};
-
 // Curates a person's own movie_credits.crew into the (up to 6) films their
 // group will show, ranked by weighted rating. Pure — no TMDB/network calls
 // — so it's unit-testable without mocks. The final runtime filter (dropping
@@ -161,20 +143,7 @@ export function curateFilmography(
 
 	const todayStr = today.toISOString().slice(0, 10);
 
-	const eligible = [...byFilm.values()].filter(({ credit }) => {
-		if (credit.id === seedFilmId) return false;
-		if (credit.adult) return false;
-		if (!credit.title) return false;
-		// No poster_path so the client's title-search fallback in
-		// useResolvedPathFilms never triggers for these (every other field
-		// here is already TMDB-sourced and exact).
-		if (!credit.poster_path) return false;
-		// Unreleased films exist in TMDB with zero votes, which would
-		// otherwise sort oddly via the weighted rating below.
-		if (!credit.release_date || credit.release_date > todayStr) return false;
-		if (credit.genre_ids?.includes(TV_MOVIE_GENRE_ID)) return false;
-		return true;
-	});
+	const eligible = [...byFilm.values()].filter(({ credit }) => isEligibleTmdbFilm(credit, seedFilmId, todayStr));
 
 	eligible.sort((a, b) => (
 		weightedRating(b.credit.vote_average, b.credit.vote_count) - weightedRating(a.credit.vote_average, a.credit.vote_count)
