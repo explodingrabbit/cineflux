@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
+import { useGridWatchedToggle } from '@/lib/hooks/useGridWatchedToggle';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -63,33 +64,14 @@ export default function ReturningUserHome() {
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
 
-	// A film the results grid's own checkbox just marked watched: kept here
-	// (rather than in WatchlistResultsSection, which doesn't own the filters)
-	// so it can stay in queueBeforeSearch below despite now being watched,
-	// until the mood/genre/provider filters themselves change — unlike
-	// WatchlistPanel's own pending-watched state, this has no timer; nothing
-	// evicts an id except that reset.
-	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
+	// A film the results grid's own checkbox just marked watched stays in
+	// queueBeforeSearch below despite now being watched (see
+	// useGridWatchedToggle), until the mood/genre/provider filters
+	// themselves change.
+	const { pendingWatchedIds, handleToggleWatched, resetPending } = useGridWatchedToggle(watchlist, markWatched, markUnwatched);
 	useEffect(() => {
-		setPendingWatchedIds(new Set());
-	}, [moodFilter, genreFilter, providerFilter]);
-
-	const handleToggleWatched = (filmId: number) => {
-		const entry = watchlist.find(e => e.filmId === filmId);
-		if (!entry) return;
-		if (entry.watchedAt) {
-			markUnwatched(filmId);
-			setPendingWatchedIds(prev => {
-				if (!prev.has(filmId)) return prev;
-				const next = new Set(prev);
-				next.delete(filmId);
-				return next;
-			});
-		} else {
-			markWatched(filmId);
-			setPendingWatchedIds(prev => new Set(prev).add(filmId));
-		}
-	};
+		resetPending();
+	}, [moodFilter, genreFilter, providerFilter, resetPending]);
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).

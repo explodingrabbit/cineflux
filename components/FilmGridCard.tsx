@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { formatRuntime } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
@@ -17,19 +18,20 @@ type FilmGridCardProps = {
 	runtime?: number;
 	status?: WatchStatus;
 	tags?: FilmRowTag[];
+	// A line under the tags — e.g. a suggestion's reason (see
+	// WatchlistSuggestions).
+	caption?: ReactNode;
 	onClick?: () => void;
-	// For a card in the grid's first visible row — see WatchlistResultsSection,
-	// its one caller. Skips lazy-loading and preloads the poster instead,
-	// since it's already on screen at first paint rather than scrolled to.
+	// For a card in the grid's first visible row (see FILM_GRID_PRIORITY_COUNT).
+	// Skips lazy-loading and preloads the poster instead, since it's already
+	// on screen at first paint rather than scrolled to.
 	priority?: boolean;
 	watched?: boolean;
 	onToggleWatched?: () => void;
 };
 
-// Matches WatchlistResultsSection.module.css's own .grid breakpoints (6/4/2
-// columns, with its 20px column gap) — this card has exactly one caller, so
-// it's simpler to mirror that grid's math here than to thread a `sizes`
-// prop through for a single, unchanging shape.
+// Matches FilmGrid.module.css's own breakpoints (6/4/2 columns, with its
+// 20px column gap) — every caller renders this card inside that grid.
 const POSTER_SIZES = '(max-width: 640px) 45vw, (max-width: 1024px) 23vw, 180px';
 
 // Poster-first grid card: poster, title, "year · runtime", then a row of
@@ -45,6 +47,7 @@ export default function FilmGridCard({
 	runtime,
 	status,
 	tags,
+	caption,
 	onClick,
 	priority,
 	watched,
@@ -69,6 +72,7 @@ export default function FilmGridCard({
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
 			<FilmRowTags tags={tags} className={styles.tags} />
+			{caption && <span className={styles.caption}>{caption}</span>}
 			{/* Covers the whole card (painted on top of the content above, since
 			    it comes later in the DOM) so the card stays clickable everywhere
 			    except .watchedToggle below, which is painted on top of THIS in

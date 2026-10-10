@@ -1,0 +1,57 @@
+import { buildFilmPath } from '@/lib/film-routes';
+import {
+	suggestionReason,
+	type SeedRef,
+	type WatchlistSuggestion,
+} from '@/lib/suggestions/watchlist-suggestions';
+import FilmGrid from './FilmGrid';
+import FilmGridCard from './FilmGridCard';
+import Tag from './Tag';
+import styles from './WatchlistSuggestions.module.css';
+
+type WatchlistSuggestionsProps = {
+	seeds: SeedRef[];
+	suggestions: WatchlistSuggestion[];
+};
+
+function SuggestionCaption({ suggestion }: { suggestion: WatchlistSuggestion }) {
+	const reason = suggestionReason(suggestion);
+	if (reason.kind === 'single') return <>Because you added {reason.title}</>;
+	return (
+		<span title={suggestion.seeds.map(seed => seed.title).join(', ')}>
+			<Tag size="sm">Fits {reason.count} of your films</Tag>
+		</span>
+	);
+}
+
+// The small-watchlist landing page's Suggested row (see SmallWatchlistHome).
+// Renders nothing while loading, on error, or with no suggestions — the
+// page is complete without it.
+export default function WatchlistSuggestions({ seeds, suggestions }: WatchlistSuggestionsProps) {
+	if (suggestions.length === 0) return null;
+
+	return (
+		<section className={styles.section} aria-labelledby="watchlist-suggestions-heading">
+			<div className={styles.header}>
+				<span className={styles.eyebrow}>Suggested</span>
+				<h2 id="watchlist-suggestions-heading" className={styles.title}>More like the films on your list</h2>
+				<p className={styles.subtitle}>
+					{seeds.length === 1 ? `Based on ${seeds[0].title}` : `Based on the ${seeds.length} films you've added`}
+				</p>
+			</div>
+			<FilmGrid>
+				{suggestions.map(suggestion => (
+					<li key={suggestion.film.id}>
+						<FilmGridCard
+							href={buildFilmPath(suggestion.film.id, suggestion.film.title)}
+							posterPath={suggestion.film.poster_path}
+							title={suggestion.film.title}
+							year={Number(suggestion.film.release_year)}
+							caption={<SuggestionCaption suggestion={suggestion} />}
+						/>
+					</li>
+				))}
+			</FilmGrid>
+		</section>
+	);
+}

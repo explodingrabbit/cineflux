@@ -167,3 +167,26 @@ export const FILM_PEOPLE_CACHE_VERSION = 1;
 // FILM_PEOPLE_CACHE_VERSION; the two are independent since one caches a
 // whole film's groups and the other caches one person's curated films.
 export const PERSON_FILMOGRAPHY_CACHE_VERSION = 1;
+
+// One TMDB /recommendations result, curated (see
+// lib/suggestions/recommendations.ts) — deliberately not a SuggestionFilm:
+// there's no `reason` yet (that depends on which of the user's films
+// recommended it, only known client-side once every seed's list is merged —
+// see lib/suggestions/watchlist-suggestions.ts), and the vote fields are
+// what that merge step ranks on.
+export type RecommendedFilm = {
+	id: number;
+	title: string;
+	release_year: string;
+	poster_path: string;
+	vote_average: number;
+	vote_count: number;
+};
+
+export type FilmRecommendations = { filmId: number; films: RecommendedFilm[] };
+
+// Browser-side cache for a film's TMDB recommendations (lib/cache/browser.ts)
+// — bump whenever the curation rules or stored shape change. Like
+// FILM_PEOPLE_CACHE_VERSION, there's no prompt behind this one; unlike it,
+// entries also expire after 30 days, since this is plain TMDB data.
+export const FILM_RECOMMENDATIONS_CACHE_VERSION = 1;
