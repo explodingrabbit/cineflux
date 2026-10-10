@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { onSignOut } from '@/lib/cognito/client';
 
 export type FilmHistoryEntry = {
 	id: number;
@@ -91,6 +92,17 @@ const setStore = (updater: (prev: FilmHistoryState) => FilmHistoryState) => {
 	writeHistory(store);
 	listeners.forEach(listener => listener());
 };
+
+// Wipes the trail on sign-out so the next person to use this browser doesn't
+// see what the previous account was browsing.
+export const clearFilmHistory = () => {
+	setStore(() => EMPTY_STATE);
+};
+
+// Registered at module load rather than inside the hook — this module is
+// always loaded (FilmHeaderBar is root-mounted), so the listener is in place
+// before any sign-out can happen.
+onSignOut(clearFilmHistory);
 
 // Test-only escape hatch: the module-level singleton above (`store`,
 // `hydrated`) is what lets every useFilmHistory() call site share state, but

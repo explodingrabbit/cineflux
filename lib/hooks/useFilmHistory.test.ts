@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import {
+	clearFilmHistory,
 	useFilmHistory,
 	MAX_VISIBLE_HISTORY,
 	MAX_STORED_HISTORY,
@@ -8,6 +9,8 @@ import {
 	__resetFilmHistoryForTests,
 	type FilmHistoryEntry,
 } from './useFilmHistory';
+
+vi.mock('../cognito/client', () => ({ onSignOut: vi.fn() }));
 
 type NewEntry = Omit<FilmHistoryEntry, 'viewedAt'>;
 
@@ -205,5 +208,32 @@ describe('useFilmHistory', () => {
 		// including films pushed out of the display window.
 		expect(result.current.allHistory).toHaveLength(total);
 		expect(result.current.allHistory.map(e => e.id)).toContain(0);
+	});
+});
+
+describe('sign-out', () => {
+	// Same dynamic re-import as watchlist/sync.test.ts — a static import
+	// can't reliably observe a module-top-level call against a vi.mock'd
+	// dependency.
+	it('registers clearFilmHistory to run on every sign-out', async () => {
+		vi.resetModules();
+		const { onSignOut: freshOnSignOut } = await import('../cognito/client');
+		const { clearFilmHistory: freshClearFilmHistory } = await import('./useFilmHistory');
+		expect(vi.mocked(freshOnSignOut)).toHaveBeenCalledWith(freshClearFilmHistory);
+	});
+
+	it('clearFilmHistory empties both the visible trail and storage', () => {
+		const { result } = renderHook(() => useFilmHistory());
+
+		act(() => {
+			tick();
+			result.current.addEntry(film(1));
+			tick();
+			result.current.addEntry(film(2));
+		});
+		act(() => clearFilmHistory());
+
+		expect(result.current.allHistory).toEqual([]);
+		expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).toEqual({ entries: [] });
 	});
 });
