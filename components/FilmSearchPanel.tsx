@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import useSWR from 'swr';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
@@ -132,8 +132,42 @@ export default function FilmSearchPanel({
 		};
 	}, [query]);
 
+	// Up/Down step focus through [input, ...result links], wrapping round
+	// through the input. Real focus rather than a highlight, so each result
+	// keeps its native link behaviour (Enter follows it). Typing while on a
+	// result hands focus back to the input — moved during keydown, so the
+	// keystroke itself lands there. Shared by both variants; attached to the
+	// input and the list, so the modal's Escape is never involved.
+	const handleListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+		const input = inputRef.current;
+		if (!input) return;
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			// The inline list is closed after Escape — the first press just
+			// reopens it.
+			if (!isModal && !isListOpen) {
+				setIsListOpen(true);
+				return;
+			}
+			const links = Array.from(resultsRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []);
+			const targets = [input, ...links];
+			const current = Math.max(0, targets.indexOf(document.activeElement as HTMLAnchorElement));
+			const step = e.key === 'ArrowDown' ? 1 : -1;
+			targets[(current + step + targets.length) % targets.length].focus();
+			return;
+		}
+		const isTyping = (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) || e.key === 'Backspace';
+		if (isTyping && e.target !== input) input.focus();
+	};
+
 	const resultsList = (
-		<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
+		<div
+			className={styles.results}
+			ref={resultsRef}
+			data-at-start={resultsAtStart}
+			data-at-end={resultsAtEnd}
+			onKeyDown={handleListKeyDown}
+		>
 			{matchedHistory.length > 0 && (
 				<div className={styles.resultSection}>
 					<span className={styles.sectionLabel}>Recently viewed</span>
@@ -212,6 +246,7 @@ export default function FilmSearchPanel({
 					type="text"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
+					onKeyDown={handleListKeyDown}
 					placeholder="Enter film title"
 					className={`${styles.input} ${error ? styles.inputError : ''}`}
 				/>

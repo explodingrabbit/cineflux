@@ -195,3 +195,66 @@ describe('FilmSearchPanel modal variant', () => {
 		expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('open')).toBe(false);
 	});
 });
+
+// Up/Down through the results — the same in both variants.
+describe.each(['inline', 'modal'] as const)('FilmSearchPanel arrow keys (%s)', variant => {
+	const renderOpen = () => {
+		render(<FilmSearchPanel variant={variant} isOpen onClose={vi.fn()} />);
+		act(() => input().focus());
+	};
+	// Most recently viewed first, so the reverse of HISTORY.
+	const links = () => screen.getAllByRole('link');
+	const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+
+	it('steps down through the results and wraps back to the input', () => {
+		renderOpen();
+		const [alien, heat, stalker] = links();
+
+		press('ArrowDown');
+		expect(document.activeElement).toBe(alien);
+		press('ArrowDown');
+		expect(document.activeElement).toBe(heat);
+		press('ArrowDown');
+		expect(document.activeElement).toBe(stalker);
+		press('ArrowDown');
+		expect(document.activeElement).toBe(input());
+	});
+
+	it('steps up from the input to the last result, and back up to the input', () => {
+		renderOpen();
+		const [alien, , stalker] = links();
+
+		press('ArrowUp');
+		expect(document.activeElement).toBe(stalker);
+		act(() => alien.focus());
+		press('ArrowUp');
+		expect(document.activeElement).toBe(input());
+	});
+
+	it('stops the arrow keys moving the caret or scrolling the page', () => {
+		renderOpen();
+		expect(press('ArrowDown')).toBe(false);
+		expect(press('ArrowUp')).toBe(false);
+	});
+
+	it('hands focus back to the input when typing on a result', () => {
+		renderOpen();
+		act(() => links()[0].focus());
+
+		press('s');
+		expect(document.activeElement).toBe(input());
+	});
+});
+
+describe('FilmSearchPanel inline arrow keys after Escape', () => {
+	it('reopens the list on the first press, leaving focus in the input', () => {
+		render(<FilmSearchPanel variant="inline" />);
+		act(() => input().focus());
+		fireEvent.keyDown(input(), { key: 'Escape' });
+		expect(screen.queryByText('Recently viewed')).toBeNull();
+
+		fireEvent.keyDown(input(), { key: 'ArrowDown' });
+		expect(screen.queryByText('Recently viewed')).not.toBeNull();
+		expect(document.activeElement).toBe(input());
+	});
+});

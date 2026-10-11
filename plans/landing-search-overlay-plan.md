@@ -72,5 +72,8 @@ All steps go on a single branch, `landing-search-overlay`, with one commit per n
 - Scope it with an inline-only class on `.inputWrapper`/`.input` (for example `.inputHero`). Don't change the base `.input` rule the modal uses.
 - This is purely cosmetic and can be done any time, or skipped.
 
-## Follow-ups, not in this plan
-- **Keyboard navigation:** the list has no arrow-key navigation (a full ARIA combobox), in either variant. That's true today too. Tab still moves through the result links, and with step 3 those keep the inline list open.
+### 6. Arrow-key navigation through the results (both variants)
+- Added after review, and deliberately for the header search too. It's the one change here that alters the modal's behaviour, at the user's request.
+- Up/Down move real focus through [input, ...result links] and wrap round through the input. The results stay plain links, so Enter follows them natively. Typing or Backspace while a result has focus moves focus back to the input during keydown, so the keystroke lands there.
+- The handler sits on the input and on `.results`, not on the dialog or the inline `<section>`, so the modal's Escape still goes to the native `<dialog>`. In the inline variant, when the list is closed after Escape, the first Up/Down just reopens it.
+- Tests run for both variants (`describe.each`): stepping down and wrapping, stepping up, arrows are `defaultPrevented`, and typing on a result refocuses the input. One inline-only test checks that an arrow reopens the list after Escape.
