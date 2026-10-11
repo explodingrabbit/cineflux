@@ -48,15 +48,6 @@
 	border-radius: var(--radius-sm);
 }
 
-/* Same dimming as WatchStatusBadge's own scrim (see WatchStatusBadge.module.css)
-   — a watched poster should look the same here as it does anywhere else. */
-.scrim {
-	position: absolute;
-	inset: 0;
-	background: rgba(11, 11, 11, 0.6);
-	pointer-events: none;
-}
-
 /* Hidden until the card's hovered/focused, same as a native file browser's
    row checkbox — except once checked, where it stays visible so the
    marked state itself doesn't require hovering to notice. */

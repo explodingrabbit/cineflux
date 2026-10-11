@@ -66,7 +66,7 @@ export default function FilmGridCard({
 				className={styles.poster}
 				sizes={POSTER_SIZES}
 				priority={priority}
-				overlay={watched && <span className={styles.scrim} aria-hidden="true" />}
+				dimmed={watched}
 			/>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}

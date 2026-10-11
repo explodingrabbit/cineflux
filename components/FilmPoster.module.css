@@ -24,3 +24,10 @@
 	height: auto;
 	background-color: var(--color-ink-900);
 }
+
+.scrim {
+	position: absolute;
+	inset: 0;
+	background: rgba(11, 11, 11, 0.6);
+	pointer-events: none;
+}
