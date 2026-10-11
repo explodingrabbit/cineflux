@@ -1,0 +1,74 @@
+.list {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+}
+
+.step {
+	display: flex;
+	gap: 1rem;
+}
+
+/* The tile, then a line down to the next step's tile — stretched to the
+   step's full height, so it meets the next tile whatever this step's
+   content height. */
+.rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.tile {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: var(--radius-md);
+	background: var(--color-ink-800);
+	color: var(--color-accent);
+}
+
+.connector {
+	flex: 1;
+	width: 1px;
+	min-height: 1.25rem;
+	margin-block: 0.5rem;
+	background: var(--color-ink-700);
+}
+
+.content {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	flex: 1;
+	min-width: 0;
+}
+
+/* Room between this step's content and the next step, which the connector
+   spans. */
+.step:not(:last-child) .content {
+	padding-bottom: 1.5rem;
+}
+
+.number {
+	composes: eyebrowLabel from global;
+}
+
+.title {
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--color-ink-100);
+}
+
+.body {
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--color-ink-300);
+}
+
+.media {
+	margin-top: 0.75rem;
+}
