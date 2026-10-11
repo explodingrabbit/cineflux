@@ -48,10 +48,7 @@
 	border-radius: var(--radius-sm);
 }
 
-/* Hidden until the card's hovered/focused, same as a native file browser's
-   row checkbox — except once it's showing anything beyond its starting
-   state (data-set — see WatchStatusToggle), where it stays visible so that
-   state itself doesn't require hovering to notice. */
+/* Revealed on .card's own hover/focus — see WatchStatusToggle.module.css. */
 .statusToggle {
 	position: absolute;
 	/* Lands on the poster's own corner, same as before — offset by .card's
@@ -59,16 +56,6 @@
 	   not to FilmPoster's inner wrapper. */
 	top: calc(0.5rem + var(--corner-chip-inset));
 	right: calc(0.5rem + var(--corner-chip-inset));
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 0.15s ease;
-}
-
-.card:hover .statusToggle,
-.card:focus-within .statusToggle,
-.statusToggle[data-set] {
-	opacity: 1;
-	pointer-events: auto;
 }
 
 .title {

@@ -37,10 +37,9 @@ type WatchStatusToggleProps = {
 	// The film's title, for the button's label.
 	title: string;
 	onChange: (next: WatchStatus | undefined) => void;
-	// Lets a caller control this control's own visibility/position (e.g.
-	// hidden until its poster is hovered/focused) without this component
-	// needing to know what it's layered over — see FilmGridCard.module.css's
-	// own .statusToggle.
+	// Lets a caller position this control over its poster's corner without
+	// this component needing to know what it's layered over — see
+	// FilmGridCard.module.css's own .statusToggle.
 	className?: string;
 };
 
@@ -49,9 +48,9 @@ type WatchStatusToggleProps = {
 // drawn the same as WatchStatusBadge's read-only chip for it, with "watched"
 // growing into a "Watched" pill so the label has somewhere to go.
 //
-// data-set marks any state other than the variant's starting one, so a
-// caller can keep the chip visible at rest once it's saying something (a
-// film added, or marked watched) and reveal it only on hover otherwise.
+// Revealed when its parent is hovered or focused, but kept visible at rest
+// once it's saying something (a film added, or marked watched) — data-set
+// marks any state other than the variant's starting one.
 export default function WatchStatusToggle({ status, variant, title, onChange, className }: WatchStatusToggleProps) {
 	const next = nextWatchStatus(status, variant);
 

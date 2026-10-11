@@ -17,7 +17,23 @@
 	background: rgba(11, 11, 11, 0.6);
 	color: var(--color-ink-100);
 	cursor: pointer;
-	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, width 0.15s ease, padding 0.15s ease;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, width 0.15s ease, padding 0.15s ease, opacity 0.15s ease;
+}
+
+/* Hidden until whatever it's placed in (its parent — a card, or the poster
+   itself) is hovered or focused, same as a native file browser's row
+   checkbox — except once it's showing anything beyond its starting state
+   (data-set), where it stays visible so that state itself doesn't require
+   hovering to notice. */
+.toggle:not([data-set]) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+*:hover > .toggle,
+*:focus-within > .toggle {
+	opacity: 1;
+	pointer-events: auto;
 }
 
 .toggle svg {
