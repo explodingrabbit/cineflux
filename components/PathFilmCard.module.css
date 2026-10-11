@@ -27,6 +27,12 @@
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+	/* Stretched back over .pathFilmCard's own padding, so the whole
+	   highlighted card stays clickable as it was when the card itself was
+	   the link. */
+	margin: -8px;
+	padding: 8px;
+	border-radius: inherit;
 	outline: none;
 }
 
