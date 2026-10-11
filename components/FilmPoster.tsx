@@ -19,7 +19,7 @@ type FilmPosterProps = {
 	// Layered over the poster after the scrim and status badge, inside the same
 	// relative-positioned, container-queried wrapper — e.g. a hover-reveal
 	// control a caller wants anchored to the poster itself rather than its
-	// own, larger layout (see FilmGridCard's WatchStatusToggle). This
+	// own, larger layout (see the film page's WatchStatusToggle). This
 	// component stays agnostic to what that overlay actually is.
 	overlay?: ReactNode;
 	// Passed straight through to next/image — a caller rendering many

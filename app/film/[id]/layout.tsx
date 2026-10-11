@@ -10,6 +10,7 @@ import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
+import WatchStatusToggle from '@/components/WatchStatusToggle';
 import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
@@ -18,7 +19,7 @@ import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollR
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
-import { flattenWatchProviders, formatRuntime } from '@/lib/watchlist';
+import { flattenWatchProviders, formatRuntime, type WatchlistEntry } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
 type SuggestionsTab = 'thematic' | 'lineage' | 'people';
@@ -36,7 +37,15 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
-	const { addToWatchlist, removeFromWatchlist, isInWatchlist, isWatched: isFilmWatched, markWatched, markUnwatched } = useSyncedWatchlist();
+	const {
+		addToWatchlist,
+		removeFromWatchlist,
+		isInWatchlist,
+		watchStatus,
+		markWatched,
+		markUnwatched,
+		setWatchStatus,
+	} = useSyncedWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage')
 		? 'lineage'
@@ -139,35 +148,37 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
 	const inWatchlist = isInWatchlist(currentFilmId);
-	const isWatched = isFilmWatched(currentFilmId);
-	const status = !inWatchlist ? undefined : isWatched ? 'watched' : 'toWatch';
+	const status = watchStatus(currentFilmId);
+	const isWatched = status === 'watched';
+
+	const buildEntry = (): WatchlistEntry => ({
+		filmId: currentFilmId,
+		title: film.title,
+		year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+		posterPath: film.poster_path,
+		addedAt: new Date().toISOString(),
+		genres: film.genres.map(genre => genre.name),
+		runtime: film.runtime,
+		...(tone ? { tone } : {}),
+		// Already fetched for this page's own FilmLinks display — reuse it
+		// rather than making a second TMDB call. If it hasn't resolved yet
+		// (region still loading, or the fetch is still in flight), this is
+		// just left off and the watchlist's own background refresh (see
+		// useWatchlistProviderRefresh in sync.ts) picks it up shortly after,
+		// same fail-open convention as tone above.
+		...(watchProviders !== undefined ? {
+			providers: flattenWatchProviders(watchProviders),
+			providersRegion: region,
+			providersFetchedAt: new Date().toISOString(),
+		} : {}),
+	});
 
 	const handleToggleWatchlist = () => {
 		if (inWatchlist) {
 			removeFromWatchlist(currentFilmId);
 			return;
 		}
-		addToWatchlist({
-			filmId: currentFilmId,
-			title: film.title,
-			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
-			posterPath: film.poster_path,
-			addedAt: new Date().toISOString(),
-			genres: film.genres.map(genre => genre.name),
-			runtime: film.runtime,
-			...(tone ? { tone } : {}),
-			// Already fetched for this page's own FilmLinks display — reuse it
-			// rather than making a second TMDB call. If it hasn't resolved yet
-			// (region still loading, or the fetch is still in flight), this is
-			// just left off and the watchlist's own background refresh (see
-			// useWatchlistProviderRefresh in sync.ts) picks it up shortly after,
-			// same fail-open convention as tone above.
-			...(watchProviders !== undefined ? {
-				providers: flattenWatchProviders(watchProviders),
-				providersRegion: region,
-				providersFetchedAt: new Date().toISOString(),
-			} : {}),
-		});
+		addToWatchlist(buildEntry());
 	};
 
 	const handleToggleWatched = () => {
@@ -191,8 +202,17 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									width={300}
 									height={450}
 									posterSize={500}
-									status={status}
+									dimmed={isWatched}
 									className={styles.posterContainer}
+									overlay={
+										<WatchStatusToggle
+											status={status}
+											variant="full"
+											title={film.title}
+											onChange={next => setWatchStatus(currentFilmId, next, buildEntry)}
+											className={styles.statusToggle}
+										/>
+									}
 								/>
 
 								<div className={styles.filmInfo}>
