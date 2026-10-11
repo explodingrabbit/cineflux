@@ -1,16 +1,14 @@
 import type { CSSProperties } from 'react';
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import styles from './CroppedImage.module.css';
 
 type CroppedImageProps = {
-	src: string;
+	// A statically imported image, so next/image knows its intrinsic size.
+	// It's always shown at the frame's full width, at that aspect ratio.
+	src: StaticImageData;
 	alt: string;
-	// The image's intrinsic size, for next/image. It's always shown at the
-	// frame's full width, at this aspect ratio.
-	width: number;
-	height: number;
-	// How much of the image's top to show, in the same pixels as width and
-	// height — the rest is cut off below a fade. The frame takes the crop's
+	// How much of the image's top to show, in the image's own pixels — the
+	// rest is cut off below a fade. The frame takes the crop's
 	// aspect ratio, so the same part of the image shows at any frame width.
 	// Defaults to the whole image.
 	cropHeight?: number;
@@ -26,19 +24,17 @@ type CroppedImageProps = {
 export default function CroppedImage({
 	src,
 	alt,
-	width,
-	height,
-	cropHeight = height,
+	cropHeight = src.height,
 	sizes,
 	className,
 }: CroppedImageProps) {
 	return (
 		<div
 			className={`${styles.frame} ${className ?? ''}`}
-			style={{ '--crop-aspect': `${width} / ${cropHeight}` } as CSSProperties}
+			style={{ '--crop-aspect': `${src.width} / ${cropHeight}` } as CSSProperties}
 		>
 			<div className={styles.viewport}>
-				<Image src={src} alt={alt} width={width} height={height} sizes={sizes} className={styles.image} />
+				<Image src={src} alt={alt} sizes={sizes} className={styles.image} />
 			</div>
 		</div>
 	);

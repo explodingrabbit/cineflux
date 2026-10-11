@@ -41,7 +41,7 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 
 ### 2. Add the three cropped screenshots
 - Captured with the same throwaway Playwright setup used to check the search work: headless Chromium in the job's scratch folder, nothing added to the repo.
-- Each is an element-screenshot `clip` at `deviceScaleFactor: 2`, so there's no separate cropping step. It's taken from the **phone layout at 432px**: a 416×180 CSS px crop, saved as an 832×360 PNG in `public/how-it-works/`. `next/image` serves them as WebP or AVIF. Phone layouts are dense enough that a ~400px crop still reads once it's scaled to a ~324px frame. The desktop mood toggles, for example, need about 800px to show two pairs.
+- Each is an element-screenshot `clip` at `deviceScaleFactor: 2`, so there's no separate cropping step. It's taken from the **phone layout at 432px**: a 416×180 CSS px crop, saved as an 832×360 PNG in `components/how-it-works/`, next to `HowItWorks`, which imports them. They first went in `public/how-it-works/`; static imports give `next/image` their real size (so nothing is hard-coded), content-hashed URLs (so a re-capture can't be served stale), and a build error if one goes missing. `vitest.config.mts` has a small plugin that mirrors Next's `{ src, width, height }` import shape under test. `next/image` serves them as WebP or AVIF. Phone layouts are dense enough that a ~400px crop still reads once it's scaled to a ~324px frame. The desktop mood toggles, for example, need about 800px to show two pairs.
 - **The three captures:**
   - **`search.png`:** the landing search, focused, with "stalker" typed, showing "Search results" and *Stalker 1979* first. "stal" puts *Steel (1940)* first.
   - **`paths.png`** (replaced the first `people.png`, which showed the tab pill and a director's name but none of the connected films): Stalker's `/film/1398/theme`, the "Plot · *Threshold journeys* · 4 films" path, its full explanation, then the posters and titles of *Solaris*, *The Sacrifice* and *Annihilation*. It's 416×447 CSS px (832×894), captured with the pointer-only scroll arrows and Next's dev badge hidden. `HowItWorks` crops it at 640 image px, so it stops partway down the posters, and its frame is taller than the other two: about 250px in the sidebar.
@@ -51,8 +51,8 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 
 ### 3. Generic `CroppedImage` component
 - `components/CroppedImage.tsx` + `.module.css`. Props:
-  - `src` and `alt`
-  - `width` and `height`: the intrinsic size, for `next/image`
+  - `src`: a statically imported image (`StaticImageData`), which carries its own intrinsic size
+  - `alt`
   - an optional **`cropHeight`**, in the image's own pixels; the default is the whole image
   - optional `sizes` and `className`
 - **The frame:** a `--color-ink-700` border, `--radius-md`, and `overflow: hidden`.
