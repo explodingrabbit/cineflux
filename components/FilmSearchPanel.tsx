@@ -47,6 +47,9 @@ export default function FilmSearchPanel({
 	const [error, setError] = useState<string | null>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	// Inline variant only — the modal's list always shows while it's open.
+	// Driven entirely by the handlers on the inline <section> below.
+	const [isListOpen, setIsListOpen] = useState(false);
 	// Edge fade on .results hints there's more to scroll to — same mask-image
 	// pattern as PathSection's horizontal strip and WatchlistPanel's scroll
 	// regions, toggled on scrollTop/scrollHeight instead of scrollLeft/scrollWidth.
@@ -155,59 +158,31 @@ export default function FilmSearchPanel({
 					</button>
 				)}
 			</div>
-			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
-				{matchedHistory.length > 0 && (
-					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Recently viewed</span>
-						<ul className={styles.resultList}>
-							{matchedHistory.map(entry => (
-								<FilmRow
-									key={entry.id}
-									href={buildFilmPath(entry.id, entry.title ?? '')}
-									title={entry.title}
-									posterPath={entry.poster_path}
-									year={entry.release_date?.slice(0, 4)}
-									status={watchStatus(entry.id)}
-									onClick={() => dialogRef.current?.close()}
-								/>
-							))}
-						</ul>
-					</div>
-				)}
-				{popularFilms.length > 0 && (
-					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Popular films</span>
-						<ul className={styles.resultList}>
-							{popularFilms.map(movie => (
-								<FilmRow
-									key={movie.id}
-									href={buildFilmPath(movie.id, movie.title ?? '')}
-									title={movie.title ?? ''}
-									posterPath={movie.poster_path}
-									year={movie.release_date?.slice(0, 4)}
-									status={watchStatus(movie.id)}
-									onClick={() => dialogRef.current?.close()}
-								/>
-							))}
-						</ul>
-					</div>
-				)}
-				{trimmedQuery && (
-					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Search results</span>
-						{loading && (
-							<p className={styles.status} aria-live="polite">
-								<Spinner />
-								<span className={styles.srOnly}>Searching…</span>
-							</p>
-						)}
-						{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
-						{!loading && !error && dedupedResults.length === 0 && (
-							<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
-						)}
-						{!loading && !error && dedupedResults.length > 0 && (
+			{(isModal || isListOpen) && (
+				<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
+					{matchedHistory.length > 0 && (
+						<div className={styles.resultSection}>
+							<span className={styles.sectionLabel}>Recently viewed</span>
 							<ul className={styles.resultList}>
-								{dedupedResults.map(movie => (
+								{matchedHistory.map(entry => (
+									<FilmRow
+										key={entry.id}
+										href={buildFilmPath(entry.id, entry.title ?? '')}
+										title={entry.title}
+										posterPath={entry.poster_path}
+										year={entry.release_date?.slice(0, 4)}
+										status={watchStatus(entry.id)}
+										onClick={() => dialogRef.current?.close()}
+									/>
+								))}
+							</ul>
+						</div>
+					)}
+					{popularFilms.length > 0 && (
+						<div className={styles.resultSection}>
+							<span className={styles.sectionLabel}>Popular films</span>
+							<ul className={styles.resultList}>
+								{popularFilms.map(movie => (
 									<FilmRow
 										key={movie.id}
 										href={buildFilmPath(movie.id, movie.title ?? '')}
@@ -219,10 +194,40 @@ export default function FilmSearchPanel({
 									/>
 								))}
 							</ul>
-						)}
-					</div>
-				)}
-			</div>
+						</div>
+					)}
+					{trimmedQuery && (
+						<div className={styles.resultSection}>
+							<span className={styles.sectionLabel}>Search results</span>
+							{loading && (
+								<p className={styles.status} aria-live="polite">
+									<Spinner />
+									<span className={styles.srOnly}>Searching…</span>
+								</p>
+							)}
+							{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
+							{!loading && !error && dedupedResults.length === 0 && (
+								<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
+							)}
+							{!loading && !error && dedupedResults.length > 0 && (
+								<ul className={styles.resultList}>
+									{dedupedResults.map(movie => (
+										<FilmRow
+											key={movie.id}
+											href={buildFilmPath(movie.id, movie.title ?? '')}
+											title={movie.title ?? ''}
+											posterPath={movie.poster_path}
+											year={movie.release_date?.slice(0, 4)}
+											status={watchStatus(movie.id)}
+											onClick={() => dialogRef.current?.close()}
+										/>
+									))}
+								</ul>
+							)}
+						</div>
+					)}
+				</div>
+			)}
 		</>
 	);
 
@@ -238,8 +243,32 @@ export default function FilmSearchPanel({
 		);
 	}
 
+	// The list opens while focus is anywhere in the panel (input, clear
+	// button, result links) and closes once it leaves. Escape closes it from
+	// anywhere in the panel, returning focus to the input; typing or clicking
+	// back into the input reopens it.
 	return (
-		<section className={styles.inlinePanel} aria-label="Search films">
+		<section
+			className={styles.inlinePanel}
+			aria-label="Search films"
+			onFocus={() => setIsListOpen(true)}
+			onBlur={e => {
+				if (!e.currentTarget.contains(e.relatedTarget)) setIsListOpen(false);
+			}}
+			onClick={() => setIsListOpen(true)}
+			onChange={() => setIsListOpen(true)}
+			onKeyDown={e => {
+				if (e.key !== 'Escape') return;
+				inputRef.current?.focus();
+				setIsListOpen(false);
+			}}
+			// Safari doesn't focus a link on click, so the input's blur would
+			// carry no relatedTarget and close the list before the click on a
+			// result landed. Keeping focus in the input avoids that.
+			onMouseDown={e => {
+				if (resultsRef.current?.contains(e.target as Node)) e.preventDefault();
+			}}
+		>
 			{body}
 		</section>
 	);

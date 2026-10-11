@@ -60,9 +60,79 @@ const resultLink = (title: string) => screen.getByRole('link', { name: new RegEx
 
 // The search on the new-user landing page (NewUserHome).
 describe('FilmSearchPanel inline variant', () => {
+	const renderInline = () => render(
+		<>
+			<FilmSearchPanel variant="inline" />
+			<button type="button">Elsewhere</button>
+		</>
+	);
+	const list = () => screen.queryByText('Recently viewed');
+	const focus = (el: HTMLElement) => act(() => el.focus());
+
 	it('leaves the input unfocused on mount', () => {
-		render(<FilmSearchPanel variant="inline" />);
+		renderInline();
 		expect(document.activeElement).not.toBe(input());
+	});
+
+	it('hides the list until the input is focused', () => {
+		renderInline();
+		expect(list()).toBeNull();
+
+		focus(input());
+		expect(list()).not.toBeNull();
+	});
+
+	it('hides the list once focus leaves the panel', () => {
+		renderInline();
+		focus(input());
+
+		focus(screen.getByRole('button', { name: 'Elsewhere' }));
+		expect(list()).toBeNull();
+	});
+
+	it('keeps the list open while focus moves to a result', () => {
+		renderInline();
+		focus(input());
+
+		focus(resultLink('Stalker'));
+		expect(list()).not.toBeNull();
+	});
+
+	it('closes the list on Escape, keeping focus in the input, and reopens it on typing', () => {
+		renderInline();
+		focus(input());
+
+		fireEvent.keyDown(input(), { key: 'Escape' });
+		expect(list()).toBeNull();
+		expect(document.activeElement).toBe(input());
+
+		fireEvent.change(input(), { target: { value: 'st' } });
+		expect(list()).not.toBeNull();
+	});
+
+	it('reopens the list when the focused input is clicked after Escape', () => {
+		renderInline();
+		focus(input());
+		fireEvent.keyDown(input(), { key: 'Escape' });
+
+		fireEvent.click(input());
+		expect(list()).not.toBeNull();
+	});
+
+	it('returns focus to the input on Escape from a result', () => {
+		renderInline();
+		focus(input());
+		focus(resultLink('Stalker'));
+
+		fireEvent.keyDown(resultLink('Stalker'), { key: 'Escape' });
+		expect(list()).toBeNull();
+		expect(document.activeElement).toBe(input());
+	});
+
+	it('keeps focus in the input when a result is pressed', () => {
+		renderInline();
+		focus(input());
+		expect(fireEvent.mouseDown(resultLink('Stalker'))).toBe(false);
 	});
 });
 
