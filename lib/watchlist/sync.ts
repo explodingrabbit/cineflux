@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { onSignOut, useAuth } from '@/lib/cognito/client';
-import type { WatchProviders } from '@/lib/tmdb/film';
+import type { FilmDetails, WatchProviders } from '@/lib/tmdb/film';
 import {
 	clearWatchlist,
 	flattenWatchProviders,
@@ -19,6 +19,7 @@ import {
 	useWatchlist,
 	type FilmTone,
 	type WatchlistEntry,
+	type WatchStatus,
 } from '@/lib/watchlist';
 import { isLive } from './merge';
 
@@ -201,24 +202,43 @@ export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEnt
 	});
 }
 
-// Handles the one case the film page's own tone display doesn't fully cover:
-// a signed-out user clicking "Add" before the film page's own tone fetch has
-// resolved (tone is the slowest of that page's fetches, being OpenAI-backed).
-// Hits the same shared, cached /api/film/[id]/tone route the film page uses,
-// so this is a cheap cache read in the common case, not a fresh OpenAI call —
-// fail-open and fire-and-forget like putWatchlistEntryRemote above, reusing the
-// same per-filmId dedup so a rapid re-add can't race itself.
-export function backfillWatchlistToneIfMissing(entry: WatchlistEntry): Promise<void> {
-	if (entry.tone) return Promise.resolve();
+// The signed-out counterpart to the PUT route's server-side enrichment: a
+// signed-out add gets no tone, genres, or runtime from anywhere else. Covers
+// a click on the film page's "Add" before its own tone fetch has resolved
+// (tone is the slowest of that page's fetches, being OpenAI-backed), and an
+// add from somewhere with no film details to hand at all (a landing-page
+// suggestion). Hits the same shared, cached /api/film/[id] routes the film
+// page uses, so these are cheap cache reads in the common case — fail-open
+// and fire-and-forget like putWatchlistEntryRemote above, reusing the same
+// per-filmId dedup so a rapid re-add can't race itself.
+export function backfillWatchlistEntryIfMissing(entry: WatchlistEntry): Promise<void> {
+	const needsTone = !entry.tone;
+	const needsDetails = !entry.genres || entry.runtime === undefined;
+	if (!needsTone && !needsDetails) return Promise.resolve();
 	return serializedByFilmId(entry.filmId, async () => {
-		try {
-			const res = await fetch(`/api/film/${entry.filmId}/tone`);
-			if (!res.ok) return;
-			const data: { tone?: FilmTone } = await res.json();
-			if (data.tone) setFilmTone(entry.filmId, data.tone);
-		} catch {
-			// fail open — see syncWatchlistOnSignIn
-		}
+		await Promise.all([
+			needsTone && (async () => {
+				try {
+					const res = await fetch(`/api/film/${entry.filmId}/tone`);
+					if (!res.ok) return;
+					const data: { tone?: FilmTone } = await res.json();
+					if (data.tone) setFilmTone(entry.filmId, data.tone);
+				} catch {
+					// fail open — see syncWatchlistOnSignIn
+				}
+			})(),
+			needsDetails && (async () => {
+				try {
+					const res = await fetch(`/api/film/${entry.filmId}`);
+					if (!res.ok) return;
+					const film: FilmDetails = await res.json();
+					if (!entry.genres) setFilmGenres(entry.filmId, film.genres.map(genre => genre.name));
+					if (entry.runtime === undefined) setFilmRuntime(entry.filmId, film.runtime);
+				} catch {
+					// fail open — see syncWatchlistOnSignIn
+				}
+			})(),
+		]);
 	});
 }
 
@@ -333,6 +353,7 @@ export function useSyncedWatchlist() {
 		removeFromWatchlist: removeLocal,
 		isInWatchlist,
 		isWatched,
+		watchStatus,
 		markWatched: markWatchedLocal,
 		markUnwatched: markUnwatchedLocal,
 	} = useWatchlist();
@@ -357,7 +378,7 @@ export function useSyncedWatchlist() {
 		if (auth.isAuthenticated && auth.user?.access_token) {
 			putWatchlistEntryRemote(auth.user.access_token, added);
 		} else {
-			backfillWatchlistToneIfMissing(added);
+			backfillWatchlistEntryIfMissing(added);
 		}
 	}, [addLocal, auth.isAuthenticated, auth.user?.access_token]);
 
@@ -382,5 +403,37 @@ export function useSyncedWatchlist() {
 		}
 	}, [markUnwatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
 
-	return { watchlist, isInWatchlist, isWatched, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading };
+	// The one mapping from "the status this film should now have" to the
+	// mutations above — for a control that deals in statuses rather than in
+	// the mutations themselves (see WatchStatusControls). buildEntry is only
+	// called when the film actually needs adding, so a caller can defer
+	// assembling a full entry until then.
+	const setWatchStatus = useCallback((filmId: number, next: WatchStatus | undefined, buildEntry: () => WatchlistEntry) => {
+		if (next === undefined) {
+			removeFromWatchlist(filmId);
+			return;
+		}
+		if (!isInWatchlist(filmId)) {
+			// A fresh add is already unwatched (see addToWatchlist), so only
+			// 'watched' needs a second write.
+			addToWatchlist(buildEntry());
+			if (next === 'watched') markWatched(filmId);
+			return;
+		}
+		if (next === 'watched') markWatched(filmId);
+		else markUnwatched(filmId);
+	}, [isInWatchlist, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched]);
+
+	return {
+		watchlist,
+		isInWatchlist,
+		isWatched,
+		watchStatus,
+		addToWatchlist,
+		removeFromWatchlist,
+		markWatched,
+		markUnwatched,
+		setWatchStatus,
+		isLoading,
+	};
 }

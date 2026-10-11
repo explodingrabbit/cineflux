@@ -1,29 +1,40 @@
-.scrim {
-	position: absolute;
-	inset: 0;
-	background: rgba(11, 11, 11, 0.6);
-	pointer-events: none;
+/* Sizing for the chip, scaled with the width of the poster it's pinned to —
+   composed onto that poster's nearest `container-type: inline-size`
+   element (FilmPoster.module.css's own .wrapper, or
+   WatchStatusControls.module.css's own .controls for a card around one).
+   cqw resolves against that container's inline size, not the viewport.
+   Reference is mockup 6b's own "card" context: a ~111px-wide poster, 26px
+   chip, 8px inset. The floor reproduces 6b's own "rail" numbers (38px
+   poster -> 17px chip, 5px inset) so it doesn't shrink into illegibility on
+   the smallest thumbnails; the ceiling caps it at that same "card" size
+   (the 200-300px suggestion-grid/hero posters). */
+.chipScale {
+	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
+	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
 }
 
-.chip {
-	position: absolute;
-	/* --corner-chip-size/-inset come from FilmPoster.module.css's own
-	   .wrapper, the nearest `container-type: inline-size` ancestor — shared
-	   with FilmGridCard's watched checkbox so both scale together. */
-	top: var(--corner-chip-inset);
-	right: var(--corner-chip-inset);
+/* The chip itself, unpositioned — shared with WatchStatusControls' buttons
+   so the badge and the buttons it gives way to on hover match exactly. */
+.chipShape {
 	width: var(--corner-chip-size);
 	height: var(--corner-chip-size);
 	border-radius: calc(var(--corner-chip-size) * 0.28);
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	pointer-events: none;
 }
 
-.chip svg {
+.chipShape svg {
 	width: calc(var(--corner-chip-size) * 0.65);
 	height: calc(var(--corner-chip-size) * 0.65);
+}
+
+.chip {
+	composes: chipShape;
+	position: absolute;
+	top: var(--corner-chip-inset);
+	right: var(--corner-chip-inset);
+	pointer-events: none;
 }
 
 .chipToWatch {

@@ -1,16 +1,6 @@
+/* On top of PosterCard's own .card. */
 .card {
-	/* Positioning context for .cardLink and .watchedToggle below — both now
-	   siblings of the visible content, not ancestors/descendants of each
-	   other, since a button nested inside an <a> is invalid HTML. */
-	position: relative;
-	display: flex;
-	flex-direction: column;
 	gap: 0.5rem;
-	padding: 0.5rem;
-	border-radius: var(--radius-md);
-	border: 1px solid transparent;
-	color: var(--color-ink-100);
-	min-width: 0;
 	transition: background 0.15s ease, border-color 0.15s ease;
 	/* Skips layout/paint for cards scrolled off screen — meaningful now that
 	   WatchlistResultsSection renders the whole matched list at once rather
@@ -19,64 +9,6 @@
 	   least once, only falling back to the 380px estimate before that. */
 	content-visibility: auto;
 	contain-intrinsic-height: auto 380px;
-	/* Lets .watchedToggle below match WatchStatusBadge's own chip sizing
-	   (see FilmPoster.module.css's .wrapper) — duplicated rather than
-	   inherited from there because cqw resolves against each use-site's own
-	   nearest container, and the checkbox now lives outside that wrapper's
-	   subtree (see above). The poster fills this card's full content width,
-	   so the same formula still applies here. */
-	container-type: inline-size;
-	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
-	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
-}
-
-.card:hover,
-.card:focus-within {
-	background: var(--color-ink-800);
-	border-color: var(--color-ink-700);
-}
-
-.cardLink {
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-}
-
-.poster {
-	width: 100%;
-	aspect-ratio: 2 / 3;
-	border-radius: var(--radius-sm);
-}
-
-/* Same dimming as WatchStatusBadge's own scrim (see WatchStatusBadge.module.css)
-   — a watched poster should look the same here as it does anywhere else. */
-.scrim {
-	position: absolute;
-	inset: 0;
-	background: rgba(11, 11, 11, 0.6);
-	pointer-events: none;
-}
-
-/* Hidden until the card's hovered/focused, same as a native file browser's
-   row checkbox — except once checked, where it stays visible so the
-   marked state itself doesn't require hovering to notice. */
-.watchedToggle {
-	position: absolute;
-	/* Lands on the poster's own corner, same as before — offset by .card's
-	   own padding since this button is positioned relative to .card now,
-	   not to FilmPoster's inner wrapper. */
-	top: calc(0.5rem + var(--corner-chip-inset));
-	right: calc(0.5rem + var(--corner-chip-inset));
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 0.15s ease;
-}
-
-.card:hover .watchedToggle,
-.card:focus-within .watchedToggle,
-.watchedToggle[aria-checked='true'] {
-	opacity: 1;
-	pointer-events: auto;
 }
 
 .title {

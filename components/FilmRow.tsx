@@ -11,11 +11,11 @@ import {
 	type MoodFilter,
 	type WatchlistEntry,
 	type WatchlistProvider,
+	type WatchStatus,
 } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 //import ProviderLogo from './ProviderLogo';
 import FilmRowTags from './FilmRowTags';
-import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmRow.module.css';
 
 // Caps the inline icon row so a film available (almost) everywhere doesn't

@@ -1,29 +1,18 @@
+/* On top of PosterCard's own .card. */
 .pathFilmCard {
-	display: flex;
-	flex-direction: column;
 	gap: 12px;
-	background: transparent;
-	border-radius: var(--radius-md);
-	border: 1px solid transparent;
 	transition: all 0.2s ease;
 	flex-shrink: 0;
 	width: 216px;
-	padding: 8px;
 	anchor-name: var(--card-anchor);
 }
 
 .pathFilmCard:hover,
-.pathFilmCard:focus-visible {
-	background: var(--color-ink-800);
-	border-color: var(--color-ink-700);
+.pathFilmCard:has(:focus-visible) {
 	transform: translateY(-3px);
 }
 
 .pathFilmPoster {
-	width: 100%;
-	aspect-ratio: 2 / 3;
-	flex-shrink: 0;
-	border-radius: var(--radius-sm);
 	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
 }
 

@@ -6,7 +6,7 @@ import { addToWatchlist, getWatchlist, getWatchlistRecords, replaceWatchlist, se
 import {
 	syncWatchlistOnSignIn,
 	putWatchlistEntryRemote,
-	backfillWatchlistToneIfMissing,
+	backfillWatchlistEntryIfMissing,
 	refreshNextStaleWatchlistProvider,
 	useSyncedWatchlist,
 	__resetSyncedAccessTokenForTests,
@@ -303,36 +303,70 @@ describe('putWatchlistEntryRemote with a tombstone', () => {
 	});
 });
 
-describe('backfillWatchlistToneIfMissing', () => {
-	it('does not call fetch when the entry already has a tone', async () => {
-		await backfillWatchlistToneIfMissing({ ...entry, tone });
+const filmDetails = { genres: [{ id: 878, name: 'Science Fiction' }], runtime: 148 };
+
+// Answers each backfill route separately, since the tone and details fetches
+// run in parallel and can't share a single Response body.
+const routeFetch = ({ toneOk = true, detailsOk = true } = {}) => {
+	mockedFetch.mockImplementation(async (url: string) => (
+		url.endsWith('/tone') ? jsonResponse({ tone }, toneOk) : jsonResponse(filmDetails, detailsOk)
+	));
+};
+
+const enriched: WatchlistEntry = { ...entry, tone, genres: ['Science Fiction'], runtime: 148 };
+
+describe('backfillWatchlistEntryIfMissing', () => {
+	it('does not call fetch when the entry already has a tone, genres, and runtime', async () => {
+		await backfillWatchlistEntryIfMissing(enriched);
 
 		expect(mockedFetch).not.toHaveBeenCalled();
 	});
 
-	it('applies the tone from a successful fetch to the local entry', async () => {
+	it('applies the tone, genres, and runtime from successful fetches to the local entry', async () => {
 		addToWatchlist(entry);
-		mockedFetch.mockResolvedValue(jsonResponse({ tone }));
+		routeFetch();
 
-		await backfillWatchlistToneIfMissing(entry);
+		await backfillWatchlistEntryIfMissing(entry);
 
 		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/tone`);
-		expect(getWatchlist()[0].tone).toEqual(tone);
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}`);
+		expect(getWatchlist()[0]).toMatchObject({ tone, genres: ['Science Fiction'], runtime: 148 });
 	});
 
-	it('leaves the local entry untouched on a non-ok response', async () => {
-		addToWatchlist(entry);
-		mockedFetch.mockResolvedValue(jsonResponse({ tone }, false));
+	it('only fetches what is missing', async () => {
+		addToWatchlist({ ...entry, tone });
+		routeFetch();
 
-		await backfillWatchlistToneIfMissing(entry);
+		await backfillWatchlistEntryIfMissing({ ...entry, tone });
+
+		expect(mockedFetch).toHaveBeenCalledTimes(1);
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}`);
+	});
+
+	it('keeps genres the entry already has, filling in only the runtime', async () => {
+		const partial: WatchlistEntry = { ...entry, tone, genres: [] };
+		addToWatchlist(partial);
+		routeFetch();
+
+		await backfillWatchlistEntryIfMissing(partial);
+
+		expect(getWatchlist()[0]).toMatchObject({ genres: [], runtime: 148 });
+	});
+
+	it('still applies the other half when one fetch returns non-ok', async () => {
+		addToWatchlist(entry);
+		routeFetch({ toneOk: false });
+
+		await backfillWatchlistEntryIfMissing(entry);
 
 		expect(getWatchlist()[0].tone).toBeUndefined();
+		expect(getWatchlist()[0].runtime).toBe(148);
 	});
 
 	it('fails open when fetch rejects', async () => {
 		mockedFetch.mockRejectedValue(new Error('offline'));
 
-		await expect(backfillWatchlistToneIfMissing(entry)).resolves.toBeUndefined();
+		await expect(backfillWatchlistEntryIfMissing(entry)).resolves.toBeUndefined();
 	});
 });
 
@@ -583,8 +617,8 @@ describe('useSyncedWatchlist', () => {
 		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', expect.objectContaining({ method: 'PUT' }));
 	});
 
-	it('addToWatchlist does not use authFetch when signed out, but backfills a missing tone via plain fetch', async () => {
-		mockedFetch.mockResolvedValue(jsonResponse({ tone }));
+	it('addToWatchlist does not use authFetch when signed out, but backfills missing tone, genres, and runtime via plain fetch', async () => {
+		routeFetch();
 		const { result } = renderHook(() => useSyncedWatchlist());
 
 		await act(async () => {
@@ -594,14 +628,15 @@ describe('useSyncedWatchlist', () => {
 
 		expect(mockedAuthFetch).not.toHaveBeenCalled();
 		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/tone`);
-		expect(getWatchlist()[0].tone).toEqual(tone);
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}`);
+		expect(getWatchlist()[0]).toMatchObject({ tone, genres: ['Science Fiction'], runtime: 148 });
 	});
 
-	it('addToWatchlist does not call fetch when signed out and the entry already has a tone', async () => {
+	it('addToWatchlist does not call fetch when signed out and the entry is already enriched', async () => {
 		const { result } = renderHook(() => useSyncedWatchlist());
 
 		act(() => {
-			result.current.addToWatchlist({ ...entry, tone });
+			result.current.addToWatchlist(enriched);
 		});
 
 		expect(mockedAuthFetch).not.toHaveBeenCalled();
@@ -637,7 +672,7 @@ describe('useSyncedWatchlist', () => {
 	it('removeFromWatchlist keeps a local tombstone without any network call when signed out', async () => {
 		const { result } = renderHook(() => useSyncedWatchlist());
 		act(() => {
-			result.current.addToWatchlist({ ...entry, tone });
+			result.current.addToWatchlist(enriched);
 		});
 
 		act(() => {
@@ -736,6 +771,59 @@ describe('useSyncedWatchlist', () => {
 
 			expect(a.result.current.isLoading).toBe(false);
 			expect(b.result.current.isLoading).toBe(false);
+		});
+	});
+
+	describe('setWatchStatus', () => {
+		it('adds a film not on the watchlist, unwatched, for "toWatch" — building the entry only then', () => {
+			const buildEntry = vi.fn(() => enriched);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'toWatch', buildEntry);
+			});
+
+			expect(buildEntry).toHaveBeenCalledTimes(1);
+			expect(result.current.watchStatus(entry.filmId)).toBe('toWatch');
+		});
+
+		it('adds and marks watched a film not on the watchlist for "watched"', () => {
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watched', () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBe('watched');
+		});
+
+		it('marks a listed film watched and back to unwatched without rebuilding its entry', () => {
+			addToWatchlist(enriched);
+			const buildEntry = vi.fn(() => enriched);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watched', buildEntry);
+			});
+			expect(result.current.watchStatus(entry.filmId)).toBe('watched');
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'toWatch', buildEntry);
+			});
+			expect(result.current.watchStatus(entry.filmId)).toBe('toWatch');
+			expect(buildEntry).not.toHaveBeenCalled();
+		});
+
+		it('removes a listed film for undefined', () => {
+			addToWatchlist(enriched);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, undefined, () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBeUndefined();
+			expect(getWatchlistRecords()[0].removedAt).toBeTruthy();
 		});
 	});
 

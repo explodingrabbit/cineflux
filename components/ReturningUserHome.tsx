@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { FunnelIcon } from '@phosphor-icons/react';
-import { useGridWatchedToggle } from '@/lib/hooks/useGridWatchedToggle';
+import { useGridWatchStatus } from '@/lib/hooks/useGridWatchStatus';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -31,7 +31,7 @@ import WatchlistResultsSection from './WatchlistResultsSection';
 // dispatcher, which only mounts this once watchlist.length > 0, so this
 // component doesn't need its own empty-watchlist guard.
 export default function ReturningUserHome() {
-	const { watchlist, markWatched, markUnwatched } = useSyncedWatchlist();
+	const { watchlist, setWatchStatus } = useSyncedWatchlist();
 	const {
 		moodFilter,
 		setMoodFilter,
@@ -64,11 +64,10 @@ export default function ReturningUserHome() {
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
 
-	// A film the results grid's own checkbox just marked watched stays in
-	// queueBeforeSearch below despite now being watched (see
-	// useGridWatchedToggle), until the mood/genre/provider filters
-	// themselves change.
-	const { pendingWatchedIds, handleToggleWatched, resetPending } = useGridWatchedToggle(watchlist, markWatched, markUnwatched);
+	// A film the results grid just marked watched stays in queueBeforeSearch
+	// below despite now being watched (see useGridWatchStatus), until the
+	// mood/genre/provider filters themselves change.
+	const { pendingWatchedIds, changeStatus, resetPending } = useGridWatchStatus(setWatchStatus);
 	useEffect(() => {
 		resetPending();
 	}, [moodFilter, genreFilter, providerFilter, resetPending]);
@@ -181,7 +180,7 @@ export default function ReturningUserHome() {
 					moodFilter={moodFilter}
 					genreFilter={genreFilter}
 					queueBeforeSearch={queueBeforeSearch}
-					onToggleWatched={handleToggleWatched}
+					onStatusChange={(entry, next) => changeStatus(entry.filmId, next, () => entry)}
 				/>
 			</div>
 			<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />

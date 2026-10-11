@@ -1,9 +1,8 @@
 import { useId, type CSSProperties } from 'react';
-import Link from 'next/link';
 import type { SuggestionFilm } from '@/lib/suggestions/types';
 import { buildFilmPath } from '@/lib/film-routes';
-import { useWatchlist } from '@/lib/watchlist';
-import FilmPoster from './FilmPoster';
+import type { WatchStatus } from '@/lib/watchlist';
+import PosterCard from './PosterCard';
 import styles from './PathFilmCard.module.css';
 
 export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change
@@ -14,20 +13,29 @@ export type HighlightedPathFilm = { anchorName: string; reason: string };
 
 type PathFilmCardProps = {
 	film: ResolvedPathFilm;
+	status: WatchStatus | undefined;
+	onStatusChange: (next: WatchStatus | undefined) => void;
 	onHighlightChange: (highlighted: HighlightedPathFilm | null) => void;
 }
 
 type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
 
-export const PathFilmCard = ({ film, onHighlightChange }: PathFilmCardProps) => {
+// A PosterCard with the film's title and year under the poster. Hover and
+// focus handlers sit on the card itself (focus events bubble in React), so
+// the reason panel shows for the card's link and its watch-status controls
+// alike.
+export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }: PathFilmCardProps) => {
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
-	const { isInWatchlist, isWatched } = useWatchlist();
-	const status = !isInWatchlist(film.id) ? undefined : isWatched(film.id) ? 'watched' : 'toWatch';
 
 	return (
-		<Link
+		<PosterCard
 			href={buildFilmPath(film.id, film.title)}
+			title={film.title}
+			posterPath={film.poster_path || null}
+			posterClassName={styles.pathFilmPoster}
+			status={status}
+			onStatusChange={onStatusChange}
 			className={styles.pathFilmCard}
 			style={cardStyle}
 			onMouseEnter={() => onHighlightChange({ anchorName, reason: film.reason })}
@@ -35,19 +43,10 @@ export const PathFilmCard = ({ film, onHighlightChange }: PathFilmCardProps) => 
 			onFocus={() => onHighlightChange({ anchorName, reason: film.reason })}
 			onBlur={() => onHighlightChange(null)}
 		>
-			<FilmPoster
-				posterPath={film.poster_path || null}
-				alt={film.title}
-				width={200}
-				height={300}
-				posterSize={342}
-				status={status}
-				className={styles.pathFilmPoster}
-			/>
 			<div className={styles.pathFilmInfo}>
 				<h4 className={styles.pathFilmTitle}>{film.title}</h4>
 				<span className={styles.pathFilmYear}>{film.release_year}</span>
 			</div>
-		</Link>
+		</PosterCard>
 	);
 };

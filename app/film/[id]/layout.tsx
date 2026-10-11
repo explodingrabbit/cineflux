@@ -3,13 +3,14 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { BookmarkSimple, Check, StarIcon } from '@phosphor-icons/react';
+import { BookmarkSimple, EyeIcon, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
+import WatchStatusControls from '@/components/WatchStatusControls';
 import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
@@ -18,7 +19,7 @@ import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollR
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
-import { flattenWatchProviders, formatRuntime } from '@/lib/watchlist';
+import { flattenWatchProviders, formatRuntime, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
 type SuggestionsTab = 'thematic' | 'lineage' | 'people';
@@ -36,7 +37,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const router = useRouter();
 	const pathname = usePathname();
 	const filmId = parseFilmId(params.id as string);
-	const { addToWatchlist, removeFromWatchlist, isInWatchlist, isWatched: isFilmWatched, markWatched, markUnwatched } = useSyncedWatchlist();
+	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
 
 	const activeTab: SuggestionsTab = pathname.endsWith('/lineage')
 		? 'lineage'
@@ -138,45 +139,34 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// Captured outside JSX below since PathSection's own callback param is
 	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
-	const inWatchlist = isInWatchlist(currentFilmId);
-	const isWatched = isFilmWatched(currentFilmId);
-	const status = !inWatchlist ? undefined : isWatched ? 'watched' : 'toWatch';
+	const status = watchStatus(currentFilmId);
+	const inWatchlist = status !== undefined;
+	const isWatched = status === 'watched';
 
-	const handleToggleWatchlist = () => {
-		if (inWatchlist) {
-			removeFromWatchlist(currentFilmId);
-			return;
-		}
-		addToWatchlist({
-			filmId: currentFilmId,
-			title: film.title,
-			year: film.release_date ? new Date(film.release_date).getFullYear() : null,
-			posterPath: film.poster_path,
-			addedAt: new Date().toISOString(),
-			genres: film.genres.map(genre => genre.name),
-			runtime: film.runtime,
-			...(tone ? { tone } : {}),
-			// Already fetched for this page's own FilmLinks display — reuse it
-			// rather than making a second TMDB call. If it hasn't resolved yet
-			// (region still loading, or the fetch is still in flight), this is
-			// just left off and the watchlist's own background refresh (see
-			// useWatchlistProviderRefresh in sync.ts) picks it up shortly after,
-			// same fail-open convention as tone above.
-			...(watchProviders !== undefined ? {
-				providers: flattenWatchProviders(watchProviders),
-				providersRegion: region,
-				providersFetchedAt: new Date().toISOString(),
-			} : {}),
-		});
-	};
+	const buildEntry = (): WatchlistEntry => ({
+		filmId: currentFilmId,
+		title: film.title,
+		year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+		posterPath: film.poster_path,
+		addedAt: new Date().toISOString(),
+		genres: film.genres.map(genre => genre.name),
+		runtime: film.runtime,
+		...(tone ? { tone } : {}),
+		// Already fetched for this page's own FilmLinks display — reuse it
+		// rather than making a second TMDB call. If it hasn't resolved yet
+		// (region still loading, or the fetch is still in flight), this is
+		// just left off and the watchlist's own background refresh (see
+		// useWatchlistProviderRefresh in sync.ts) picks it up shortly after,
+		// same fail-open convention as tone above.
+		...(watchProviders !== undefined ? {
+			providers: flattenWatchProviders(watchProviders),
+			providersRegion: region,
+			providersFetchedAt: new Date().toISOString(),
+		} : {}),
+	});
 
-	const handleToggleWatched = () => {
-		if (isWatched) {
-			markUnwatched(currentFilmId);
-			return;
-		}
-		markWatched(currentFilmId);
-	};
+	// The poster's own WatchStatusControls and the buttons below share this.
+	const changeStatus = (next: WatchStatus | undefined) => setWatchStatus(currentFilmId, next, buildEntry);
 
 	return (
 		<div className={styles.page}>
@@ -191,8 +181,16 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									width={300}
 									height={450}
 									posterSize={500}
-									status={status}
+									dimmed={isWatched}
 									className={styles.posterContainer}
+									overlay={
+										<WatchStatusControls
+											status={status}
+											variant="full"
+											title={film.title}
+											onChange={changeStatus}
+										/>
+									}
 								/>
 
 								<div className={styles.filmInfo}>
@@ -254,17 +252,17 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								icon={<BookmarkSimple size={16} weight={inWatchlist ? 'fill' : 'regular'} aria-hidden="true" />}
 								isActive={inWatchlist}
 								fullWidth
-								onClick={handleToggleWatchlist}
+								onClick={() => changeStatus(inWatchlist ? undefined : 'toWatch')}
 							>
 								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
 							</Button>
 
 							{inWatchlist && (
 								<Button
-									icon={<Check size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+									icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
 									isActive={isWatched}
 									fullWidth
-									onClick={handleToggleWatched}
+									onClick={() => changeStatus(isWatched ? 'toWatch' : 'watched')}
 								>
 									{isWatched ? 'Watched' : 'Mark as watched'}
 								</Button>

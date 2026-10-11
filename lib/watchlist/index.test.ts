@@ -10,6 +10,7 @@ import {
 	addToWatchlist,
 	removeFromWatchlist,
 	replaceWatchlist,
+	watchlistEntryFromSuggestion,
 	clearWatchlist,
 	markWatched,
 	markUnwatched,
@@ -432,6 +433,20 @@ describe('watchlist', () => {
 		});
 
 		expect(b.result.current.watchlist.map(e => e.filmId)).toEqual([1]);
+	});
+});
+
+describe('watchlistEntryFromSuggestion', () => {
+	it('maps a suggested film onto a bare, unwatched entry', () => {
+		const entry = watchlistEntryFromSuggestion({ id: 603, title: 'The Matrix', release_year: '1999', poster_path: '/m.jpg' });
+
+		expect(entry).toEqual({ filmId: 603, title: 'The Matrix', year: 1999, posterPath: '/m.jpg', addedAt: expect.any(String) });
+	});
+
+	it('falls back to null for a missing poster or unparseable year', () => {
+		const entry = watchlistEntryFromSuggestion({ id: 1, title: 'Untitled', release_year: '' });
+
+		expect(entry).toMatchObject({ year: null, posterPath: null });
 	});
 });
 

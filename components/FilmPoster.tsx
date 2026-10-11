@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
-import WatchStatusBadge, { type WatchStatus } from './WatchStatusBadge';
+import type { WatchStatus } from '@/lib/watchlist';
+import WatchStatusBadge from './WatchStatusBadge';
 import styles from './FilmPoster.module.css';
 
 type FilmPosterProps = {
@@ -10,11 +11,15 @@ type FilmPosterProps = {
 	height: number;
 	posterSize: 92 | 154 | 342 | 500;
 	status?: WatchStatus;
+	// Darkens the poster the way a watched film reads everywhere — implied by
+	// status 'watched', so only needed by a caller showing watched state some
+	// other way (e.g. WatchStatusControls instead of the status badge).
+	dimmed?: boolean;
 	className?: string;
-	// Layered over the poster after the status badge, inside the same
+	// Layered over the poster after the scrim and status badge, inside the same
 	// relative-positioned, container-queried wrapper — e.g. a hover-reveal
 	// control a caller wants anchored to the poster itself rather than its
-	// own, larger layout (see FilmGridCard's watched checkbox). This
+	// own, larger layout (see the film page's WatchStatusControls). This
 	// component stays agnostic to what that overlay actually is.
 	overlay?: ReactNode;
 	// Passed straight through to next/image — a caller rendering many
@@ -49,6 +54,7 @@ export default function FilmPoster({
 	height,
 	posterSize,
 	status,
+	dimmed,
 	className,
 	overlay,
 	sizes,
@@ -69,6 +75,7 @@ export default function FilmPoster({
 				fetchPriority={fetchPriority}
 				className={styles.image}
 			/>
+			{(dimmed || status === 'watched') && <span className={styles.scrim} aria-hidden="true" />}
 			{status && <WatchStatusBadge status={status} />}
 			{overlay}
 		</span>

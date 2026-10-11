@@ -92,6 +92,10 @@ export const formatRuntime = (minutes: number): string => {
 	return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 };
 
+// Where a film stands relative to the watchlist — absent (undefined) when
+// it isn't on it at all.
+export type WatchStatus = 'toWatch' | 'watched';
+
 export type WatchlistEntry = {
 	filmId: number;
 	title: string;
@@ -132,6 +136,24 @@ export type WatchlistEntry = {
 	// exist.
 	[key: string]: unknown;
 };
+
+// A new entry from a suggested film, which only carries the basics — tone,
+// genres, and runtime are filled in after the add (by the PUT route when
+// signed in, or backfillWatchlistEntryIfMissing in ./sync.ts when not),
+// providers by the background refresh. Takes the fields both suggestion
+// shapes (SuggestionFilm and RecommendedFilm) have in common.
+export const watchlistEntryFromSuggestion = (film: {
+	id: number;
+	title: string;
+	release_year: string;
+	poster_path?: string | null;
+}): WatchlistEntry => ({
+	filmId: film.id,
+	title: film.title,
+	year: Number(film.release_year) || null,
+	posterPath: film.poster_path ?? null,
+	addedAt: new Date().toISOString(),
+});
 
 const STORAGE_KEY = 'cineflux:watchlist';
 
@@ -342,6 +364,11 @@ export const useWatchlist = () => {
 		(filmId: number) => Boolean(watchlist.find(e => e.filmId === filmId)?.watchedAt),
 		[watchlist]
 	);
+	const watchStatus = useCallback((filmId: number): WatchStatus | undefined => {
+		const entry = watchlist.find(e => e.filmId === filmId);
+		if (!entry) return undefined;
+		return entry.watchedAt ? 'watched' : 'toWatch';
+	}, [watchlist]);
 	const watch = useCallback((filmId: number) => markWatched(filmId), []);
 	const unwatch = useCallback((filmId: number) => markUnwatched(filmId), []);
 
@@ -351,6 +378,7 @@ export const useWatchlist = () => {
 		removeFromWatchlist: remove,
 		isInWatchlist: isSaved,
 		isWatched: isEntryWatched,
+		watchStatus,
 		markWatched: watch,
 		markUnwatched: unwatch,
 	};

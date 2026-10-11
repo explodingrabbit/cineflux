@@ -7,6 +7,7 @@ import {
 	type MoodFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
+	type WatchStatus,
 } from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
 import WatchlistGrid from './WatchlistGrid';
@@ -25,10 +26,10 @@ type WatchlistResultsSectionProps = {
 	// deriveFilteredWatchlistQueue. This grid only ever needs to search and
 	// sort it further, so it doesn't re-derive the same filtered set itself.
 	queueBeforeSearch: WatchlistEntry[];
-	// A film marked watched through this grid's own checkbox stays in
-	// queueBeforeSearch — the caller owns the pending-ids set that keeps it
-	// there — so this callback is just "flip it," not "remove it."
-	onToggleWatched: (filmId: number) => void;
+	// A film marked watched through this grid stays in queueBeforeSearch —
+	// the caller owns the pending-ids set that keeps it there (see
+	// useGridWatchStatus).
+	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
 export default function WatchlistResultsSection({
@@ -36,7 +37,7 @@ export default function WatchlistResultsSection({
 	moodFilter,
 	genreFilter = EMPTY_GENRE_FILTER,
 	queueBeforeSearch,
-	onToggleWatched,
+	onStatusChange,
 }: WatchlistResultsSectionProps) {
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
 	const [searchQuery, setSearchQuery] = useState('');
@@ -69,7 +70,7 @@ export default function WatchlistResultsSection({
 					entries={queue}
 					moodFilter={moodFilter}
 					genreFilter={genreFilter}
-					onToggleWatched={onToggleWatched}
+					onStatusChange={onStatusChange}
 				/>
 			)}
 		</section>

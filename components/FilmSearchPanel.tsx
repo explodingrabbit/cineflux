@@ -10,7 +10,6 @@ import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory'
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
-import type { WatchStatus } from './WatchStatusBadge';
 import Spinner from './Spinner';
 import styles from './FilmSearchPanel.module.css';
 import { buildFilmPath } from '@/lib/film-routes';
@@ -56,11 +55,7 @@ export default function FilmSearchPanel({
 	// — see useControlledDialog for why its effects just no-op there.
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { history, allHistory } = useFilmHistory();
-	const { isInWatchlist, isWatched } = useWatchlist();
-	const watchStatus = (filmId: number): WatchStatus | undefined => {
-		if (!isInWatchlist(filmId)) return undefined;
-		return isWatched(filmId) ? 'watched' : 'toWatch';
-	};
+	const { watchStatus } = useWatchlist();
 
 	const trimmedQuery = query.trim();
 	// Empty field: just the usual display-capped recents. Once typing,

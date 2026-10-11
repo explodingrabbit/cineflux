@@ -1,0 +1,73 @@
+/* A zero-size box on the poster's own top-right corner. The badge and the
+   buttons each sit --corner-chip-inset in from it, the same way
+   WatchStatusBadge does inside FilmPoster, so swapping one for the other
+   doesn't move anything. Composes the chip's own sizing since these
+   controls often live outside FilmPoster's wrapper (beside the poster, in a
+   card — see FilmGridCard), where the card is the container it scales
+   against; the poster fills the card's full content width, so it matches. */
+.controls {
+	composes: chipScale from './WatchStatusBadge.module.css';
+	position: absolute;
+	top: var(--poster-controls-offset, 0px);
+	right: var(--poster-controls-offset, 0px);
+}
+
+.badge,
+.buttons {
+	transition: opacity 0.15s ease;
+}
+
+.buttons {
+	position: absolute;
+	top: var(--corner-chip-inset);
+	right: var(--corner-chip-inset);
+	display: flex;
+	gap: calc(var(--corner-chip-inset) * 0.75);
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* Revealed while whatever the controls are placed in (their parent — a
+   card, or the poster itself) is hovered or holds keyboard focus, so
+   tabbing to a button (or the card's own link) reveals them all. Keyboard
+   focus only — :focus-visible, not :focus-within — since a clicked button
+   keeps focus after the pointer leaves, which would otherwise leave them
+   expanded instead of collapsing back to the badge. */
+*:hover > .controls .buttons,
+*:has(:focus-visible) > .controls .buttons {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+*:hover > .controls .badge,
+*:has(:focus-visible) > .controls .badge {
+	opacity: 0;
+}
+
+/* WatchStatusBadge's own chip, as a button. Its look comes from exactly one
+   of the classes below, never layered over another, so none of them need
+   to out-rank the badge's own colors they compose. */
+.button {
+	composes: chipShape from './WatchStatusBadge.module.css';
+	box-sizing: border-box;
+	padding: 0;
+	border: 1.5px solid transparent;
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* An action not yet taken. */
+.idle {
+	border-color: var(--color-ink-100);
+	background: rgba(11, 11, 11, 0.6);
+	color: var(--color-ink-100);
+}
+
+/* A state that's on — drawn exactly like the badge for it. */
+.listed {
+	composes: chipToWatch from './WatchStatusBadge.module.css';
+}
+
+.watched {
+	composes: chipWatched from './WatchStatusBadge.module.css';
+}
