@@ -53,9 +53,11 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 	const bookmarkAction = isListed ? ACTIONS.remove : ACTIONS.add;
 
 	return (
-		<div className={styles.controls}>
+		// Spans, not divs: on the film page these sit inside FilmPoster's own
+		// <span> wrapper.
+		<span className={styles.controls}>
 			{badgeStatus && <WatchStatusBadge status={badgeStatus} className={styles.badge} />}
-			<div className={styles.buttons}>
+			<span className={styles.buttons}>
 				{isListed && (
 					<button
 						type="button"
@@ -82,7 +84,7 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 						<BookmarkSimpleIcon weight={isListed ? 'fill' : 'regular'} aria-hidden="true" />
 					</button>
 				)}
-			</div>
-		</div>
+			</span>
+		</span>
 	);
 }
