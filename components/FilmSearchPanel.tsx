@@ -87,14 +87,14 @@ export default function FilmSearchPanel({
 			.slice(0, MAX_VISIBLE_HISTORY - matchedHistory.length)
 		: [];
 
+	// Each time the modal opens: focus the input and drop any leftover query
+	// from the last time. The inline variant needs neither — it only ever
+	// mounts fresh, and it's left unfocused so the landing page doesn't
+	// load with the search already active.
 	useEffect(() => {
-		if (!isModal || isOpen) inputRef.current?.focus();
-	}, [isModal, isOpen]);
-
-	// Reset any leftover query from a previous time the modal was opened —
-	// the inline variant doesn't need this since it only ever mounts fresh.
-	useEffect(() => {
-		if (isModal && isOpen) setQuery('');
+		if (!isModal || !isOpen) return;
+		inputRef.current?.focus();
+		setQuery('');
 	}, [isModal, isOpen]);
 
 	useEffect(() => {

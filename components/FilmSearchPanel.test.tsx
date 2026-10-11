@@ -58,6 +58,14 @@ afterEach(() => {
 const input = () => screen.getByPlaceholderText('Enter film title') as HTMLInputElement;
 const resultLink = (title: string) => screen.getByRole('link', { name: new RegExp(title) });
 
+// The search on the new-user landing page (NewUserHome).
+describe('FilmSearchPanel inline variant', () => {
+	it('leaves the input unfocused on mount', () => {
+		render(<FilmSearchPanel variant="inline" />);
+		expect(document.activeElement).not.toBe(input());
+	});
+});
+
 // The search dialog opened from FilmHeaderBar. These pin its behaviour so
 // changes aimed at the inline (landing page) variant can't leak into it.
 describe('FilmSearchPanel modal variant', () => {
