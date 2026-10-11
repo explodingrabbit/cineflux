@@ -8,9 +8,11 @@ import {
 	putWatchlistEntryRemote,
 	backfillWatchlistEntryIfMissing,
 	refreshNextStaleWatchlistProvider,
+	sweepMissingTones,
 	useSyncedWatchlist,
 	__resetSyncedAccessTokenForTests,
 	__resetFailedProviderFetchesForTests,
+	__resetToneSweepForTests,
 } from './sync';
 
 vi.mock('../api-fetch', () => ({ authFetch: vi.fn() }));
@@ -53,6 +55,7 @@ beforeEach(() => {
 	__resetWatchlistForTests();
 	__resetSyncedAccessTokenForTests();
 	__resetFailedProviderFetchesForTests();
+	__resetToneSweepForTests();
 	window.localStorage.clear();
 	mockedAuthFetch.mockReset();
 	mockedUseAuth.mockReset();
@@ -367,6 +370,87 @@ describe('backfillWatchlistEntryIfMissing', () => {
 		mockedFetch.mockRejectedValue(new Error('offline'));
 
 		await expect(backfillWatchlistEntryIfMissing(entry)).resolves.toBeUndefined();
+	});
+});
+
+describe('sweepMissingTones', () => {
+	it('signed out, fetches the tone for a live entry missing one', async () => {
+		addToWatchlist({ ...entry, genres: ['Science Fiction'], runtime: 148 });
+		routeFetch();
+
+		sweepMissingTones(undefined);
+		await flush();
+
+		expect(mockedFetch).toHaveBeenCalledWith(`/api/film/${entry.filmId}/tone`);
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('signed in, re-PUTs a live entry missing its tone and applies the stored one', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone } }));
+
+		sweepMissingTones('token-123');
+		await flush();
+
+		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', expect.objectContaining({ method: 'PUT' }));
+		expect(mockedFetch).not.toHaveBeenCalled();
+		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('skips entries that already have a tone', async () => {
+		addToWatchlist(enriched);
+
+		sweepMissingTones(undefined);
+		await flush();
+
+		expect(mockedFetch).not.toHaveBeenCalled();
+	});
+
+	it('tries each film only once per load, even when scoring fails', async () => {
+		addToWatchlist(entry);
+		routeFetch({ toneOk: false });
+
+		sweepMissingTones(undefined);
+		await flush();
+		sweepMissingTones(undefined);
+		await flush();
+
+		const toneCalls = mockedFetch.mock.calls.filter(([url]) => String(url).endsWith('/tone'));
+		expect(toneCalls).toHaveLength(1);
+	});
+
+	it('scores one film at a time', async () => {
+		addToWatchlist(entry);
+		addToWatchlist({ ...entry, filmId: 1 });
+		let resolveFirst!: (res: Response) => void;
+		mockedAuthFetch
+			.mockReturnValueOnce(new Promise(resolve => { resolveFirst = resolve; }))
+			.mockResolvedValue(jsonResponse({ status: 'ok' }));
+
+		sweepMissingTones('token-123');
+		await flush();
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+
+		resolveFirst(jsonResponse({ status: 'ok' }));
+		await flush();
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
+	});
+
+	it('skips an entry that gained a tone while waiting its turn', async () => {
+		addToWatchlist(entry);
+		addToWatchlist({ ...entry, filmId: 1 });
+		let resolveFirst!: (res: Response) => void;
+		mockedAuthFetch.mockReturnValueOnce(new Promise(resolve => { resolveFirst = resolve; }));
+
+		sweepMissingTones('token-123');
+		await flush();
+		setFilmTone(1, tone);
+		resolveFirst(jsonResponse({ status: 'ok' }));
+		await flush();
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -713,6 +797,51 @@ describe('useSyncedWatchlist', () => {
 		});
 		expect(result.current.watchlist[0].tone).toEqual(tone);
 		expect(result.current.isWatched(entry.filmId)).toBe(false);
+	});
+
+	describe('tone sweep', () => {
+		it('runs on mount when signed out', async () => {
+			addToWatchlist({ ...entry, genres: ['Science Fiction'], runtime: 148 });
+			routeFetch();
+			mockedUseAuth.mockReturnValue(authState({ isLoading: false }));
+
+			renderHook(() => useSyncedWatchlist());
+			await flush();
+
+			expect(getWatchlist()[0].tone).toEqual(tone);
+		});
+
+		it('waits for auth to resolve', async () => {
+			addToWatchlist(entry);
+			mockedUseAuth.mockReturnValue(authState({ isLoading: true }));
+
+			renderHook(() => useSyncedWatchlist());
+			await flush();
+
+			expect(mockedFetch).not.toHaveBeenCalled();
+		});
+
+		it('signed in, waits for the restore sync to settle, then re-PUTs entries it left without a tone', async () => {
+			addToWatchlist(entry);
+			let resolveSync!: (res: Response) => void;
+			mockedAuthFetch
+				.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve; }))
+				.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone } }));
+			mockedUseAuth.mockReturnValue(
+				authState({ isLoading: false, isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+			);
+
+			renderHook(() => useSyncedWatchlist());
+			await flush();
+
+			expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+
+			resolveSync(jsonResponse({ entries: [entry] }));
+			await flush();
+
+			expect(mockedAuthFetch).toHaveBeenLastCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', expect.objectContaining({ method: 'PUT' }));
+			expect(getWatchlist()[0].tone).toEqual(tone);
+		});
 	});
 
 	describe('isLoading', () => {
