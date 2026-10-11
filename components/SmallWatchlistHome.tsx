@@ -39,7 +39,7 @@ export default function SmallWatchlistHome() {
 		// no suggestions at all.
 		return listedBefore.length > 0 ? listedBefore : watchlist;
 	}, [watchlist, addedFromSuggestions]);
-	const { seeds, suggestions } = useWatchlistSuggestions(seedSource, true);
+	const { seeds, suggestions, isLoading: isLoadingSuggestions } = useWatchlistSuggestions(seedSource, true);
 
 	// Includes pending-watched films, so the count always matches the grid.
 	const queue = useMemo(
@@ -77,6 +77,7 @@ export default function SmallWatchlistHome() {
 			<WatchlistSuggestions
 				seeds={seeds}
 				suggestions={suggestions}
+				isLoading={isLoadingSuggestions}
 				watchStatus={watchStatus}
 				onStatusChange={handleSuggestionStatusChange}
 			/>
