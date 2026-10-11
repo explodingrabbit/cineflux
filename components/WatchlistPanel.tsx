@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle, CompassIcon, GoogleLogo, X } from '@phosphor-icons/react';
+import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
@@ -113,7 +113,7 @@ export default function WatchlistPanel() {
 						isWatched
 							? [
 								{
-									icon: <Check size={14} weight="fill" aria-hidden="true" />,
+									icon: <EyeIcon size={14} weight="fill" aria-hidden="true" />,
 									label: `Mark ${entry.title} as unwatched`,
 									pressed: true,
 									onClick: () => handleMarkUnwatched(entry.filmId),
@@ -126,7 +126,7 @@ export default function WatchlistPanel() {
 							]
 							: [
 								{
-									icon: <Check size={14} weight="regular" aria-hidden="true" />,
+									icon: <EyeIcon size={14} weight="regular" aria-hidden="true" />,
 									label: `Mark ${entry.title} as watched`,
 									onClick: () => markWatched(entry.filmId),
 								},

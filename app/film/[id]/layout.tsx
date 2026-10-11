@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { BookmarkSimple, Check, StarIcon } from '@phosphor-icons/react';
+import { BookmarkSimple, EyeIcon, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -280,7 +280,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 
 							{inWatchlist && (
 								<Button
-									icon={<Check size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+									icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
 									isActive={isWatched}
 									fullWidth
 									onClick={handleToggleWatched}

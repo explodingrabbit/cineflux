@@ -1,4 +1,4 @@
-import { BookmarkSimpleIcon, CheckIcon } from '@phosphor-icons/react';
+import { BookmarkSimpleIcon, EyeIcon } from '@phosphor-icons/react';
 import type { WatchStatus } from '@/lib/watchlist';
 import styles from './WatchStatusBadge.module.css';
 
@@ -13,7 +13,7 @@ export default function WatchStatusBadge({ status, className }: WatchStatusBadge
 			className={`${styles.chip} ${status === 'watched' ? styles.chipWatched : styles.chipToWatch} ${className ?? ''}`}
 			aria-hidden="true"
 		>
-			{status === 'watched' ? <CheckIcon weight="bold" /> : <BookmarkSimpleIcon weight="fill" />}
+			{status === 'watched' ? <EyeIcon weight="fill" /> : <BookmarkSimpleIcon weight="fill" />}
 		</span>
 	);
 }
