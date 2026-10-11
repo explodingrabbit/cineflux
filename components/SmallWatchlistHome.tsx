@@ -41,6 +41,12 @@ export default function SmallWatchlistHome() {
 	);
 
 	const handleSuggestionStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
+		// The eye on an added suggestion: the same flip as the grid's own, so
+		// a film marked watched here stays in the grid (dimmed) too.
+		if (watchStatus(film.id) !== undefined && next !== undefined) {
+			handleToggleWatched(film.id);
+			return;
+		}
 		if (next === undefined) unmarkSessionAdded(film.id);
 		else markSessionAdded(film.id);
 		setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
