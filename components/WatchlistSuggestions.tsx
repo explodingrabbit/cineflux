@@ -4,6 +4,8 @@ import {
 	type SeedRef,
 	type WatchlistSuggestion,
 } from '@/lib/suggestions/watchlist-suggestions';
+import type { RecommendedFilm } from '@/lib/suggestions/types';
+import type { WatchStatus } from '@/lib/watchlist';
 import FilmGrid from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import Tag from './Tag';
@@ -12,6 +14,8 @@ import styles from './WatchlistSuggestions.module.css';
 type WatchlistSuggestionsProps = {
 	seeds: SeedRef[];
 	suggestions: WatchlistSuggestion[];
+	watchStatus: (filmId: number) => WatchStatus | undefined;
+	onStatusChange: (film: RecommendedFilm, next: WatchStatus | undefined) => void;
 };
 
 function SuggestionCaption({ suggestion }: { suggestion: WatchlistSuggestion }) {
@@ -27,7 +31,7 @@ function SuggestionCaption({ suggestion }: { suggestion: WatchlistSuggestion }) 
 // The small-watchlist landing page's Suggested row (see SmallWatchlistHome).
 // Renders nothing while loading, on error, or with no suggestions — the
 // page is complete without it.
-export default function WatchlistSuggestions({ seeds, suggestions }: WatchlistSuggestionsProps) {
+export default function WatchlistSuggestions({ seeds, suggestions, watchStatus, onStatusChange }: WatchlistSuggestionsProps) {
 	if (suggestions.length === 0) return null;
 
 	return (
@@ -48,6 +52,9 @@ export default function WatchlistSuggestions({ seeds, suggestions }: WatchlistSu
 							title={suggestion.film.title}
 							year={Number(suggestion.film.release_year)}
 							caption={<SuggestionCaption suggestion={suggestion} />}
+							status={watchStatus(suggestion.film.id)}
+							statusVariant="full"
+							onStatusChange={next => onStatusChange(suggestion.film, next)}
 						/>
 					</li>
 				))}
