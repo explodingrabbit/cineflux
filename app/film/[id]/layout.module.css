@@ -51,6 +51,7 @@
 	padding: 1.5rem;
 	padding-inline-end: 3rem;
 	padding-block-start: calc(1.5rem + var(--film-header-height));
+	padding-block-end: 3rem;
 }
 
 /* The background is a separate layer so it can bleed past .content's own
@@ -62,10 +63,10 @@
 	z-index: -1;
 	background: var(--color-ink-850);
 	border-right: 1px solid var(--color-ink-700);
-	/* Cancels .content's 2rem top/bottom padding so the panel reaches the
-	   top and bottom of the screen. */
+	/* Bleeds up past the top of the screen, but stops flush with the
+	   bottom of .page so it doesn't run over the global Footer. */
 	top: -2rem;
-	bottom: -2rem;
+	bottom: 0;
 	/* Far enough left to always reach past the true viewport edge
 	   regardless of .content's centering/max-width; html/body's
 	   overflow-x: clip trims it there. Right stays flush with

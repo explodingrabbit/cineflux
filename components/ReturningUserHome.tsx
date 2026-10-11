@@ -119,7 +119,7 @@ export default function ReturningUserHome() {
 			    FilterSection the first child of ITS parent, so its :first-child
 			    rule still strips its top border/margin even though PageHeading
 			    now comes before it in <main>. */}
-			<div className={styles.content}>
+			<div>
 				<div className={styles.moodBarWrapper}>
 					<WatchlistMoodFilterBar moodFilter={moodFilter} onChange={setMoodFilter} />
 				</div>

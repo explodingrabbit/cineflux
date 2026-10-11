@@ -53,6 +53,11 @@ body {
 
 body {
   position: relative;
+  /* A column so the global Footer's margin-top: auto can pin it to the
+     bottom of the viewport on short pages. */
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   color: var(--color-ink-100);
   background: var(--color-ink-900);
   font-family: var(--font-sans), system-ui, sans-serif;
