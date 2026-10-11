@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import useSWR from 'swr';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
-import type { PopularFilmsResult } from '@/lib/tmdb/popular';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
+import { usePopularFilms } from '@/lib/hooks/usePopularFilms';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
@@ -28,12 +27,6 @@ const RESULT_LIMIT = 8;
 // Below this many history entries, popular films top up the empty-field
 // suggestions, so they phase out as the user's own history builds up.
 const POPULAR_FILL_HISTORY_THRESHOLD = 3;
-
-const fetchPopularFilms = async (): Promise<PopularFilmsResult> => {
-	const res = await fetch('/api/film/popular');
-	if (!res.ok) throw new Error('Failed to fetch popular films');
-	return res.json();
-};
 
 export default function FilmSearchPanel({
 	variant = 'modal',
@@ -78,14 +71,11 @@ export default function FilmSearchPanel({
 	const matchedHistoryIds = new Set(matchedHistory.map(entry => entry.id));
 	const dedupedResults = results.filter(movie => !matchedHistoryIds.has(movie.id));
 	const showPopular = !trimmedQuery && allHistory.length < POPULAR_FILL_HISTORY_THRESHOLD;
-	const { data: popularData } = useSWR(showPopular ? 'popular-films' : null, fetchPopularFilms, {
-		revalidateOnFocus: false,
-		revalidateOnReconnect: false,
-	});
+	const { films: popularResults } = usePopularFilms(showPopular);
 	// Fills whatever room the recents leave, so the combined list stays at
 	// the same length as a full recents list.
 	const popularFilms = showPopular
-		? (popularData?.results ?? [])
+		? popularResults
 			.filter(movie => !matchedHistoryIds.has(movie.id))
 			.slice(0, MAX_VISIBLE_HISTORY - matchedHistory.length)
 		: [];

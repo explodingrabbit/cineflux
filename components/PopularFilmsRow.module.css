@@ -1,0 +1,92 @@
+/* Same width as the inline search above it, and centred the same way. */
+.section {
+	width: 100%;
+	max-width: 800px;
+	margin-inline: auto;
+	/* At least as big as FilmGridCard's posters: the grid's card width
+	   inside the 1200px .main (6 columns, 20px gaps), and its two-column
+	   width on phones. */
+	--card-width: 184px;
+}
+
+@media (max-width: 640px) {
+	.section {
+		--card-width: 45vw;
+	}
+}
+
+.label {
+	composes: eyebrowLabel from global;
+	display: block;
+	margin-bottom: 0.5rem;
+}
+
+/* The scroller — HorizontalScrollRow's arrows sit over its ends. Same
+   hidden scrollbar and edge fade as PathSection's .pathFilmsStrip, without
+   its gutter bleed. */
+.strip {
+	/* Out by a PosterCard's padding + border, so the posters themselves
+	   line up with the search's edges and only their hover frames overhang. */
+	margin-inline: calc((0.5rem + 1px) * -1);
+	overflow-x: auto;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+
+	--fade-start: transparent;
+	--fade-end: transparent;
+	mask-image: linear-gradient(
+		to right,
+		var(--fade-start),
+		black 1.5rem,
+		black calc(100% - 1.5rem),
+		var(--fade-end)
+	);
+	-webkit-mask-image: linear-gradient(
+		to right,
+		var(--fade-start),
+		black 1.5rem,
+		black calc(100% - 1.5rem),
+		var(--fade-end)
+	);
+}
+
+.strip[data-at-start='true'],
+.strip[aria-hidden='true'] {
+	--fade-start: black;
+}
+
+.strip[data-at-end='true'] {
+	--fade-end: black;
+}
+
+.strip::-webkit-scrollbar {
+	display: none;
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	gap: 1rem;
+}
+
+.item {
+	flex: 0 0 var(--card-width);
+	min-width: 0;
+}
+
+/* Matches a PosterCard's poster, inset by the card's padding and its
+   transparent 1px border, so nothing shifts when the real cards arrive. */
+.placeholder {
+	flex: 0 0 var(--card-width);
+	padding: calc(0.5rem + 1px);
+
+	&::before {
+		content: '';
+		display: block;
+		aspect-ratio: 2 / 3;
+		border-radius: var(--radius-sm);
+		background: var(--color-ink-800);
+	}
+}
