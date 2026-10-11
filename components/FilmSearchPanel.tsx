@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import useSWR from 'swr';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { SearchFilmsResult } from '@/lib/tmdb/search';
@@ -47,6 +47,9 @@ export default function FilmSearchPanel({
 	const [error, setError] = useState<string | null>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	// Inline variant only — the modal's list always shows while it's open.
+	// Driven entirely by the handlers on the inline <section> below.
+	const [isListOpen, setIsListOpen] = useState(false);
 	// Edge fade on .results hints there's more to scroll to — same mask-image
 	// pattern as PathSection's horizontal strip and WatchlistPanel's scroll
 	// regions, toggled on scrollTop/scrollHeight instead of scrollLeft/scrollWidth.
@@ -87,14 +90,14 @@ export default function FilmSearchPanel({
 			.slice(0, MAX_VISIBLE_HISTORY - matchedHistory.length)
 		: [];
 
+	// Each time the modal opens: focus the input and drop any leftover query
+	// from the last time. The inline variant needs neither — it only ever
+	// mounts fresh, and it's left unfocused so the landing page doesn't
+	// load with the search already active.
 	useEffect(() => {
-		if (!isModal || isOpen) inputRef.current?.focus();
-	}, [isModal, isOpen]);
-
-	// Reset any leftover query from a previous time the modal was opened —
-	// the inline variant doesn't need this since it only ever mounts fresh.
-	useEffect(() => {
-		if (isModal && isOpen) setQuery('');
+		if (!isModal || !isOpen) return;
+		inputRef.current?.focus();
+		setQuery('');
 	}, [isModal, isOpen]);
 
 	useEffect(() => {
@@ -129,6 +132,111 @@ export default function FilmSearchPanel({
 		};
 	}, [query]);
 
+	// Up/Down step focus through [input, ...result links], wrapping round
+	// through the input. Real focus rather than a highlight, so each result
+	// keeps its native link behaviour (Enter follows it). Typing while on a
+	// result hands focus back to the input — moved during keydown, so the
+	// keystroke itself lands there. Shared by both variants; attached to the
+	// input and the list, so the modal's Escape is never involved.
+	const handleListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+		const input = inputRef.current;
+		if (!input) return;
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			// The inline list is closed after Escape — the first press just
+			// reopens it.
+			if (!isModal && !isListOpen) {
+				setIsListOpen(true);
+				return;
+			}
+			const links = Array.from(resultsRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []);
+			const targets = [input, ...links];
+			const current = Math.max(0, targets.indexOf(document.activeElement as HTMLAnchorElement));
+			const step = e.key === 'ArrowDown' ? 1 : -1;
+			targets[(current + step + targets.length) % targets.length].focus();
+			return;
+		}
+		const isTyping = (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) || e.key === 'Backspace';
+		if (isTyping && e.target !== input) input.focus();
+	};
+
+	const resultsList = (
+		<div
+			className={styles.results}
+			ref={resultsRef}
+			data-at-start={resultsAtStart}
+			data-at-end={resultsAtEnd}
+			onKeyDown={handleListKeyDown}
+		>
+			{matchedHistory.length > 0 && (
+				<div className={styles.resultSection}>
+					<span className={styles.sectionLabel}>Recently viewed</span>
+					<ul className={styles.resultList}>
+						{matchedHistory.map(entry => (
+							<FilmRow
+								key={entry.id}
+								href={buildFilmPath(entry.id, entry.title ?? '')}
+								title={entry.title}
+								posterPath={entry.poster_path}
+								year={entry.release_date?.slice(0, 4)}
+								status={watchStatus(entry.id)}
+								onClick={() => dialogRef.current?.close()}
+							/>
+						))}
+					</ul>
+				</div>
+			)}
+			{popularFilms.length > 0 && (
+				<div className={styles.resultSection}>
+					<span className={styles.sectionLabel}>Popular films</span>
+					<ul className={styles.resultList}>
+						{popularFilms.map(movie => (
+							<FilmRow
+								key={movie.id}
+								href={buildFilmPath(movie.id, movie.title ?? '')}
+								title={movie.title ?? ''}
+								posterPath={movie.poster_path}
+								year={movie.release_date?.slice(0, 4)}
+								status={watchStatus(movie.id)}
+								onClick={() => dialogRef.current?.close()}
+							/>
+						))}
+					</ul>
+				</div>
+			)}
+			{trimmedQuery && (
+				<div className={styles.resultSection}>
+					<span className={styles.sectionLabel}>Search results</span>
+					{loading && (
+						<p className={styles.status} aria-live="polite">
+							<Spinner />
+							<span className={styles.srOnly}>Searching…</span>
+						</p>
+					)}
+					{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
+					{!loading && !error && dedupedResults.length === 0 && (
+						<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
+					)}
+					{!loading && !error && dedupedResults.length > 0 && (
+						<ul className={styles.resultList}>
+							{dedupedResults.map(movie => (
+								<FilmRow
+									key={movie.id}
+									href={buildFilmPath(movie.id, movie.title ?? '')}
+									title={movie.title ?? ''}
+									posterPath={movie.poster_path}
+									year={movie.release_date?.slice(0, 4)}
+									status={watchStatus(movie.id)}
+									onClick={() => dialogRef.current?.close()}
+								/>
+							))}
+						</ul>
+					)}
+				</div>
+			)}
+		</div>
+	);
+
 	const body = (
 		<>
 			<div className={styles.inputWrapper}>
@@ -138,6 +246,7 @@ export default function FilmSearchPanel({
 					type="text"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
+					onKeyDown={handleListKeyDown}
 					placeholder="Enter film title"
 					className={`${styles.input} ${error ? styles.inputError : ''}`}
 				/>
@@ -155,74 +264,9 @@ export default function FilmSearchPanel({
 					</button>
 				)}
 			</div>
-			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
-				{matchedHistory.length > 0 && (
-					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Recently viewed</span>
-						<ul className={styles.resultList}>
-							{matchedHistory.map(entry => (
-								<FilmRow
-									key={entry.id}
-									href={buildFilmPath(entry.id, entry.title ?? '')}
-									title={entry.title}
-									posterPath={entry.poster_path}
-									year={entry.release_date?.slice(0, 4)}
-									status={watchStatus(entry.id)}
-									onClick={() => dialogRef.current?.close()}
-								/>
-							))}
-						</ul>
-					</div>
-				)}
-				{popularFilms.length > 0 && (
-					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Popular films</span>
-						<ul className={styles.resultList}>
-							{popularFilms.map(movie => (
-								<FilmRow
-									key={movie.id}
-									href={buildFilmPath(movie.id, movie.title ?? '')}
-									title={movie.title ?? ''}
-									posterPath={movie.poster_path}
-									year={movie.release_date?.slice(0, 4)}
-									status={watchStatus(movie.id)}
-									onClick={() => dialogRef.current?.close()}
-								/>
-							))}
-						</ul>
-					</div>
-				)}
-				{trimmedQuery && (
-					<div className={styles.resultSection}>
-						<span className={styles.sectionLabel}>Search results</span>
-						{loading && (
-							<p className={styles.status} aria-live="polite">
-								<Spinner />
-								<span className={styles.srOnly}>Searching…</span>
-							</p>
-						)}
-						{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
-						{!loading && !error && dedupedResults.length === 0 && (
-							<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
-						)}
-						{!loading && !error && dedupedResults.length > 0 && (
-							<ul className={styles.resultList}>
-								{dedupedResults.map(movie => (
-									<FilmRow
-										key={movie.id}
-										href={buildFilmPath(movie.id, movie.title ?? '')}
-										title={movie.title ?? ''}
-										posterPath={movie.poster_path}
-										year={movie.release_date?.slice(0, 4)}
-										status={watchStatus(movie.id)}
-										onClick={() => dialogRef.current?.close()}
-									/>
-								))}
-							</ul>
-						)}
-					</div>
-				)}
-			</div>
+			{isModal
+				? resultsList
+				: isListOpen && <div className={styles.resultsOverlay}>{resultsList}</div>}
 		</>
 	);
 
@@ -238,8 +282,32 @@ export default function FilmSearchPanel({
 		);
 	}
 
+	// The list opens while focus is anywhere in the panel (input, clear
+	// button, result links) and closes once it leaves. Escape closes it from
+	// anywhere in the panel, returning focus to the input; typing or clicking
+	// back into the input reopens it.
 	return (
-		<section className={styles.inlinePanel} aria-label="Search films">
+		<section
+			className={styles.inlinePanel}
+			aria-label="Search films"
+			onFocus={() => setIsListOpen(true)}
+			onBlur={e => {
+				if (!e.currentTarget.contains(e.relatedTarget)) setIsListOpen(false);
+			}}
+			onClick={() => setIsListOpen(true)}
+			onChange={() => setIsListOpen(true)}
+			onKeyDown={e => {
+				if (e.key !== 'Escape') return;
+				inputRef.current?.focus();
+				setIsListOpen(false);
+			}}
+			// Safari doesn't focus a link on click, so the input's blur would
+			// carry no relatedTarget and close the list before the click on a
+			// result landed. Keeping focus in the input avoids that.
+			onMouseDown={e => {
+				if (resultsRef.current?.contains(e.target as Node)) e.preventDefault();
+			}}
+		>
 			{body}
 		</section>
 	);
