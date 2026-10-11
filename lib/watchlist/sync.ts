@@ -175,19 +175,26 @@ export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEnt
 			});
 			if (!res.ok) return;
 
+			const data: { entry?: WatchlistEntry } = await res.json();
+			const stored = data.entry;
+			if (!stored) return;
+
+			// The write lost to a removal or re-add made on another device that
+			// this one hasn't synced yet — merge it in, so this device's list
+			// agrees now rather than at the next sign-in. Only then: merging an
+			// account copy that agrees on liveness could bring back a watched
+			// state this device has since cleared.
+			const local = getWatchlistRecords().find(e => e.filmId === entry.filmId);
+			if (local && isLive(local) !== isLive(stored)) mergeIntoWatchlist(stored);
+
 			// A film's tone, genres, and runtime are resolved server-side (tone
 			// scored via OpenAI, genres/runtime fetched from TMDB); this is the
 			// immediate path for any of them to reach the local copy, rather
 			// than waiting on a later sign-in sync (see mergeEntries in
 			// ./merge.ts for that path).
-			const data: { tone?: FilmTone; genres?: string[]; runtime?: number; entry?: WatchlistEntry } = await res.json();
-			// The write lost to a removal made on another device that this one
-			// hasn't synced yet — adopt it, so the film leaves this device's
-			// list now rather than at the next sign-in.
-			if (data.entry && !isLive(data.entry)) mergeIntoWatchlist(data.entry);
-			if (data.tone) setFilmTone(entry.filmId, data.tone);
-			if (data.genres) setFilmGenres(entry.filmId, data.genres);
-			if (typeof data.runtime === 'number') setFilmRuntime(entry.filmId, data.runtime);
+			if (stored.tone) setFilmTone(entry.filmId, stored.tone);
+			if (stored.genres) setFilmGenres(entry.filmId, stored.genres);
+			if (typeof stored.runtime === 'number') setFilmRuntime(entry.filmId, stored.runtime);
 		} catch {
 			// see syncWatchlistOnSignIn
 		}

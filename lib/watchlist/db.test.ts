@@ -128,6 +128,15 @@ describe('watchlist/db', () => {
 		expect(command.input.ExpressionAttributeValues).toEqual({ ':userId': 'user-1' });
 	});
 
+	it('queryWatchlistEntries reads consistently, since the sync route skips writes for rows it reads as unchanged', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({ Items: [] });
+
+		await queryWatchlistEntries('user-1', client);
+
+		expect(client.send.mock.calls[0][0].input.ConsistentRead).toBe(true);
+	});
+
 	it('queryWatchlistEntries maps Items back to WatchlistEntry[]', async () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({ Items: [toItem('user-1', entry)] });

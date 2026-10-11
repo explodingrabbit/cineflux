@@ -45,8 +45,7 @@ export const fromItem = (item: WatchlistItem): WatchlistEntry => {
 // Optional timestamps that a write has to be able to clear, not just set —
 // omitting one from an UpdateExpression would leave the old value in place.
 // Not removedAt: merging only ever moves it later, so no write needs to
-// clear it, and leaving it out means an unconditional write (e.g. the
-// Letterboxd import script) can't undo a removal.
+// clear it.
 const CLEARABLE_FIELDS = ['watchedAt', 'lastAddedAt'] as const;
 // Every field the merge reads to decide whether a film is on the list and
 // whether it's watched — what a conditional write guards against changing
@@ -77,6 +76,10 @@ export async function queryWatchlistEntries(userId: string, client: DdbClient = 
 		TableName: TABLE_NAME,
 		KeyConditionExpression: 'userId = :userId',
 		ExpressionAttributeValues: { ':userId': userId },
+		// The sync route resolves its writes against these rows and skips any
+		// that wouldn't change — a stale row would be returned as current
+		// without a conditional write ever catching it.
+		ConsistentRead: true,
 	}));
 	return ((result.Items ?? []) as WatchlistItem[]).map(fromItem);
 }

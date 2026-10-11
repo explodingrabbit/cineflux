@@ -160,7 +160,7 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		expect(mockedGenerateFilmTone).toHaveBeenCalledWith('27205');
 		const written = await writtenEntry();
 		expect(written.tone).toEqual(tone);
-		expect((await res.json()).tone).toEqual(tone);
+		expect((await res.json()).entry.tone).toEqual(tone);
 	});
 
 	it('reuses the existing tone and does not call generateFilmTone on a re-PUT', async () => {
@@ -193,7 +193,7 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		const res = await PUT(putRequest(validBody), { params: params('27205') });
 
 		expect(res.status).toBe(200);
-		expect((await res.json()).tone).toBeUndefined();
+		expect((await res.json()).entry.tone).toBeUndefined();
 		const written = await writtenEntry();
 		expect('tone' in written).toBe(false);
 	});
@@ -209,7 +209,7 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		expect(mockedGetFilmDetails).toHaveBeenCalledWith('27205');
 		const written = await writtenEntry();
 		expect(written.genres).toEqual(['Horror', 'Comedy']);
-		expect((await res.json()).genres).toEqual(['Horror', 'Comedy']);
+		expect((await res.json()).entry.genres).toEqual(['Horror', 'Comedy']);
 	});
 
 	it('reuses existing genres and does not call getFilmDetails on a re-PUT', async () => {
@@ -297,7 +297,7 @@ describe('PUT /api/watchlist/[filmId]', () => {
 			expect(written.removedAt).toBe(removedAt);
 			expect(written.tone).toEqual(tone);
 			expect(mockedGenerateFilmTone).not.toHaveBeenCalled();
-			expect((await res.json()).tone).toEqual(tone);
+			expect((await res.json()).entry.tone).toEqual(tone);
 		});
 
 		it('lets an un-watch replace a watched row rather than OR-ing with it', async () => {

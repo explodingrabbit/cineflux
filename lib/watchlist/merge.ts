@@ -13,8 +13,16 @@ export const isValidEntry = (entry: unknown): entry is WatchlistEntry => {
 // merge that kept an earlier addedAt (see mergeWatchlistRecords) carries the
 // later one along as lastAddedAt, so a removal falling between the two can't
 // erase an add that came after it.
-const latestAdd = (entry: WatchlistEntry): string =>
+export const latestAdd = (entry: WatchlistEntry): string =>
 	entry.lastAddedAt && entry.lastAddedAt > entry.addedAt ? entry.lastAddedAt : entry.addedAt;
+
+// `timestamp`, or 1ms after `after` when it isn't already later. For
+// stamping a local remove or re-add: the record's existing timestamps may
+// come from a device whose clock is ahead of this one, and a removal stamped
+// before the add it's meant to undo (or vice versa) wouldn't change whether
+// the film is on the list at all.
+export const timestampAfter = (timestamp: string, after: string): string =>
+	Date.parse(timestamp) > Date.parse(after) ? timestamp : new Date(Date.parse(after) + 1).toISOString();
 
 // A record is a tombstone once its most recent removal is at or after its
 // most recent add — removal wins a tie. Tombstones stay in storage (local and

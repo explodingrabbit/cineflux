@@ -96,18 +96,9 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			{ existing }
 		);
 
-		// `entry` is what's now stored, so the client can tell when its write
-		// lost to a removal made elsewhere.
-		return NextResponse.json(
-			{
-				status: 'ok',
-				...(entry.tone ? { tone: entry.tone } : {}),
-				...(entry.genres ? { genres: entry.genres } : {}),
-				...(typeof entry.runtime === 'number' ? { runtime: entry.runtime } : {}),
-				entry,
-			},
-			{ status: 200 }
-		);
+		// What's now stored — including the tone/genres/runtime resolved above,
+		// and whether the write lost to a removal or re-add made elsewhere.
+		return NextResponse.json({ status: 'ok', entry }, { status: 200 });
 	} catch (error) {
 		return NextResponse.json(
 			{ status: 'error', error: error instanceof Error ? error.message : String(error) },

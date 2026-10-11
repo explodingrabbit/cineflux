@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
 import { useAuth } from '../cognito/client';
-import { addToWatchlist, getWatchlist, getWatchlistRecords, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
+import { addToWatchlist, getWatchlist, getWatchlistRecords, replaceWatchlist, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
 import {
 	syncWatchlistOnSignIn,
 	putWatchlistEntryRemote,
@@ -159,7 +159,7 @@ const tone: FilmTone = {
 describe('putWatchlistEntryRemote', () => {
 	it('applies a tone from an ok response onto the local entry', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone } }));
 
 		await putWatchlistEntryRemote('token-123', entry);
 
@@ -168,7 +168,7 @@ describe('putWatchlistEntryRemote', () => {
 
 	it('leaves the local entry untouched on a non-ok response', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }, false));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone } }, false));
 
 		await putWatchlistEntryRemote('token-123', entry);
 
@@ -177,7 +177,7 @@ describe('putWatchlistEntryRemote', () => {
 
 	it('applies genres from an ok response onto the local entry', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror', 'Comedy'] }));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, genres: ['Horror', 'Comedy'] } }));
 
 		await putWatchlistEntryRemote('token-123', entry);
 
@@ -186,7 +186,7 @@ describe('putWatchlistEntryRemote', () => {
 
 	it('leaves the local entry\'s genres untouched on a non-ok response', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror'] }, false));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, genres: ['Horror'] } }, false));
 
 		await putWatchlistEntryRemote('token-123', entry);
 
@@ -266,12 +266,31 @@ describe('putWatchlistEntryRemote with a tombstone', () => {
 
 	it('adopts a tombstone from the response when the write lost to a removal made elsewhere', async () => {
 		addToWatchlist({ ...entry, tone });
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone, entry: { ...entry, tone, removedAt } }));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone, removedAt } }));
 
 		await putWatchlistEntryRemote('token-123', { ...entry, tone, watchedAt: '2026-01-10T00:00:00.000Z' });
 
 		expect(getWatchlist()).toEqual([]);
 		expect(getWatchlistRecords()[0].removedAt).toBe(removedAt);
+	});
+
+	it('adopts a re-add from the response when this device\'s removal lost to it', async () => {
+		replaceWatchlist([{ ...entry, removedAt }]);
+		const readded = { ...entry, addedAt: '2026-03-01T00:00:00.000Z', removedAt };
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: readded }));
+
+		await putWatchlistEntryRemote('token-123', { ...entry, removedAt });
+
+		expect(getWatchlist()).toEqual([readded]);
+	});
+
+	it('does not merge in a live response over a live local entry, so a local un-watch sticks', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, watchedAt: '2026-01-10T00:00:00.000Z' } }));
+
+		await putWatchlistEntryRemote('token-123', entry);
+
+		expect(getWatchlist()[0].watchedAt).toBeUndefined();
 	});
 
 	it('leaves the local entry live when the response entry is live', async () => {

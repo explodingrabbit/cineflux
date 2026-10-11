@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLive, isValidEntry, mergeEntries, mergeWatchlistRecords, resolveEntryWrite } from './merge';
+import { isLive, isValidEntry, mergeEntries, mergeWatchlistRecords, resolveEntryWrite, timestampAfter } from './merge';
 import type { FilmTone, WatchlistEntry } from './index';
 
 const entry = (filmId: number, addedAt: string, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
@@ -357,6 +357,17 @@ describe('watchlist/merge', () => {
 					expect(m(x, m(y, z))).toEqual(flat);
 				}
 			});
+		});
+	});
+
+	describe('timestampAfter', () => {
+		it('keeps a timestamp that is already later', () => {
+			expect(timestampAfter('2026-01-02T00:00:00.000Z', '2026-01-01T00:00:00.000Z')).toBe('2026-01-02T00:00:00.000Z');
+		});
+
+		it('moves an equal or earlier timestamp to 1ms after', () => {
+			expect(timestampAfter('2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')).toBe('2026-01-01T00:00:00.001Z');
+			expect(timestampAfter('2025-12-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')).toBe('2026-01-01T00:00:00.001Z');
 		});
 	});
 

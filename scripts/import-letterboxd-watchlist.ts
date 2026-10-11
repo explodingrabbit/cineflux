@@ -41,7 +41,8 @@ import { resolveTitleToTmdb } from '@/lib/tmdb/resolve';
 import { searchFilms } from '@/lib/tmdb/search';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import { scoreFilmTone } from '@/lib/tone/score';
-import { putWatchlistEntry } from '@/lib/watchlist/db';
+import { writeResolvedWatchlistEntry } from '@/lib/watchlist/db';
+import { mergeWatchlistRecords } from '@/lib/watchlist/merge';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import {
 	buildDistributionSummary,
@@ -395,7 +396,14 @@ async function main() {
 		let failed = 0;
 		await runPool(entries, args.concurrency, async entry => {
 			try {
-				await putWatchlistEntry(args.userId!, entry);
+				// Merged with any existing row rather than overwriting it, so
+				// re-running an import can't undo a removal or a re-add made in
+				// the app since.
+				await writeResolvedWatchlistEntry(
+					args.userId!,
+					entry.filmId,
+					current => (current ? mergeWatchlistRecords([current, entry]) : entry)
+				);
 				written += 1;
 			} catch (error) {
 				failed += 1;

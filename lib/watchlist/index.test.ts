@@ -147,6 +147,24 @@ describe('watchlist', () => {
 			expect(addToWatchlist(entry(1, { title: 'Other' }))).toBe(stored);
 		});
 
+		it('removing a film added on a device whose clock is ahead still removes it', () => {
+			addToWatchlist(entry(1, { addedAt: '2999-01-01T00:00:00.000Z' }));
+
+			const removed = removeFromWatchlist(1)!;
+
+			expect(removed.removedAt).toBe('2999-01-01T00:00:00.001Z');
+			expect(getWatchlist()).toEqual([]);
+		});
+
+		it('re-adding a film removed on a device whose clock is ahead still adds it', () => {
+			replaceWatchlist([entry(1, { removedAt: '2999-01-01T00:00:00.000Z' })]);
+
+			const readded = addToWatchlist(entry(1, { addedAt: '2026-02-01T00:00:00.000Z' }));
+
+			expect(readded.addedAt).toBe('2999-01-01T00:00:00.001Z');
+			expect(isInWatchlist(1)).toBe(true);
+		});
+
 		it('markWatched is a no-op on a removed film', () => {
 			addToWatchlist(entry(1));
 			removeFromWatchlist(1);

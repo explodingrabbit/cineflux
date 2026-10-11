@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import type { FilmTone } from '@/lib/tone';
-import { isLive, mergeWatchlistRecords } from './merge';
+import { isLive, latestAdd, mergeWatchlistRecords, timestampAfter } from './merge';
 import type { WatchlistProvider } from './providers';
 
 // Each filter domain (mood/genre/provider) lives in its own file now that
@@ -227,7 +227,9 @@ export const addToWatchlist = (entry: WatchlistEntry): WatchlistEntry => {
 	const current = getWatchlistRecords().find(e => e.filmId === entry.filmId);
 	if (current && isLive(current)) return current;
 
-	const added: WatchlistEntry = current ? { ...current, ...entry, removedAt: current.removedAt } : entry;
+	const added: WatchlistEntry = current
+		? { ...current, ...entry, addedAt: timestampAfter(entry.addedAt, current.removedAt!), removedAt: current.removedAt }
+		: entry;
 	if (current) {
 		delete added.watchedAt;
 		delete added.lastAddedAt;
@@ -243,7 +245,7 @@ export const removeFromWatchlist = (filmId: number): WatchlistEntry | null => {
 	const current = getSnapshot().find(e => e.filmId === filmId);
 	if (!current) return null;
 
-	const removed: WatchlistEntry = { ...current, removedAt: new Date().toISOString() };
+	const removed: WatchlistEntry = { ...current, removedAt: timestampAfter(new Date().toISOString(), latestAdd(current)) };
 	setStore(prev => prev.map(e => (e.filmId === filmId ? removed : e)));
 	return removed;
 };
