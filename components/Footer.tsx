@@ -11,7 +11,7 @@ export default function Footer() {
 				<div className={styles.topRow}>
 					<CinefluxLogo className={`${styles.logo} ${logoStyles.monochrome}`} />
 					<nav aria-label="Footer" className={styles.nav}>
-						<Link href="/terms" className={styles.navLink}>Terms of Use</Link>
+						<Link href="/terms" className={styles.navLink}>Terms of Service</Link>
 						<Link href="/privacy" className={styles.navLink}>Privacy Policy</Link>
 					</nav>
 				</div>
