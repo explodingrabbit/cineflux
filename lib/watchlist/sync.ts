@@ -242,6 +242,40 @@ export function backfillWatchlistEntryIfMissing(entry: WatchlistEntry): Promise<
 	});
 }
 
+// Films the sweep below has already tried to score on this page load —
+// once each, so one that can't be scored (a TMDB or OpenAI error) isn't
+// retried on every render, only on the next load.
+const toneSweptFilmIds = new Set<number>();
+// One film at a time across the whole sweep, so a backlog of unscored films
+// (each possibly a fresh OpenAI call) doesn't fire all at once.
+let toneSweepTail: Promise<void> = Promise.resolve();
+
+// Test-only escape hatch, same rationale as the other __reset*ForTests
+// helpers in this module.
+export const __resetToneSweepForTests = () => {
+	toneSweptFilmIds.clear();
+	toneSweepTail = Promise.resolve();
+};
+
+// The catch-all for a live entry still missing its tone after load, i.e. one
+// whose add-time scoring never reached the watchlist (the tab closed first,
+// the request failed, or the PUT route's row write failed after scoring).
+// Signed in, re-PUTting the entry has the route score it onto the row and
+// send it back; signed out, it gets the same top-up a fresh add does.
+export function sweepMissingTones(accessToken: string | undefined): void {
+	for (const entry of getWatchlist()) {
+		if (entry.tone || toneSweptFilmIds.has(entry.filmId)) continue;
+		toneSweptFilmIds.add(entry.filmId);
+		toneSweepTail = toneSweepTail.then(() => {
+			// Re-read when its turn comes — an earlier write, or a sync that
+			// landed meanwhile, may have filled or removed it since.
+			const current = getWatchlist().find(e => e.filmId === entry.filmId);
+			if (!current || current.tone) return;
+			return accessToken ? putWatchlistEntryRemote(accessToken, current) : backfillWatchlistEntryIfMissing(current);
+		});
+	}
+}
+
 // Session-only memory of which films' provider fetch failed recently — not
 // persisted, so it resets on reload, but keeps a single broken lookup (bad
 // filmId, a TMDB outage) from hot-looping the background refresh below
@@ -372,6 +406,15 @@ export function useSyncedWatchlist() {
 	// (auth.isLoading) and, if so, that sync has settled — the window during
 	// which the watchlist shown might not yet be the real, reconciled one.
 	const isLoading = auth.isLoading || isSyncing;
+
+	// After the sign-in sync settles, since that fills tones from the shared
+	// cache itself (see the sync route) — reading the live syncing flag, not
+	// isLoading: on the render where auth resolves, the effect above has only
+	// just started that sync, which this render's isLoading can't reflect.
+	useEffect(() => {
+		if (auth.isLoading || getSyncingSnapshot()) return;
+		sweepMissingTones(auth.isAuthenticated ? auth.user?.access_token : undefined);
+	}, [isLoading, auth.isLoading, auth.isAuthenticated, auth.user?.access_token]);
 
 	const addToWatchlist = useCallback((entry: WatchlistEntry) => {
 		const added = addLocal(entry);

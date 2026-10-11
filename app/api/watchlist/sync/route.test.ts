@@ -3,14 +3,19 @@ import { NextRequest } from 'next/server';
 import { POST } from './route';
 import { getUserSub } from '@/lib/cognito/server';
 import { queryWatchlistEntries, writeResolvedWatchlistEntry } from '@/lib/watchlist/db';
-import type { WatchlistEntry } from '@/lib/watchlist';
+import { getCachedFilmTone } from '@/lib/cache/dynamodb';
+import type { FilmTone, WatchlistEntry } from '@/lib/watchlist';
 
 vi.mock('@/lib/cognito/server', () => ({ getUserSub: vi.fn() }));
 vi.mock('@/lib/watchlist/db', () => ({ queryWatchlistEntries: vi.fn(), writeResolvedWatchlistEntry: vi.fn() }));
+vi.mock('@/lib/cache/dynamodb', () => ({ getCachedFilmTone: vi.fn() }));
 
 const mockedGetUserSub = vi.mocked(getUserSub);
 const mockedQuery = vi.mocked(queryWatchlistEntries);
 const mockedWrite = vi.mocked(writeResolvedWatchlistEntry);
+const mockedGetCachedTone = vi.mocked(getCachedFilmTone);
+
+const tone: FilmTone = { energy: 1, impact: 0, world: 2, stimulus: 1, tone: -1, logic: 2, confidence: 'high' };
 
 const entry: WatchlistEntry = {
 	filmId: 27205,
@@ -33,6 +38,7 @@ beforeEach(() => {
 	// Resolves against the row the route says it already has, like the real
 	// helper does on a write with no conflict.
 	mockedWrite.mockReset().mockImplementation(async (_sub, _filmId, resolve, options) => resolve(options?.existing ?? null));
+	mockedGetCachedTone.mockReset().mockResolvedValue(null);
 });
 
 describe('POST /api/watchlist/sync', () => {
@@ -87,6 +93,38 @@ describe('POST /api/watchlist/sync', () => {
 		const res = await POST(request({ entries: [entry] }));
 
 		expect((await res.json()).entries).toEqual([removedSinceQuery]);
+	});
+
+	it('fills a live entry\'s missing tone from the shared tone cache', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedQuery.mockResolvedValue([entry]);
+		mockedGetCachedTone.mockResolvedValue(tone);
+
+		const res = await POST(request({ entries: [] }));
+
+		expect(mockedGetCachedTone).toHaveBeenCalledWith(String(entry.filmId));
+		expect((await res.json()).entries).toEqual([{ ...entry, tone }]);
+	});
+
+	it('leaves a missing tone missing on a cache miss', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedQuery.mockResolvedValue([entry]);
+
+		const res = await POST(request({ entries: [] }));
+
+		expect((await res.json()).entries).toEqual([entry]);
+	});
+
+	it('skips the cache for entries that already have a tone, and for tombstones', async () => {
+		mockedGetUserSub.mockResolvedValue('user-1');
+		mockedQuery.mockResolvedValue([
+			{ ...entry, tone },
+			{ ...entry, filmId: 1, removedAt: '2026-02-01T00:00:00.000Z' },
+		]);
+
+		await POST(request({ entries: [] }));
+
+		expect(mockedGetCachedTone).not.toHaveBeenCalled();
 	});
 
 	it('returns 500 when the DynamoDB query fails', async () => {
