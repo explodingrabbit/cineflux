@@ -28,8 +28,11 @@
 	--poster-controls-offset: 0.5rem;
 }
 
+/* Keyboard focus only (same as WatchStatusControls' own reveal) — a
+   clicked control keeps focus after the pointer leaves, which would
+   otherwise leave the card highlighted. */
 .card:hover,
-.card:focus-within {
+.card:has(:focus-visible) {
 	background: var(--color-ink-800);
 	border-color: var(--color-ink-700);
 }
