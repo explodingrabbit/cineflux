@@ -1,14 +1,15 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import CinefluxLogo from './CinefluxLogo';
+import logoStyles from './CinefluxLogo.module.css';
 import styles from './Footer.module.css';
 
-// The site-wide footer, rendered once by the root layout under every page.
 export default function Footer() {
 	return (
 		<footer className={styles.footer}>
 			<div className={styles.inner}>
 				<div className={styles.topRow}>
-					<span className={styles.wordmark}>Cineflux</span>
+					<CinefluxLogo className={`${styles.logo} ${logoStyles.monochrome}`} />
 					<nav aria-label="Footer" className={styles.nav}>
 						<Link href="/terms" className={styles.navLink}>Terms of Use</Link>
 						<Link href="/privacy" className={styles.navLink}>Privacy Policy</Link>
