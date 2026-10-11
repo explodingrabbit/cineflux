@@ -48,10 +48,4 @@
 	.actions {
 		display: none;
 	}
-
-	/* Room for that fixed bar so it doesn't permanently cover the results
-	   grid's last row. */
-	.content {
-		padding-bottom: 6rem;
-	}
 }
