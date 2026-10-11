@@ -3,10 +3,8 @@
 	display: flex;
 	overflow: hidden;
 	container-type: inline-size;
-	/* Shared sizing for anything pinned to this poster's corner — the
-	   watched/to-watch chip (WatchStatusBadge) and WatchStatusToggle both
-	   read these, so they scale identically with the
-	   poster's own width instead of each redefining the same clamp().
+	/* Sizing for the watched/to-watch chip (WatchStatusBadge) pinned to this
+	   poster's corner, so it scales with the poster's own width.
 	   Reference is mockup 6b's own "card" context: a ~111px-wide poster,
 	   26px chip, 8px inset. The floor reproduces 6b's own "rail" numbers
 	   (38px poster -> 17px chip, 5px inset) so it doesn't shrink into

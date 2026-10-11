@@ -4,12 +4,13 @@ import styles from './WatchStatusBadge.module.css';
 
 type WatchStatusBadgeProps = {
 	status: WatchStatus;
+	className?: string;
 };
 
-export default function WatchStatusBadge({ status }: WatchStatusBadgeProps) {
+export default function WatchStatusBadge({ status, className }: WatchStatusBadgeProps) {
 	return (
 		<span
-			className={`${styles.chip} ${status === 'watched' ? styles.chipWatched : styles.chipToWatch}`}
+			className={`${styles.chip} ${status === 'watched' ? styles.chipWatched : styles.chipToWatch} ${className ?? ''}`}
 			aria-hidden="true"
 		>
 			{status === 'watched' ? <CheckIcon weight="bold" /> : <BookmarkSimpleIcon weight="fill" />}

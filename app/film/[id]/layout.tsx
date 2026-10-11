@@ -10,7 +10,7 @@ import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
-import WatchStatusToggle from '@/components/WatchStatusToggle';
+import WatchStatusControls from '@/components/WatchStatusControls';
 import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
@@ -205,12 +205,11 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									dimmed={isWatched}
 									className={styles.posterContainer}
 									overlay={
-										<WatchStatusToggle
+										<WatchStatusControls
 											status={status}
 											variant="full"
 											title={film.title}
 											onChange={next => setWatchStatus(currentFilmId, next, buildEntry)}
-											className={styles.statusToggle}
 										/>
 									}
 								/>

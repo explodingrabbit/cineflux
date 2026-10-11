@@ -6,7 +6,7 @@ import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
-import WatchStatusToggle, { type WatchStatusToggleVariant } from './WatchStatusToggle';
+import WatchStatusControls, { type WatchStatusControlsVariant } from './WatchStatusControls';
 import styles from './FilmGridCard.module.css';
 
 type FilmGridCardProps = {
@@ -24,10 +24,10 @@ type FilmGridCardProps = {
 	// Skips lazy-loading and preloads the poster instead, since it's already
 	// on screen at first paint rather than scrolled to.
 	priority?: boolean;
-	// Undefined = not on the watchlist. Shown through a WatchStatusToggle
+	// Undefined = not on the watchlist. Shown through WatchStatusControls
 	// over the poster's corner, rendered only when onStatusChange is given.
 	status?: WatchStatus;
-	statusVariant?: WatchStatusToggleVariant;
+	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
 };
 
@@ -75,17 +75,16 @@ export default function FilmGridCard({
 			{caption && <span className={styles.caption}>{caption}</span>}
 			{/* Covers the whole card (painted on top of the content above, since
 			    it comes later in the DOM) so the card stays clickable everywhere
-			    except .statusToggle below, which is painted on top of THIS in
+			    except the WatchStatusControls below, painted on top of THIS in
 			    turn. A sibling, not an ancestor, of that button: a button nested
 			    inside an <a> is invalid HTML. */}
 			<Link href={href} className={styles.cardLink} aria-label={title} onClick={onClick} />
 			{onStatusChange && (
-				<WatchStatusToggle
+				<WatchStatusControls
 					status={status}
 					variant={statusVariant}
 					title={title}
 					onChange={onStatusChange}
-					className={styles.statusToggle}
 				/>
 			)}
 		</div>

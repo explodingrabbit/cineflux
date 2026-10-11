@@ -110,13 +110,6 @@
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
-/* Revealed on the poster's own hover/focus — see WatchStatusToggle.module.css. */
-.statusToggle {
-	position: absolute;
-	top: var(--corner-chip-inset);
-	right: var(--corner-chip-inset);
-}
-
 .filmInfo {
 	display: flex;
 	flex-direction: column;

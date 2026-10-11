@@ -404,10 +404,10 @@ export function useSyncedWatchlist() {
 	}, [markUnwatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
 
 	// The one mapping from "the status this film should now have" to the
-	// mutations above — for a control that cycles a film's status directly
-	// (see WatchStatusToggle) rather than offering separate add/watched
-	// actions. buildEntry is only called when the film actually needs adding,
-	// so a caller can defer assembling a full entry until then.
+	// mutations above — for a control that deals in statuses rather than in
+	// the mutations themselves (see WatchStatusControls). buildEntry is only
+	// called when the film actually needs adding, so a caller can defer
+	// assembling a full entry until then.
 	const setWatchStatus = useCallback((filmId: number, next: WatchStatus | undefined, buildEntry: () => WatchlistEntry) => {
 		if (next === undefined) {
 			removeFromWatchlist(filmId);

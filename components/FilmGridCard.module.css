@@ -1,5 +1,5 @@
 .card {
-	/* Positioning context for .cardLink and .statusToggle below — both now
+	/* Positioning context for .cardLink and the WatchStatusControls — both now
 	   siblings of the visible content, not ancestors/descendants of each
 	   other, since a button nested inside an <a> is invalid HTML. */
 	position: relative;
@@ -19,15 +19,13 @@
 	   least once, only falling back to the 380px estimate before that. */
 	content-visibility: auto;
 	contain-intrinsic-height: auto 380px;
-	/* Lets .statusToggle below match WatchStatusBadge's own chip sizing
-	   (see FilmPoster.module.css's .wrapper) — duplicated rather than
-	   inherited from there because cqw resolves against each use-site's own
-	   nearest container, and the toggle lives outside that wrapper's
-	   subtree (see above). The poster fills this card's full content width,
-	   so the same formula still applies here. */
+	/* The WatchStatusControls size themselves against their nearest
+	   container, and they live outside FilmPoster's own .wrapper (see
+	   above) — so this card is that container instead. The poster fills its
+	   full content width, so the result matches. The offset moves them in
+	   from this card's padding edge onto the poster's own corner. */
 	container-type: inline-size;
-	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
-	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
+	--poster-controls-offset: 0.5rem;
 }
 
 .card:hover,
@@ -46,16 +44,6 @@
 	width: 100%;
 	aspect-ratio: 2 / 3;
 	border-radius: var(--radius-sm);
-}
-
-/* Revealed on .card's own hover/focus — see WatchStatusToggle.module.css. */
-.statusToggle {
-	position: absolute;
-	/* Lands on the poster's own corner, same as before — offset by .card's
-	   own padding since this button is positioned relative to .card now,
-	   not to FilmPoster's inner wrapper. */
-	top: calc(0.5rem + var(--corner-chip-inset));
-	right: calc(0.5rem + var(--corner-chip-inset));
 }
 
 .title {

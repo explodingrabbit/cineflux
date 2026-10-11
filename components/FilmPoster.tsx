@@ -13,13 +13,13 @@ type FilmPosterProps = {
 	status?: WatchStatus;
 	// Darkens the poster the way a watched film reads everywhere — implied by
 	// status 'watched', so only needed by a caller showing watched state some
-	// other way (e.g. a WatchStatusToggle instead of the status badge).
+	// other way (e.g. WatchStatusControls instead of the status badge).
 	dimmed?: boolean;
 	className?: string;
 	// Layered over the poster after the scrim and status badge, inside the same
 	// relative-positioned, container-queried wrapper — e.g. a hover-reveal
 	// control a caller wants anchored to the poster itself rather than its
-	// own, larger layout (see the film page's WatchStatusToggle). This
+	// own, larger layout (see the film page's WatchStatusControls). This
 	// component stays agnostic to what that overlay actually is.
 	overlay?: ReactNode;
 	// Passed straight through to next/image — a caller rendering many

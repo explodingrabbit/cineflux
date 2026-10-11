@@ -1,0 +1,85 @@
+/* A zero-size box on the poster's own top-right corner. The badge and the
+   buttons each sit --corner-chip-inset in from it, the same way
+   WatchStatusBadge does inside FilmPoster, so swapping one for the other
+   doesn't move anything. */
+.controls {
+	/* Same formula as FilmPoster.module.css's own .wrapper, redefined here
+	   because these controls often live outside that wrapper (beside the
+	   poster, in a card — see FilmGridCard): cqw resolves against the
+	   nearest `container-type: inline-size` ancestor, which the card is
+	   then, and the poster fills its full content width. */
+	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
+	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
+	position: absolute;
+	top: var(--poster-controls-offset, 0px);
+	right: var(--poster-controls-offset, 0px);
+}
+
+.badge,
+.buttons {
+	transition: opacity 0.15s ease;
+}
+
+.buttons {
+	position: absolute;
+	top: var(--corner-chip-inset);
+	right: var(--corner-chip-inset);
+	display: flex;
+	gap: calc(var(--corner-chip-inset) * 0.75);
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* Revealed while whatever the controls are placed in (their parent — a
+   card, or the poster itself) is hovered or holds keyboard focus, so
+   tabbing to a button (or the card's own link) reveals them all. Keyboard
+   focus only — :focus-visible, not :focus-within — since a clicked button
+   keeps focus after the pointer leaves, which would otherwise leave them
+   expanded instead of collapsing back to the badge. */
+*:hover > .controls .buttons,
+*:has(:focus-visible) > .controls .buttons {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+*:hover > .controls .badge,
+*:has(:focus-visible) > .controls .badge {
+	opacity: 0;
+}
+
+/* WatchStatusBadge's own chip, as a button: an action not yet taken is
+   outlined; a state that's on is drawn exactly like the badge for it. */
+.button {
+	width: var(--corner-chip-size);
+	height: var(--corner-chip-size);
+	box-sizing: border-box;
+	padding: 0;
+	border-radius: calc(var(--corner-chip-size) * 0.28);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	border: 1.5px solid var(--color-ink-100);
+	background: rgba(11, 11, 11, 0.6);
+	color: var(--color-ink-100);
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.button svg {
+	width: calc(var(--corner-chip-size) * 0.65);
+	height: calc(var(--corner-chip-size) * 0.65);
+}
+
+/* Same colors as WatchStatusBadge's .chipToWatch. */
+.button[data-kind='bookmark'][data-active] {
+	border-color: transparent;
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+}
+
+/* Same colors as WatchStatusBadge's .chipWatched. */
+.button[data-kind='eye'][data-active] {
+	border-color: transparent;
+	background: rgba(12, 11, 10, 0.9);
+	color: #d9d4cd;
+}

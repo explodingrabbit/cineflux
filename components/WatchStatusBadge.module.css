@@ -1,8 +1,8 @@
 .chip {
 	position: absolute;
 	/* --corner-chip-size/-inset come from FilmPoster.module.css's own
-	   .wrapper, the nearest `container-type: inline-size` ancestor — shared
-	   with WatchStatusToggle so both scale together. */
+	   .wrapper (or WatchStatusControls.module.css's own .controls, for the
+	   badge it shows at rest). */
 	top: var(--corner-chip-inset);
 	right: var(--corner-chip-inset);
 	width: var(--corner-chip-size);
