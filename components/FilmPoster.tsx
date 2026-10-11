@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
-import WatchStatusBadge, { type WatchStatus } from './WatchStatusBadge';
+import type { WatchStatus } from '@/lib/watchlist';
+import WatchStatusBadge from './WatchStatusBadge';
 import styles from './FilmPoster.module.css';
 
 type FilmPosterProps = {

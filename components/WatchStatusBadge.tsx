@@ -1,7 +1,6 @@
 import { BookmarkSimple, Check } from '@phosphor-icons/react';
+import type { WatchStatus } from '@/lib/watchlist';
 import styles from './WatchStatusBadge.module.css';
-
-export type WatchStatus = 'toWatch' | 'watched';
 
 type WatchStatusBadgeProps = {
 	status: WatchStatus;

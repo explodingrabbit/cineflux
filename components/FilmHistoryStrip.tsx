@@ -9,7 +9,6 @@ import { useWatchlist } from '@/lib/watchlist';
 import ScrollArrowButton from './ScrollArrowButton';
 import CinefluxLogo from './CinefluxLogo';
 import FilmPoster from './FilmPoster';
-import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmHistoryStrip.module.css';
 
 type FilmHistoryStripProps = {
@@ -20,11 +19,7 @@ type FilmHistoryStripProps = {
 export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) => {
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
 	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>();
-	const { isInWatchlist, isWatched } = useWatchlist();
-	const watchStatus = (filmId: number): WatchStatus | undefined => {
-		if (!isInWatchlist(filmId)) return undefined;
-		return isWatched(filmId) ? 'watched' : 'toWatch';
-	};
+	const { watchStatus } = useWatchlist();
 
 	useEffect(() => {
 		// `history` gets the new film appended one render after `currentId`

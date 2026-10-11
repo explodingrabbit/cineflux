@@ -2,12 +2,11 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { formatRuntime } from '@/lib/watchlist';
+import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 import FilmRowTags from './FilmRowTags';
 import PosterWatchedToggle from './PosterWatchedToggle';
 import type { FilmRowTag } from './FilmRow';
-import type { WatchStatus } from './WatchStatusBadge';
 import styles from './FilmGridCard.module.css';
 
 type FilmGridCardProps = {
