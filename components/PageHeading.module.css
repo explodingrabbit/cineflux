@@ -3,6 +3,10 @@
 	margin-bottom: 40px;
 }
 
+.start {
+	text-align: start;
+}
+
 .title {
 	font-size: 2.75rem;
 	font-weight: 800;

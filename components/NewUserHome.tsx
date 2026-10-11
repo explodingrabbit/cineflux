@@ -1,4 +1,5 @@
 import FilmSearchPanel from './FilmSearchPanel';
+import HowItWorks from './HowItWorks';
 import PageHeading from './PageHeading';
 import PopularFilmsRow from './PopularFilmsRow';
 import styles from './NewUserHome.module.css';
@@ -8,10 +9,15 @@ import styles from './NewUserHome.module.css';
 // alongside (never together with) ReturningUserHome.
 export default function NewUserHome() {
 	return (
-		<>
-			<PageHeading title="Tell us a film you like" subtitle="We’ll suggest other films you might like" />
-			<FilmSearchPanel variant="inline" />
-			<PopularFilmsRow className={styles.popularRow} />
-		</>
+		<div className={styles.layout}>
+			<div>
+				<PageHeading title="Tell us a film you like" subtitle="We’ll suggest other films you might like" align="start" />
+				<FilmSearchPanel variant="inline" />
+				<PopularFilmsRow className={styles.popularRow} />
+			</div>
+			<aside className={styles.howItWorks}>
+				<HowItWorks />
+			</aside>
+		</div>
 	);
 }

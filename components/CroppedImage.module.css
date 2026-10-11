@@ -1,0 +1,20 @@
+.frame {
+	border: 1px solid var(--color-ink-700);
+	border-radius: var(--radius-md);
+	overflow: hidden;
+}
+
+/* The fade is masked here, inside the frame, rather than on .frame itself —
+   a mask there would fade the frame's bottom border along with the image. */
+.viewport {
+	aspect-ratio: var(--crop-aspect);
+	overflow: hidden;
+	mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
+	-webkit-mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
+}
+
+.image {
+	display: block;
+	width: 100%;
+	height: auto;
+}
