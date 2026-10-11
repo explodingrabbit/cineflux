@@ -50,9 +50,18 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 - Assets only, with no code.
 
 ### 3. Generic `CroppedImage` component
-- `components/CroppedImage.tsx` + `.module.css`. Props: `src`, `alt`, `width`, `height` (intrinsic size, for `next/image`), and an optional `visibleHeight` (default 100px).
-- A frame with `overflow: hidden`, a fixed height, a `--color-ink-700` border and `--radius-md`. The image is `width: 100%; height: auto`, pinned to the top. The bottom fade uses the `mask-image` gradient that `FilmSearchPanel`'s `.results` uses.
-- Content-agnostic. Small test: it renders the image with its alt text.
+- `components/CroppedImage.tsx` + `.module.css`. Props:
+  - `src` and `alt`
+  - `width` and `height`: the intrinsic size, for `next/image`
+  - an optional **`cropHeight`**, in the image's own pixels; the default is the whole image
+  - optional `sizes` and `className`
+- **The frame:** a `--color-ink-700` border, `--radius-md`, and `overflow: hidden`.
+- **The viewport inside it:** takes the crop's aspect ratio (`width / cropHeight`), with the image at `width: 100%; height: auto`, pinned to the top. Because the crop has a fixed aspect ratio, **the same part of the image shows at every frame width**, and the frame's height grows with its width.
+  - The plan first had a fixed 100px `visibleHeight`. Checked at 302, 324 and 440px wide, that showed a different amount of each screenshot at each width, and at 440px it cut off the mood toggles' labels.
+- **The fade:** a `mask-image` gradient (solid black until `100% - 2rem`, then transparent). It sits on the inner viewport, not the frame, so the frame's bottom border isn't faded along with the image.
+- Content-agnostic. Tests:
+  - it renders the image with its alt text
+  - it frames the whole image by default, or the `cropHeight` aspect ratio when one is given
 
 ### 4. Generic `StepList` component
 - `components/StepList.tsx` + `.module.css`. Takes `steps: { icon: ReactNode; title: string; body: string; media?: ReactNode }[]`.
@@ -63,7 +72,7 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 - It has no knowledge of the landing page. Test: the steps render in order, numbered, with their media.
 
 ### 5. `HowItWorks` section, stacked under the row
-- `components/HowItWorks.tsx`: a `<section aria-labelledby>` with the `h2`, then a `StepList` whose `media` are `CroppedImage`s. The alt text describes what each crop shows, as in the table above.
+- `components/HowItWorks.tsx`: a `<section aria-labelledby>` with the `h2`, then a `StepList` whose `media` are `CroppedImage`s, each with a `cropHeight` tuned so its key UI clears the fade (starting points from checking step 3: search about 330, people about 280, mood about 250, in the 832×360 images). The alt text describes what each crop shows, as in the table above.
 - Icons are the non-deprecated Phosphor `*Icon` exports.
 - `NewUserHome` renders it last in the `.hero` column, with a top rule and padding (32px). That's already the D2 tablet and phone layout, at every width.
 - Test: `components/HowItWorks.test.tsx` checks the heading, the three titles in order, and the image alt text.
