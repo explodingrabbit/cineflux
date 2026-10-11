@@ -18,7 +18,7 @@ type WatchlistGridProps = {
 };
 
 // Watchlist entries as a FilmGrid of FilmGridCards, each with its own
-// mark-watched checkbox — the landing page's results grid, shared by
+// mark-watched toggle — the landing page's results grid, shared by
 // ReturningUserHome (via WatchlistResultsSection) and SmallWatchlistHome.
 export default function WatchlistGrid({
 	entries,
@@ -38,8 +38,9 @@ export default function WatchlistGrid({
 						runtime={entry.runtime}
 						tags={matchedRowTags(entry, moodFilter, genreFilter)}
 						priority={index < FILM_GRID_PRIORITY_COUNT}
-						watched={Boolean(entry.watchedAt)}
-						onToggleWatched={() => onToggleWatched(entry.filmId)}
+						status={entry.watchedAt ? 'watched' : 'toWatch'}
+						statusVariant="watched"
+						onStatusChange={() => onToggleWatched(entry.filmId)}
 					/>
 				</li>
 			))}

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { WatchlistEntry } from '@/lib/watchlist';
 
-// The landing page grids' own mark-watched checkbox: a film marked watched
+// The landing page grids' own mark-watched toggle: a film marked watched
 // through it stays in the grid (dimmed) rather than vanishing, by being kept
 // in pendingWatchedIds — see deriveFilteredWatchlistQueue. Unlike
 // WatchlistPanel's usePendingWatched, there's no timer: nothing evicts an

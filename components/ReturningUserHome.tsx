@@ -64,7 +64,7 @@ export default function ReturningUserHome() {
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
 
-	// A film the results grid's own checkbox just marked watched stays in
+	// A film the results grid's own toggle just marked watched stays in
 	// queueBeforeSearch below despite now being watched (see
 	// useGridWatchedToggle), until the mood/genre/provider filters
 	// themselves change.

@@ -25,7 +25,7 @@ type WatchlistResultsSectionProps = {
 	// deriveFilteredWatchlistQueue. This grid only ever needs to search and
 	// sort it further, so it doesn't re-derive the same filtered set itself.
 	queueBeforeSearch: WatchlistEntry[];
-	// A film marked watched through this grid's own checkbox stays in
+	// A film marked watched through this grid's own toggle stays in
 	// queueBeforeSearch — the caller owns the pending-ids set that keeps it
 	// there — so this callback is just "flip it," not "remove it."
 	onToggleWatched: (filmId: number) => void;

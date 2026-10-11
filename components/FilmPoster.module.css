@@ -4,8 +4,8 @@
 	overflow: hidden;
 	container-type: inline-size;
 	/* Shared sizing for anything pinned to this poster's corner — the
-	   watched/to-watch chip (WatchStatusBadge) and FilmGridCard's own
-	   watched checkbox both read these, so they scale identically with the
+	   watched/to-watch chip (WatchStatusBadge) and WatchStatusToggle both
+	   read these, so they scale identically with the
 	   poster's own width instead of each redefining the same clamp().
 	   Reference is mockup 6b's own "card" context: a ~111px-wide poster,
 	   26px chip, 8px inset. The floor reproduces 6b's own "rail" numbers

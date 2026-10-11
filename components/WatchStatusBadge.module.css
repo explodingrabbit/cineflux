@@ -2,7 +2,7 @@
 	position: absolute;
 	/* --corner-chip-size/-inset come from FilmPoster.module.css's own
 	   .wrapper, the nearest `container-type: inline-size` ancestor — shared
-	   with FilmGridCard's watched checkbox so both scale together. */
+	   with WatchStatusToggle so both scale together. */
 	top: var(--corner-chip-inset);
 	right: var(--corner-chip-inset);
 	width: var(--corner-chip-size);

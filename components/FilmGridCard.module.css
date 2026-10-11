@@ -1,5 +1,5 @@
 .card {
-	/* Positioning context for .cardLink and .watchedToggle below — both now
+	/* Positioning context for .cardLink and .statusToggle below — both now
 	   siblings of the visible content, not ancestors/descendants of each
 	   other, since a button nested inside an <a> is invalid HTML. */
 	position: relative;
@@ -19,10 +19,10 @@
 	   least once, only falling back to the 380px estimate before that. */
 	content-visibility: auto;
 	contain-intrinsic-height: auto 380px;
-	/* Lets .watchedToggle below match WatchStatusBadge's own chip sizing
+	/* Lets .statusToggle below match WatchStatusBadge's own chip sizing
 	   (see FilmPoster.module.css's .wrapper) — duplicated rather than
 	   inherited from there because cqw resolves against each use-site's own
-	   nearest container, and the checkbox now lives outside that wrapper's
+	   nearest container, and the toggle lives outside that wrapper's
 	   subtree (see above). The poster fills this card's full content width,
 	   so the same formula still applies here. */
 	container-type: inline-size;
@@ -49,9 +49,10 @@
 }
 
 /* Hidden until the card's hovered/focused, same as a native file browser's
-   row checkbox — except once checked, where it stays visible so the
-   marked state itself doesn't require hovering to notice. */
-.watchedToggle {
+   row checkbox — except once it's showing anything beyond its starting
+   state (data-set — see WatchStatusToggle), where it stays visible so that
+   state itself doesn't require hovering to notice. */
+.statusToggle {
 	position: absolute;
 	/* Lands on the poster's own corner, same as before — offset by .card's
 	   own padding since this button is positioned relative to .card now,
@@ -63,9 +64,9 @@
 	transition: opacity 0.15s ease;
 }
 
-.card:hover .watchedToggle,
-.card:focus-within .watchedToggle,
-.watchedToggle[aria-checked='true'] {
+.card:hover .statusToggle,
+.card:focus-within .statusToggle,
+.statusToggle[data-set] {
 	opacity: 1;
 	pointer-events: auto;
 }

@@ -1,0 +1,53 @@
+.toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--corner-chip-inset) * 0.6);
+	/* Buttons don't inherit the page's font by default — same fix as
+	   Button.module.css's own .button. */
+	font-family: inherit;
+	/* --corner-chip-size/-inset come from the nearest container defining
+	   them (FilmPoster.module.css's own .wrapper, or FilmGridCard's .card) —
+	   shared with WatchStatusBadge's chip so both scale together. */
+	width: var(--corner-chip-size);
+	height: var(--corner-chip-size);
+	padding: 0;
+	border-radius: calc(var(--corner-chip-size) * 0.28);
+	border: 1.5px solid var(--color-ink-100);
+	background: rgba(11, 11, 11, 0.6);
+	color: var(--color-ink-100);
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, width 0.15s ease, padding 0.15s ease;
+}
+
+.toggle svg {
+	width: calc(var(--corner-chip-size) * 0.65);
+	height: calc(var(--corner-chip-size) * 0.65);
+	flex-shrink: 0;
+}
+
+.text {
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+/* Same colors as WatchStatusBadge's own .chipToWatch — a film on the
+   watchlist should read identically here as anywhere else in the app. */
+.toggle[data-status='toWatch'] {
+	background: var(--color-accent);
+	border-color: transparent;
+	color: var(--color-on-accent);
+}
+
+/* Same colors as WatchStatusBadge's own .chipWatched, growing from the bare
+   chip into a pill (same rounded-full shape Tag's own chips use) to make
+   room for the "Watched" label beside the check. */
+.toggle[data-status='watched'] {
+	width: auto;
+	padding: 0 calc(var(--corner-chip-inset) * 1.2);
+	border-radius: var(--radius-full);
+	background: rgba(12, 11, 10, 0.9);
+	border-color: transparent;
+	color: #d9d4cd;
+}

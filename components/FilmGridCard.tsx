@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 import FilmRowTags from './FilmRowTags';
-import PosterWatchedToggle from './PosterWatchedToggle';
 import type { FilmRowTag } from './FilmRow';
+import WatchStatusToggle, { type WatchStatusToggleVariant } from './WatchStatusToggle';
 import styles from './FilmGridCard.module.css';
 
 type FilmGridCardProps = {
@@ -15,7 +15,6 @@ type FilmGridCardProps = {
 	title: string;
 	year?: number | null;
 	runtime?: number;
-	status?: WatchStatus;
 	tags?: FilmRowTag[];
 	// A line under the tags — e.g. a suggestion's reason (see
 	// WatchlistSuggestions).
@@ -25,8 +24,11 @@ type FilmGridCardProps = {
 	// Skips lazy-loading and preloads the poster instead, since it's already
 	// on screen at first paint rather than scrolled to.
 	priority?: boolean;
-	watched?: boolean;
-	onToggleWatched?: () => void;
+	// Undefined = not on the watchlist. Shown through a WatchStatusToggle
+	// over the poster's corner, rendered only when onStatusChange is given.
+	status?: WatchStatus;
+	statusVariant?: WatchStatusToggleVariant;
+	onStatusChange?: (next: WatchStatus | undefined) => void;
 };
 
 // Matches FilmGrid.module.css's own breakpoints (6/4/2 columns, with its
@@ -44,13 +46,13 @@ export default function FilmGridCard({
 	title,
 	year,
 	runtime,
-	status,
 	tags,
 	caption,
 	onClick,
 	priority,
-	watched,
-	onToggleWatched,
+	status,
+	statusVariant = 'full',
+	onStatusChange,
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
 
@@ -62,11 +64,10 @@ export default function FilmGridCard({
 				width={200}
 				height={300}
 				posterSize={342}
-				status={status}
+				dimmed={status === 'watched'}
 				className={styles.poster}
 				sizes={POSTER_SIZES}
 				priority={priority}
-				dimmed={watched}
 			/>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
@@ -74,16 +75,17 @@ export default function FilmGridCard({
 			{caption && <span className={styles.caption}>{caption}</span>}
 			{/* Covers the whole card (painted on top of the content above, since
 			    it comes later in the DOM) so the card stays clickable everywhere
-			    except .watchedToggle below, which is painted on top of THIS in
+			    except .statusToggle below, which is painted on top of THIS in
 			    turn. A sibling, not an ancestor, of that button: a button nested
 			    inside an <a> is invalid HTML. */}
 			<Link href={href} className={styles.cardLink} aria-label={title} onClick={onClick} />
-			{onToggleWatched && (
-				<PosterWatchedToggle
-					checked={Boolean(watched)}
-					label={watched ? `Mark ${title} as unwatched` : `Mark ${title} as watched`}
-					onChange={onToggleWatched}
-					className={styles.watchedToggle}
+			{onStatusChange && (
+				<WatchStatusToggle
+					status={status}
+					variant={statusVariant}
+					title={title}
+					onChange={onStatusChange}
+					className={styles.statusToggle}
 				/>
 			)}
 		</div>
