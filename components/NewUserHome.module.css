@@ -1,3 +1,10 @@
+/* One left-aligned column, centred on the page — the search and the
+   popular row are this same width, so everything shares its left edge. */
+.hero {
+	max-width: 800px;
+	margin-inline: auto;
+}
+
 .popularRow {
 	margin-top: 1.5rem;
 }
