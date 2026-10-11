@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import type { FilmTone } from '@/lib/tone';
+import { isLive, latestAdd, mergeWatchlistRecords, timestampAfter } from './merge';
 import type { WatchlistProvider } from './providers';
 
 // Each filter domain (mood/genre/provider) lives in its own file now that
@@ -101,6 +102,12 @@ export type WatchlistEntry = {
 	// it carries state and date in one field, leaving room for a watched date
 	// or sorting later without another migration.
 	watchedAt?: string;
+	// When the user last removed the film. The record is kept as a tombstone
+	// rather than deleted, so a copy still on another device can't bring the
+	// film back on the next sync — see isLive and mergeWatchlistRecords in
+	// ./merge.ts, which also explain lastAddedAt.
+	removedAt?: string;
+	lastAddedAt?: string;
 	// Set once, the first time a film is added to a watchlist — never
 	// recomputed after that, even across re-adds or watched-status toggles.
 	tone?: FilmTone;
@@ -151,13 +158,18 @@ const writeWatchlist = (entries: WatchlistEntry[]) => {
 // the film detail sidebar button and the header panel are never in a
 // descendant relationship, so a mutation from one must be visible to the
 // other without either of them re-reading localStorage on a timer.
+// `store` holds every record, tombstones included, for sync; `liveStore` is
+// what everything else sees, derived once per change so the snapshot keeps
+// a stable identity between changes.
 let store: WatchlistEntry[] = [];
+let liveStore: WatchlistEntry[] = [];
 let hydrated = false;
 const listeners = new Set<() => void>();
 
 const ensureHydrated = () => {
 	if (hydrated || typeof window === 'undefined') return;
 	store = readWatchlist();
+	liveStore = store.filter(isLive);
 	hydrated = true;
 };
 
@@ -169,7 +181,7 @@ const subscribe = (listener: () => void) => {
 
 const getSnapshot = () => {
 	ensureHydrated();
-	return store;
+	return liveStore;
 };
 
 const EMPTY_WATCHLIST: WatchlistEntry[] = [];
@@ -177,6 +189,7 @@ const getServerSnapshot = (): WatchlistEntry[] => EMPTY_WATCHLIST;
 
 const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
 	store = updater(store);
+	liveStore = store.filter(isLive);
 	writeWatchlist(store);
 	listeners.forEach(listener => listener());
 };
@@ -187,11 +200,18 @@ const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
 // application code.
 export const __resetWatchlistForTests = () => {
 	store = [];
+	liveStore = [];
 	hydrated = false;
 	listeners.clear();
 };
 
 export const getWatchlist = (): WatchlistEntry[] => getSnapshot();
+
+// Every record, tombstones included — only for syncing with the account copy.
+export const getWatchlistRecords = (): WatchlistEntry[] => {
+	ensureHydrated();
+	return store;
+};
 
 export const isInWatchlist = (filmId: number): boolean =>
 	getSnapshot().some(entry => entry.filmId === filmId);
@@ -199,12 +219,45 @@ export const isInWatchlist = (filmId: number): boolean =>
 export const isWatched = (filmId: number): boolean =>
 	Boolean(getSnapshot().find(entry => entry.filmId === filmId)?.watchedAt);
 
-export const addToWatchlist = (entry: WatchlistEntry): void => {
-	setStore(prev => (prev.some(e => e.filmId === entry.filmId) ? prev : [...prev, entry]));
+// Returns the stored record, so callers pushing the add to the account send
+// what's actually stored (e.g. a tone kept from before a removal). Re-adding
+// a removed film starts it unwatched but keeps its removedAt, so stale
+// copies elsewhere stay discarded.
+export const addToWatchlist = (entry: WatchlistEntry): WatchlistEntry => {
+	const current = getWatchlistRecords().find(e => e.filmId === entry.filmId);
+	if (current && isLive(current)) return current;
+
+	const added: WatchlistEntry = current
+		? { ...current, ...entry, addedAt: timestampAfter(entry.addedAt, current.removedAt!), removedAt: current.removedAt }
+		: entry;
+	if (current) {
+		delete added.watchedAt;
+		delete added.lastAddedAt;
+	}
+	setStore(prev => (current ? prev.map(e => (e.filmId === entry.filmId ? added : e)) : [...prev, added]));
+	return added;
 };
 
-export const removeFromWatchlist = (filmId: number): void => {
-	setStore(prev => prev.filter(e => e.filmId !== filmId));
+// Keeps the record as a tombstone rather than deleting it — see removedAt on
+// WatchlistEntry. Returns it (or null when filmId isn't on the watchlist) for
+// pushing to the account.
+export const removeFromWatchlist = (filmId: number): WatchlistEntry | null => {
+	const current = getSnapshot().find(e => e.filmId === filmId);
+	if (!current) return null;
+
+	const removed: WatchlistEntry = { ...current, removedAt: timestampAfter(new Date().toISOString(), latestAdd(current)) };
+	setStore(prev => prev.map(e => (e.filmId === filmId ? removed : e)));
+	return removed;
+};
+
+// Folds the account's copy of one record into the local one — used when a
+// write is rejected in favour of a newer removal on another device.
+export const mergeIntoWatchlist = (record: WatchlistEntry): void => {
+	setStore(prev => (
+		prev.some(e => e.filmId === record.filmId)
+			? prev.map(e => (e.filmId === record.filmId ? mergeWatchlistRecords([e, record]) : e))
+			: [...prev, record]
+	));
 };
 
 // Both return the updated entry (or null when filmId isn't on the
@@ -229,8 +282,9 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 	return updated;
 };
 
-// Overwrites the whole local list — used to adopt the server's merged
-// result after a sign-in sync, once DynamoDB becomes the source of truth.
+// Overwrites the whole local list, tombstones included — used to adopt the
+// server's merged result after a sign-in sync, once DynamoDB becomes the
+// source of truth.
 export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
 	setStore(() => entries);
 };

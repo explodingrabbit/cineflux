@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidEntry, mergeEntries } from './merge';
+import { isLive, isValidEntry, mergeEntries, mergeWatchlistRecords, resolveEntryWrite, timestampAfter } from './merge';
 import type { FilmTone, WatchlistEntry } from './index';
 
 const entry = (filmId: number, addedAt: string, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
@@ -101,6 +101,8 @@ describe('watchlist/merge', () => {
 		expect(isValidEntry({ filmId: '1', addedAt: '2026-01-01T00:00:00.000Z' })).toBe(false); // wrong filmId type
 		expect(isValidEntry({ filmId: 1, addedAt: 12345 })).toBe(false); // wrong addedAt type
 		expect(isValidEntry({ filmId: 1, addedAt: '2026-01-01T00:00:00.000Z', watchedAt: 12345 })).toBe(false); // wrong watchedAt type
+		expect(isValidEntry({ filmId: 1, addedAt: '2026-01-01T00:00:00.000Z', removedAt: 12345 })).toBe(false); // wrong removedAt type
+		expect(isValidEntry({ filmId: 1, addedAt: '2026-01-01T00:00:00.000Z', lastAddedAt: 12345 })).toBe(false); // wrong lastAddedAt type
 	});
 
 	it('isValidEntry accepts a well-formed entry with watchedAt', () => {
@@ -228,6 +230,190 @@ describe('watchlist/merge', () => {
 			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
 			const local = [entry(1, '2026-01-01T00:00:00.000Z')];
 			expect(mergeEntries(remote, local)[0].genres).toBeUndefined();
+		});
+	});
+
+	describe('tombstones', () => {
+		// Day N of January, so ordering reads at a glance.
+		const t = (day: number) => `2026-01-${String(day).padStart(2, '0')}T00:00:00.000Z`;
+		const m = (...records: WatchlistEntry[]) => mergeWatchlistRecords(records);
+
+		const stale = entry(1, t(1));
+		const tombstone = entry(1, t(1), { removedAt: t(2) });
+		const readd = entry(1, t(3), { removedAt: t(2) });
+
+		it('isLive: no removedAt, or an add strictly after the removal', () => {
+			expect(isLive(entry(1, t(1)))).toBe(true);
+			expect(isLive(entry(1, t(3), { removedAt: t(2) }))).toBe(true);
+			expect(isLive(entry(1, t(1), { removedAt: t(2) }))).toBe(false);
+			expect(isLive(entry(1, t(2), { removedAt: t(2) }))).toBe(false);
+			expect(isLive(entry(1, t(1), { lastAddedAt: t(3), removedAt: t(2) }))).toBe(true);
+		});
+
+		it('live vs live: earliest addedAt wins, watched on either side wins', () => {
+			const merged = m(entry(1, t(5)), entry(1, t(1), { watchedAt: t(6) }));
+
+			expect(merged.addedAt).toBe(t(1));
+			expect(merged.watchedAt).toBe(t(6));
+			expect(merged.removedAt).toBeUndefined();
+			expect(isLive(merged)).toBe(true);
+		});
+
+		it('a removal beats an older live copy', () => {
+			const merged = m(tombstone, stale);
+
+			expect(isLive(merged)).toBe(false);
+			expect(merged.removedAt).toBe(t(2));
+		});
+
+		it('a newer add beats an older removal, keeping removedAt', () => {
+			const merged = m(entry(1, t(1), { removedAt: t(2) }), entry(1, t(3)));
+
+			expect(isLive(merged)).toBe(true);
+			expect(merged.addedAt).toBe(t(3));
+			expect(merged.removedAt).toBe(t(2));
+		});
+
+		it('stale live + removal + re-add from three sources: live at the re-add, in every order and grouping', () => {
+			const sources = [stale, tombstone, readd];
+			const orderings = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map(order => order.map(i => sources[i]));
+
+			for (const [a, b, c] of orderings) {
+				for (const merged of [m(a, b, c), m(m(a, b), c), m(a, m(b, c))]) {
+					expect(isLive(merged)).toBe(true);
+					expect(merged.addedAt).toBe(t(3));
+					expect(merged.removedAt).toBe(t(2));
+				}
+			}
+		});
+
+		it('a watched flag on a discarded stale copy does not leak into the result', () => {
+			const merged = m(entry(1, t(1), { watchedAt: t(4) }), readd);
+
+			expect(isLive(merged)).toBe(true);
+			expect(merged.watchedAt).toBeUndefined();
+		});
+
+		it('a re-added film is unwatched even though its old copy was watched', () => {
+			const oldWatched = entry(1, t(1), { watchedAt: t(1), removedAt: t(2) });
+
+			expect(m(oldWatched, readd).watchedAt).toBeUndefined();
+		});
+
+		it('removal wins when addedAt equals removedAt', () => {
+			expect(isLive(m(entry(1, t(2)), entry(1, t(1), { removedAt: t(2) })))).toBe(false);
+		});
+
+		it('legacy records without removedAt merge as before, with no removedAt added', () => {
+			const merged = m(entry(1, t(1), { title: 'Earlier' }), entry(1, t(2), { title: 'Later', watchedAt: t(3) }));
+
+			expect(merged).toEqual({ ...entry(1, t(1), { title: 'Earlier' }), lastAddedAt: t(2), watchedAt: t(3) });
+		});
+
+		it('a removal falling between two merged adds does not discard the later add', () => {
+			// A adds (1), B adds independently (5) and the two merge to
+			// addedAt 1; A's offline removal (3) lands afterwards. B's add
+			// came after the removal, so the film stays.
+			const merged = m(m(entry(1, t(1)), entry(1, t(5))), entry(1, t(1), { removedAt: t(3) }));
+
+			expect(isLive(merged)).toBe(true);
+			expect(merged.addedAt).toBe(t(5));
+			expect(merged.lastAddedAt).toBeUndefined();
+		});
+
+		it('keeps tone from a tombstone, so a re-add reuses it', () => {
+			expect(m(entry(1, t(1), { tone: { energy: 1 } as FilmTone, removedAt: t(2) }), entry(1, t(3))).tone).toEqual({ energy: 1 });
+		});
+
+		describe('order independence', () => {
+			const pool: WatchlistEntry[] = [
+				entry(1, t(1)),
+				entry(1, t(4)),
+				entry(1, t(2), { watchedAt: t(3) }),
+				entry(1, t(1), { removedAt: t(3) }),
+				entry(1, t(5), { removedAt: t(3) }),
+				entry(1, t(5), { removedAt: t(3), watchedAt: t(6) }),
+				entry(1, t(1), { removedAt: t(7) }),
+				entry(1, t(8), { removedAt: t(7) }),
+			];
+
+			it('is idempotent', () => {
+				for (const x of pool) {
+					expect(m(x, x)).toEqual(x);
+					expect(m(m(x), x)).toEqual(x);
+				}
+			});
+
+			it('is commutative', () => {
+				for (const x of pool) for (const y of pool) {
+					expect(m(x, y)).toEqual(m(y, x));
+				}
+			});
+
+			it('is associative', () => {
+				for (const x of pool) for (const y of pool) for (const z of pool) {
+					const flat = m(x, y, z);
+					expect(m(m(x, y), z)).toEqual(flat);
+					expect(m(x, m(y, z))).toEqual(flat);
+				}
+			});
+		});
+	});
+
+	describe('timestampAfter', () => {
+		it('keeps a timestamp that is already later', () => {
+			expect(timestampAfter('2026-01-02T00:00:00.000Z', '2026-01-01T00:00:00.000Z')).toBe('2026-01-02T00:00:00.000Z');
+		});
+
+		it('moves an equal or earlier timestamp to 1ms after', () => {
+			expect(timestampAfter('2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')).toBe('2026-01-01T00:00:00.001Z');
+			expect(timestampAfter('2025-12-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')).toBe('2026-01-01T00:00:00.001Z');
+		});
+	});
+
+	describe('resolveEntryWrite', () => {
+		const t = (day: number) => `2026-01-${String(day).padStart(2, '0')}T00:00:00.000Z`;
+
+		it('stores the incoming record when there is no row yet', () => {
+			const incoming = entry(1, t(1), { removedAt: t(2) });
+			expect(resolveEntryWrite(null, incoming)).toBe(incoming);
+		});
+
+		it('lets an un-watch replace a watched row', () => {
+			expect(resolveEntryWrite(entry(1, t(1), { watchedAt: t(2) }), entry(1, t(1))).watchedAt).toBeUndefined();
+		});
+
+		it('lets a watch replace an unwatched row', () => {
+			expect(resolveEntryWrite(entry(1, t(1)), entry(1, t(1), { watchedAt: t(2) })).watchedAt).toBe(t(2));
+		});
+
+		it('discards a stale write that predates a stored removal, watched state included', () => {
+			const resolved = resolveEntryWrite(entry(1, t(1), { removedAt: t(3) }), entry(1, t(1), { watchedAt: t(4) }));
+
+			expect(isLive(resolved)).toBe(false);
+			expect(resolved.watchedAt).toBeUndefined();
+		});
+
+		it('applies a removal over a live row', () => {
+			expect(isLive(resolveEntryWrite(entry(1, t(1), { watchedAt: t(2) }), entry(1, t(1), { removedAt: t(3) })))).toBe(false);
+		});
+
+		it('applies a re-add over a tombstone, unwatched', () => {
+			const resolved = resolveEntryWrite(
+				entry(1, t(1), { watchedAt: t(2), removedAt: t(3) }),
+				entry(1, t(4), { removedAt: t(3) })
+			);
+
+			expect(isLive(resolved)).toBe(true);
+			expect(resolved.addedAt).toBe(t(4));
+			expect(resolved.watchedAt).toBeUndefined();
+		});
+
+		it('keeps the earlier stored addedAt for a live-vs-live write', () => {
+			expect(resolveEntryWrite(entry(1, t(1)), entry(1, t(2), { watchedAt: t(3) }))).toMatchObject({
+				addedAt: t(1),
+				watchedAt: t(3),
+			});
 		});
 	});
 });

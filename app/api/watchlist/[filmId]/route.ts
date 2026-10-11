@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getUserSub } from '@/lib/cognito/server';
-import { getWatchlistEntry, putWatchlistEntry, deleteWatchlistEntry } from '@/lib/watchlist/db';
+import { getWatchlistEntry, writeResolvedWatchlistEntry } from '@/lib/watchlist/db';
+import { isLive, resolveEntryWrite } from '@/lib/watchlist/merge';
 import { generateFilmTone } from '@/lib/tone/score';
 import { getFilmDetails } from '@/lib/tmdb/film';
-import type { FilmTone } from '@/lib/watchlist';
+import type { FilmTone, WatchlistEntry } from '@/lib/watchlist';
 
 export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watchlist/[filmId]'>) => {
 	const sub = await getUserSub(req);
@@ -23,7 +24,28 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			return NextResponse.json({ status: 'error', error: 'Missing title or addedAt' }, { status: 400 });
 		}
 
+		// Only filmId/title/year/posterPath and the timestamps are validated and
+		// normalized here — anything else on the body (e.g. a field a newer
+		// client attaches) rides through via `...rest` instead of being
+		// silently dropped. Omitting watchedAt (e.g. when un-watching) clears
+		// it — see resolveEntryWrite.
+		const { filmId: _filmId, title, year, posterPath, addedAt, watchedAt, lastAddedAt, removedAt, ...rest } = body;
+		const incoming: WatchlistEntry = {
+			...rest,
+			filmId,
+			title,
+			year: typeof year === 'number' ? year : null,
+			posterPath: typeof posterPath === 'string' ? posterPath : null,
+			addedAt,
+			...(typeof watchedAt === 'string' ? { watchedAt } : {}),
+			...(typeof lastAddedAt === 'string' ? { lastAddedAt } : {}),
+			...(typeof removedAt === 'string' ? { removedAt } : {}),
+		};
+
 		const existing = await getWatchlistEntry(sub, filmId);
+		// A removal, or a write that loses to a newer removal, leaves the film
+		// off the list — nothing to score or backfill for it.
+		const staysOnList = isLive(resolveEntryWrite(existing, incoming));
 
 		// Score only on a genuine new add or a row that predates this feature
 		// (no tone yet) — never on a re-PUT of an already-scored entry, e.g. a
@@ -34,7 +56,7 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 		// film already viewed on its own page — or added by anyone else — is a
 		// cache hit here instead of a fresh OpenAI call.
 		let tone: FilmTone | undefined = existing?.tone;
-		if (!tone) {
+		if (!tone && staysOnList) {
 			try {
 				tone = await generateFilmTone(String(filmId));
 			} catch (error) {
@@ -49,7 +71,7 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 		// TMDB call rather than triggering a second fetch.
 		let genres: string[] | undefined = existing?.genres;
 		let runtime: number | undefined = existing?.runtime;
-		if (!genres || runtime === undefined) {
+		if ((!genres || runtime === undefined) && staysOnList) {
 			try {
 				const details = await getFilmDetails(String(filmId));
 				genres ??= details.genres.map(genre => genre.name);
@@ -59,56 +81,24 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 			}
 		}
 
-		// Only filmId/title/year/posterPath/addedAt/watchedAt are validated and
-		// normalized here — anything else on the body (e.g. a field a newer
-		// client attaches) rides through via `...rest` instead of being
-		// silently dropped. putWatchlistEntry only ever SETs/REMOVEs the fields
-		// present on this entry, so omitting watchedAt here (e.g. when
-		// un-watching) still correctly clears it, without touching any other
-		// attribute already on the row.
-		const { filmId: _filmId, title, year, posterPath, addedAt, watchedAt, ...rest } = body;
-
-		await putWatchlistEntry(sub, {
-			...rest,
-			filmId,
-			title,
-			year: typeof year === 'number' ? year : null,
-			posterPath: typeof posterPath === 'string' ? posterPath : null,
-			addedAt,
-			...(typeof watchedAt === 'string' ? { watchedAt } : {}),
+		const enriched: WatchlistEntry = {
+			...incoming,
 			...(tone ? { tone } : {}),
 			...(genres ? { genres } : {}),
 			...(typeof runtime === 'number' ? { runtime } : {}),
-		});
-
-		return NextResponse.json(
-			{ status: 'ok', ...(tone ? { tone } : {}), ...(genres ? { genres } : {}), ...(typeof runtime === 'number' ? { runtime } : {}) },
-			{ status: 200 }
+		};
+		// Resolved again against the row as it is at write time, not just as
+		// it was when `existing` was read — see writeResolvedWatchlistEntry.
+		const entry = await writeResolvedWatchlistEntry(
+			sub,
+			filmId,
+			current => resolveEntryWrite(current, enriched),
+			{ existing }
 		);
-	} catch (error) {
-		return NextResponse.json(
-			{ status: 'error', error: error instanceof Error ? error.message : String(error) },
-			{ status: 500 }
-		);
-	}
-};
 
-export const DELETE = async (req: NextRequest, { params }: RouteContext<'/api/watchlist/[filmId]'>) => {
-	const sub = await getUserSub(req);
-	if (!sub) {
-		return NextResponse.json({ status: 'error', error: 'Unauthorized' }, { status: 401 });
-	}
-
-	const { filmId: filmIdParam } = await params;
-	const filmId = Number(filmIdParam);
-	if (!Number.isFinite(filmId)) {
-		return NextResponse.json({ status: 'error', error: 'Invalid filmId' }, { status: 400 });
-	}
-
-	try {
-		await deleteWatchlistEntry(sub, filmId);
-
-		return NextResponse.json({ status: 'ok' }, { status: 200 });
+		// What's now stored — including the tone/genres/runtime resolved above,
+		// and whether the write lost to a removal or re-add made elsewhere.
+		return NextResponse.json({ status: 'ok', entry }, { status: 200 });
 	} catch (error) {
 		return NextResponse.json(
 			{ status: 'error', error: error instanceof Error ? error.message : String(error) },

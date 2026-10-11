@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
 import { useAuth } from '../cognito/client';
-import { addToWatchlist, getWatchlist, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
+import { addToWatchlist, getWatchlist, getWatchlistRecords, replaceWatchlist, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
 import {
 	syncWatchlistOnSignIn,
-	addToWatchlistRemote,
-	removeFromWatchlistRemote,
+	putWatchlistEntryRemote,
 	backfillWatchlistToneIfMissing,
 	refreshNextStaleWatchlistProvider,
 	useSyncedWatchlist,
@@ -86,6 +85,18 @@ describe('sign-out registration', () => {
 });
 
 describe('syncWatchlistOnSignIn', () => {
+	it('posts tombstones along with live entries, and keeps tombstones from the response', async () => {
+		const removed: WatchlistEntry = { ...entry, filmId: 603, title: 'The Matrix', removedAt: '2026-02-01T00:00:00.000Z' };
+		window.localStorage.setItem('cineflux:watchlist', JSON.stringify([entry, removed]));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [entry, removed] }));
+
+		await syncWatchlistOnSignIn('token-123');
+
+		expect(JSON.parse(mockedAuthFetch.mock.calls[0][2]?.body as string)).toEqual({ entries: [entry, removed] });
+		expect(getWatchlist()).toEqual([entry]);
+		expect(getWatchlistRecords()).toEqual([entry, removed]);
+	});
+
 	it('posts the current local watchlist', async () => {
 		addToWatchlist(entry);
 		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
@@ -145,39 +156,39 @@ const tone: FilmTone = {
 	confidence: 'high',
 };
 
-describe('addToWatchlistRemote', () => {
+describe('putWatchlistEntryRemote', () => {
 	it('applies a tone from an ok response onto the local entry', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone } }));
 
-		await addToWatchlistRemote('token-123', entry);
+		await putWatchlistEntryRemote('token-123', entry);
 
 		expect(getWatchlist()[0].tone).toEqual(tone);
 	});
 
 	it('leaves the local entry untouched on a non-ok response', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', tone }, false));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone } }, false));
 
-		await addToWatchlistRemote('token-123', entry);
+		await putWatchlistEntryRemote('token-123', entry);
 
 		expect(getWatchlist()[0].tone).toBeUndefined();
 	});
 
 	it('applies genres from an ok response onto the local entry', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror', 'Comedy'] }));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, genres: ['Horror', 'Comedy'] } }));
 
-		await addToWatchlistRemote('token-123', entry);
+		await putWatchlistEntryRemote('token-123', entry);
 
 		expect(getWatchlist()[0].genres).toEqual(['Horror', 'Comedy']);
 	});
 
 	it('leaves the local entry\'s genres untouched on a non-ok response', async () => {
 		addToWatchlist(entry);
-		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', genres: ['Horror'] }, false));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, genres: ['Horror'] } }, false));
 
-		await addToWatchlistRemote('token-123', entry);
+		await putWatchlistEntryRemote('token-123', entry);
 
 		expect(getWatchlist()[0].genres).toBeUndefined();
 	});
@@ -185,7 +196,7 @@ describe('addToWatchlistRemote', () => {
 	it('PUTs the entry fields (without filmId) to /api/watchlist/<filmId>', async () => {
 		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
 
-		await addToWatchlistRemote('token-123', entry);
+		await putWatchlistEntryRemote('token-123', entry);
 
 		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', {
 			method: 'PUT',
@@ -208,7 +219,7 @@ describe('addToWatchlistRemote', () => {
 			providersFetchedAt: '2026-01-02T00:00:00.000Z',
 		};
 
-		await addToWatchlistRemote('token-123', withProviders);
+		await putWatchlistEntryRemote('token-123', withProviders);
 
 		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', {
 			method: 'PUT',
@@ -228,25 +239,67 @@ describe('addToWatchlistRemote', () => {
 	it('swallows a rejection from authFetch', async () => {
 		mockedAuthFetch.mockRejectedValue(new Error('offline'));
 
-		await expect(addToWatchlistRemote('token-123', entry)).resolves.toBeUndefined();
+		await expect(putWatchlistEntryRemote('token-123', entry)).resolves.toBeUndefined();
 	});
 });
 
-describe('removeFromWatchlistRemote', () => {
-	it('DELETEs /api/watchlist/<filmId> with no body', async () => {
-		mockedAuthFetch.mockResolvedValue(jsonResponse({}));
+describe('putWatchlistEntryRemote with a tombstone', () => {
+	const removedAt = '2026-02-01T00:00:00.000Z';
 
-		await removeFromWatchlistRemote('token-123', entry.filmId);
+	it('PUTs the removal (removedAt included) rather than DELETEing the row', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok' }));
+
+		await putWatchlistEntryRemote('token-123', { ...entry, removedAt });
 
 		expect(mockedAuthFetch).toHaveBeenCalledWith(`/api/watchlist/${entry.filmId}`, 'token-123', {
-			method: 'DELETE',
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				title: entry.title,
+				year: entry.year,
+				posterPath: entry.posterPath,
+				addedAt: entry.addedAt,
+				removedAt,
+			}),
 		});
 	});
 
-	it('swallows a rejection from authFetch', async () => {
-		mockedAuthFetch.mockRejectedValue(new Error('offline'));
+	it('adopts a tombstone from the response when the write lost to a removal made elsewhere', async () => {
+		addToWatchlist({ ...entry, tone });
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, tone, removedAt } }));
 
-		await expect(removeFromWatchlistRemote('token-123', entry.filmId)).resolves.toBeUndefined();
+		await putWatchlistEntryRemote('token-123', { ...entry, tone, watchedAt: '2026-01-10T00:00:00.000Z' });
+
+		expect(getWatchlist()).toEqual([]);
+		expect(getWatchlistRecords()[0].removedAt).toBe(removedAt);
+	});
+
+	it('adopts a re-add from the response when this device\'s removal lost to it', async () => {
+		replaceWatchlist([{ ...entry, removedAt }]);
+		const readded = { ...entry, addedAt: '2026-03-01T00:00:00.000Z', removedAt };
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: readded }));
+
+		await putWatchlistEntryRemote('token-123', { ...entry, removedAt });
+
+		expect(getWatchlist()).toEqual([readded]);
+	});
+
+	it('does not merge in a live response over a live local entry, so a local un-watch sticks', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry: { ...entry, watchedAt: '2026-01-10T00:00:00.000Z' } }));
+
+		await putWatchlistEntryRemote('token-123', entry);
+
+		expect(getWatchlist()[0].watchedAt).toBeUndefined();
+	});
+
+	it('leaves the local entry live when the response entry is live', async () => {
+		addToWatchlist(entry);
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok', entry }));
+
+		await putWatchlistEntryRemote('token-123', entry);
+
+		expect(getWatchlist()).toHaveLength(1);
 	});
 });
 
@@ -358,7 +411,7 @@ describe('refreshNextStaleWatchlistProvider', () => {
 });
 
 describe('syncWatchlistOnSignIn preserves a tone that lands locally mid-request', () => {
-	it('does not erase a tone set by a concurrent addToWatchlistRemote before the sync response is applied', async () => {
+	it('does not erase a tone set by a concurrent putWatchlistEntryRemote before the sync response is applied', async () => {
 		addToWatchlist(entry);
 		let resolveSync!: (res: Response) => void;
 		mockedAuthFetch.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve; }));
@@ -381,7 +434,7 @@ describe('syncWatchlistOnSignIn preserves a tone that lands locally mid-request'
 });
 
 describe('syncWatchlistOnSignIn preserves genres that land locally mid-request', () => {
-	it('does not erase genres set by a concurrent addToWatchlistRemote before the sync response is applied', async () => {
+	it('does not erase genres set by a concurrent putWatchlistEntryRemote before the sync response is applied', async () => {
 		addToWatchlist(entry);
 		let resolveSync!: (res: Response) => void;
 		mockedAuthFetch.mockReturnValueOnce(new Promise(resolve => { resolveSync = resolve; }));
@@ -409,8 +462,8 @@ describe('overlapping writes to the same filmId', () => {
 		mockedAuthFetch.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }));
 		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ status: 'ok' }));
 
-		const first = addToWatchlistRemote('token-123', entry);
-		const second = removeFromWatchlistRemote('token-123', entry.filmId);
+		const first = putWatchlistEntryRemote('token-123', entry);
+		const second = putWatchlistEntryRemote('token-123', { ...entry, removedAt: '2026-02-01T00:00:00.000Z' });
 
 		await flush();
 		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
@@ -426,8 +479,8 @@ describe('overlapping writes to the same filmId', () => {
 		mockedAuthFetch.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }));
 		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ status: 'ok' }));
 
-		const first = addToWatchlistRemote('token-123', entry);
-		const second = addToWatchlistRemote('token-123', { ...entry, filmId: 603, title: 'The Matrix' });
+		const first = putWatchlistEntryRemote('token-123', entry);
+		const second = putWatchlistEntryRemote('token-123', { ...entry, filmId: 603, title: 'The Matrix' });
 
 		await flush();
 		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
@@ -554,6 +607,77 @@ describe('useSyncedWatchlist', () => {
 		expect(mockedAuthFetch).not.toHaveBeenCalled();
 		expect(mockedFetch).not.toHaveBeenCalled();
 		expect(getWatchlist()[0].tone).toEqual(tone);
+	});
+
+	it('removeFromWatchlist keeps a local tombstone and PUTs it to the remote when authenticated', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+		mockedUseAuth.mockReturnValue(
+			authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+		);
+
+		const { result } = renderHook(() => useSyncedWatchlist());
+		await act(async () => {});
+		await act(async () => {
+			result.current.addToWatchlist(entry);
+		});
+		mockedAuthFetch.mockClear();
+
+		await act(async () => {
+			result.current.removeFromWatchlist(entry.filmId);
+		});
+
+		expect(result.current.watchlist).toEqual([]);
+		const { removedAt } = getWatchlistRecords()[0];
+		expect(removedAt).toBeTruthy();
+		const [url, token, init] = mockedAuthFetch.mock.calls[0];
+		expect([url, token, init?.method]).toEqual([`/api/watchlist/${entry.filmId}`, 'token-123', 'PUT']);
+		expect(JSON.parse(init?.body as string).removedAt).toBe(removedAt);
+	});
+
+	it('removeFromWatchlist keeps a local tombstone without any network call when signed out', async () => {
+		const { result } = renderHook(() => useSyncedWatchlist());
+		act(() => {
+			result.current.addToWatchlist({ ...entry, tone });
+		});
+
+		act(() => {
+			result.current.removeFromWatchlist(entry.filmId);
+		});
+
+		expect(result.current.watchlist).toEqual([]);
+		expect(getWatchlistRecords()[0].removedAt).toBeTruthy();
+		expect(mockedAuthFetch).not.toHaveBeenCalled();
+		expect(mockedFetch).not.toHaveBeenCalled();
+	});
+
+	it('addToWatchlist on a removed film pushes the re-added record, reusing its tone', async () => {
+		const removed: WatchlistEntry = { ...entry, tone, watchedAt: '2026-01-05T00:00:00.000Z', removedAt: '2026-02-01T00:00:00.000Z' };
+		window.localStorage.setItem('cineflux:watchlist', JSON.stringify([removed]));
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [removed] }));
+		mockedUseAuth.mockReturnValue(
+			authState({ isAuthenticated: true, user: { access_token: 'token-123' } as AuthState['user'] }),
+		);
+
+		const { result } = renderHook(() => useSyncedWatchlist());
+		await act(async () => {});
+		mockedAuthFetch.mockClear();
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ status: 'ok' }));
+
+		await act(async () => {
+			result.current.addToWatchlist({ ...entry, addedAt: '2026-03-01T00:00:00.000Z' });
+		});
+
+		expect(result.current.watchlist).toHaveLength(1);
+		const body = JSON.parse(mockedAuthFetch.mock.calls[0][2]?.body as string);
+		expect(body).toEqual({
+			title: entry.title,
+			year: entry.year,
+			posterPath: entry.posterPath,
+			addedAt: '2026-03-01T00:00:00.000Z',
+			removedAt: '2026-02-01T00:00:00.000Z',
+		});
+		expect(result.current.watchlist[0].tone).toEqual(tone);
+		expect(result.current.isWatched(entry.filmId)).toBe(false);
 	});
 
 	describe('isLoading', () => {
