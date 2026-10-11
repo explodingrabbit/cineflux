@@ -4,6 +4,7 @@ import { useWatchlist } from '@/lib/watchlist';
 import NewUserHome from '@/components/NewUserHome';
 import ReturningUserHome from '@/components/ReturningUserHome';
 import SmallWatchlistHome from '@/components/SmallWatchlistHome';
+import { useWithoutSessionAdded } from '@/lib/watchlist/session-added';
 import { isSmallWatchlist } from '@/lib/watchlist/small-list';
 import styles from './page.module.css';
 
@@ -17,13 +18,18 @@ import styles from './page.module.css';
 // empty) before flipping once the client reads the real list.
 export default function Home() {
 	const { watchlist } = useWatchlist();
+	// Suggestions added on SmallWatchlistHome this page load don't count
+	// towards its threshold (see session-added.ts) — and if they're all
+	// that's left, it's still that page, not the full one.
+	const listedBeforeSessionAdds = useWithoutSessionAdded(watchlist);
+	const isSmall = listedBeforeSessionAdds.length === 0 || isSmallWatchlist(listedBeforeSessionAdds);
 
 	return (
 		<div className={styles.page}>
 			<main className={styles.main}>
 				{watchlist.length === 0
 					? <NewUserHome />
-					: isSmallWatchlist(watchlist) ? <SmallWatchlistHome /> : <ReturningUserHome />}
+					: isSmall ? <SmallWatchlistHome /> : <ReturningUserHome />}
 			</main>
 		</div>
 	);
