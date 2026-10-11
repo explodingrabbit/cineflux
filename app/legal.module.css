@@ -1,0 +1,17 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	padding: 40px 20px;
+}
+
+.main {
+	max-width: 720px;
+	margin: 0 auto;
+	width: 100%;
+}
+
+@media (max-width: 768px) {
+	.page {
+		padding: 20px 16px;
+	}
+}
