@@ -774,6 +774,59 @@ describe('useSyncedWatchlist', () => {
 		});
 	});
 
+	describe('setWatchStatus', () => {
+		it('adds a film not on the watchlist, unwatched, for "toWatch" — building the entry only then', () => {
+			const buildEntry = vi.fn(() => enriched);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'toWatch', buildEntry);
+			});
+
+			expect(buildEntry).toHaveBeenCalledTimes(1);
+			expect(result.current.watchStatus(entry.filmId)).toBe('toWatch');
+		});
+
+		it('adds and marks watched a film not on the watchlist for "watched"', () => {
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watched', () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBe('watched');
+		});
+
+		it('marks a listed film watched and back to unwatched without rebuilding its entry', () => {
+			addToWatchlist(enriched);
+			const buildEntry = vi.fn(() => enriched);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watched', buildEntry);
+			});
+			expect(result.current.watchStatus(entry.filmId)).toBe('watched');
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'toWatch', buildEntry);
+			});
+			expect(result.current.watchStatus(entry.filmId)).toBe('toWatch');
+			expect(buildEntry).not.toHaveBeenCalled();
+		});
+
+		it('removes a listed film for undefined', () => {
+			addToWatchlist(enriched);
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, undefined, () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBeUndefined();
+			expect(getWatchlistRecords()[0].removedAt).toBeTruthy();
+		});
+	});
+
 	describe('markWatched / markUnwatched', () => {
 		it('markWatched sets watchedAt locally and does not touch the network when signed out', async () => {
 			addToWatchlist(entry);

@@ -19,6 +19,7 @@ import {
 	useWatchlist,
 	type FilmTone,
 	type WatchlistEntry,
+	type WatchStatus,
 } from '@/lib/watchlist';
 import { isLive } from './merge';
 
@@ -402,5 +403,37 @@ export function useSyncedWatchlist() {
 		}
 	}, [markUnwatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
 
-	return { watchlist, isInWatchlist, isWatched, watchStatus, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading };
+	// The one mapping from "the status this film should now have" to the
+	// mutations above — for a control that cycles a film's status directly
+	// (see WatchStatusToggle) rather than offering separate add/watched
+	// actions. buildEntry is only called when the film actually needs adding,
+	// so a caller can defer assembling a full entry until then.
+	const setWatchStatus = useCallback((filmId: number, next: WatchStatus | undefined, buildEntry: () => WatchlistEntry) => {
+		if (next === undefined) {
+			removeFromWatchlist(filmId);
+			return;
+		}
+		if (!isInWatchlist(filmId)) {
+			// A fresh add is already unwatched (see addToWatchlist), so only
+			// 'watched' needs a second write.
+			addToWatchlist(buildEntry());
+			if (next === 'watched') markWatched(filmId);
+			return;
+		}
+		if (next === 'watched') markWatched(filmId);
+		else markUnwatched(filmId);
+	}, [isInWatchlist, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched]);
+
+	return {
+		watchlist,
+		isInWatchlist,
+		isWatched,
+		watchStatus,
+		addToWatchlist,
+		removeFromWatchlist,
+		markWatched,
+		markUnwatched,
+		setWatchStatus,
+		isLoading,
+	};
 }
