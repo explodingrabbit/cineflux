@@ -137,6 +137,24 @@ export type WatchlistEntry = {
 	[key: string]: unknown;
 };
 
+// A new entry from a suggested film, which only carries the basics — tone,
+// genres, and runtime are filled in after the add (by the PUT route when
+// signed in, or backfillWatchlistEntryIfMissing in ./sync.ts when not),
+// providers by the background refresh. Takes the fields both suggestion
+// shapes (SuggestionFilm and RecommendedFilm) have in common.
+export const watchlistEntryFromSuggestion = (film: {
+	id: number;
+	title: string;
+	release_year: string;
+	poster_path?: string | null;
+}): WatchlistEntry => ({
+	filmId: film.id,
+	title: film.title,
+	year: Number(film.release_year) || null,
+	posterPath: film.poster_path ?? null,
+	addedAt: new Date().toISOString(),
+});
+
 const STORAGE_KEY = 'cineflux:watchlist';
 
 const readWatchlist = (): WatchlistEntry[] => {

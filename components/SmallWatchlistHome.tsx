@@ -8,7 +8,7 @@ import {
 	compareByQueueSort,
 	EMPTY_MOOD_FILTER,
 	EMPTY_PROVIDER_FILTER,
-	type WatchlistEntry,
+	watchlistEntryFromSuggestion,
 	type WatchStatus,
 } from '@/lib/watchlist';
 import { deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
@@ -17,18 +17,6 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import PageHeading from './PageHeading';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistSuggestions from './WatchlistSuggestions';
-
-// Only what a RecommendedFilm carries — tone, genres, and runtime are
-// filled in after the add (by the PUT route when signed in, or
-// backfillWatchlistEntryIfMissing when not), providers by the background
-// refresh.
-const entryFromRecommendation = (film: RecommendedFilm): WatchlistEntry => ({
-	filmId: film.id,
-	title: film.title,
-	year: Number(film.release_year) || null,
-	posterPath: film.poster_path,
-	addedAt: new Date().toISOString(),
-});
 
 // The landing page for a returning visitor with only a few films (see
 // isSmallWatchlist) — too few to be worth filtering, so this is
@@ -55,7 +43,7 @@ export default function SmallWatchlistHome() {
 	const handleSuggestionStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
 		if (next === undefined) unmarkSessionAdded(film.id);
 		else markSessionAdded(film.id);
-		setWatchStatus(film.id, next, () => entryFromRecommendation(film));
+		setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
 	};
 
 	return (

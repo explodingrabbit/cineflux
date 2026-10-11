@@ -7,6 +7,8 @@ import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
+import { watchlistEntryFromSuggestion } from '@/lib/watchlist';
+import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './PathSection.module.css';
 
 const HIGHLIGHT_HIDE_DELAY_MS = 100;
@@ -27,6 +29,7 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	const resolvedFilms = path.category === 'lineage'
 		? [...unorderedFilms].sort((a, b) => parseInt(a.release_year, 10) - parseInt(b.release_year, 10))
 		: unorderedFilms;
+	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
 	const [highlighted, setHighlighted] = useState<HighlightedPathFilm | null>(null);
 	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -79,7 +82,13 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 			) : (
 				<HorizontalScrollRow className={styles.pathFilmsStrip}>
 					{resolvedFilms.map(film => (
-						<PathFilmCard key={film.id} film={film} onHighlightChange={handleHighlightChange} />
+						<PathFilmCard
+							key={film.id}
+							film={film}
+							status={watchStatus(film.id)}
+							onStatusChange={next => setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film))}
+							onHighlightChange={handleHighlightChange}
+						/>
 					))}
 				</HorizontalScrollRow>
 			)}

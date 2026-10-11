@@ -1,7 +1,7 @@
 .pathFilmCard {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
+	/* Positioning context for .statusToggle below, which sits beside
+	   .pathFilmLink rather than inside it (see PathFilmCard). */
+	position: relative;
 	background: transparent;
 	border-radius: var(--radius-md);
 	border: 1px solid transparent;
@@ -10,13 +10,42 @@
 	width: 216px;
 	padding: 8px;
 	anchor-name: var(--card-anchor);
+	/* Lets .statusToggle below match the chip sizing FilmPoster.module.css's
+	   .wrapper defines — redefined here, same as FilmGridCard's own .card,
+	   since cqw resolves against each use-site's nearest container and the
+	   toggle lives outside that wrapper. The poster fills this card's full
+	   content width, so the same formula still applies. */
+	container-type: inline-size;
+	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
+	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
 }
 
 .pathFilmCard:hover,
-.pathFilmCard:focus-visible {
+.pathFilmCard:has(:focus-visible) {
 	background: var(--color-ink-800);
 	border-color: var(--color-ink-700);
 	transform: translateY(-3px);
+}
+
+.pathFilmLink {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	outline: none;
+}
+
+/* The focus ring the whole card had back when it was the link itself —
+   drawn on the card rather than the link, which no longer spans its
+   padding. */
+.pathFilmCard:has(.pathFilmLink:focus-visible) {
+	outline-style: auto;
+}
+
+.statusToggle {
+	position: absolute;
+	/* On the poster's own corner, offset by .pathFilmCard's padding. */
+	top: calc(8px + var(--corner-chip-inset));
+	right: calc(8px + var(--corner-chip-inset));
 }
 
 .pathFilmPoster {
