@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useGridWatchedToggle } from '@/lib/hooks/useGridWatchedToggle';
+import { useGridWatchStatus } from '@/lib/hooks/useGridWatchStatus';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import type { RecommendedFilm } from '@/lib/suggestions/types';
 import {
@@ -28,8 +28,8 @@ import WatchlistSuggestions from './WatchlistSuggestions';
 // but stays in the row (and out of the seeds) until the next page load —
 // see session-added.ts.
 export default function SmallWatchlistHome() {
-	const { watchlist, markWatched, markUnwatched, watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const { pendingWatchedIds, handleToggleWatched } = useGridWatchedToggle(watchlist, markWatched, markUnwatched);
+	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
+	const { pendingWatchedIds, changeStatus } = useGridWatchStatus(setWatchStatus);
 	const { seeds, suggestions } = useWatchlistSuggestions(useWithoutSessionAdded(watchlist), true);
 
 	// Includes pending-watched films, so the count always matches the grid.
@@ -41,15 +41,9 @@ export default function SmallWatchlistHome() {
 	);
 
 	const handleSuggestionStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
-		// The eye on an added suggestion: the same flip as the grid's own, so
-		// a film marked watched here stays in the grid (dimmed) too.
-		if (watchStatus(film.id) !== undefined && next !== undefined) {
-			handleToggleWatched(film.id);
-			return;
-		}
 		if (next === undefined) unmarkSessionAdded(film.id);
 		else markSessionAdded(film.id);
-		setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
+		changeStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
 	};
 
 	return (
@@ -61,7 +55,10 @@ export default function SmallWatchlistHome() {
 					: `${queue.length} unwatched film${queue.length === 1 ? '' : 's'}`}
 			/>
 			{queue.length > 0 && (
-				<WatchlistGrid entries={queue} onToggleWatched={handleToggleWatched} />
+				<WatchlistGrid
+					entries={queue}
+					onStatusChange={(entry, next) => changeStatus(entry.filmId, next, () => entry)}
+				/>
 			)}
 			<WatchlistSuggestions
 				seeds={seeds}
