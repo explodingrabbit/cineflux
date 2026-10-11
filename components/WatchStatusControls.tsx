@@ -61,9 +61,7 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 				{isListed && (
 					<button
 						type="button"
-						className={styles.button}
-						data-active={isWatched || undefined}
-						data-kind="eye"
+						className={`${styles.button} ${isWatched ? styles.watched : styles.idle}`}
 						aria-label={eyeAction.label(title)}
 						title={eyeAction.tooltip}
 						onClick={handle(isWatched ? 'toWatch' : 'watched')}
@@ -74,9 +72,7 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 				{variant === 'full' && (
 					<button
 						type="button"
-						className={styles.button}
-						data-active={isListed || undefined}
-						data-kind="bookmark"
+						className={`${styles.button} ${isListed ? styles.listed : styles.idle}`}
 						aria-label={bookmarkAction.label(title)}
 						title={bookmarkAction.tooltip}
 						onClick={handle(isListed ? undefined : 'toWatch')}

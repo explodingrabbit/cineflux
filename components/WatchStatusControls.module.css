@@ -1,15 +1,12 @@
 /* A zero-size box on the poster's own top-right corner. The badge and the
    buttons each sit --corner-chip-inset in from it, the same way
    WatchStatusBadge does inside FilmPoster, so swapping one for the other
-   doesn't move anything. */
+   doesn't move anything. Composes the chip's own sizing since these
+   controls often live outside FilmPoster's wrapper (beside the poster, in a
+   card — see FilmGridCard), where the card is the container it scales
+   against; the poster fills the card's full content width, so it matches. */
 .controls {
-	/* Same formula as FilmPoster.module.css's own .wrapper, redefined here
-	   because these controls often live outside that wrapper (beside the
-	   poster, in a card — see FilmGridCard): cqw resolves against the
-	   nearest `container-type: inline-size` ancestor, which the card is
-	   then, and the poster fills its full content width. */
-	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
-	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
+	composes: chipScale from './WatchStatusBadge.module.css';
 	position: absolute;
 	top: var(--poster-controls-offset, 0px);
 	right: var(--poster-controls-offset, 0px);
@@ -47,39 +44,30 @@
 	opacity: 0;
 }
 
-/* WatchStatusBadge's own chip, as a button: an action not yet taken is
-   outlined; a state that's on is drawn exactly like the badge for it. */
+/* WatchStatusBadge's own chip, as a button. Its look comes from exactly one
+   of the classes below, never layered over another, so none of them need
+   to out-rank the badge's own colors they compose. */
 .button {
-	width: var(--corner-chip-size);
-	height: var(--corner-chip-size);
+	composes: chipShape from './WatchStatusBadge.module.css';
 	box-sizing: border-box;
 	padding: 0;
-	border-radius: calc(var(--corner-chip-size) * 0.28);
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	border: 1.5px solid transparent;
 	cursor: pointer;
-	border: 1.5px solid var(--color-ink-100);
-	background: rgba(11, 11, 11, 0.6);
-	color: var(--color-ink-100);
 	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.button svg {
-	width: calc(var(--corner-chip-size) * 0.65);
-	height: calc(var(--corner-chip-size) * 0.65);
+/* An action not yet taken. */
+.idle {
+	border-color: var(--color-ink-100);
+	background: rgba(11, 11, 11, 0.6);
+	color: var(--color-ink-100);
 }
 
-/* Same colors as WatchStatusBadge's .chipToWatch. */
-.button[data-kind='bookmark'][data-active] {
-	border-color: transparent;
-	background: var(--color-accent);
-	color: var(--color-on-accent);
+/* A state that's on — drawn exactly like the badge for it. */
+.listed {
+	composes: chipToWatch from './WatchStatusBadge.module.css';
 }
 
-/* Same colors as WatchStatusBadge's .chipWatched. */
-.button[data-kind='eye'][data-active] {
-	border-color: transparent;
-	background: rgba(12, 11, 10, 0.9);
-	color: #d9d4cd;
+.watched {
+	composes: chipWatched from './WatchStatusBadge.module.css';
 }

@@ -1,19 +1,11 @@
 .wrapper {
+	/* --corner-chip-size/-inset, for the WatchStatusBadge pinned to this
+	   poster's corner. */
+	composes: chipScale from './WatchStatusBadge.module.css';
 	position: relative;
 	display: flex;
 	overflow: hidden;
 	container-type: inline-size;
-	/* Sizing for the watched/to-watch chip (WatchStatusBadge) pinned to this
-	   poster's corner, so it scales with the poster's own width.
-	   Reference is mockup 6b's own "card" context: a ~111px-wide poster,
-	   26px chip, 8px inset. The floor reproduces 6b's own "rail" numbers
-	   (38px poster -> 17px chip, 5px inset) so it doesn't shrink into
-	   illegibility on the smallest thumbnails; the ceiling caps it at that
-	   same "card" size (the 200-300px suggestion-grid/hero posters). cqw
-	   resolves against this wrapper's own inline size (container-type
-	   above), not the viewport. */
-	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
-	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
 }
 
 .image {
