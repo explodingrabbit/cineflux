@@ -132,6 +132,77 @@ export default function FilmSearchPanel({
 		};
 	}, [query]);
 
+	const resultsList = (
+		<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
+			{matchedHistory.length > 0 && (
+				<div className={styles.resultSection}>
+					<span className={styles.sectionLabel}>Recently viewed</span>
+					<ul className={styles.resultList}>
+						{matchedHistory.map(entry => (
+							<FilmRow
+								key={entry.id}
+								href={buildFilmPath(entry.id, entry.title ?? '')}
+								title={entry.title}
+								posterPath={entry.poster_path}
+								year={entry.release_date?.slice(0, 4)}
+								status={watchStatus(entry.id)}
+								onClick={() => dialogRef.current?.close()}
+							/>
+						))}
+					</ul>
+				</div>
+			)}
+			{popularFilms.length > 0 && (
+				<div className={styles.resultSection}>
+					<span className={styles.sectionLabel}>Popular films</span>
+					<ul className={styles.resultList}>
+						{popularFilms.map(movie => (
+							<FilmRow
+								key={movie.id}
+								href={buildFilmPath(movie.id, movie.title ?? '')}
+								title={movie.title ?? ''}
+								posterPath={movie.poster_path}
+								year={movie.release_date?.slice(0, 4)}
+								status={watchStatus(movie.id)}
+								onClick={() => dialogRef.current?.close()}
+							/>
+						))}
+					</ul>
+				</div>
+			)}
+			{trimmedQuery && (
+				<div className={styles.resultSection}>
+					<span className={styles.sectionLabel}>Search results</span>
+					{loading && (
+						<p className={styles.status} aria-live="polite">
+							<Spinner />
+							<span className={styles.srOnly}>Searching…</span>
+						</p>
+					)}
+					{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
+					{!loading && !error && dedupedResults.length === 0 && (
+						<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
+					)}
+					{!loading && !error && dedupedResults.length > 0 && (
+						<ul className={styles.resultList}>
+							{dedupedResults.map(movie => (
+								<FilmRow
+									key={movie.id}
+									href={buildFilmPath(movie.id, movie.title ?? '')}
+									title={movie.title ?? ''}
+									posterPath={movie.poster_path}
+									year={movie.release_date?.slice(0, 4)}
+									status={watchStatus(movie.id)}
+									onClick={() => dialogRef.current?.close()}
+								/>
+							))}
+						</ul>
+					)}
+				</div>
+			)}
+		</div>
+	);
+
 	const body = (
 		<>
 			<div className={styles.inputWrapper}>
@@ -158,76 +229,9 @@ export default function FilmSearchPanel({
 					</button>
 				)}
 			</div>
-			{(isModal || isListOpen) && (
-				<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
-					{matchedHistory.length > 0 && (
-						<div className={styles.resultSection}>
-							<span className={styles.sectionLabel}>Recently viewed</span>
-							<ul className={styles.resultList}>
-								{matchedHistory.map(entry => (
-									<FilmRow
-										key={entry.id}
-										href={buildFilmPath(entry.id, entry.title ?? '')}
-										title={entry.title}
-										posterPath={entry.poster_path}
-										year={entry.release_date?.slice(0, 4)}
-										status={watchStatus(entry.id)}
-										onClick={() => dialogRef.current?.close()}
-									/>
-								))}
-							</ul>
-						</div>
-					)}
-					{popularFilms.length > 0 && (
-						<div className={styles.resultSection}>
-							<span className={styles.sectionLabel}>Popular films</span>
-							<ul className={styles.resultList}>
-								{popularFilms.map(movie => (
-									<FilmRow
-										key={movie.id}
-										href={buildFilmPath(movie.id, movie.title ?? '')}
-										title={movie.title ?? ''}
-										posterPath={movie.poster_path}
-										year={movie.release_date?.slice(0, 4)}
-										status={watchStatus(movie.id)}
-										onClick={() => dialogRef.current?.close()}
-									/>
-								))}
-							</ul>
-						</div>
-					)}
-					{trimmedQuery && (
-						<div className={styles.resultSection}>
-							<span className={styles.sectionLabel}>Search results</span>
-							{loading && (
-								<p className={styles.status} aria-live="polite">
-									<Spinner />
-									<span className={styles.srOnly}>Searching…</span>
-								</p>
-							)}
-							{!loading && error && <p className={styles.statusError}>Error: {error}</p>}
-							{!loading && !error && dedupedResults.length === 0 && (
-								<p className={styles.status}>No films found for &ldquo;{query}&rdquo;</p>
-							)}
-							{!loading && !error && dedupedResults.length > 0 && (
-								<ul className={styles.resultList}>
-									{dedupedResults.map(movie => (
-										<FilmRow
-											key={movie.id}
-											href={buildFilmPath(movie.id, movie.title ?? '')}
-											title={movie.title ?? ''}
-											posterPath={movie.poster_path}
-											year={movie.release_date?.slice(0, 4)}
-											status={watchStatus(movie.id)}
-											onClick={() => dialogRef.current?.close()}
-										/>
-									))}
-								</ul>
-							)}
-						</div>
-					)}
-				</div>
-			)}
+			{isModal
+				? resultsList
+				: isListOpen && <div className={styles.resultsOverlay}>{resultsList}</div>}
 		</>
 	);
 

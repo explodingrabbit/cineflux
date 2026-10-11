@@ -1,10 +1,8 @@
+/* Just the field on the page — its list floats below it in
+   .resultsOverlay rather than sharing a card with it. */
 .inlinePanel {
 	position: relative;
 	margin: 0 auto;
-	background: var(--color-ink-850);
-	border: 1px solid var(--color-ink-700);
-	border-radius: var(--radius-md);
-	padding: 1rem;
 	color: var(--color-ink-100);
 	width: 100%;
 	max-width: 800px;
@@ -72,8 +70,8 @@
 	   the content keeps the same visual inset. Bottom bleeds too — unlike
 	   WatchlistPanel's scroll regions, this is the last element in the
 	   panel, with no footer bar after it to absorb the panel's own bottom
-	   padding. Same values work for both the modal (.panel) and inline
-	   (.inlinePanel) parents — both pad 1rem. */
+	   padding. Sized for the modal's .panel (1rem padding) — the inline
+	   variant's .resultsOverlay resets the bleed. */
 	margin: 0.75rem -1rem -1rem;
 	padding-inline: 0.5rem;
 	padding-block: 0 1rem;
@@ -103,6 +101,37 @@
 
 	&:empty {
 		display: none;
+	}
+}
+
+/* The inline variant's floating card around .results. A separate box
+   because .results' edge-fade mask would also fade this card's border and
+   clip its shadow. Same popover treatment as SortMenu's .menu, and the same
+   z-index, so it stays under the sticky FilmHeaderBar (10). */
+.resultsOverlay {
+	position: absolute;
+	top: calc(100% + 0.625rem);
+	inset-inline: 0;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background: var(--color-ink-850);
+	border: 1px solid var(--color-ink-700);
+	border-radius: var(--radius-md);
+	box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+
+	/* Nothing to list (e.g. popular films still loading) — no empty card. */
+	&:has(> .results:empty) {
+		display: none;
+	}
+
+	/* Drops the modal's edge bleed; the card's own edges are the edges here.
+	   Capped so it fits above a phone's on-screen keyboard. */
+	> .results {
+		margin: 0;
+		padding-block: 0.75rem;
+		max-height: min(28rem, 60dvh);
 	}
 }
 
