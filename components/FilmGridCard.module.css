@@ -1,16 +1,6 @@
+/* On top of PosterCard's own .card. */
 .card {
-	/* Positioning context for .cardLink and the WatchStatusControls — both now
-	   siblings of the visible content, not ancestors/descendants of each
-	   other, since a button nested inside an <a> is invalid HTML. */
-	position: relative;
-	display: flex;
-	flex-direction: column;
 	gap: 0.5rem;
-	padding: 0.5rem;
-	border-radius: var(--radius-md);
-	border: 1px solid transparent;
-	color: var(--color-ink-100);
-	min-width: 0;
 	transition: background 0.15s ease, border-color 0.15s ease;
 	/* Skips layout/paint for cards scrolled off screen — meaningful now that
 	   WatchlistResultsSection renders the whole matched list at once rather
@@ -19,34 +9,6 @@
 	   least once, only falling back to the 380px estimate before that. */
 	content-visibility: auto;
 	contain-intrinsic-height: auto 380px;
-	/* The WatchStatusControls size themselves against their nearest
-	   container, and they live outside FilmPoster's own .wrapper (see
-	   above) — so this card is that container instead. The poster fills its
-	   full content width, so the result matches. The offset moves them in
-	   from this card's padding edge onto the poster's own corner. */
-	container-type: inline-size;
-	--poster-controls-offset: 0.5rem;
-}
-
-/* Keyboard focus only (same as WatchStatusControls' own reveal) — a
-   clicked control keeps focus after the pointer leaves, which would
-   otherwise leave the card highlighted. */
-.card:hover,
-.card:has(:focus-visible) {
-	background: var(--color-ink-800);
-	border-color: var(--color-ink-700);
-}
-
-.cardLink {
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-}
-
-.poster {
-	width: 100%;
-	aspect-ratio: 2 / 3;
-	border-radius: var(--radius-sm);
 }
 
 .title {

@@ -1,53 +1,18 @@
+/* On top of PosterCard's own .card. */
 .pathFilmCard {
-	/* Positioning context for the WatchStatusControls, which sit beside
-	   .pathFilmLink rather than inside it (see PathFilmCard). */
-	position: relative;
-	background: transparent;
-	border-radius: var(--radius-md);
-	border: 1px solid transparent;
+	gap: 12px;
 	transition: all 0.2s ease;
 	flex-shrink: 0;
 	width: 216px;
-	padding: 8px;
 	anchor-name: var(--card-anchor);
-	/* Sizing container and corner offset for the WatchStatusControls — same
-	   reasoning as FilmGridCard.module.css's own .card. */
-	container-type: inline-size;
-	--poster-controls-offset: 8px;
 }
 
 .pathFilmCard:hover,
 .pathFilmCard:has(:focus-visible) {
-	background: var(--color-ink-800);
-	border-color: var(--color-ink-700);
 	transform: translateY(-3px);
 }
 
-.pathFilmLink {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	/* Stretched back over .pathFilmCard's own padding, so the whole
-	   highlighted card stays clickable as it was when the card itself was
-	   the link. */
-	margin: -8px;
-	padding: 8px;
-	border-radius: inherit;
-	outline: none;
-}
-
-/* The focus ring the whole card had back when it was the link itself —
-   drawn on the card rather than the link, which no longer spans its
-   padding. */
-.pathFilmCard:has(.pathFilmLink:focus-visible) {
-	outline-style: auto;
-}
-
 .pathFilmPoster {
-	width: 100%;
-	aspect-ratio: 2 / 3;
-	flex-shrink: 0;
-	border-radius: var(--radius-sm);
 	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
 }
 

@@ -1,10 +1,8 @@
 import { useId, type CSSProperties } from 'react';
-import Link from 'next/link';
 import type { SuggestionFilm } from '@/lib/suggestions/types';
 import { buildFilmPath } from '@/lib/film-routes';
 import type { WatchStatus } from '@/lib/watchlist';
-import FilmPoster from './FilmPoster';
-import WatchStatusControls from './WatchStatusControls';
+import PosterCard from './PosterCard';
 import styles from './PathFilmCard.module.css';
 
 export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change
@@ -22,16 +20,22 @@ type PathFilmCardProps = {
 
 type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
 
-// The link and the watch-status controls are siblings inside the card, not
-// one nested in the other — a button inside an <a> is invalid HTML. Hover
-// and focus handlers sit on the card itself (focus events bubble in React),
-// so the reason panel shows for either.
+// A PosterCard with the film's title and year under the poster. Hover and
+// focus handlers sit on the card itself (focus events bubble in React), so
+// the reason panel shows for the card's link and its watch-status controls
+// alike.
 export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }: PathFilmCardProps) => {
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
 
 	return (
-		<div
+		<PosterCard
+			href={buildFilmPath(film.id, film.title)}
+			title={film.title}
+			posterPath={film.poster_path || null}
+			posterClassName={styles.pathFilmPoster}
+			status={status}
+			onStatusChange={onStatusChange}
 			className={styles.pathFilmCard}
 			style={cardStyle}
 			onMouseEnter={() => onHighlightChange({ anchorName, reason: film.reason })}
@@ -39,27 +43,10 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 			onFocus={() => onHighlightChange({ anchorName, reason: film.reason })}
 			onBlur={() => onHighlightChange(null)}
 		>
-			<Link href={buildFilmPath(film.id, film.title)} className={styles.pathFilmLink}>
-				<FilmPoster
-					posterPath={film.poster_path || null}
-					alt={film.title}
-					width={200}
-					height={300}
-					posterSize={342}
-					dimmed={status === 'watched'}
-					className={styles.pathFilmPoster}
-				/>
-				<div className={styles.pathFilmInfo}>
-					<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-					<span className={styles.pathFilmYear}>{film.release_year}</span>
-				</div>
-			</Link>
-			<WatchStatusControls
-				status={status}
-				variant="full"
-				title={film.title}
-				onChange={onStatusChange}
-			/>
-		</div>
+			<div className={styles.pathFilmInfo}>
+				<h4 className={styles.pathFilmTitle}>{film.title}</h4>
+				<span className={styles.pathFilmYear}>{film.release_year}</span>
+			</div>
+		</PosterCard>
 	);
 };

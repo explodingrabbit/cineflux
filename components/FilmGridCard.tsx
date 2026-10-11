@@ -1,12 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
-import FilmPoster from './FilmPoster';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
-import WatchStatusControls, { type WatchStatusControlsVariant } from './WatchStatusControls';
+import PosterCard from './PosterCard';
+import type { WatchStatusControlsVariant } from './WatchStatusControls';
 import styles from './FilmGridCard.module.css';
 
 type FilmGridCardProps = {
@@ -24,8 +23,7 @@ type FilmGridCardProps = {
 	// Skips lazy-loading and preloads the poster instead, since it's already
 	// on screen at first paint rather than scrolled to.
 	priority?: boolean;
-	// Undefined = not on the watchlist. Shown through WatchStatusControls
-	// over the poster's corner, rendered only when onStatusChange is given.
+	// See PosterCard.
 	status?: WatchStatus;
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
@@ -37,9 +35,8 @@ const POSTER_SIZES = '(max-width: 640px) 45vw, (max-width: 1024px) 23vw, 180px';
 
 // Poster-first grid card: poster, title, "year · runtime", then a row of
 // mood-tag chips — the shape FilmRow (a list row) and PathFilmCard (poster +
-// title/year only, no tags) don't cover between them. Reuses the same
-// pieces both of those already reuse (FilmPoster, Tag/MoodTag) rather than
-// duplicating their markup.
+// title/year only, no tags) don't cover between them. A PosterCard, like
+// PathFilmCard, with this card's own content under the poster.
 export default function FilmGridCard({
 	href,
 	posterPath,
@@ -51,42 +48,28 @@ export default function FilmGridCard({
 	onClick,
 	priority,
 	status,
-	statusVariant = 'full',
+	statusVariant,
 	onStatusChange,
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
 
 	return (
-		<div className={styles.card}>
-			<FilmPoster
-				posterPath={posterPath}
-				alt={title}
-				width={200}
-				height={300}
-				posterSize={342}
-				dimmed={status === 'watched'}
-				className={styles.poster}
-				sizes={POSTER_SIZES}
-				priority={priority}
-			/>
+		<PosterCard
+			href={href}
+			title={title}
+			posterPath={posterPath}
+			posterSizes={POSTER_SIZES}
+			priority={priority}
+			onClick={onClick}
+			status={status}
+			statusVariant={statusVariant}
+			onStatusChange={onStatusChange}
+			className={styles.card}
+		>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
 			<FilmRowTags tags={tags} className={styles.tags} />
 			{caption && <span className={styles.caption}>{caption}</span>}
-			{/* Covers the whole card (painted on top of the content above, since
-			    it comes later in the DOM) so the card stays clickable everywhere
-			    except the WatchStatusControls below, painted on top of THIS in
-			    turn. A sibling, not an ancestor, of that button: a button nested
-			    inside an <a> is invalid HTML. */}
-			<Link href={href} className={styles.cardLink} aria-label={title} onClick={onClick} />
-			{onStatusChange && (
-				<WatchStatusControls
-					status={status}
-					variant={statusVariant}
-					title={title}
-					onChange={onStatusChange}
-				/>
-			)}
-		</div>
+		</PosterCard>
 	);
 }
