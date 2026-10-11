@@ -8,7 +8,9 @@ import {
 	clearWatchlist,
 	flattenWatchProviders,
 	getWatchlist,
+	getWatchlistRecords,
 	isProvidersStale,
+	mergeIntoWatchlist,
 	replaceWatchlist,
 	setFilmTone,
 	setFilmGenres,
@@ -18,6 +20,7 @@ import {
 	type FilmTone,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
+import { isLive } from './merge';
 
 // Registered once at module load, not inside a component — this module is
 // always loaded (useSyncedWatchlist is used by the root-mounted
@@ -79,7 +82,7 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		const res = await authFetch('/api/watchlist/sync', accessToken, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ entries: getWatchlist() }),
+			body: JSON.stringify({ entries: getWatchlistRecords() }),
 		});
 		if (!res.ok) {
 			syncedAccessToken = undefined;
@@ -90,15 +93,15 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		if (Array.isArray(data.entries)) {
 			// This request's own snapshot of the local watchlist (sent in the
 			// body above) was taken before this async round trip — an
-			// addToWatchlistRemote PUT for a film added around the same time
+			// putWatchlistEntryRemote PUT for a film added around the same time
 			// can land its tone or genres into the local store after that
 			// snapshot but before this response does. Without this, replacing
 			// the whole store with a response that predates that value would
 			// erase it, even though it's already sitting in local storage
 			// right now.
-			const currentTones = new Map(getWatchlist().map(entry => [entry.filmId, entry.tone]));
-			const currentGenres = new Map(getWatchlist().map(entry => [entry.filmId, entry.genres]));
-			const currentRuntimes = new Map(getWatchlist().map(entry => [entry.filmId, entry.runtime]));
+			const currentTones = new Map(getWatchlistRecords().map(entry => [entry.filmId, entry.tone]));
+			const currentGenres = new Map(getWatchlistRecords().map(entry => [entry.filmId, entry.genres]));
+			const currentRuntimes = new Map(getWatchlistRecords().map(entry => [entry.filmId, entry.runtime]));
 			replaceWatchlist(data.entries.map(entry => {
 				const tone = entry.tone ?? currentTones.get(entry.filmId);
 				const genres = entry.genres ?? currentGenres.get(entry.filmId);
@@ -115,8 +118,8 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 	}
 }
 
-// addToWatchlistRemote is reused for add/markWatched/markUnwatched, and
-// removeFromWatchlistRemote is its own DELETE — all writes to the same row.
+// putWatchlistEntryRemote is used for every write — add, remove,
+// markWatched/markUnwatched, and the provider refresh — all to the same row.
 // The PUT route reads the row's existing tone once, then writes; if two of
 // these overlap for the same filmId (e.g. "Mark as watched" clicked right
 // after "Add to watchlist", before its tone-scoring round trip lands), both
@@ -139,10 +142,11 @@ function serializedByFilmId(filmId: number, run: () => Promise<void>): Promise<v
 // local mutation has already happened by the time these are called, so a
 // failed request here just means the account copy is stale until the next
 // successful call — never something to surface to the user or retry inline.
-// Also used to push a watched/unwatched change: the PUT fully overwrites the
-// remote item, so re-sending the entry's current watchedAt (present or not)
-// is enough — no separate endpoint needed for that.
-export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
+// Every write sends the whole record — watchedAt present or not, removedAt
+// for a removal — and the PUT route resolves it against the stored row (see
+// resolveEntryWrite in ./merge.ts), so no separate endpoint is needed for
+// watched state or removal.
+export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
 	return serializedByFilmId(entry.filmId, async () => {
 		try {
 			const res = await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
@@ -154,6 +158,8 @@ export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry)
 					posterPath: entry.posterPath,
 					addedAt: entry.addedAt,
 					...(entry.watchedAt ? { watchedAt: entry.watchedAt } : {}),
+					...(entry.lastAddedAt ? { lastAddedAt: entry.lastAddedAt } : {}),
+					...(entry.removedAt ? { removedAt: entry.removedAt } : {}),
 					// Unlike tone/genres/runtime, providers are resolved client-side
 					// (TMDB's watch-providers data is region-specific, and the
 					// region itself only ever resolves in the browser — see
@@ -174,7 +180,11 @@ export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry)
 			// immediate path for any of them to reach the local copy, rather
 			// than waiting on a later sign-in sync (see mergeEntries in
 			// ./merge.ts for that path).
-			const data: { tone?: FilmTone; genres?: string[]; runtime?: number } = await res.json();
+			const data: { tone?: FilmTone; genres?: string[]; runtime?: number; entry?: WatchlistEntry } = await res.json();
+			// The write lost to a removal made on another device that this one
+			// hasn't synced yet — adopt it, so the film leaves this device's
+			// list now rather than at the next sign-in.
+			if (data.entry && !isLive(data.entry)) mergeIntoWatchlist(data.entry);
 			if (data.tone) setFilmTone(entry.filmId, data.tone);
 			if (data.genres) setFilmGenres(entry.filmId, data.genres);
 			if (typeof data.runtime === 'number') setFilmRuntime(entry.filmId, data.runtime);
@@ -189,7 +199,7 @@ export function addToWatchlistRemote(accessToken: string, entry: WatchlistEntry)
 // resolved (tone is the slowest of that page's fetches, being OpenAI-backed).
 // Hits the same shared, cached /api/film/[id]/tone route the film page uses,
 // so this is a cheap cache read in the common case, not a fresh OpenAI call —
-// fail-open and fire-and-forget like addToWatchlistRemote above, reusing the
+// fail-open and fire-and-forget like putWatchlistEntryRemote above, reusing the
 // same per-filmId dedup so a rapid re-add can't race itself.
 export function backfillWatchlistToneIfMissing(entry: WatchlistEntry): Promise<void> {
 	if (entry.tone) return Promise.resolve();
@@ -246,12 +256,12 @@ export async function refreshNextStaleWatchlistProvider(
 		setFilmProviders(stale.filmId, flattenWatchProviders(data), region, fetchedAt);
 
 		// Push straight to the account copy too, same immediate-round-trip
-		// reasoning as addToWatchlistRemote's own tone/genres/runtime adoption
+		// reasoning as putWatchlistEntryRemote's own tone/genres/runtime adoption
 		// — otherwise this device's fresh snapshot only reaches the account on
 		// the next unrelated write to this film.
 		if (accessToken) {
 			const updated = getWatchlist().find(e => e.filmId === stale.filmId);
-			if (updated) await addToWatchlistRemote(accessToken, updated);
+			if (updated) await putWatchlistEntryRemote(accessToken, updated);
 		}
 	} catch {
 		// offline / request failed — fail open like the rest of this module,
@@ -305,16 +315,6 @@ export function useWatchlistProviderRefresh(enabled: boolean, region: string): v
 	}, [enabled, region]);
 }
 
-export function removeFromWatchlistRemote(accessToken: string, filmId: number): Promise<void> {
-	return serializedByFilmId(filmId, async () => {
-		try {
-			await authFetch(`/api/watchlist/${filmId}`, accessToken, { method: 'DELETE' });
-		} catch {
-			// see syncWatchlistOnSignIn
-		}
-	});
-}
-
 // Composes the local watchlist store with remote sync so callers can mutate
 // the watchlist without knowing whether the user is signed in — signed-out
 // callers just get the local-only behavior of useWatchlist().
@@ -346,32 +346,32 @@ export function useSyncedWatchlist() {
 	const isLoading = auth.isLoading || isSyncing;
 
 	const addToWatchlist = useCallback((entry: WatchlistEntry) => {
-		addLocal(entry);
+		const added = addLocal(entry);
 		if (auth.isAuthenticated && auth.user?.access_token) {
-			addToWatchlistRemote(auth.user.access_token, entry);
+			putWatchlistEntryRemote(auth.user.access_token, added);
 		} else {
-			backfillWatchlistToneIfMissing(entry);
+			backfillWatchlistToneIfMissing(added);
 		}
 	}, [addLocal, auth.isAuthenticated, auth.user?.access_token]);
 
 	const removeFromWatchlist = useCallback((filmId: number) => {
-		removeLocal(filmId);
-		if (auth.isAuthenticated && auth.user?.access_token) {
-			removeFromWatchlistRemote(auth.user.access_token, filmId);
+		const removed = removeLocal(filmId);
+		if (removed && auth.isAuthenticated && auth.user?.access_token) {
+			putWatchlistEntryRemote(auth.user.access_token, removed);
 		}
 	}, [removeLocal, auth.isAuthenticated, auth.user?.access_token]);
 
 	const markWatched = useCallback((filmId: number) => {
 		const updated = markWatchedLocal(filmId);
 		if (updated && auth.isAuthenticated && auth.user?.access_token) {
-			addToWatchlistRemote(auth.user.access_token, updated);
+			putWatchlistEntryRemote(auth.user.access_token, updated);
 		}
 	}, [markWatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
 
 	const markUnwatched = useCallback((filmId: number) => {
 		const updated = markUnwatchedLocal(filmId);
 		if (updated && auth.isAuthenticated && auth.user?.access_token) {
-			addToWatchlistRemote(auth.user.access_token, updated);
+			putWatchlistEntryRemote(auth.user.access_token, updated);
 		}
 	}, [markUnwatchedLocal, auth.isAuthenticated, auth.user?.access_token]);
 

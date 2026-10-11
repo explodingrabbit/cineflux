@@ -3,6 +3,8 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import {
 	useWatchlist,
 	getWatchlist,
+	getWatchlistRecords,
+	mergeIntoWatchlist,
 	isInWatchlist,
 	isWatched,
 	addToWatchlist,
@@ -82,6 +84,111 @@ describe('watchlist', () => {
 		removeFromWatchlist(999);
 
 		expect(getWatchlist().map(e => e.filmId)).toEqual([1]);
+	});
+
+	describe('removal tombstones', () => {
+		const tone: FilmTone = { energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, logic: 0, confidence: 'high' };
+
+		it('removeFromWatchlist keeps the record as a tombstone, persisted, but hidden from the watchlist', () => {
+			addToWatchlist(entry(1));
+
+			const removed = removeFromWatchlist(1);
+
+			expect(removed?.removedAt).toBeTruthy();
+			expect(removed?.addedAt).toBe('2026-01-01T00:00:00.000Z');
+			expect(getWatchlist()).toEqual([]);
+			expect(getWatchlistRecords()).toEqual([removed]);
+			expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).toEqual([removed]);
+		});
+
+		it('removeFromWatchlist returns null and does nothing for a film that is already removed', () => {
+			addToWatchlist(entry(1));
+			const removed = removeFromWatchlist(1);
+
+			expect(removeFromWatchlist(1)).toBeNull();
+			expect(getWatchlistRecords()).toEqual([removed]);
+		});
+
+		it('the hook never exposes tombstones, including from storage', () => {
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify([
+				entry(1),
+				entry(2, { removedAt: '2026-02-01T00:00:00.000Z' }),
+			]));
+
+			const { result } = renderHook(() => useWatchlist());
+
+			expect(result.current.watchlist.map(e => e.filmId)).toEqual([1]);
+			expect(result.current.isInWatchlist(2)).toBe(false);
+		});
+
+		it('re-adding a removed film starts it unwatched, keeps removedAt and its tone, and takes the new addedAt', () => {
+			addToWatchlist(entry(1, { tone }));
+			markWatched(1);
+			const removed = removeFromWatchlist(1)!;
+
+			const readded = addToWatchlist(entry(1, { addedAt: '2099-01-01T00:00:00.000Z', title: 'Fresh title' }));
+
+			expect(readded).toEqual({ ...entry(1, { tone }), addedAt: '2099-01-01T00:00:00.000Z', title: 'Fresh title', removedAt: removed.removedAt });
+			expect(getWatchlist()).toEqual([readded]);
+			expect(isWatched(1)).toBe(false);
+		});
+
+		it('re-adding drops a stale lastAddedAt along with watchedAt', () => {
+			replaceWatchlist([entry(1, { lastAddedAt: '2026-01-05T00:00:00.000Z', removedAt: '2026-01-10T00:00:00.000Z' })]);
+
+			const readded = addToWatchlist(entry(1, { addedAt: '2026-02-01T00:00:00.000Z' }));
+
+			expect('lastAddedAt' in readded).toBe(false);
+		});
+
+		it('addToWatchlist returns the stored record unchanged when the film is already live', () => {
+			const stored = addToWatchlist(entry(1, { tone }));
+
+			expect(addToWatchlist(entry(1, { title: 'Other' }))).toBe(stored);
+		});
+
+		it('markWatched is a no-op on a removed film', () => {
+			addToWatchlist(entry(1));
+			removeFromWatchlist(1);
+
+			expect(markWatched(1)).toBeNull();
+			expect(getWatchlistRecords()[0].watchedAt).toBeUndefined();
+		});
+
+		it('replaceWatchlist keeps tombstones in storage but out of the watchlist', () => {
+			const tombstone = entry(2, { removedAt: '2026-02-01T00:00:00.000Z' });
+
+			replaceWatchlist([entry(1), tombstone]);
+
+			expect(getWatchlist()).toEqual([entry(1)]);
+			expect(getWatchlistRecords()).toEqual([entry(1), tombstone]);
+		});
+
+		it('clearWatchlist drops tombstones too', () => {
+			addToWatchlist(entry(1));
+			removeFromWatchlist(1);
+
+			clearWatchlist();
+
+			expect(getWatchlistRecords()).toEqual([]);
+		});
+
+		it('mergeIntoWatchlist applies a newer remote removal to a live local entry', () => {
+			addToWatchlist(entry(1, { watchedAt: '2026-01-05T00:00:00.000Z' }));
+
+			mergeIntoWatchlist(entry(1, { removedAt: '2026-02-01T00:00:00.000Z' }));
+
+			expect(getWatchlist()).toEqual([]);
+			expect(getWatchlistRecords()[0].removedAt).toBe('2026-02-01T00:00:00.000Z');
+		});
+
+		it('mergeIntoWatchlist does not undo a local re-add made after the remote removal', () => {
+			replaceWatchlist([entry(1, { addedAt: '2026-03-01T00:00:00.000Z', removedAt: '2026-01-15T00:00:00.000Z' })]);
+
+			mergeIntoWatchlist(entry(1, { removedAt: '2026-02-01T00:00:00.000Z' }));
+
+			expect(getWatchlist()).toHaveLength(1);
+		});
 	});
 
 	it('isInWatchlist reflects add/remove', () => {

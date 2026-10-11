@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GetCommand, QueryCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
-import { getWatchlistEntry, queryWatchlistEntries, putWatchlistEntry, deleteWatchlistEntry, toItem, fromItem } from './db';
+import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { getWatchlistEntry, queryWatchlistEntries, putWatchlistEntry, writeResolvedWatchlistEntry, toItem, fromItem } from './db';
 import type { WatchlistEntry, FilmTone } from './index';
 
 const fakeClient = () => ({ send: vi.fn() });
@@ -90,6 +90,7 @@ describe('watchlist/db', () => {
 		const command = client.send.mock.calls[0][0];
 		expect(command).toBeInstanceOf(GetCommand);
 		expect(command.input.Key).toEqual({ userId: 'user-1', filmId: '27205' });
+		expect(command.input.ConsistentRead).toBe(true);
 	});
 
 	it('getWatchlistEntry returns null when Item is undefined', async () => {
@@ -181,7 +182,7 @@ describe('watchlist/db', () => {
 		const command = client.send.mock.calls[0][0];
 		expect(command.input.Item).toBeUndefined();
 		expect(command.input.UpdateExpression).toBe(
-			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt REMOVE #watchedAt'
+			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt REMOVE #watchedAt, #lastAddedAt'
 		);
 		expect(command.input.ExpressionAttributeNames).toEqual({
 			'#title': 'title',
@@ -189,7 +190,9 @@ describe('watchlist/db', () => {
 			'#posterPath': 'posterPath',
 			'#addedAt': 'addedAt',
 			'#watchedAt': 'watchedAt',
+			'#lastAddedAt': 'lastAddedAt',
 		});
+		expect(command.input.ConditionExpression).toBeUndefined();
 		expect(command.input.ExpressionAttributeValues).toEqual({
 			':title': 'Inception',
 			':year': 2010,
@@ -207,7 +210,7 @@ describe('watchlist/db', () => {
 
 		const command = client.send.mock.calls[0][0];
 		expect(command.input.UpdateExpression).toBe(
-			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt, #watchedAt = :watchedAt'
+			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt, #watchedAt = :watchedAt REMOVE #lastAddedAt'
 		);
 		expect(command.input.ExpressionAttributeValues[':watchedAt']).toBe('2026-02-01T00:00:00.000Z');
 	});
@@ -262,21 +265,135 @@ describe('watchlist/db', () => {
 		await expect(putWatchlistEntry('user-1', entry, client)).rejects.toThrow('dynamo down');
 	});
 
-	it('deleteWatchlistEntry sends a Delete keyed by userId + stringified filmId', async () => {
+	it('putWatchlistEntry never REMOVEs removedAt, so an unconditional write cannot undo a removal', async () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({});
 
-		await deleteWatchlistEntry('user-1', 27205, client);
+		await putWatchlistEntry('user-1', entry, client);
 
 		const command = client.send.mock.calls[0][0];
-		expect(command).toBeInstanceOf(DeleteCommand);
-		expect(command.input.Key).toEqual({ userId: 'user-1', filmId: '27205' });
+		expect(command.input.UpdateExpression).not.toContain('#removedAt');
 	});
 
-	it('deleteWatchlistEntry propagates a send rejection', async () => {
+	it('putWatchlistEntry SETs removedAt for a tombstone, leaving the row in place', async () => {
 		const client = fakeClient();
-		client.send.mockRejectedValue(new Error('dynamo down'));
+		client.send.mockResolvedValue({});
 
-		await expect(deleteWatchlistEntry('user-1', 27205, client)).rejects.toThrow('dynamo down');
+		await putWatchlistEntry('user-1', { ...entry, removedAt: '2026-02-01T00:00:00.000Z' }, client);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command).toBeInstanceOf(UpdateCommand);
+		expect(command.input.UpdateExpression).toContain('#removedAt = :removedAt');
+		expect(command.input.UpdateExpression).not.toMatch(/REMOVE.*#removedAt/);
+	});
+
+	it('putWatchlistEntry with expected: null only writes if there is no row yet', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+
+		await putWatchlistEntry('user-1', entry, client, null);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.ConditionExpression).toBe('attribute_not_exists(#filmId)');
+		expect(command.input.ExpressionAttributeNames['#filmId']).toBe('filmId');
+	});
+
+	it('putWatchlistEntry with an expected entry guards every lifecycle field against changing', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+		const expected = { ...entry, watchedAt: '2026-01-05T00:00:00.000Z' };
+
+		await putWatchlistEntry('user-1', { ...entry, removedAt: '2026-02-01T00:00:00.000Z' }, client, expected);
+
+		const command = client.send.mock.calls[0][0];
+		expect(command.input.ConditionExpression).toBe(
+			'#addedAt = :expected_addedAt AND #watchedAt = :expected_watchedAt'
+			+ ' AND attribute_not_exists(#lastAddedAt) AND attribute_not_exists(#removedAt)'
+		);
+		expect(command.input.ExpressionAttributeValues[':expected_addedAt']).toBe('2026-01-01T00:00:00.000Z');
+		expect(command.input.ExpressionAttributeValues[':expected_watchedAt']).toBe('2026-01-05T00:00:00.000Z');
+	});
+
+	describe('writeResolvedWatchlistEntry', () => {
+		const conflict = () => Object.assign(new Error('The conditional request failed'), { name: 'ConditionalCheckFailedException' });
+		const asItem = (e: WatchlistEntry) => toItem('user-1', e);
+
+		it('reads the row, writes the resolved entry conditionally on it, and returns it', async () => {
+			const client = fakeClient();
+			client.send
+				.mockResolvedValueOnce({ Item: asItem(entry) })
+				.mockResolvedValueOnce({});
+			const removed = { ...entry, removedAt: '2026-02-01T00:00:00.000Z' };
+
+			const result = await writeResolvedWatchlistEntry('user-1', entry.filmId, () => removed, { client });
+
+			expect(result).toEqual(removed);
+			expect(client.send.mock.calls[0][0]).toBeInstanceOf(GetCommand);
+			const write = client.send.mock.calls[1][0];
+			expect(write).toBeInstanceOf(UpdateCommand);
+			expect(write.input.ConditionExpression).toContain('#addedAt = :expected_addedAt');
+		});
+
+		it('skips the read when given the existing row', async () => {
+			const client = fakeClient();
+			client.send.mockResolvedValue({});
+
+			await writeResolvedWatchlistEntry('user-1', entry.filmId, () => entry, { client, existing: null });
+
+			expect(client.send).toHaveBeenCalledTimes(1);
+			expect(client.send.mock.calls[0][0].input.ConditionExpression).toBe('attribute_not_exists(#filmId)');
+		});
+
+		it('skips the write when the resolved entry matches the row', async () => {
+			const client = fakeClient();
+
+			const result = await writeResolvedWatchlistEntry('user-1', entry.filmId, current => ({ ...current! }), {
+				client,
+				existing: entry,
+			});
+
+			expect(client.send).not.toHaveBeenCalled();
+			expect(result).toEqual(entry);
+		});
+
+		it('re-reads and resolves against the newer row after a conditional-check conflict', async () => {
+			const client = fakeClient();
+			const newer = { ...entry, removedAt: '2026-03-01T00:00:00.000Z' };
+			client.send
+				.mockRejectedValueOnce(conflict())
+				.mockResolvedValueOnce({ Item: asItem(newer) })
+				.mockResolvedValueOnce({});
+			const resolve = vi.fn((current: WatchlistEntry | null) => ({ ...(current ?? entry), title: 'Resolved' }));
+
+			const result = await writeResolvedWatchlistEntry('user-1', entry.filmId, resolve, { client, existing: entry });
+
+			expect(resolve).toHaveBeenNthCalledWith(1, entry);
+			expect(resolve).toHaveBeenNthCalledWith(2, newer);
+			expect(result).toEqual({ ...newer, title: 'Resolved' });
+			expect(client.send.mock.calls[2][0].input.ExpressionAttributeValues[':expected_removedAt']).toBe('2026-03-01T00:00:00.000Z');
+		});
+
+		it('gives up after repeated conflicts', async () => {
+			const client = fakeClient();
+			client.send.mockImplementation(async (command: unknown) => {
+				if (command instanceof GetCommand) return { Item: asItem(entry) };
+				throw conflict();
+			});
+
+			await expect(writeResolvedWatchlistEntry('user-1', entry.filmId, () => ({ ...entry, title: 'x' }), {
+				client,
+				existing: entry,
+			})).rejects.toThrow('The conditional request failed');
+			expect(client.send.mock.calls.filter(([command]) => command instanceof UpdateCommand)).toHaveLength(5);
+		});
+
+		it('propagates a non-conflict error without retrying', async () => {
+			const client = fakeClient();
+			client.send.mockRejectedValue(new Error('dynamo down'));
+
+			await expect(writeResolvedWatchlistEntry('user-1', entry.filmId, () => entry, { client, existing: null }))
+				.rejects.toThrow('dynamo down');
+			expect(client.send).toHaveBeenCalledTimes(1);
+		});
 	});
 });
