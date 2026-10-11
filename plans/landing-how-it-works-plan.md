@@ -44,7 +44,7 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 - Each is an element-screenshot `clip` at `deviceScaleFactor: 2`, so there's no separate cropping step. It's taken from the **phone layout at 432px**: a 416×180 CSS px crop, saved as an 832×360 PNG in `public/how-it-works/`. `next/image` serves them as WebP or AVIF. Phone layouts are dense enough that a ~400px crop still reads once it's scaled to a ~324px frame. The desktop mood toggles, for example, need about 800px to show two pairs.
 - **The three captures:**
   - **`search.png`:** the landing search, focused, with "stalker" typed, showing "Search results" and *Stalker 1979* first. "stal" puts *Steel (1940)* first.
-  - **`people.png`:** Stalker's `/film/1398/people`: the theme / lineage / people pill with **by people** selected, "Director & Writer", "Andrei Tarkovsky · 6 films", and the start of the explanation. At phone width the posters start below the crop.
+  - **`paths.png`** (replaced the first `people.png`, which showed the tab pill and a director's name but none of the connected films): Stalker's `/film/1398/theme`, the "Plot · *Threshold journeys* · 4 films" path, its full explanation, then the posters and titles of *Solaris*, *The Sacrifice* and *Annihilation*. It's 416×447 CSS px (832×894), captured with the pointer-only scroll arrows and Next's dev badge hidden. `HowItWorks` crops it at 640 image px, so it stops partway down the posters, and its frame is taller than the other two: about 250px in the sidebar.
   - **`mood.png`:** the phone filter sheet's "Mood" toggles, with *Slow burn* and *Bleak* selected. The watchlist behind it was seeded with 10 bleak, slow-burn films (Stalker, Solaris, Come and See, The Road, …), with their real tones backfilled through `/api/film/[id]/tone`.
 - **Height:** the important UI sits in the top 100 CSS px or so, and the rest is there for the fade to cover.
 - Assets only, with no code.
@@ -72,7 +72,7 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 - It has no knowledge of the landing page. Test: the steps render in order, numbered, with their media.
 
 ### 5. `HowItWorks` section, stacked under the row
-- `components/HowItWorks.tsx`: a `<section aria-labelledby>` with the `h2`, then a `StepList` whose `media` are `CroppedImage`s, each with a `cropHeight` tuned so its key UI clears the fade (starting points from checking step 3: search about 330, people about 280, mood about 250, in the 832×360 images). The alt text describes what each crop shows, as in the table above.
+- `components/HowItWorks.tsx`: a `<section aria-labelledby>` with the `h2`, then a `StepList` whose `media` are `CroppedImage`s, each with a `cropHeight` tuned so its key UI clears the fade (search 330 and mood 250 of 360; paths 640 of 894). The alt text describes what each crop shows, as in the table above.
 - Icons are the non-deprecated Phosphor `*Icon` exports.
 - `NewUserHome` renders it last in the `.hero` column, with a top rule and padding (32px). That's already the D2 tablet and phone layout, at every width.
 - Test: `components/HowItWorks.test.tsx` checks the heading, the three titles in order, and the image alt text.

@@ -29,7 +29,7 @@ describe('HowItWorks', () => {
 
 		expect(alts).toEqual([
 			'The search field with “stalker” typed and Stalker (1979) as the first result',
-			'Suggestions by people selected, showing director and writer Andrei Tarkovsky',
+			'A themed path from Stalker, “Threshold journeys”, explaining what its films share, above posters for Solaris and The Sacrifice',
 			'Mood filters with slow burn selected',
 		]);
 	});
