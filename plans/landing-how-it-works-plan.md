@@ -40,15 +40,13 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 - Check by eye at 1360, 768 and 390. With the search open, the overlay should still line up with the field and cover the row.
 
 ### 2. Add the three cropped screenshots
-- I'll capture them with the same throwaway Playwright setup used to check the search work: headless Chromium in the job's scratch folder, nothing added to the repo.
-- Use `deviceScaleFactor: 2` and an element screenshot `clip`, so there's no separate cropping step.
-- Save PNGs to `public/how-it-works/`: `search.png`, `people.png`, `mood.png`. `next/image` serves them as WebP or AVIF anyway.
-- **Width:** capture the UI laid out about **400 CSS px** wide (800px images). That's close to the frame widths it will be shown at: about 324px in the desktop sidebar, up to 440px on tablet, about 302px on phone. It's scaled to the frame's width, so UI text renders at roughly 0.75–1.1× (see open question 1).
-- **Height:** the important UI sits in the top 100 CSS px, with about 60px more below it for the fade to cover.
+- Captured with the same throwaway Playwright setup used to check the search work: headless Chromium in the job's scratch folder, nothing added to the repo.
+- Each is an element-screenshot `clip` at `deviceScaleFactor: 2`, so there's no separate cropping step. It's taken from the **phone layout at 432px**: a 416×180 CSS px crop, saved as an 832×360 PNG in `public/how-it-works/`. `next/image` serves them as WebP or AVIF. Phone layouts are dense enough that a ~400px crop still reads once it's scaled to a ~324px frame. The desktop mood toggles, for example, need about 800px to show two pairs.
 - **The three captures:**
-  - **search:** the landing search, focused, with a query whose first result is a recognisable film. "stal" puts *Steel (1940)* first, so try "stalker".
-  - **people:** a film page's people tab, e.g. `/film/1398-stalker/people`: the tab strip, the director heading, and the first posters.
-  - **mood:** `ReturningUserHome`'s mood bar, which needs a watchlist of more than `SMALL_WATCHLIST_MAX_FILMS` (5) films that have tone data. See open question 2.
+  - **`search.png`:** the landing search, focused, with "stalker" typed, showing "Search results" and *Stalker 1979* first. "stal" puts *Steel (1940)* first.
+  - **`people.png`:** Stalker's `/film/1398/people`: the theme / lineage / people pill with **by people** selected, "Director & Writer", "Andrei Tarkovsky · 6 films", and the start of the explanation. At phone width the posters start below the crop.
+  - **`mood.png`:** the phone filter sheet's "Mood" toggles, with *Slow burn* and *Bleak* selected. The watchlist behind it was seeded with 10 bleak, slow-burn films (Stalker, Solaris, Come and See, The Road, …), with their real tones backfilled through `/api/film/[id]/tone`.
+- **Height:** the important UI sits in the top 100 CSS px or so, and the rest is there for the fade to cover.
 - Assets only, with no code.
 
 ### 3. Generic `CroppedImage` component
@@ -84,6 +82,5 @@ The build uses the app's own tokens (`--color-accent`, `--radius-md`, `eyebrowLa
 ## Not in scope
 - The larger hero search field (step 5 of the search plan, optional) and D2's 60px heading in a display font.
 
-## Open questions
-1. **How the screenshots scale.** The plan scales each one to its frame's width, so the UI text in it is about 0.75× on phone and in the sidebar. The alternative is to show it at natural size, pinned top-left, and crop the right edge too. That keeps text sharper but cuts off things like the third tab. **Recommendation:** scale to width, and re-capture narrower if it reads too small.
-2. **The mood screenshot needs a watchlist.** My headless browser starts empty. Seeding it with films' local watchlist entries works offline, but missing tone data is backfilled on load, which may call the tone API for those films. **Options:** I seed films that already have cached tones, or you capture `mood.png` from your own browser and I crop it.
+## Decisions
+- **Settled:** screenshots scale to their frame's width. If the text reads too small, re-capture narrower.
