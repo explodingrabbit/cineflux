@@ -2,7 +2,7 @@
 .section {
 	width: 100%;
 	max-width: 800px;
-	margin: 0 auto;
+	margin-inline: auto;
 	/* At least as big as FilmGridCard's posters: the grid's card width
 	   inside the 1200px .main (6 columns, 20px gaps), and its two-column
 	   width on phones. */

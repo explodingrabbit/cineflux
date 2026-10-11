@@ -34,7 +34,7 @@ The build uses the app's own tokens (`eyebrowLabel`, `--radius-sm`, and so on), 
 - Sizing, matched to `FilmGrid`/`FilmGridCard` so the posters are never smaller than the grid's:
   - **Cards:** `flex: 0 0 184px`. That's the grid's card width inside the 1200px `.main` (6 columns, 20px gaps), so the posters come out at about 165px wide. Below 640px, cards are `45vw`, the size of the grid's two-column layout.
   - **Strip:** a flex row with `gap: 1rem`, `overflow-x: auto`, the scrollbar hidden, and the same edge-fade mask and `data-at-start`/`data-at-end` toggles as `PathSection`'s `.pathFilmsStrip`. Desktop gets `HorizontalScrollRow`'s arrows; touch devices swipe.
-  - **Width:** matches the search's `max-width: 800px` and is centred under it. That's about 4 cards on desktop, 2 plus a peek on a phone. The label lines up with the strip's left edge.
+  - **Width:** matches the search's `max-width: 800px` and is centred under it. The strip is pulled out by a `PosterCard`'s padding and border (`calc((0.5rem + 1px) * -1)` inline margins), so the posters line up with the search field's edges and only their hover frames overhang. That's about 4 cards on desktop, plus the edge of a fifth as a scroll hint, and 2 plus a peek on a phone.
   - `PosterCard`'s hover/focus frame is the "this is pressable" cue.
   - The how-it-works plan's left-align step (its step 5) should left-align this row too. That plan needs a one-line note added saying so.
 - `PosterCard` always requests TMDB's `w342` source. Pass `posterSizes="(max-width: 640px) 45vw, 184px"` (the grid's breakpoints, fixed at the card width above 640px) so `next/image` picks a source the right size. Only the first 4 cards get `priority`, since the rest start off-screen.
@@ -48,7 +48,7 @@ The build uses the app's own tokens (`eyebrowLabel`, `--radius-sm`, and so on), 
   - nothing renders on error
 
 ### 3. Show the row under the search on `NewUserHome`
-- `NewUserHome` renders `<PopularFilmsRow />` after `<FilmSearchPanel variant="inline" />`, with about 1.5rem between them.
+- `NewUserHome` renders `<PopularFilmsRow className={styles.popularRow} />` after `<FilmSearchPanel variant="inline" />`. Its new `NewUserHome.module.css` sets 1.5rem of `margin-top`, so the row itself stays layout-agnostic: it only sets `margin-inline: auto`.
 - When the search overlay opens it covers the row. The overlay is at `z-index: 5`, and the row's positioned pieces are lower: tiles have none, `ScrollArrowButton` is 2. Check this by eye.
 - Check by eye at 1360, 768 and 390, at rest and with the search open. Also check in the network panel that focusing the search doesn't make a second `/api/film/popular` request.
 
