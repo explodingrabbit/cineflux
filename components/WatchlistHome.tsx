@@ -10,15 +10,13 @@ import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import type { RecommendedFilm } from '@/lib/suggestions/types';
 import {
 	compareByQueueSort,
-	EMPTY_GENRE_FILTER,
-	EMPTY_MOOD_FILTER,
-	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
 	providerCountsForWatchlist,
 	watchlistEntryFromSuggestion,
+	type WatchlistEntry,
 	type WatchStatus,
 } from '@/lib/watchlist';
-import { countQueued, deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
+import { countQueued, deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import PageHeading from './PageHeading';
 import WatchlistFilterBar from './WatchlistFilterBar';
@@ -29,32 +27,111 @@ import WatchlistResultsSection from './WatchlistResultsSection';
 import WatchlistSuggestions from './WatchlistSuggestions';
 
 // 'few': too few unwatched films to be worth filtering (see hasFewUnwatched)
-// — a plain grid plus a Suggested row instead. 'many': the filters, search and sort.
+// — a plain grid plus a Suggested row instead. 'many': the filters, search
+// and sort.
 export type WatchlistHomeMode = 'few' | 'many';
+
+const TITLE = 'What to watch?';
+
+const unwatchedFilms = (count: number) => `unwatched film${count === 1 ? '' : 's'}`;
+
+type WatchlistModeProps = {
+	watchlist: WatchlistEntry[];
+	gridStatus: ReturnType<typeof useGridWatchStatus>;
+	unwatchedCount: number;
+};
 
 // The landing page for a returning visitor — someone who's already saved
 // something to their watchlist. Rendered at '/' by app/page.tsx's
-// dispatcher, which only mounts this once watchlist.length > 0 and picks
-// the mode once per visit, so this component doesn't need its own
-// empty-watchlist guard or threshold.
+// dispatcher, which only mounts this once watchlist.length > 0, picks the
+// mode once per visit and remounts this on any change to it — so this
+// component doesn't need its own empty-watchlist guard or threshold, and
+// neither mode's component ever sees the other's state.
 export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
-	const isFew = mode === 'few';
 	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
+	const gridStatus = useGridWatchStatus(setWatchStatus);
+	// Counts a film the grid marked watched for the rest of the visit, even
+	// once a filter change has let it leave the grid.
+	const unwatchedCount = countQueued(watchlist, gridStatus.visitWatchedIds);
+
+	return mode === 'few'
+		? <FewUnwatchedHome watchlist={watchlist} gridStatus={gridStatus} unwatchedCount={unwatchedCount} watchStatus={watchStatus} />
+		: <ManyUnwatchedHome watchlist={watchlist} gridStatus={gridStatus} unwatchedCount={unwatchedCount} />;
+}
+
+// No filters, so nothing ever lets a film marked watched leave the grid,
+// and the stored filter state is deliberately neither read nor cleared: if
+// the list grows into many mode, the visitor's last filters are still there.
+function FewUnwatchedHome({
+	watchlist,
+	gridStatus: { pendingWatchedIds, changeStatus, changeEntryStatus },
+	unwatchedCount,
+	watchStatus,
+}: WatchlistModeProps & { watchStatus: (filmId: number) => WatchStatus | undefined }) {
+	const queue = useMemo(
+		() => watchlist.filter(entry => isQueued(entry, pendingWatchedIds)).sort(compareByQueueSort('added')),
+		[watchlist, pendingWatchedIds]
+	);
+
+	// Films added from the Suggested row on this visit. They join the grid
+	// straight away, but stay out of the seeds — so an added suggestion
+	// keeps its slot in the row (rather than vanishing from it, as a film now
+	// on the watchlist) and the row doesn't refetch or reshuffle around it
+	// as a new seed.
+	const [addedFromSuggestions, setAddedFromSuggestions] = useState<ReadonlySet<number>>(new Set());
+	const seedSource = useMemo(() => {
+		if (addedFromSuggestions.size === 0) return watchlist;
+		const listedBefore = watchlist.filter(entry => !addedFromSuggestions.has(entry.filmId));
+		// Only films added here are left: seed from those rather than show
+		// no suggestions at all.
+		return listedBefore.length > 0 ? listedBefore : watchlist;
+	}, [watchlist, addedFromSuggestions]);
+	const { seeds, suggestions, isLoading: isLoadingSuggestions } = useWatchlistSuggestions(seedSource, true);
+
+	const handleSuggestionStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
+		setAddedFromSuggestions(prev => {
+			if ((next !== undefined) === prev.has(film.id)) return prev;
+			const updated = new Set(prev);
+			if (next === undefined) updated.delete(film.id);
+			else updated.add(film.id);
+			return updated;
+		});
+		changeStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
+	};
+
+	return (
+		<>
+			<PageHeading
+				title={TITLE}
+				subtitle={unwatchedCount === 0 ? 'Nothing unwatched on your list yet' : `${unwatchedCount} ${unwatchedFilms(unwatchedCount)}`}
+			/>
+			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} />}
+			<WatchlistSuggestions
+				seeds={seeds}
+				suggestions={suggestions}
+				isLoading={isLoadingSuggestions}
+				watchStatus={watchStatus}
+				onStatusChange={handleSuggestionStatusChange}
+			/>
+		</>
+	);
+}
+
+function ManyUnwatchedHome({
+	watchlist,
+	gridStatus: { pendingWatchedIds, changeEntryStatus, resetPending },
+	unwatchedCount,
+}: WatchlistModeProps) {
 	const {
-		moodFilter: storedMoodFilter,
+		moodFilter,
 		setMoodFilter,
-		genreFilter: storedGenreFilter,
+		genreFilter,
 		setGenreFilter,
-		providerFilter: storedProviderFilter,
+		providerFilter,
 		setProviderFilter,
 		hasActiveFilters,
 		clearAll: handleClearAllFilters,
 	} = useWatchlistFilterState();
-	// Few mode deliberately neither applies nor clears the stored filters: if
-	// the list grows into many mode, the visitor's last filters are still there.
-	const moodFilter = isFew ? EMPTY_MOOD_FILTER : storedMoodFilter;
-	const genreFilter = isFew ? EMPTY_GENRE_FILTER : storedGenreFilter;
-	const providerFilter = isFew ? EMPTY_PROVIDER_FILTER : storedProviderFilter;
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 	// Sticky once true, same reasoning as WatchlistPanel's own `hasOpened` —
@@ -75,15 +152,10 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 
 	// A film the grid just marked watched stays in queueBeforeSearch below
 	// despite now being watched (see useGridWatchStatus), until the
-	// mood/genre/provider filters themselves change — never, in few mode.
-	const { pendingWatchedIds, visitWatchedIds, changeStatus, changeEntryStatus, resetPending } = useGridWatchStatus(setWatchStatus);
+	// mood/genre/provider filters themselves change.
 	useEffect(() => {
 		resetPending();
 	}, [moodFilter, genreFilter, providerFilter, resetPending]);
-
-	// Counts a film the grid marked watched for the rest of the visit, even
-	// once a filter change has let it leave the grid.
-	const unwatchedCount = countQueued(watchlist, visitWatchedIds);
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).
@@ -96,37 +168,6 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 		() => deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter),
 		[watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter]
 	);
-	const filteredUnwatchedCount = queueBeforeSearch.length;
-	const fewQueue = useMemo(
-		() => (isFew ? [...queueBeforeSearch].sort(compareByQueueSort('added')) : []),
-		[isFew, queueBeforeSearch]
-	);
-
-	// Films added from the Suggested row on this visit. They join the grid
-	// straight away, but stay out of the seeds — so an added suggestion
-	// keeps its slot in the row (rather than vanishing from it, as a film now
-	// on the watchlist) and the row doesn't refetch or reshuffle around it
-	// as a new seed.
-	const [addedFromSuggestions, setAddedFromSuggestions] = useState<ReadonlySet<number>>(new Set());
-	const seedSource = useMemo(() => {
-		if (addedFromSuggestions.size === 0) return watchlist;
-		const listedBefore = watchlist.filter(entry => !addedFromSuggestions.has(entry.filmId));
-		// Only films added here are left: seed from those rather than show
-		// no suggestions at all.
-		return listedBefore.length > 0 ? listedBefore : watchlist;
-	}, [watchlist, addedFromSuggestions]);
-	const { seeds, suggestions, isLoading: isLoadingSuggestions } = useWatchlistSuggestions(seedSource, isFew);
-
-	const handleSuggestionStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
-		setAddedFromSuggestions(prev => {
-			if ((next !== undefined) === prev.has(film.id)) return prev;
-			const updated = new Set(prev);
-			if (next === undefined) updated.delete(film.id);
-			else updated.add(film.id);
-			return updated;
-		});
-		changeStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
-	};
 
 	const openFilters = () => {
 		captureScrollPosition();
@@ -150,69 +191,48 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	// instead means this runs (and wins — useScrollLock's hook is called
 	// earlier in this component, so its effects run first) right after that
 	// restore.
-	//
-	// Skipped entirely in few mode, which has no filters: its only run would
-	// be on mount, which a back navigation here would scroll to the top —
-	// this hook only starts listening for popstate once mounted.
-	usePopstateAwareScrollReset([moodFilter, genreFilter, providerFilter, isFiltersOpen], isFew || isFiltersOpen);
-
-	const unwatchedFilms = `unwatched film${unwatchedCount === 1 ? '' : 's'}`;
-	const subtitle = isFew
-		? (unwatchedCount === 0 ? 'Nothing unwatched on your list yet' : `${unwatchedCount} ${unwatchedFilms}`)
-		: `${filteredUnwatchedCount} of ${unwatchedCount} ${unwatchedFilms}`;
+	usePopstateAwareScrollReset([moodFilter, genreFilter, providerFilter, isFiltersOpen], isFiltersOpen);
 
 	return (
 		<>
-			<PageHeading title="What to watch?" subtitle={subtitle} />
-			{isFew ? (
-				<>
-					{fewQueue.length > 0 && <WatchlistGrid entries={fewQueue} onStatusChange={changeEntryStatus} />}
-					<WatchlistSuggestions
-						seeds={seeds}
-						suggestions={suggestions}
-						isLoading={isLoadingSuggestions}
-						watchStatus={watchStatus}
-						onStatusChange={handleSuggestionStatusChange}
-					/>
-				</>
-			) : (
-				<>
-					<WatchlistFilterBar
-						moodFilter={moodFilter}
-						onMoodChange={setMoodFilter}
-						genreFilter={genreFilter}
-						onGenreChange={setGenreFilter}
-						providerFilter={providerFilter}
-						onProviderChange={setProviderFilter}
-						providerCounts={providerCounts}
-						hasActiveFilters={hasActiveFilters}
-						onClearAll={handleClearAllFilters}
-						onOpenFilters={openFilters}
-					/>
-					<WatchlistResultsSection
-						watchlist={watchlist}
-						moodFilter={moodFilter}
-						genreFilter={genreFilter}
-						queueBeforeSearch={queueBeforeSearch}
-						onStatusChange={changeEntryStatus}
-					/>
-					<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />
-					<WatchlistFiltersDialog
-						isOpen={isFiltersOpen}
-						onClose={() => setIsFiltersOpen(false)}
-						moodFilter={moodFilter}
-						onMoodChange={setMoodFilter}
-						genreFilter={genreFilter}
-						onGenreChange={setGenreFilter}
-						genreCounts={genreCounts}
-						providerFilter={providerFilter}
-						onProviderChange={setProviderFilter}
-						providerCounts={providerCounts}
-						matchCount={matchCount}
-						totalCount={watchlist.length}
-					/>
-				</>
-			)}
+			<PageHeading
+				title={TITLE}
+				subtitle={`${queueBeforeSearch.length} of ${unwatchedCount} ${unwatchedFilms(unwatchedCount)}`}
+			/>
+			<WatchlistFilterBar
+				moodFilter={moodFilter}
+				onMoodChange={setMoodFilter}
+				genreFilter={genreFilter}
+				onGenreChange={setGenreFilter}
+				providerFilter={providerFilter}
+				onProviderChange={setProviderFilter}
+				providerCounts={providerCounts}
+				hasActiveFilters={hasActiveFilters}
+				onClearAll={handleClearAllFilters}
+				onOpenFilters={openFilters}
+			/>
+			<WatchlistResultsSection
+				watchlist={watchlist}
+				moodFilter={moodFilter}
+				genreFilter={genreFilter}
+				queueBeforeSearch={queueBeforeSearch}
+				onStatusChange={changeEntryStatus}
+			/>
+			<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />
+			<WatchlistFiltersDialog
+				isOpen={isFiltersOpen}
+				onClose={() => setIsFiltersOpen(false)}
+				moodFilter={moodFilter}
+				onMoodChange={setMoodFilter}
+				genreFilter={genreFilter}
+				onGenreChange={setGenreFilter}
+				genreCounts={genreCounts}
+				providerFilter={providerFilter}
+				onProviderChange={setProviderFilter}
+				providerCounts={providerCounts}
+				matchCount={matchCount}
+				totalCount={watchlist.length}
+			/>
 		</>
 	);
 }
