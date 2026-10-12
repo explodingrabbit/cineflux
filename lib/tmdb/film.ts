@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/tmdb/client';
 
-// Types for movie data
 export type FilmDetails = {
 	id: number;
 	title: string;
@@ -68,9 +67,6 @@ export type Credits = {
 	crew: CrewMember[];
 }
 
-/**
- * Fetches movie details from TMDB API
- */
 export async function getFilmDetails(filmId: string): Promise<FilmDetails> {
 	if (!filmId || !/^\d+$/.test(filmId)) {
 		throw new Error('Invalid film id');
@@ -99,9 +95,6 @@ export async function getFilmDetails(filmId: string): Promise<FilmDetails> {
 	return { ...film, wikidata_id: external_ids?.wikidata_id ?? null };
 }
 
-/**
- * Fetches movie credits from TMDB API
- */
 export async function getFilmCredits(filmId: string): Promise<Credits> {
 	if (!filmId || !/^\d+$/.test(filmId)) {
 		throw new Error('Invalid film id');
@@ -123,9 +116,6 @@ export async function getFilmCredits(filmId: string): Promise<Credits> {
 	return data as Credits;
 }
 
-/**
- * Fetches watch providers (streaming/rent/buy) for a movie in a given region
- */
 export async function getWatchProviders(filmId: string, region: string): Promise<WatchProviders | null> {
 	if (!filmId || !/^\d+$/.test(filmId)) {
 		throw new Error('Invalid film id');
@@ -147,9 +137,6 @@ export async function getWatchProviders(filmId: string, region: string): Promise
 	return data.results?.[region as keyof typeof data.results] as WatchProviders | undefined ?? null;
 }
 
-/**
- * Fetches both movie details and credits in parallel
- */
 export async function getFilmData(filmId: string): Promise<{
 	film: FilmDetails;
 	credits: Credits;

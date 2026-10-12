@@ -15,28 +15,24 @@ type FilmGridCardProps = {
 	year?: number | null;
 	runtime?: number;
 	tags?: FilmRowTag[];
-	// A line under the tags — e.g. a suggestion's reason (see
-	// WatchlistSuggestions).
+	// A line under the tags — e.g. a suggestion's reason.
 	caption?: ReactNode;
 	onClick?: () => void;
-	// For a card in the grid's first visible row (see FILM_GRID_PRIORITY_COUNT).
-	// Skips lazy-loading and preloads the poster instead, since it's already
+	// For a card in the grid's first visible row. Skips lazy-loading and
+	// preloads the poster instead, since it's already
 	// on screen at first paint rather than scrolled to.
 	priority?: boolean;
-	// See PosterCard.
 	status?: WatchStatus;
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
 };
 
-// Matches FilmGrid.module.css's own breakpoints (6/4/2 columns, with its
-// 20px column gap) — every caller renders this card inside that grid.
+// Matches the film grid's breakpoints (6/4/2 columns, with its 20px column
+// gap) — every caller renders this card inside that grid.
 const POSTER_SIZES = '(max-width: 640px) 45vw, (max-width: 1024px) 23vw, 180px';
 
 // Poster-first grid card: poster, title, "year · runtime", then a row of
-// mood-tag chips — the shape FilmRow (a list row) and PathFilmCard (poster +
-// title/year only, no tags) don't cover between them. A PosterCard, like
-// PathFilmCard, with this card's own content under the poster.
+// mood-tag chips.
 export default function FilmGridCard({
 	href,
 	posterPath,

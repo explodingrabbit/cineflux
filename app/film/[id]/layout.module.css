@@ -9,7 +9,7 @@
 }
 
 /* Film detail gets an extra darkening layer on top of the shared projector
-   wash (app/globals.css body::before/::after) instead of a per-film
+   wash instead of a per-film
    backdrop image, so every film detail page grounds the same way every
    other page does. */
 .page::before {
@@ -29,7 +29,7 @@
 	width: 100%;
 }
 
-/* Details left (sticky) / paths right, matching wireframe 3a */
+/* Details left (sticky) / paths right */
 .detailLayout {
 	display: flex;
 	gap: 3rem;
@@ -76,8 +76,8 @@
 }
 
 .detailColumnInner {
-	/* --film-header-height is measured live by FilmHeaderBar (it grows once
-	   FilmHistoryStrip has entries to show); the static fallback only
+	/* --film-header-height is measured live by the header (it grows once
+	   there's film history to show); the static fallback only
 	   applies before that measurement effect has run. The added 2rem keeps
 	   a gap below the header once stuck, matching .content's own top
 	   padding so the resting (unstuck) position already looks the same. */
@@ -209,14 +209,12 @@
 	margin: 0 0 1rem 0;
 }
 
-/* Film Paths */
 .pathsColumn {
 	flex: 1;
 	min-width: 0;
 	padding-block: calc(2rem + var(--film-header-height)) 2rem;
 }
 
-/* Responsive Design */
 @media (max-width: 768px) {
 	.page {
 		margin-block-start: 0;

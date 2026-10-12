@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/tmdb/client';
 
-// Only the fields lib/suggestions/generators/people.ts actually reads from
-// a crew credit — not the full raw TMDB shape (which also carries cast
+// Only the fields the People generator actually reads from a crew credit —
+// not the full raw TMDB shape (which also carries cast
 // credits, popularity, overview, etc., none of which this project uses).
 export type PersonMovieCredit = {
 	id: number;

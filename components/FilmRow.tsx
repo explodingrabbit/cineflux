@@ -20,22 +20,21 @@ import styles from './FilmRow.module.css';
 
 // Caps the inline icon row so a film available (almost) everywhere doesn't
 // crowd out the title on a narrow row — the rest just collapse into the
-// "+N" count, same affordance GenreFilterPanel's "+N more" chip uses.
+// "+N" count.
 //const MAX_INLINE_PROVIDERS = 5;
 
 export type FilmRowTag = {
 	label: string;
 	variant?: 'filled' | 'muted';
-	// How strongly the film leans on this tag's mood axis (1 or 2 — see
-	// matchedMoodTags) — rendered as a half/full circle icon. Omitted
+	// How strongly the film leans on this tag's mood axis (1 or 2) —
+	// rendered as a half/full circle icon. Omitted
 	// entirely for tags with no such notion (e.g. genre).
 	strength?: number;
 };
 
-// Why a watchlist entry matched the current mood/genre filters, as the tag
-// chips FilmRow/FilmGridCard already know how to render — shared so every
-// place that lists filtered watchlist entries (the Watchlist dialog, the
-// returning-user landing page) builds the same tags the same way.
+// Why a watchlist entry matched the current mood/genre filters, as tag
+// chips — shared so every place that lists filtered watchlist entries builds
+// the same tags the same way.
 export const matchedRowTags = (entry: WatchlistEntry, moodFilter: MoodFilter, genreFilter: GenreFilter): FilmRowTag[] => [
 	...(isMoodFilterActive(moodFilter)
 		? matchedMoodTags(entry, moodFilter).map(({ label, strength }) => ({ label, strength }))
@@ -69,11 +68,9 @@ type FilmRowProps = {
 	// Wraps the first case-insensitive match of this substring in the title
 	// with <mark> — e.g. a search box's current query.
 	highlightQuery?: string;
-	// Generic trailing label rendered before the action buttons — e.g. "Added
-	// 3 days ago". Not tied to any one caller's reason for wanting one.
+	// Trailing label rendered before the action buttons — e.g. "3d ago".
 	meta?: string;
-	// Where this film can be watched — rendered as a row of small logo icons,
-	// same provenance as WatchlistEntry.providers (see lib/watchlist).
+	// Where this film can be watched — rendered as a row of small logo icons.
 	providers?: WatchlistProvider[];
 };
 

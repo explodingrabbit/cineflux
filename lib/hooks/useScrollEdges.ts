@@ -44,7 +44,7 @@ export const useScrollEdges = <T extends HTMLElement>(axis: Axis = 'x') => {
 			window.removeEventListener('resize', update);
 		};
 		// No dependency array: `ref.current` can point at a brand-new element
-		// after a conditional unmount/remount (e.g. WatchlistPanel swapping its
+		// after a conditional unmount/remount (e.g. a caller swapping its
 		// whole view) without `deps` (a proxy for "content changed") changing
 		// alongside it, which left the new element's listeners never attached.
 		// Re-running after every render keeps this in sync with whatever

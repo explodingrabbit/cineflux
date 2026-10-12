@@ -20,11 +20,8 @@ const PERSON_FILMOGRAPHY_TABLE = tableName("PersonFilmographyCache");
 // TMDB-terms-driven TTL used elsewhere in this project.
 const PERSON_FILMOGRAPHY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-// Not shared with a localStorage mirror the way FILM_PATHS_CACHE_VERSION/
-// FILM_LINEAGE_CACHE_VERSION are (see lib/suggestions/types.ts) — tone has no
-// browser-side cache, so this can live locally rather than in a cross-file
-// shared constant. Bump whenever the prompt, JSON schema, or model changes
-// meaningfully.
+// Tone has no browser-side cache to keep in step with, so its version lives
+// here. Bump whenever the prompt, JSON schema, or model changes meaningfully.
 const FILM_TONE_CACHE_VERSION = 1;
 
 export async function getCachedFilmPaths(filmId: string): Promise<FilmSuggestions | null> {
@@ -87,9 +84,7 @@ export async function putCachedFilmLineage(filmId: string, data: FilmLineage): P
 // filmography is reused by every film that credits them, e.g. two films
 // sharing a cinematographer. Caches the curated, runtime-filtered result
 // (not raw TMDB credits), so a hit costs one DynamoDB read and zero TMDB
-// calls — see plans/people-tab-plan.md for why that tradeoff (one cache
-// entry per distinct role set, rather than one raw-credits cache curated
-// on every read) was chosen.
+// calls, at the price of one cache entry per distinct role set.
 export async function getCachedPersonFilmography(personId: number, rolesKey: string): Promise<SuggestionFilm[] | null> {
 	try {
 		const { Item } = await ddb.send(new GetCommand({

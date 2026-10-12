@@ -51,7 +51,7 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 	const captureScrollPosition = useScrollLock(isSheetOpen);
 	const closeOnBackdropClick = useLightDismissDialog(sheetRef);
 
-	// Resizing past the desktop breakpoint (see .module.css) sets .mobile's
+	// Resizing past the desktop breakpoint sets .mobile's
 	// ancestor to display:none, which forces the dialog out of the top layer
 	// without firing its `close` event — `.open` stays true and our onClose
 	// handler never runs, so the scroll lock never releases. Close it
@@ -67,8 +67,7 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 
 	// TMDB returns five possible categories; flatrate/rent/buy are the
 	// commonly-known ones but `free` (e.g. a public broadcaster) and `ads`
-	// (free with ads, e.g. Tubi/Pluto) are just as real and were previously
-	// dropped entirely since nothing read them. Grouped into three — the
+	// (free with ads, e.g. Tubi/Pluto) are just as real. Grouped into three — the
 	// underlying distinction (ads vs fully free; rent vs buy) doesn't change
 	// where you'd click, and this same grouping/order/labeling is shared by
 	// the desktop tile grid and the mobile sheet below.

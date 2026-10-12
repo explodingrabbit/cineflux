@@ -11,13 +11,11 @@ const withStatusChange = (ids: Set<number>, filmId: number, next: WatchStatus | 
 	return without;
 };
 
-// setWatchStatus (see useSyncedWatchlist) for the landing page's grid, and
-// anything else on that page that can change a grid film's status (its
-// Suggested row): a film marked watched stays in the grid (dimmed) rather
-// than vanishing, by being kept in pendingWatchedIds — see
-// deriveFilteredWatchlistQueue. Unlike WatchlistPanel's usePendingWatched,
-// there's no timer: nothing evicts an id except un-watching or removing the
-// film, or the caller's own resetPending.
+// setWatchStatus for the landing page's grid, and anything else on that page
+// that can change a grid film's status (its Suggested row): a film marked
+// watched stays in the grid (dimmed) rather than vanishing, by being kept in
+// pendingWatchedIds. There's no timer: nothing evicts an id except
+// un-watching or removing the film, or the caller's own resetPending.
 //
 // visitWatchedIds is the same set but untouched by resetPending, so it lasts
 // the whole visit — for a count that should keep including those films after

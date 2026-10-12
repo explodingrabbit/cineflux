@@ -8,11 +8,6 @@ type Entry<T> = {
 	listeners: Set<() => void>;
 };
 
-// Keyed registry, not a single module-level value (contrast
-// lib/hooks/useFilmHistory.ts's single-purpose store) — this hook is meant
-// to back more than one distinct piece of per-browser state at once, each
-// under its own storage key, but still shared across every component
-// reading that same key the way useFilmHistory's one value is.
 const registry = new Map<string, Entry<unknown>>();
 
 const readStored = <T,>(key: string, fallback: T, isValid: (value: unknown) => boolean): T => {
@@ -43,10 +38,7 @@ const getEntry = <T,>(key: string, initialValue: T): Entry<T> => {
 	return entry;
 };
 
-// Test-only escape hatch, same rationale as the other __reset*ForTests
-// helpers in this codebase: the module-level registry above is what lets
-// every call site for a given key share state, but that same registry
-// would otherwise leak between test cases. Not used by application code.
+// The module-level registry above would otherwise leak between test cases.
 export const __resetLocalStorageStateForTests = () => {
 	registry.clear();
 };

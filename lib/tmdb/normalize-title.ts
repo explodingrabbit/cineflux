@@ -3,9 +3,8 @@
 // and Unicode compatibility characters (e.g. "Alien³" vs "Alien 3").
 //
 // Kept dependency-free (no TMDB API client import) so it can be shared by both the
-// server-side resolver (lib/tmdb/resolve.ts) and a 'use client' hook
-// (lib/hooks/useResolvedPathFilms.ts) without pulling the server-only TMDB client into
-// the browser bundle.
+// server-side resolver and a 'use client' hook without pulling the server-only TMDB
+// client into the browser bundle.
 export function normalizeTitle(title: string): string {
 	return title
 		.normalize('NFKD')

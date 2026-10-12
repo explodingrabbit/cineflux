@@ -52,9 +52,8 @@ function buildTonePrompt(title: string, year: number | null): string {
 		.replace('{{year}}', year ? String(year) : 'year unknown');
 }
 
-// Not fail-open itself — the caller (the watchlist PUT route) decides what
-// fail-open means for the watchlist write; this just does the OpenAI call
-// and either returns a score or throws.
+// Not fail-open itself — the caller decides what fail-open means for it;
+// this just does the OpenAI call and either returns a score or throws.
 export async function scoreFilmTone(title: string, year: number | null): Promise<FilmTone> {
 	const client = await createClient();
 
@@ -111,11 +110,10 @@ export async function scoreFilmTone(title: string, year: number | null): Promise
 	return { energy, impact, world, stimulus, tone, logic, confidence };
 }
 
-// Cache-through wrapper, same shape as generateFilmSuggestions/
-// generateFilmLineage (lib/suggestions/index.ts) — the one entry point every
-// caller (the public film-page route, the authenticated watchlist PUT route,
-// and the signed-out add-time top-up) goes through, so a given film's tone is
-// computed by OpenAI at most once ever, whichever caller hits it first.
+// Cache-through wrapper — the one entry point every caller (the public
+// film-page route, the authenticated watchlist PUT route, and the signed-out
+// add-time top-up) goes through, so a given film's tone is computed by OpenAI
+// at most once ever, whichever caller hits it first.
 export async function generateFilmTone(filmId: string): Promise<FilmTone> {
 	const cached = await getCachedFilmTone(filmId);
 	if (cached) return cached;

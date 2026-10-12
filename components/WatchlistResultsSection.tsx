@@ -18,16 +18,13 @@ import styles from './WatchlistResultsSection.module.css';
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
 	moodFilter: MoodFilter;
-	// Defaults to "off" — a caller that only ever filters by mood (the old
-	// behavior) doesn't need to pass it.
 	genreFilter?: GenreFilter;
-	// Mood/genre/provider-filtered already, by the caller — see
-	// deriveFilteredWatchlistQueue. This grid only ever needs to search and
-	// sort it further, so it doesn't re-derive the same filtered set itself.
+	// Mood/genre/provider-filtered already, by the caller. This grid only
+	// ever needs to search and sort it further, so it doesn't re-derive the
+	// same filtered set itself.
 	queueBeforeSearch: WatchlistEntry[];
 	// A film marked watched through this grid stays in queueBeforeSearch —
-	// the caller owns the pending-ids set that keeps it there (see
-	// useGridWatchStatus).
+	// the caller owns the pending-ids set that keeps it there.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
@@ -40,8 +37,7 @@ export default function WatchlistResultsSection({
 }: WatchlistResultsSectionProps) {
 	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
 	const [searchQuery, setSearchQuery] = useState('');
-	// Same reasoning as WatchlistSearchSortBar's other owner, WatchlistPanel:
-	// the input itself stays bound to the raw, instant value so typing never
+	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
 	// value.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);

@@ -35,7 +35,7 @@ const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
 		// The AI may have used a foreign/original or alternate title to name the film (that's how it
 		// matched); once resolved, display TMDB's own title for consistency with the rest of the UI.
 		title: match.title || film.title,
-		// sometimes the TMDB API returns a release_date that is different from the one in the roadmap suggestion, so we use the release_date from TMDB if available, otherwise we fall back to the release_year from the roadmap suggestion.
+		// TMDB's release date can differ from the suggested year; TMDB's wins.
 		release_year: match.release_date?.split('-')[0] || film.release_year
 	} : film;
 };
@@ -52,7 +52,7 @@ export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number) 
 		{
 			revalidateOnFocus: false,
 			revalidateOnReconnect: false,
-			dedupingInterval: 60000, // 1 minute
+			dedupingInterval: 60000,
 		}
 	);
 

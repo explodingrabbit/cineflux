@@ -4,22 +4,20 @@
 	min-width: 0;
 	/* .actions is absolutely positioned and never reserves flex space of
 	   its own, and its real width varies by route (watchlist-only ~60px
-	   vs watchlist+search ~104px) — measured live in FilmHeaderBar.tsx via
-	   ResizeObserver. Fallback uses the larger two-button figure so the
+	   vs watchlist+search ~104px) — measured live via ResizeObserver.
+	   Fallback uses the larger two-button figure so the
 	   arrow/spacer never under-compensate during the brief pre-hydration
 	   window. */
 	--actions-clear-width: var(--actions-width, 104px);
 	--scroll-arrow-right-inset: calc(var(--actions-clear-width) + 0.5rem);
-	/* Left arrow stays at the wrapper's own left edge (the default
-	   0.5rem inset from ScrollArrowButton.module.css) rather than
-	   clearing .logoZone — it sits above the logo (z-index: 2 vs 0). */
+	/* Left arrow stays at the wrapper's own left edge (the arrow's default
+	   0.5rem inset) rather than clearing .logoZone — it sits above the logo
+	   (z-index: 2 vs 0). */
 	/* Same distance as .historyItem's scroll-margin-left/right and the
-	   LEFT_MARGIN/RIGHT_MARGIN auto-scroll constants in FilmHistoryStrip.tsx
-	   — the blurred zone below matches the region already treated
-	   elsewhere as "not yet clear of the logo/actions overlay". */
+	   auto-scroll margins — the blurred zone below matches the region
+	   already treated elsewhere as "not yet clear of the logo/actions
+	   overlay". */
 	--edge-blur-width: 64px;
-	/* Centralizes the two 168px literals below (.logoZone,
-	   .historySpacerLeft), parallel to --actions-clear-width above. */
 	--logo-zone-width: 168px;
 }
 
@@ -63,7 +61,7 @@
 	overflow-y: hidden;
 	-webkit-overflow-scrolling: touch;
 	width: 100%;
-	/* The ScrollArrowButtons are the intended scroll affordance — hide the
+	/* The arrow buttons are the intended scroll affordance — hide the
 	   native scrollbar rather than show both. */
 	scrollbar-width: none;
 	-ms-overflow-style: none;
@@ -101,7 +99,7 @@
 	   this overlay. */
 	inset-inline-end: var(--actions-clear-width);
 	/* Same z-index as .historyStrip — wins the paint-order tie by coming
-	   after <nav> in the DOM (see FilmHistoryStrip.tsx), so it renders
+	   after <nav> in the DOM, so it renders
 	   above the scrolling thumbnails but still below the arrow buttons and
 	   .actions (both z-index: 2, which always wins outright). */
 	z-index: 1;
@@ -114,9 +112,6 @@
 }
 
 .historyItemsRow {
-	/* Deliberately not positioned — .historyStrip (nav) must stay the
-	   offsetParent for .historyItem links, since the scroll-into-view
-	   math in FilmHistoryStrip.tsx measures item.offsetLeft against it. */
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;

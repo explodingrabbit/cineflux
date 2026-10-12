@@ -1,7 +1,7 @@
 import "server-only";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 
-// Must stay in sync with the app client config in lib/cognito/client.tsx.
+// Must stay in sync with the browser auth client's config.
 const defaultVerifier = CognitoJwtVerifier.create({
 	userPoolId: "ap-southeast-2_91F42CEZo",
 	tokenUse: "access",

@@ -38,9 +38,6 @@ const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): Watchli
 });
 
 beforeEach(() => {
-	// The hook stores its state in a module-level singleton (by design — see
-	// watchlist.ts) so it can be shared across every call site. That same
-	// singleton would leak state between tests without an explicit reset.
 	__resetWatchlistForTests();
 	window.localStorage.clear();
 });

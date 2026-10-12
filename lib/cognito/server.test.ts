@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getUserSub } from './server';
 
-// `server-only` is stubbed globally in vitest.setup.ts — see the comment
-// there for why it's needed at all under vitest.
 
 const request = (headers?: Record<string, string>): Request =>
 	new Request('http://localhost/api/watchlist/sync', { headers });

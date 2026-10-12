@@ -1,9 +1,6 @@
 import { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis } from '@/lib/tone';
 import type { WatchlistEntry } from './index';
 
-// Re-exported for every existing consumer that reaches these via
-// '@/lib/watchlist' — the definitions themselves now live in lib/tone.ts,
-// independent of the watchlist domain (see its own file comment for why).
 export { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis };
 
 // -1/1 = which pole of the axis is picked, 0 = "Any" (axis not filtered).
@@ -32,9 +29,6 @@ const axisMatches = (entry: WatchlistEntry, filter: MoodFilter, axis: MoodAxis):
 const matchedMoodAxes = (entry: WatchlistEntry, filter: MoodFilter): MoodAxis[] =>
 	MOOD_AXES.filter(axis => axisMatches(entry, filter, axis));
 
-// How many axes the current filter has picked. Shared by matchesMoodFilter,
-// isFullMoodMatch, and the "2+ picks" check that gates queue grouping in
-// WatchlistPanel.
 export const pickedMoodAxisCount = (filter: MoodFilter): number =>
 	MOOD_AXES.filter(axis => filter[axis] !== 0).length;
 
@@ -74,9 +68,9 @@ export type MatchedMoodTag = { label: string; strength: number };
 // The human-readable pole label (plus how strongly the film leans on that
 // axis) for each axis a film actually matched, strongest lean first — for
 // showing "why" a row matched, alongside moodMatchStrength's aggregate "how
-// well" it matched overall. strength is always 1 or 2, since scoreFilmTone
-// scores every axis as an integer from -2 to 2 and a tag is only ever shown
-// for a nonzero score.
+// well" it matched overall. strength is always 1 or 2, since every axis is
+// scored as an integer from -2 to 2 and a tag is only ever shown for a
+// nonzero score.
 export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): MatchedMoodTag[] =>
 	matchedMoodAxes(entry, filter)
 		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
@@ -86,8 +80,7 @@ export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): Matc
 		}));
 
 // The human-readable pole label for each picked mood axis, regardless of
-// whether any entry matches it — for the results-view summary pill, which no
-// longer knows about MoodFilter directly (see FilterSummaryPill.tsx).
+// whether any entry matches it — for the results-view summary pill.
 export const pickedMoodLabels = (filter: MoodFilter): string[] =>
 	MOOD_AXES.filter(axis => filter[axis] !== 0)
 		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));

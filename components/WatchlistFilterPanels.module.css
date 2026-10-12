@@ -12,10 +12,9 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	/* Edge fade hinting more content above/below — same mask-image trick as
-	   PathSection's horizontal strip, vertical instead of horizontal.
-	   data-at-start/data-at-end (set from scrollTop/scrollHeight) switch off
-	   the fade at whichever edge there's nothing left to scroll to. */
+	/* Edge fade hinting more content above/below. data-at-start/data-at-end
+	   (set from scrollTop/scrollHeight) switch off the fade at whichever edge
+	   there's nothing left to scroll to. */
 	--fade-start: transparent;
 	--fade-end: transparent;
 	mask-image: linear-gradient(

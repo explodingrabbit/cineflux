@@ -35,10 +35,9 @@ export type FilteredWatchlistQueue = {
 };
 
 export type SearchedSortedQueue = {
-	// queueBeforeSearch narrowed by the search query, then sorted.
 	queue: WatchlistEntry[];
 	// Whether queue is currently split into queueFull/queuePartial below —
-	// only meaningful once 2+ mood axes are picked (see isFullMoodMatch) and
+	// only meaningful once 2+ mood axes are picked and
 	// only under the default "Best match" sort; any other sort abandons the
 	// mood grouping for one flat queue.
 	hasGroupedMoodMatches: boolean;
@@ -55,7 +54,6 @@ export const isQueued = (entry: WatchlistEntry, heldIds: Set<number>): boolean =
 
 const NO_HELD_IDS: Set<number> = new Set();
 
-// How many entries are queued — with no heldIds, just how many are unwatched.
 export const countQueued = (watchlist: WatchlistEntry[], heldIds: Set<number> = NO_HELD_IDS): number =>
 	watchlist.filter(entry => isQueued(entry, heldIds)).length;
 

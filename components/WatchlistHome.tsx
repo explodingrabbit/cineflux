@@ -53,9 +53,10 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const providerFilter = isFew ? EMPTY_PROVIDER_FILTER : storedProviderFilter;
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-	// Sticky once true: the background provider refresh (and the region lookup it needs) only
-	// starts once this dialog has actually been opened, so a visitor who
-	// never touches it is never prompted for location on every page load.
+	// Sticky once true: the background provider refresh (and the region
+	// lookup it needs) only starts once this dialog has actually been opened,
+	// so a visitor who never touches it is never prompted for location on
+	// every page load.
 	const [hasOpenedFilters, setHasOpenedFilters] = useState(false);
 	// captureScrollPosition must run synchronously in the click handler that
 	// opens the dialog, before showModal().
@@ -68,8 +69,8 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const providerCounts = useMemo(() => (isFew ? [] : providerCountsForWatchlist(watchlist)), [isFew, watchlist]);
 
 	// A film the grid just marked watched stays in queueBeforeSearch below
-	// despite now being watched, until the
-	// mood/genre/provider filters themselves change — never, in few mode.
+	// despite now being watched, until the mood/genre/provider filters
+	// themselves change — never, in few mode.
 	const { pendingWatchedIds, visitWatchedIds, changeStatus, changeEntryStatus, resetPending } = useGridWatchStatus(setWatchStatus);
 	useEffect(() => {
 		resetPending();

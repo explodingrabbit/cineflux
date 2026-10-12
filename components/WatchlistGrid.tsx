@@ -10,8 +10,7 @@ type WatchlistGridProps = {
 	// itself is the caller's job. Both default to "off."
 	moodFilter?: MoodFilter;
 	genreFilter?: GenreFilter;
-	// Keeping a just-watched film in `entries` is the caller's job (see
-	// useGridWatchStatus).
+	// Keeping a just-watched film in `entries` is the caller's job.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 

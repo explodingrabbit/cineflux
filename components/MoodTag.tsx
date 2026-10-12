@@ -3,8 +3,8 @@ import Tag from './Tag';
 
 type MoodTagProps = {
 	label: string;
-	// How strongly a film leans on this mood axis (1 or 2 — see
-	// describeFilmTone/matchedMoodTags), rendered as a half/full circle icon.
+	// How strongly a film leans on this mood axis (1 or 2), rendered as a
+	// half/full circle icon.
 	strength: number;
 	variant?: 'filled' | 'muted';
 };

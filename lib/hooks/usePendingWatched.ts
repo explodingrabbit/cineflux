@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 const UNDO_WINDOW_MS = 4000;
 
 // Self-contained "mark watched, but linger with an Undo option" state
-// machine for WatchlistPanel's queue rows. pendingFocusRestore is owned by
+// machine for queue rows. pendingFocusRestore is owned by
 // the caller (it also gets set by the unrelated "unwatch from the Watched
 // section" action) — this hook only writes to it once a mark's undo window
 // naturally expires and its row is about to disappear from the queue.

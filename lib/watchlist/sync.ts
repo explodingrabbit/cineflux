@@ -23,15 +23,13 @@ import {
 } from '@/lib/watchlist';
 import { isLive } from './merge';
 
-// Registered once at module load, not inside a component — this module is
-// always loaded (useSyncedWatchlist is used by the root-mounted
-// WatchlistPanel), so the listener is in place before any sign-out can
-// happen. Keeps lib/cognito/client.tsx itself unaware of the watchlist
-// domain; it only exposes the generic onSignOut hook.
+// Registered once at module load, not inside a component, so the listener is
+// in place before any sign-out can happen. Keeps the auth client itself
+// unaware of the watchlist domain; it only exposes the generic onSignOut hook.
 onSignOut(clearWatchlist);
 
 // Module-level, not per-hook-instance: useSyncedWatchlist mounts in more than
-// one place at once (e.g. WatchlistPanel and the film detail layout), and a
+// one place at once, and a
 // restored session (opening a new tab while already signed in) has no single
 // "sign-in" call site the way the sign-in popup flow does — every mounted
 // consumer's effect fires independently, so this dedups them to one request
@@ -59,9 +57,7 @@ const subscribeSyncing = (listener: () => void) => {
 const getSyncingSnapshot = () => isSyncing;
 const getSyncingServerSnapshot = () => false;
 
-// Test-only escape hatch, same rationale as __resetWatchlistForTests in
-// ./index.ts: this module-level dedup/state would otherwise leak between
-// test cases. Not used by application code.
+// This module-level dedup/state would otherwise leak between test cases.
 export const __resetSyncedAccessTokenForTests = () => {
 	syncedAccessToken = undefined;
 	isSyncing = false;
@@ -93,7 +89,7 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		const data: { entries?: WatchlistEntry[] } = await res.json();
 		if (Array.isArray(data.entries)) {
 			// This request's own snapshot of the local watchlist (sent in the
-			// body above) was taken before this async round trip — an
+			// body above) was taken before this async round trip — a
 			// putWatchlistEntryRemote PUT for a film added around the same time
 			// can land its tone or genres into the local store after that
 			// snapshot but before this response does. Without this, replacing
@@ -144,9 +140,8 @@ function serializedByFilmId(filmId: number, run: () => Promise<void>): Promise<v
 // failed request here just means the account copy is stale until the next
 // successful call — never something to surface to the user or retry inline.
 // Every write sends the whole record — watchedAt present or not, removedAt
-// for a removal — and the PUT route resolves it against the stored row (see
-// resolveEntryWrite in ./merge.ts), so no separate endpoint is needed for
-// watched state or removal.
+// for a removal — and the PUT route resolves it against the stored row, so no
+// separate endpoint is needed for watched state or removal.
 export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
 	return serializedByFilmId(entry.filmId, async () => {
 		try {
@@ -163,10 +158,9 @@ export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEnt
 					...(entry.removedAt ? { removedAt: entry.removedAt } : {}),
 					// Unlike tone/genres/runtime, providers are resolved client-side
 					// (TMDB's watch-providers data is region-specific, and the
-					// region itself only ever resolves in the browser — see
-					// useUserRegion) rather than by the PUT route, so they ride
-					// through here instead of being deliberately left off this body
-					// the way tone/genres/runtime are.
+					// region itself only ever resolves in the browser) rather than
+					// by the PUT route, so they ride through here instead of being
+					// deliberately left off this body the way tone/genres/runtime are.
 					...(entry.providers ? {
 						providers: entry.providers,
 						providersRegion: entry.providersRegion,
@@ -191,8 +185,7 @@ export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEnt
 			// A film's tone, genres, and runtime are resolved server-side (tone
 			// scored via OpenAI, genres/runtime fetched from TMDB); this is the
 			// immediate path for any of them to reach the local copy, rather
-			// than waiting on a later sign-in sync (see mergeEntries in
-			// ./merge.ts for that path).
+			// than waiting on a later sign-in sync.
 			if (stored.tone) setFilmTone(entry.filmId, stored.tone);
 			if (stored.genres) setFilmGenres(entry.filmId, stored.genres);
 			if (typeof stored.runtime === 'number') setFilmRuntime(entry.filmId, stored.runtime);
@@ -250,8 +243,6 @@ const toneSweptFilmIds = new Set<number>();
 // (each possibly a fresh OpenAI call) doesn't fire all at once.
 let toneSweepTail: Promise<void> = Promise.resolve();
 
-// Test-only escape hatch, same rationale as the other __reset*ForTests
-// helpers in this module.
 export const __resetToneSweepForTests = () => {
 	toneSweptFilmIds.clear();
 	toneSweepTail = Promise.resolve();
@@ -284,16 +275,14 @@ export function sweepMissingTones(accessToken: string | undefined): void {
 // it) gets another chance.
 const failedProviderFetchIds = new Set<number>();
 
-// Test-only escape hatch, same rationale as the other __reset*ForTests
-// helpers in this module.
 export const __resetFailedProviderFetchesForTests = () => {
 	failedProviderFetchIds.clear();
 };
 
 // One unit of the background provider refresh: finds a single entry whose
-// provider snapshot is missing, stale, or for the wrong region (see
-// isProvidersStale) and refreshes it via the same public, region-aware
-// route the film page itself already uses for this. Returns whether it did
+// provider snapshot is missing, stale, or for the wrong region and refreshes
+// it via the same public, region-aware route the film page itself already
+// uses for this. Returns whether it did
 // anything, so the caller's loop knows whether there's more work queued up
 // right now or it should back off.
 export async function refreshNextStaleWatchlistProvider(
@@ -343,11 +332,10 @@ const PROVIDER_REFRESH_BUSY_INTERVAL_MS = 1500;
 const PROVIDER_REFRESH_IDLE_INTERVAL_MS = 60_000;
 
 // Drives refreshNextStaleWatchlistProvider for as long as `enabled` stays
-// true. `enabled` lets the one caller (WatchlistPanel, globally mounted via
-// the root layout's header bar) hold off starting this — and resolving
-// `region` in the first place, see useUserRegion — until the watchlist
-// filter sheet has actually been opened once, so a visitor who never
-// touches it is never prompted for location on every page load.
+// true. `enabled` lets a caller hold off starting this — and resolving
+// `region` in the first place — until the watchlist filters have actually
+// been opened once, so a visitor who never touches them is never prompted
+// for location on every page load.
 export function useWatchlistProviderRefresh(enabled: boolean, region: string): void {
 	const auth = useAuth();
 	// Re-read every tick via a ref rather than closed over by `tick` below,
@@ -393,9 +381,6 @@ export function useSyncedWatchlist() {
 	} = useWatchlist();
 	const isSyncing = useSyncExternalStore(subscribeSyncing, getSyncingSnapshot, getSyncingServerSnapshot);
 
-	// Covers a session that's already authenticated on mount (a restored
-	// session in a new tab, or a page refresh) — the explicit sign-in flow
-	// in WatchlistPanel only fires syncWatchlistOnSignIn for the popup path.
 	useEffect(() => {
 		if (auth.isAuthenticated && auth.user?.access_token) {
 			syncWatchlistOnSignIn(auth.user.access_token);
@@ -408,7 +393,7 @@ export function useSyncedWatchlist() {
 	const isLoading = auth.isLoading || isSyncing;
 
 	// After the sign-in sync settles, since that fills tones from the shared
-	// cache itself (see the sync route) — reading the live syncing flag, not
+	// cache itself — reading the live syncing flag, not
 	// isLoading: on the render where auth resolves, the effect above has only
 	// just started that sync, which this render's isLoading can't reflect.
 	useEffect(() => {
@@ -448,7 +433,7 @@ export function useSyncedWatchlist() {
 
 	// The one mapping from "the status this film should now have" to the
 	// mutations above — for a control that deals in statuses rather than in
-	// the mutations themselves (see WatchStatusControls). buildEntry is only
+	// the mutations themselves. buildEntry is only
 	// called when the film actually needs adding, so a caller can defer
 	// assembling a full entry until then.
 	const setWatchStatus = useCallback((filmId: number, next: WatchStatus | undefined, buildEntry: () => WatchlistEntry) => {

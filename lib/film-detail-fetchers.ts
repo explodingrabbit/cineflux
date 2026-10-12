@@ -75,7 +75,6 @@ export type FilmData = {
 };
 
 export const fetchFilmData = async ([, filmId]: [string, string]): Promise<FilmData> => {
-	// Fetch film details and credits in parallel
 	const [filmResponse, creditsResponse] = await Promise.all([
 		fetch(`/api/film/${filmId}`),
 		fetch(`/api/film/${filmId}/credits`)

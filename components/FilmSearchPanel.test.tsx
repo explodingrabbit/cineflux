@@ -26,7 +26,7 @@ vi.mock('@/lib/watchlist', async importOriginal => ({
 }));
 
 // jsdom implements <dialog> but not showModal()/close(). These mirror the
-// parts useControlledDialog relies on: the `open` attribute (which also makes
+// parts the component relies on: the `open` attribute (which also makes
 // the dialog's contents visible to role queries) and the `close` event.
 beforeAll(() => {
 	HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
@@ -41,7 +41,7 @@ beforeAll(() => {
 
 beforeEach(() => {
 	vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ results: [] }))));
-	// The results list's edge fade (useScrollEdges) watches its size; jsdom
+	// The results list's edge fade watches its size; jsdom
 	// has no ResizeObserver and does no layout anyway.
 	vi.stubGlobal('ResizeObserver', class {
 		observe() {}
@@ -58,7 +58,7 @@ afterEach(() => {
 const input = () => screen.getByPlaceholderText('Enter film title') as HTMLInputElement;
 const resultLink = (title: string) => screen.getByRole('link', { name: new RegExp(title) });
 
-// The search on the new-user landing page (NewUserHome).
+// The search on the new-user landing page.
 describe('FilmSearchPanel inline variant', () => {
 	const renderInline = () => render(
 		<>
@@ -136,7 +136,7 @@ describe('FilmSearchPanel inline variant', () => {
 	});
 });
 
-// The search dialog opened from FilmHeaderBar. These pin its behaviour so
+// The search dialog opened from the header. These pin its behaviour so
 // changes aimed at the inline (landing page) variant can't leak into it.
 describe('FilmSearchPanel modal variant', () => {
 	const renderModal = (isOpen: boolean, onClose = vi.fn()) =>

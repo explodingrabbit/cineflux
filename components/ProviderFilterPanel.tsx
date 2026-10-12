@@ -14,12 +14,11 @@ type ProviderFilterPanelProps = {
 	onChange: (filter: ProviderFilter) => void;
 };
 
-// Keeps each group short by default, same convention (and threshold) as
-// GenreFilterPanel.
+// Keeps each group short by default.
 const VISIBLE_COUNT = 8;
 
-// Same three groups, order, and labels as FilmLinks' own where-to-watch
-// sidebar on the film page.
+// Same three groups, order, and labels as the film page's where-to-watch
+// sidebar.
 const GROUPS: Array<{ kind: ProviderKind; label: string }> = [
 	{ kind: 'free', label: 'Free' },
 	{ kind: 'flatrate', label: 'Stream' },

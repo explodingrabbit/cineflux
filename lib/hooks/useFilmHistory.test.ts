@@ -23,7 +23,7 @@ const film = (id: number): NewEntry => ({
 
 // Every addEntry() call needs a genuinely later timestamp than the previous
 // one. Same-millisecond calls would still sort correctly (ties are broken by
-// the stable sort keeping insertion order — see useFilmHistory.ts), but
+// the stable sort keeping insertion order), but
 // advancing time explicitly here keeps each test's intent unambiguous rather
 // than leaning on that tie-break.
 let clock = 0;
@@ -33,10 +33,6 @@ const tick = () => {
 };
 
 beforeEach(() => {
-	// The hook stores its state in a module-level singleton (by design — see
-	// useFilmHistory.ts) so it can be shared across every call site. That
-	// same singleton would leak state between tests without an explicit
-	// reset.
 	__resetFilmHistoryForTests();
 	window.localStorage.clear();
 	vi.useFakeTimers();
@@ -212,9 +208,8 @@ describe('useFilmHistory', () => {
 });
 
 describe('sign-out', () => {
-	// Same dynamic re-import as watchlist/sync.test.ts — a static import
-	// can't reliably observe a module-top-level call against a vi.mock'd
-	// dependency.
+	// A static import can't reliably observe a module-top-level call against
+	// a vi.mock'd dependency.
 	it('registers clearFilmHistory to run on every sign-out', async () => {
 		vi.resetModules();
 		const { onSignOut: freshOnSignOut } = await import('../cognito/client');

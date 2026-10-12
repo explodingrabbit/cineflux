@@ -15,7 +15,7 @@ type ButtonProps = {
 	fullWidth?: boolean;
 	size?: 'md' | 'sm';
 	// Icon above the label instead of beside it — for buttons identified as
-	// much by their icon as their text (e.g. TonePairToggle's tone poles).
+	// much by their icon as their text (e.g. tone poles).
 	stacked?: boolean;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 

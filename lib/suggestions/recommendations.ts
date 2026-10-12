@@ -8,9 +8,9 @@ export type CurateRecommendationsOptions = {
 	today?: Date;
 };
 
-// Drops ineligible films (see isEligibleTmdbFilm) but keeps TMDB's own
-// order — ranking happens client-side, across every seed's list at once
-// (see mergeSuggestions). Pure, so it's unit-testable without mocks.
+// Drops ineligible films but keeps TMDB's own order — ranking happens
+// client-side, across every seed's list at once. Pure, so it's
+// unit-testable without mocks.
 export function curateRecommendations(
 	raw: RawRecommendation[],
 	{ seedFilmId, today = new Date() }: CurateRecommendationsOptions

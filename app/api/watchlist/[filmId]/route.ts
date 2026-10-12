@@ -50,8 +50,7 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 		// Score only on a genuine new add or a row that predates this feature
 		// (no tone yet) — never on a re-PUT of an already-scored entry, e.g. a
 		// watched/unwatched toggle re-sending the full entry. Fails open: an
-		// OpenAI error must not block the watchlist write, same convention as
-		// the fail-open comments in lib/watchlist/sync.ts. Goes through the
+		// OpenAI error must not block the watchlist write. Goes through the
 		// shared cache (generateFilmTone) rather than scoring directly, so a
 		// film already viewed on its own page — or added by anyone else — is a
 		// cache hit here instead of a fresh OpenAI call.

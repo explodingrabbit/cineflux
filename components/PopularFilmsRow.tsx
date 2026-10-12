@@ -16,8 +16,7 @@ const POSTER_SIZES = '(max-width: 640px) 45vw, 184px';
 // "Or start with a popular film": a scrolling strip of poster-only cards for
 // a first-time visitor to jump straight into, under the landing page's
 // search. Shares usePopularFilms' cached request with the search's own
-// suggestions. The caller's className places it (e.g. spacing from the
-// search).
+// suggestions.
 export default function PopularFilmsRow({ className }: { className?: string }) {
 	const labelId = useId();
 	const { films, isLoading, error } = usePopularFilms(true);

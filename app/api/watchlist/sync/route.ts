@@ -22,9 +22,8 @@ export const POST = async (req: NextRequest) => {
 		// shared tone cache — scored by a PUT whose row write then failed, or
 		// by a signed-out add whose tab closed before the result came back.
 		// Cache reads only, never a fresh OpenAI call: the landing page waits
-		// on this sync, so a cache miss is left to the client's own sweep
-		// (sweepMissingTones in lib/watchlist/sync.ts), which scores it
-		// through the PUT route instead.
+		// on this sync, so a cache miss is left to the client's own sweep,
+		// which scores it through the PUT route instead.
 		const merged = await Promise.all(mergeEntries(remoteEntries, localEntries).map(async entry => {
 			if (entry.tone || !isLive(entry)) return entry;
 			const tone = await getCachedFilmTone(String(entry.filmId));

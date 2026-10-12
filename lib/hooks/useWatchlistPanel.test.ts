@@ -8,9 +8,6 @@ import {
 } from './useWatchlistPanel';
 
 beforeEach(() => {
-	// Module-level singleton (by design — shared by every call site that
-	// opens/renders the Watchlist dialog), so it needs an explicit reset
-	// between tests, same convention as useWatchlist.
 	__resetWatchlistPanelForTests();
 });
 

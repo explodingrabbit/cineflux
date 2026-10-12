@@ -1,6 +1,4 @@
-// Shared concurrency/retry helpers for the developer-run data scripts under
-// scripts/ — extracted here once a second script needed the same logic as
-// import-letterboxd-watchlist.ts, rather than duplicating it.
+// Shared concurrency/retry helpers for the developer-run data scripts.
 
 export const RETRY_BASE_DELAY_MS = 750;
 

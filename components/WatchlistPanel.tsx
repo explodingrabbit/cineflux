@@ -72,18 +72,15 @@ export default function WatchlistPanel() {
 	};
 
 	// No mood/genre/provider filtering, and no separate "Watched" group,
-	// here — that's all on the returning-user landing page now (see the
-	// "What to watch?" link below). This panel is just the whole watchlist,
-	// watched and unwatched films together, searched and sorted.
+	// here — that's the landing page's job. This panel is just the whole
+	// watchlist, watched and unwatched films together, searched and sorted.
 	const searchedWatchlist = watchlist.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery));
 	// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
 	// nothing can ever set it — but the state itself is typed as the full
 	// QueueSortMode to match WatchlistSearchSortBar's own prop type.
 	const queue = [...searchedWatchlist].sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>));
 
-	// Edge fade on .results hints there's more to scroll to — same mask-image
-	// pattern as PathSection's horizontal strip, just toggled on scrollTop/
-	// scrollHeight instead of scrollLeft/scrollWidth.
+	// Edge fade on .results hints there's more to scroll to.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
 
 	useEffect(() => {

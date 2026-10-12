@@ -38,8 +38,8 @@ describe('watchlist/merge', () => {
 	});
 
 	it('keeps the remote-side entry when both sides have the same addedAt', () => {
-		// Not `<`, so the first-encountered entry (remote, per the
-		// [...remote, ...local] iteration order) wins on a tie.
+		// The first-encountered entry (remote, per the [...remote, ...local]
+		// iteration order) wins on a tie.
 		const remote = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'From remote' })];
 		const local = [entry(1, '2026-01-01T00:00:00.000Z', { title: 'From local' })];
 
@@ -53,9 +53,7 @@ describe('watchlist/merge', () => {
 		// addedAt than a freshly re-imported local copy carrying some field
 		// this version of the app doesn't model, so the remote entry wins the
 		// "whole entry" tie-break — but that field must still survive, since
-		// remote simply doesn't have an opinion on it. (The dedicated `tone`
-		// describe block below covers this same scenario for tone
-		// specifically, since tone has its own real-world race condition.)
+		// remote simply doesn't have an opinion on it.
 		const remote = [entry(1, '2024-01-01T00:00:00.000Z')];
 		const local = [entry(1, '2026-09-20T00:00:00.000Z', { someFutureField: 'x' } as Partial<WatchlistEntry>)];
 

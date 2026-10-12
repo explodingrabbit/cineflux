@@ -1,10 +1,10 @@
-/* On top of PosterCard's own .card. */
+/* On top of the poster card's own base styles. */
 .card {
 	gap: 0.5rem;
 	transition: background 0.15s ease, border-color 0.15s ease;
-	/* Skips layout/paint for cards scrolled off screen — meaningful now that
-	   WatchlistResultsSection renders the whole matched list at once rather
-	   than a paginated slice. contain-intrinsic-height's "auto" keeps the
+	/* Skips layout/paint for cards scrolled off screen — meaningful since
+	   the whole matched list renders at once rather than a paginated
+	   slice. contain-intrinsic-height's "auto" keeps the
 	   actual rendered height remembered once a card has been on screen at
 	   least once, only falling back to the 380px estimate before that. */
 	content-visibility: auto;

@@ -3,7 +3,7 @@
 	width: 100%;
 	max-width: 800px;
 	margin-inline: auto;
-	/* At least as big as FilmGridCard's posters: the grid's card width
+	/* At least as big as the landing grid's posters: the grid's card width
 	   inside the 1200px .main (6 columns, 20px gaps), and its two-column
 	   width on phones. */
 	--card-width: 184px;
@@ -21,11 +21,9 @@
 	margin-bottom: 0.5rem;
 }
 
-/* The scroller — HorizontalScrollRow's arrows sit over its ends. Same
-   hidden scrollbar and edge fade as PathSection's .pathFilmsStrip, without
-   its gutter bleed. */
+/* The scroller — the scroll row's arrows sit over its ends. */
 .strip {
-	/* Out by a PosterCard's padding + border, so the posters themselves
+	/* Out by a poster card's padding + border, so the posters themselves
 	   line up with the search's edges and only their hover frames overhang. */
 	margin-inline: calc((0.5rem + 1px) * -1);
 	overflow-x: auto;
@@ -76,7 +74,7 @@
 	min-width: 0;
 }
 
-/* Matches a PosterCard's poster, inset by the card's padding and its
+/* Matches a poster card's poster, inset by the card's padding and its
    transparent 1px border, so nothing shifts when the real cards arrive. */
 .placeholder {
 	flex: 0 0 var(--card-width);

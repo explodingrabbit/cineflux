@@ -17,9 +17,8 @@ export type WatchlistItem = {
 	posterPath: string | null;
 	addedAt: string;
 	watchedAt?: string;
-	// See the matching note on WatchlistEntry — round-trips whatever
-	// attributes are actually present (tone and genres included) rather than
-	// only a fixed set of known ones.
+	// Round-trips whatever attributes are actually present (tone and genres
+	// included) rather than only a fixed set of known ones.
 	[key: string]: unknown;
 };
 
@@ -52,10 +51,6 @@ const CLEARABLE_FIELDS = ['watchedAt', 'lastAddedAt'] as const;
 // underneath it.
 const LIFECYCLE_FIELDS = ['addedAt', ...CLEARABLE_FIELDS, 'removedAt'] as const;
 
-// Single-item read, distinct from queryWatchlistEntries (all of a user's
-// rows) — used by the watchlist PUT route to check whether a film already
-// has a tone score before deciding whether to call OpenAI again, and by
-// writeResolvedWatchlistEntry to resolve a write against the current row.
 // Strongly consistent, since a conditional write based on a stale read
 // would just fail and retry.
 export async function getWatchlistEntry(

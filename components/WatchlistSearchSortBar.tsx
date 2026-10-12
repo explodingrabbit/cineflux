@@ -17,18 +17,13 @@ type WatchlistSearchSortBarProps = {
 	sortMode: QueueSortMode;
 	onSortChange: (mode: QueueSortMode) => void;
 	// Defaults to every QUEUE_SORT_OPTIONS — a caller passes a narrower list
-	// to drop an option that doesn't make sense for it. WatchlistPanel drops
-	// "Best match", which ranks by mood/genre match strength and no longer
-	// filters by either.
+	// to drop an option that doesn't make sense for it.
 	sortOptions?: typeof QUEUE_SORT_OPTIONS;
 };
 
-// Search box + "N of M films" count + sort menu, in one row — shared by the
-// Watchlist dialog's list view and the returning-user landing page's results
-// grid, which otherwise hand-rolled the same three controls independently.
-// Unstyled chrome-wise beyond its own layout; a caller that wants the
-// dialog's bleed-to-the-edges strip (border/background) wraps it in its own
-// class rather than that living here, since the landing page wants neither.
+// Search box + "N of M films" count + sort menu, in one row. Unstyled
+// chrome-wise beyond its own layout; a caller that wants a bleed-to-the-edges
+// strip (border/background) wraps it in its own class.
 export default function WatchlistSearchSortBar({
 	searchQuery,
 	onSearchChange,

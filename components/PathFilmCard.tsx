@@ -5,7 +5,7 @@ import type { WatchStatus } from '@/lib/watchlist';
 import PosterCard from './PosterCard';
 import styles from './PathFilmCard.module.css';
 
-export type PathFilm = SuggestionFilm; // keep the local name so other components' imports don't need to change
+export type PathFilm = SuggestionFilm;
 
 export type ResolvedPathFilm = PathFilm & { id: number };
 

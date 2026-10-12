@@ -5,12 +5,7 @@ import { getCachedPersonFilmography, putCachedPersonFilmography } from '@/lib/ca
 import type { PersonRole, SuggestionFilm, SuggestionGroup } from '../types';
 import { isEligibleTmdbFilm, weightedRating } from '../tmdb-ranking';
 
-// --- Tunable constants, all in one place --------------------------------
-
-// Director → Director; Writer → Screenplay/Writer (not Story/Novel — see
-// plans/people-tab-plan.md's "Not doing", inconsistent in TMDB);
-// Cinematographer → Director of Photography; Composer → Original Music
-// Composer.
+// Writer leaves out Story/Novel credits, which TMDB records inconsistently.
 export const ROLE_JOBS: Record<PersonRole, string[]> = {
 	director: ['Director'],
 	writer: ['Screenplay', 'Writer'],
@@ -32,7 +27,6 @@ const ROLE_CREDIT_LABELS: Record<PersonRole, string> = {
 	composer: 'Score',
 };
 
-// Verb used in a group's generated explanation — see buildExplanation.
 const ROLE_VERBS: Record<PersonRole, string> = {
 	director: 'directed',
 	writer: 'wrote',
@@ -46,7 +40,6 @@ export const MAX_FILMS_PER_GROUP = 6;
 export const MIN_FILMS_PER_GROUP = 2;
 export const SHORT_FILM_MAX_MINUTES = 40;
 
-// --- 3a. pickKeyPeople ----------------------------------------------------
 
 export type KeyPerson = { personId: number; name: string; roles: PersonRole[] };
 
@@ -95,7 +88,6 @@ export function pickKeyPeople(crew: CrewMember[]): KeyPerson[] {
 	return order.slice(0, MAX_GROUPS);
 }
 
-// --- 3b. curateFilmography ------------------------------------------------
 
 export type CurateFilmographyOptions = {
 	seedFilmId: number;
@@ -114,11 +106,11 @@ const jobsForRoles = (roles: PersonRole[]): Set<string> => {
 const rolesMatchedByJob = (job: string, roles: PersonRole[]): PersonRole[] =>
 	ROLE_PRIORITY.filter(role => roles.includes(role) && ROLE_JOBS[role].includes(job));
 
-// Curates a person's own movie_credits.crew into the (up to 6) films their
-// group will show, ranked by weighted rating. Pure — no TMDB/network calls
-// — so it's unit-testable without mocks. The final runtime filter (dropping
-// short films) is deliberately NOT done here: it needs a per-film TMDB
-// lookup, which is the caller's (I/O) job — see generatePeopleGroups.
+// Curates a person's own movie_credits.crew into the films their group will
+// show, ranked by weighted rating. Pure — no TMDB/network calls — so it's
+// unit-testable without mocks. The final runtime filter (dropping short
+// films) is deliberately NOT done here: it needs a per-film TMDB lookup,
+// which is the caller's (I/O) job.
 export function curateFilmography(
 	crew: PersonMovieCredit[],
 	roles: PersonRole[],
@@ -159,29 +151,16 @@ export function curateFilmography(
 	}));
 }
 
-// English "and"-joined verb list for a group's explanation —
-// "directed and wrote", "directed, wrote and shot". Role order, not
-// alphabetical.
 const joinVerbsWithAnd = (verbs: string[]): string => {
 	if (verbs.length <= 1) return verbs[0] ?? '';
 	return `${verbs.slice(0, -1).join(', ')} and ${verbs[verbs.length - 1]}`;
 };
 
-// A plain, template explanation — no AI anywhere in this tab (see
-// plans/people-tab-plan.md). e.g. "Chris Nolan directed and wrote Oppenheimer.
-// More of their work, highest-rated first."
 export function buildPeopleExplanation(name: string, movieTitle: string, roles: PersonRole[]): string {
 	const verbs = ROLE_PRIORITY.filter(role => roles.includes(role)).map(role => ROLE_VERBS[role]);
 	return `${name} ${joinVerbsWithAnd(verbs)} ${movieTitle}. More of their work, highest-rated first.`;
 }
 
-// --- 3c. generatePeopleGroups — the I/O wrapper ---------------------------
-
-// Concurrent getFilmDetails calls in flight during the runtime-check step,
-// per plans/people-tab-plan.md ("around 6-8 at a time"). Not scripts/
-// task-pool.ts's runPool — that's written for the developer-run data
-// scripts under scripts/, and this needs to collect a mapped result per
-// item (a runtime), not just run side effects — simple enough to inline.
 const RUNTIME_CHECK_CONCURRENCY = 8;
 
 async function mapWithConcurrencyLimit<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -220,9 +199,8 @@ export async function filterOutShortFilms(films: SuggestionFilm[], callCounter: 
 }
 
 // One person's curated, runtime-filtered films — cached by person + role
-// set (see lib/cache/dynamodb.ts) so a cache hit costs a single DynamoDB
-// read and zero TMDB calls, even across different films sharing this
-// person.
+// set so a cache hit costs a single DynamoDB read and zero TMDB calls, even
+// across different films sharing this person.
 async function fetchPersonFilms(person: KeyPerson, seedFilmId: number, callCounter: { count: number }): Promise<SuggestionFilm[]> {
 	// Priority order already, since KeyPerson.roles is built that way —
 	// same role set always produces the same key (e.g. "director+writer").
@@ -242,8 +220,7 @@ async function fetchPersonFilms(person: KeyPerson, seedFilmId: number, callCount
 
 // The I/O wrapper: resolves the seed film's key people, fetches/curates
 // each one's filmography (in parallel, cache-first), and builds the final
-// groups. No AI anywhere in this path — see
-// plans/people-tab-plan.md.
+// groups.
 export async function generatePeopleGroups(
 	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
 	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
@@ -286,10 +263,8 @@ export async function generatePeopleGroups(
 		});
 	});
 
-	// No OpenAI call here, so no logCompletionCost — this is the
-	// equivalent line for an all-TMDB generator, in the same
-	// [film-suggestions] log family so it shows up under the existing
-	// CloudWatch filter.
+	// In the same [film-suggestions] log family as the AI generators' cost
+	// lines, so it shows up under the existing CloudWatch filter.
 	console.info(
 		`[film-suggestions] people tab for "${movie.title}" took ${Date.now() - startedAt}ms, ${callCounter.count} TMDB call(s), ${groups.length} group(s)`
 	);

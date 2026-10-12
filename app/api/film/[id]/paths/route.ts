@@ -1,4 +1,3 @@
-// app/api/film/[id]/paths/route.ts
 import { NextResponse } from 'next/server';
 import { generateFilmSuggestions } from '@/lib/suggestions';
 

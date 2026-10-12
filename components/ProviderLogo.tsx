@@ -10,14 +10,12 @@ type ProviderLogoProps = {
 };
 
 // w92 covers every size this component is actually asked to render at
-// (16–20px tiles) with plenty of headroom — same base URL FilmLinks uses
-// for its own, larger tiles.
+// (16–20px tiles) with plenty of headroom.
 const PROVIDER_LOGO_BASE = 'https://image.tmdb.org/t/p/w92';
 
 // A provider's logo, or its initials if TMDB has none on file — shared by
 // the provider filter chip and the watchlist row's inline icons, which both
-// need exactly this fallback behavior at a small size (unlike FilmLinks'
-// own, larger where-to-watch tiles, which stay independent of this).
+// need exactly this fallback behavior at a small size.
 export default function ProviderLogo({ name, logoPath, size, className }: ProviderLogoProps) {
 	if (!logoPath) {
 		return (
