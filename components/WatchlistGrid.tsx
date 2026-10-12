@@ -1,10 +1,8 @@
 import { buildFilmPath } from '@/lib/film-routes';
-import { EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
+import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import { matchedRowTags } from './FilmRow';
-
-const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 type WatchlistGridProps = {
 	entries: WatchlistEntry[];

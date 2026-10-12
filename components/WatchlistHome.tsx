@@ -10,12 +10,12 @@ import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import type { RecommendedFilm } from '@/lib/suggestions/types';
 import {
 	compareByQueueSort,
+	EMPTY_GENRE_FILTER,
 	EMPTY_MOOD_FILTER,
 	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
 	providerCountsForWatchlist,
 	watchlistEntryFromSuggestion,
-	type GenreFilter,
 	type WatchStatus,
 } from '@/lib/watchlist';
 import { deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
@@ -27,8 +27,6 @@ import WatchlistGrid from './WatchlistGrid';
 import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
 import WatchlistSuggestions from './WatchlistSuggestions';
-
-const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 // 'few': too few unwatched films to be worth filtering (see hasFewUnwatched)
 // — a plain grid plus a Suggested row instead. 'many': the filters, search and sort.
