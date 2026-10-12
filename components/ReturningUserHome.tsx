@@ -1,29 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { FunnelIcon } from '@phosphor-icons/react';
 import { useGridWatchStatus } from '@/lib/hooks/useGridWatchStatus';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
-import {
-	EMPTY_MOOD_FILTER,
-	genreCountsForWatchlist,
-	joinWithOr,
-	pickedMoodLabels,
-	pickedProviderNames,
-	providerCountsForWatchlist,
-} from '@/lib/watchlist';
+import { genreCountsForWatchlist, providerCountsForWatchlist } from '@/lib/watchlist';
 import { deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
-import Button from './Button';
-import FilterControls from './FilterControls';
 import PageHeading from './PageHeading';
-import styles from './ReturningUserHome.module.css';
+import WatchlistFilterBar from './WatchlistFilterBar';
 import WatchlistFiltersDialog from './WatchlistFiltersDialog';
 import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
-import WatchlistMoodFilterBar from './WatchlistMoodFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
 
 // The landing page for a returning visitor — someone who's already saved
@@ -121,61 +110,18 @@ export default function ReturningUserHome() {
 			    rule still strips its top border/margin even though PageHeading
 			    now comes before it in <main>. */}
 			<div>
-				<div className={styles.moodBarWrapper}>
-					<WatchlistMoodFilterBar moodFilter={moodFilter} onChange={setMoodFilter} />
-				</div>
-				<div className={styles.filterBar}>
-					{hasActiveFilters && (
-						<FilterControls
-							facets={[
-								{
-									key: 'mood',
-									label: 'Mood',
-									picks: pickedMoodLabels(moodFilter),
-									join: labels => labels.join(' · '),
-									onEdit: openFilters,
-									onClear: () => setMoodFilter(EMPTY_MOOD_FILTER)
-								},
-								{
-									key: 'genre',
-									label: 'Genre',
-									picks: genreFilter,
-									join: joinWithOr,
-									onEdit: openFilters,
-									onClear: () => setGenreFilter([]),
-								},
-								{
-									key: 'providers',
-									label: 'Watch providers',
-									picks: pickedProviderNames(providerFilter, providerCounts),
-									join: joinWithOr,
-									onEdit: openFilters,
-									// Switches filtering off without forgetting which providers
-									// were picked — same "remembered independently of enabled"
-									// behavior as ProviderFilterPanel's own switch (see
-									// plans/filter-by-provider.md), not a provider-filter reset.
-									onClear: () => setProviderFilter(prev => ({ ...prev, enabled: false })),
-								},
-							]}
-						/>
-					)}
-					{/* Hidden on mobile (see ReturningUserHome.module.css) — the fixed
-					    bottom bar (WatchlistMobileFilterBar) is that viewport's own
-					    entry point into the filters dialog instead. */}
-					<div className={styles.actions}>
-						<button
-							type="button"
-							className={styles.clear}
-							disabled={!hasActiveFilters}
-							onClick={handleClearAllFilters}
-						>
-							Clear
-						</button>
-						<Button size="sm" icon={<FunnelIcon size={16} weight="regular" aria-hidden="true" />} onClick={openFilters}>
-							More filters
-						</Button>
-					</div>
-				</div>
+				<WatchlistFilterBar
+					moodFilter={moodFilter}
+					onMoodChange={setMoodFilter}
+					genreFilter={genreFilter}
+					onGenreChange={setGenreFilter}
+					providerFilter={providerFilter}
+					onProviderChange={setProviderFilter}
+					providerCounts={providerCounts}
+					hasActiveFilters={hasActiveFilters}
+					onClearAll={handleClearAllFilters}
+					onOpenFilters={openFilters}
+				/>
 				<WatchlistResultsSection
 					watchlist={watchlist}
 					moodFilter={moodFilter}

@@ -37,7 +37,7 @@
 @media (max-width: 768px) {
 	/* The inline mood bar's own grid has no room on a phone — replaced by
 	   WatchlistMobileFilterBar's fixed bottom bar instead (see
-	   ReturningUserHome.tsx). */
+	   WatchlistFilterBar.tsx). */
 	.moodBarWrapper {
 		display: none;
 	}

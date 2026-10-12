@@ -14,7 +14,7 @@ const MOOD_HINT = 'Slow burn or fast paced? Bleak or uplifting?';
 
 // Mobile stand-in for the mood toggle grid shown inline on wider viewports
 // (see WatchlistMoodFilterBar, hidden below 768px by
-// ReturningUserHome.module.css) — a fixed bottom bar instead, opening the
+// WatchlistFilterBar.module.css) — a fixed bottom bar instead, opening the
 // same standalone WatchlistFiltersDialog "More filters" does elsewhere, since
 // the full grid has no room on a phone.
 export default function WatchlistMobileFilterBar({ moodFilter, onOpenFilters }: WatchlistMobileFilterBarProps) {
