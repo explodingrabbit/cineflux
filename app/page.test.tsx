@@ -7,7 +7,16 @@ import Home from './page';
 
 vi.mock('@/lib/watchlist/sync', () => ({ useSyncedWatchlist: vi.fn() }));
 vi.mock('@/components/NewUserHome', () => ({ default: () => <p>new</p> }));
-vi.mock('@/components/WatchlistHome', () => ({ default: ({ mode }: { mode: string }) => <p>{mode}</p> }));
+const watchlistHomeMounts = vi.hoisted(() => ({ count: 0 }));
+vi.mock('@/components/WatchlistHome', async () => {
+	const { useState } = await import('react');
+	return {
+		default: function WatchlistHome({ mode }: { mode: string }) {
+			const [mount] = useState(() => ++watchlistHomeMounts.count);
+			return <p data-mount={mount}>{mode}</p>;
+		},
+	};
+});
 
 const mockedUseSyncedWatchlist = vi.mocked(useSyncedWatchlist);
 
@@ -78,6 +87,17 @@ describe('Home', () => {
 		setList(list(2));
 		rerender(<Home />);
 		expect(screen.getByText('many')).toBeTruthy();
+	});
+
+	it('mounts a fresh page when the mode changes', () => {
+		setList(list(FEW_UNWATCHED_MAX + 1), true);
+		const { rerender } = render(<Home />);
+		const manyMount = screen.getByText('many').dataset.mount;
+
+		setList(list(1), true);
+		rerender(<Home />);
+
+		expect(screen.getByText('few').dataset.mount).not.toBe(manyMount);
 	});
 
 	it('decides afresh after the list empties', () => {

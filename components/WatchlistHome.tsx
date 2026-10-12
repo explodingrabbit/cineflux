@@ -152,7 +152,11 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	// instead means this runs (and wins — useScrollLock's hook is called
 	// earlier in this component, so its effects run first) right after that
 	// restore.
-	usePopstateAwareScrollReset([moodFilter, genreFilter, providerFilter, isFiltersOpen], isFiltersOpen);
+	//
+	// Skipped entirely in few mode, which has no filters: its only run would
+	// be on mount, which a back navigation here would scroll to the top —
+	// this hook only starts listening for popstate once mounted.
+	usePopstateAwareScrollReset([moodFilter, genreFilter, providerFilter, isFiltersOpen], isFew || isFiltersOpen);
 
 	const unwatchedFilms = `unwatched film${unwatchedCount === 1 ? '' : 's'}`;
 	const subtitle = isFew

@@ -34,11 +34,16 @@ export default function Home() {
 	if (shouldSettle !== (settledMode !== null)) {
 		setSettledMode(shouldSettle ? liveMode : null);
 	}
+	const mode = settledMode ?? liveMode;
 
 	return (
 		<div className={styles.page}>
 			<main className={styles.main}>
-				{watchlist.length === 0 ? <NewUserHome /> : <WatchlistHome mode={settledMode ?? liveMode} />}
+				{/* Keyed by mode, so a change (while the list is still loading)
+				    starts a fresh page rather than carrying one mode's state — an
+				    open filters dialog's scroll lock, films held in the grid —
+				    into the other. */}
+				{watchlist.length === 0 ? <NewUserHome /> : <WatchlistHome key={mode} mode={mode} />}
 			</main>
 		</div>
 	);
