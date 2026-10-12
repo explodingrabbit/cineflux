@@ -7,7 +7,6 @@ import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
-import type { RecommendedFilm } from '@/lib/suggestions/types';
 import {
 	compareByQueueSort,
 	EMPTY_GENRE_FILTER,
@@ -15,10 +14,8 @@ import {
 	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
 	providerCountsForWatchlist,
-	watchlistEntryFromSuggestion,
-	type WatchStatus,
 } from '@/lib/watchlist';
-import { countQueued, deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
+import { countQueued, deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import PageHeading from './PageHeading';
 import WatchlistFilterBar from './WatchlistFilterBar';
@@ -70,8 +67,9 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
-	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
-	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
+	// Only the filters need these, so few mode skips them.
+	const genreCounts = useMemo(() => (isFew ? [] : genreCountsForWatchlist(watchlist)), [isFew, watchlist]);
+	const providerCounts = useMemo(() => (isFew ? [] : providerCountsForWatchlist(watchlist)), [isFew, watchlist]);
 
 	// A film the grid just marked watched stays in queueBeforeSearch below
 	// despite now being watched (see useGridWatchStatus), until the
@@ -92,41 +90,21 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	// filters, ignoring the results grid's own (separately debounced) search
 	// text — passed down to WatchlistResultsSection so it isn't recomputed a
 	// second time there.
+	//
+	// Few mode has no filters, search or sort, so it skips the full
+	// derivation for just the queue, newest first.
 	const { matchCount, queueBeforeSearch } = useMemo(
-		() => deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter),
-		[watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter]
+		() => isFew
+			? {
+				matchCount: watchlist.length,
+				queueBeforeSearch: watchlist.filter(entry => isQueued(entry, pendingWatchedIds)).sort(compareByQueueSort('added')),
+			}
+			: deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter),
+		[isFew, watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter]
 	);
 	const filteredUnwatchedCount = queueBeforeSearch.length;
-	const fewQueue = useMemo(
-		() => (isFew ? [...queueBeforeSearch].sort(compareByQueueSort('added')) : []),
-		[isFew, queueBeforeSearch]
-	);
 
-	// Films added from the Suggested row on this visit. They join the grid
-	// straight away, but stay out of the seeds — so an added suggestion
-	// keeps its slot in the row (rather than vanishing from it, as a film now
-	// on the watchlist) and the row doesn't refetch or reshuffle around it
-	// as a new seed.
-	const [addedFromSuggestions, setAddedFromSuggestions] = useState<ReadonlySet<number>>(new Set());
-	const seedSource = useMemo(() => {
-		if (addedFromSuggestions.size === 0) return watchlist;
-		const listedBefore = watchlist.filter(entry => !addedFromSuggestions.has(entry.filmId));
-		// Only films added here are left: seed from those rather than show
-		// no suggestions at all.
-		return listedBefore.length > 0 ? listedBefore : watchlist;
-	}, [watchlist, addedFromSuggestions]);
-	const { seeds, suggestions, isLoading: isLoadingSuggestions } = useWatchlistSuggestions(seedSource, isFew);
-
-	const handleSuggestionStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
-		setAddedFromSuggestions(prev => {
-			if ((next !== undefined) === prev.has(film.id)) return prev;
-			const updated = new Set(prev);
-			if (next === undefined) updated.delete(film.id);
-			else updated.add(film.id);
-			return updated;
-		});
-		changeStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
-	};
+	const suggestedRow = useWatchlistSuggestions(watchlist, isFew, changeStatus);
 
 	const openFilters = () => {
 		captureScrollPosition();
@@ -166,14 +144,8 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 			<PageHeading title="What to watch?" subtitle={subtitle} />
 			{isFew ? (
 				<>
-					{fewQueue.length > 0 && <WatchlistGrid entries={fewQueue} onStatusChange={changeEntryStatus} />}
-					<WatchlistSuggestions
-						seeds={seeds}
-						suggestions={suggestions}
-						isLoading={isLoadingSuggestions}
-						watchStatus={watchStatus}
-						onStatusChange={handleSuggestionStatusChange}
-					/>
+					{queueBeforeSearch.length > 0 && <WatchlistGrid entries={queueBeforeSearch} onStatusChange={changeEntryStatus} />}
+					<WatchlistSuggestions {...suggestedRow} watchStatus={watchStatus} />
 				</>
 			) : (
 				<>
