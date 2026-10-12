@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import NewUserHome from '@/components/NewUserHome';
 import WatchlistHome, { type WatchlistHomeMode } from '@/components/WatchlistHome';
-import { hasFewUnwatched } from '@/lib/watchlist/few-unwatched';
+import { hasFewUnwatched } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './page.module.css';
 

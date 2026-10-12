@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countQueued, deriveWatchlistQueue, isQueued } from './queue';
+import { countQueued, deriveWatchlistQueue, FEW_UNWATCHED_MAX, hasFewUnwatched, isQueued } from './queue';
 import { EMPTY_MOOD_FILTER, type MoodFilter, type WatchlistEntry } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
@@ -34,6 +34,34 @@ describe('countQueued', () => {
 
 	it('also counts watched entries that are held', () => {
 		expect(countQueued(watchlist, new Set([2]))).toBe(2);
+	});
+});
+
+describe('hasFewUnwatched', () => {
+	const list = (unwatched: number, watched = 0): WatchlistEntry[] =>
+		Array.from({ length: unwatched + watched }, (_, i) =>
+			entry(i + 1, i >= unwatched ? { watchedAt: '2026-01-02T00:00:00.000Z' } : {}));
+
+	it('is false for an empty list', () => {
+		expect(hasFewUnwatched(list(0))).toBe(false);
+	});
+
+	it('is true from one unwatched film up to the threshold', () => {
+		expect(hasFewUnwatched(list(1))).toBe(true);
+		expect(hasFewUnwatched(list(FEW_UNWATCHED_MAX))).toBe(true);
+	});
+
+	it('is false past the threshold', () => {
+		expect(hasFewUnwatched(list(FEW_UNWATCHED_MAX + 1))).toBe(false);
+	});
+
+	it('ignores watched films, however many', () => {
+		expect(hasFewUnwatched(list(3, 17))).toBe(true);
+		expect(hasFewUnwatched(list(FEW_UNWATCHED_MAX + 1, 2))).toBe(false);
+	});
+
+	it('is true for a list that is all watched', () => {
+		expect(hasFewUnwatched(list(0, 4))).toBe(true);
 	});
 });
 

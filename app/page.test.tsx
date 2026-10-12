@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { WatchlistEntry } from '@/lib/watchlist';
-import { FEW_UNWATCHED_MAX } from '@/lib/watchlist/few-unwatched';
+import { FEW_UNWATCHED_MAX } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import Home from './page';
 
