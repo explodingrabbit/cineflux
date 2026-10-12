@@ -1,4 +1,4 @@
-# CineFlux
+# Cineflux
 
 A Next.js app for exploring films through what connects them, and for keeping a
 watchlist you can filter by mood.
