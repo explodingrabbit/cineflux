@@ -60,4 +60,21 @@ describe('useGridWatchStatus', () => {
 
 		expect(result.current.pendingWatchedIds.size).toBe(0);
 	});
+
+	it('keeps visitWatchedIds through resetPending, but drops a film un-watched or removed', () => {
+		const { result } = renderHook(() => useGridWatchStatus(vi.fn()));
+
+		act(() => {
+			result.current.changeStatus(1, 'watched', () => entry(1));
+			result.current.changeStatus(2, 'watched', () => entry(2));
+			result.current.changeStatus(3, 'watched', () => entry(3));
+		});
+		act(() => result.current.resetPending());
+		act(() => {
+			result.current.changeStatus(1, 'toWatch', () => entry(1));
+			result.current.changeStatus(2, undefined, () => entry(2));
+		});
+
+		expect([...result.current.visitWatchedIds]).toEqual([3]);
+	});
 });

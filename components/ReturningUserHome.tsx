@@ -57,20 +57,21 @@ export default function ReturningUserHome() {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
-	// Same definition as the header's own Watchlist badge count (see
-	// FilmHeaderBar) — watched films don't need attention.
-	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
-
 	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
 	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
 
 	// A film the results grid just marked watched stays in queueBeforeSearch
 	// below despite now being watched (see useGridWatchStatus), until the
 	// mood/genre/provider filters themselves change.
-	const { pendingWatchedIds, changeStatus, resetPending } = useGridWatchStatus(setWatchStatus);
+	const { pendingWatchedIds, visitWatchedIds, changeStatus, resetPending } = useGridWatchStatus(setWatchStatus);
 	useEffect(() => {
 		resetPending();
 	}, [moodFilter, genreFilter, providerFilter, resetPending]);
+
+	// Counts a film the grid marked watched for the rest of the visit, even
+	// once a filter change has let it leave the grid — same count as
+	// SmallWatchlistHome's own subtitle, whose grid never lets them go.
+	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt || visitWatchedIds.has(entry.filmId)).length;
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).
