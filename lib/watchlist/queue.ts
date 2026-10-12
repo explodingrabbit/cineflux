@@ -48,6 +48,12 @@ export type SearchedSortedQueue = {
 
 export type WatchlistQueue = FilteredWatchlistQueue & SearchedSortedQueue;
 
+// Whether an entry belongs in the queue: unwatched, or marked watched but
+// still held there by the caller (see useGridWatchStatus and
+// usePendingWatched).
+export const isQueued = (entry: WatchlistEntry, heldIds: Set<number>): boolean =>
+	!entry.watchedAt || heldIds.has(entry.filmId);
+
 // The mood/genre/provider-filtered half of deriveWatchlistQueue below, split
 // out so a caller that needs this but not the search/sort half too (the
 // returning-user landing page's own heading count, which has no search box
@@ -85,11 +91,11 @@ export const deriveFilteredWatchlistQueue = (
 			})
 		: filtered;
 
-	const queueBeforeSearch = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
+	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, pendingWatchedIds));
 	const watched = isAnyFilterActive
-		? orderedFiltered.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
+		? orderedFiltered.filter(entry => !isQueued(entry, pendingWatchedIds))
 		: orderedFiltered
-			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
+			.filter(entry => !isQueued(entry, pendingWatchedIds))
 			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
 
 	return { matchCount, hiddenCount, queueBeforeSearch, watched };

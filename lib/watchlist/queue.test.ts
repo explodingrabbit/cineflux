@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveWatchlistQueue } from './queue';
+import { deriveWatchlistQueue, isQueued } from './queue';
 import { EMPTY_MOOD_FILTER, type MoodFilter, type WatchlistEntry } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
@@ -9,6 +9,20 @@ const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): Watchli
 	posterPath: null,
 	addedAt: '2026-01-01T00:00:00.000Z',
 	...overrides,
+});
+
+describe('isQueued', () => {
+	it('queues an unwatched entry, held or not', () => {
+		expect(isQueued(entry(1), new Set())).toBe(true);
+		expect(isQueued(entry(1), new Set([1]))).toBe(true);
+	});
+
+	it('queues a watched entry only while it is held', () => {
+		const watched = entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' });
+
+		expect(isQueued(watched, new Set([1]))).toBe(true);
+		expect(isQueued(watched, new Set([2]))).toBe(false);
+	});
 });
 
 describe('deriveWatchlistQueue', () => {

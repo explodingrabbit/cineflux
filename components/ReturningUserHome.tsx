@@ -15,7 +15,7 @@ import {
 	pickedProviderNames,
 	providerCountsForWatchlist,
 } from '@/lib/watchlist';
-import { deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
+import { deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import Button from './Button';
 import FilterControls from './FilterControls';
@@ -71,7 +71,7 @@ export default function ReturningUserHome() {
 	// Counts a film the grid marked watched for the rest of the visit, even
 	// once a filter change has let it leave the grid — same count as
 	// SmallWatchlistHome's own subtitle, whose grid never lets them go.
-	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt || visitWatchedIds.has(entry.filmId)).length;
+	const unwatchedCount = watchlist.filter(entry => isQueued(entry, visitWatchedIds)).length;
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).
