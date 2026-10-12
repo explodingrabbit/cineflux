@@ -6,6 +6,8 @@ import type { WatchlistEntry } from './index';
 // than a Record keyed by a fixed axis set.
 export type GenreFilter = string[];
 
+export const EMPTY_GENRE_FILTER: GenreFilter = [];
+
 export const isGenreFilterActive = (genres: GenreFilter): boolean => genres.length > 0;
 
 // OR semantics, same rationale as matchesMoodFilter: requiring every picked

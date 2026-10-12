@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import {
+	EMPTY_GENRE_FILTER,
 	type GenreFilter,
 	type MoodFilter,
 	type QueueSortMode,
@@ -13,8 +14,6 @@ import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
-
-const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];

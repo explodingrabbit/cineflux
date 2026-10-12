@@ -48,11 +48,29 @@ export type SearchedSortedQueue = {
 
 export type WatchlistQueue = FilteredWatchlistQueue & SearchedSortedQueue;
 
+// Whether an entry belongs in the queue: unwatched, or marked watched but
+// still held there by the caller.
+export const isQueued = (entry: WatchlistEntry, heldIds: Set<number>): boolean =>
+	!entry.watchedAt || heldIds.has(entry.filmId);
+
+const NO_HELD_IDS: Set<number> = new Set();
+
+// How many entries are queued — with no heldIds, just how many are unwatched.
+export const countQueued = (watchlist: WatchlistEntry[], heldIds: Set<number> = NO_HELD_IDS): number =>
+	watchlist.filter(entry => isQueued(entry, heldIds)).length;
+
+// Up to this many unwatched films, the landing page drops its filters for a
+// plain grid plus suggestions. The filters only ever narrow the unwatched
+// films, so a long list that's mostly watched has as little to filter as a
+// short one. The mode holds for the rest of a visit, so marking films
+// watched (or adding suggestions) can't flip it mid-visit. A guess.
+export const FEW_UNWATCHED_MAX = 5;
+
+export const hasFewUnwatched = (watchlist: WatchlistEntry[]): boolean =>
+	watchlist.length > 0 && countQueued(watchlist) <= FEW_UNWATCHED_MAX;
+
 // The mood/genre/provider-filtered half of deriveWatchlistQueue below, split
-// out so a caller that needs this but not the search/sort half too (the
-// returning-user landing page's own heading count, which has no search box
-// or sort control of its own) doesn't have to recompute it a second time
-// the way WatchlistResultsSection separately would.
+// out for a caller that needs it without the search/sort half.
 export const deriveFilteredWatchlistQueue = (
 	watchlist: WatchlistEntry[],
 	moodFilter: MoodFilter,
@@ -85,11 +103,11 @@ export const deriveFilteredWatchlistQueue = (
 			})
 		: filtered;
 
-	const queueBeforeSearch = orderedFiltered.filter(entry => !entry.watchedAt || pendingWatchedIds.has(entry.filmId));
+	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, pendingWatchedIds));
 	const watched = isAnyFilterActive
-		? orderedFiltered.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
+		? orderedFiltered.filter(entry => !isQueued(entry, pendingWatchedIds))
 		: orderedFiltered
-			.filter(entry => entry.watchedAt && !pendingWatchedIds.has(entry.filmId))
+			.filter(entry => !isQueued(entry, pendingWatchedIds))
 			.sort((a, b) => b.watchedAt!.localeCompare(a.watchedAt!));
 
 	return { matchCount, hiddenCount, queueBeforeSearch, watched };
@@ -123,13 +141,11 @@ export const deriveSearchedSortedQueue = (
 	return { queue, hasGroupedMoodMatches, queueFull, queuePartial };
 };
 
-// Pure derivation of everything WatchlistPanel's list view renders from the
+// Pure derivation of everything the watchlist's list view renders from the
 // raw watchlist plus its current filter/search/sort state — kept separate
 // from the component so it can be tested directly, the way every other
 // watchlist rule in this module already is. Delegates to the two halves
-// above; a caller that doesn't need both (the returning-user landing page
-// and the results grid it hosts, which each need only one) calls whichever
-// half it actually needs instead.
+// above; a caller that needs only one calls it directly instead.
 export const deriveWatchlistQueue = (
 	watchlist: WatchlistEntry[],
 	moodFilter: MoodFilter,

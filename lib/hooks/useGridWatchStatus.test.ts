@@ -26,6 +26,17 @@ describe('useGridWatchStatus', () => {
 		expect(setWatchStatus).toHaveBeenCalledWith(1, 'watched', buildEntry);
 	});
 
+	it('changeEntryStatus passes the entry itself as the one to build', () => {
+		const setWatchStatus = vi.fn();
+		const { result } = renderHook(() => useGridWatchStatus(setWatchStatus));
+
+		act(() => result.current.changeEntryStatus(entry(1), 'watched'));
+
+		expect(setWatchStatus).toHaveBeenCalledWith(1, 'watched', expect.any(Function));
+		expect(setWatchStatus.mock.calls[0][2]()).toEqual(entry(1));
+		expect(result.current.pendingWatchedIds.has(1)).toBe(true);
+	});
+
 	it('keeps a film marked watched pending', () => {
 		const { result } = renderHook(() => useGridWatchStatus(vi.fn()));
 
@@ -59,5 +70,22 @@ describe('useGridWatchStatus', () => {
 		act(() => result.current.resetPending());
 
 		expect(result.current.pendingWatchedIds.size).toBe(0);
+	});
+
+	it('keeps visitWatchedIds through resetPending, but drops a film un-watched or removed', () => {
+		const { result } = renderHook(() => useGridWatchStatus(vi.fn()));
+
+		act(() => {
+			result.current.changeStatus(1, 'watched', () => entry(1));
+			result.current.changeStatus(2, 'watched', () => entry(2));
+			result.current.changeStatus(3, 'watched', () => entry(3));
+		});
+		act(() => result.current.resetPending());
+		act(() => {
+			result.current.changeStatus(1, 'toWatch', () => entry(1));
+			result.current.changeStatus(2, undefined, () => entry(2));
+		});
+
+		expect([...result.current.visitWatchedIds]).toEqual([3]);
 	});
 });

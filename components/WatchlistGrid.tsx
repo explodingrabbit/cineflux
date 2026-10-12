@@ -1,10 +1,8 @@
 import { buildFilmPath } from '@/lib/film-routes';
-import { EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
+import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import { matchedRowTags } from './FilmRow';
-
-const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 type WatchlistGridProps = {
 	entries: WatchlistEntry[];
@@ -17,9 +15,6 @@ type WatchlistGridProps = {
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
-// Watchlist entries as a FilmGrid of FilmGridCards, each with its own
-// mark-watched control — the landing page's results grid, shared by
-// ReturningUserHome (via WatchlistResultsSection) and SmallWatchlistHome.
 export default function WatchlistGrid({
 	entries,
 	moodFilter = EMPTY_MOOD_FILTER,
