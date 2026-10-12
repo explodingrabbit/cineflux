@@ -18,7 +18,7 @@ import {
 	watchlistEntryFromSuggestion,
 	type WatchStatus,
 } from '@/lib/watchlist';
-import { deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
+import { countQueued, deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist, useWatchlistProviderRefresh } from '@/lib/watchlist/sync';
 import PageHeading from './PageHeading';
 import WatchlistFilterBar from './WatchlistFilterBar';
@@ -83,7 +83,7 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 
 	// Counts a film the grid marked watched for the rest of the visit, even
 	// once a filter change has let it leave the grid.
-	const unwatchedCount = watchlist.filter(entry => isQueued(entry, visitWatchedIds)).length;
+	const unwatchedCount = countQueued(watchlist, visitWatchedIds);
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).

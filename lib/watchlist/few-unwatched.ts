@@ -1,4 +1,5 @@
 import type { WatchlistEntry } from './index';
+import { countQueued } from './queue';
 
 // Up to this many unwatched films, the landing page drops its filters for a
 // plain grid plus suggestions — WatchlistHome's few mode. The filters only
@@ -9,4 +10,4 @@ import type { WatchlistEntry } from './index';
 export const FEW_UNWATCHED_MAX = 5;
 
 export const hasFewUnwatched = (watchlist: WatchlistEntry[]): boolean =>
-	watchlist.length > 0 && watchlist.filter(entry => !entry.watchedAt).length <= FEW_UNWATCHED_MAX;
+	watchlist.length > 0 && countQueued(watchlist) <= FEW_UNWATCHED_MAX;

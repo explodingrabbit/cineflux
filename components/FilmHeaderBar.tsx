@@ -10,6 +10,7 @@ import FilmSearchPanel from './FilmSearchPanel';
 import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
+import { countQueued } from '@/lib/watchlist/queue';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
@@ -41,7 +42,7 @@ export default function FilmHeaderBar() {
 
 	const { watchlist } = useWatchlist();
 	// The queue, not the whole watchlist — watched films don't need attention.
-	const unwatchedCount = watchlist.filter(entry => !entry.watchedAt).length;
+	const unwatchedCount = countQueued(watchlist);
 	// Hidden only on the new-user home — that layout already has its own
 	// inline search; the returning-user home (also at '/') has no hero of
 	// its own, so the header's search button needs to stay available there.

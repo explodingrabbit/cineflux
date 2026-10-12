@@ -54,6 +54,12 @@ export type WatchlistQueue = FilteredWatchlistQueue & SearchedSortedQueue;
 export const isQueued = (entry: WatchlistEntry, heldIds: Set<number>): boolean =>
 	!entry.watchedAt || heldIds.has(entry.filmId);
 
+const NO_HELD_IDS: Set<number> = new Set();
+
+// How many entries are queued — with no heldIds, just how many are unwatched.
+export const countQueued = (watchlist: WatchlistEntry[], heldIds: Set<number> = NO_HELD_IDS): number =>
+	watchlist.filter(entry => isQueued(entry, heldIds)).length;
+
 // The mood/genre/provider-filtered half of deriveWatchlistQueue below, split
 // out so a caller that needs this but not the search/sort half too (the
 // returning-user landing page's own heading count, which has no search box
