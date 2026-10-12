@@ -5,7 +5,8 @@ import PopularFilmsRow from './PopularFilmsRow';
 import styles from './NewUserHome.module.css';
 
 // The landing page for a first-time visitor — someone with nothing on
-// their watchlist yet.
+// their watchlist yet. Rendered at '/' by app/page.tsx's dispatcher,
+// alongside (never together with) ReturningUserHome.
 export default function NewUserHome() {
 	return (
 		<div className={styles.layout}>
