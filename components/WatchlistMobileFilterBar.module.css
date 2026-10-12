@@ -3,8 +3,8 @@
 }
 
 /* The mood toggle grid shown inline above this width doesn't have room on a
-   phone, so this fixed bottom bar stands in for it instead — same 768px
-   breakpoint WatchlistFilterBar.module.css hides that inline section at. */
+   phone, so this fixed bottom bar stands in for it instead — at the same
+   768px breakpoint the inline grid is hidden at. */
 @media (max-width: 768px) {
 	.bar {
 		display: flex;

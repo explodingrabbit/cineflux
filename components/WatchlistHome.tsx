@@ -25,15 +25,14 @@ import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
 import WatchlistSuggestions from './WatchlistSuggestions';
 
-// 'few': too few unwatched films to be worth filtering (see hasFewUnwatched)
-// — a plain grid plus a Suggested row instead. 'many': the filters, search and sort.
+// 'few': too few unwatched films to be worth filtering — a plain grid plus a
+// Suggested row instead. 'many': the filters, search and sort.
 export type WatchlistHomeMode = 'few' | 'many';
 
 // The landing page for a returning visitor — someone who's already saved
-// something to their watchlist. Rendered at '/' by app/page.tsx's
-// dispatcher, which only mounts this once watchlist.length > 0 and picks
-// the mode once per visit, so this component doesn't need its own
-// empty-watchlist guard or threshold.
+// something to their watchlist. Only mounted once the list is non-empty,
+// with the mode picked by the caller, so this needs no empty-watchlist guard
+// or threshold of its own.
 export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const isFew = mode === 'few';
 	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
@@ -54,15 +53,12 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const providerFilter = isFew ? EMPTY_PROVIDER_FILTER : storedProviderFilter;
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-	// Sticky once true, same reasoning as WatchlistPanel's own `hasOpened` —
-	// the background provider refresh (and the region lookup it needs) only
+	// Sticky once true: the background provider refresh (and the region lookup it needs) only
 	// starts once this dialog has actually been opened, so a visitor who
 	// never touches it is never prompted for location on every page load.
 	const [hasOpenedFilters, setHasOpenedFilters] = useState(false);
-	// Locks background scroll while the dialog's open, same as every other
-	// header-anchored modal in the app (see FilmHeaderBar). captureScrollPosition
-	// must run synchronously in the click handler that opens it, before
-	// showModal() — see useScrollLock's own doc comment for why.
+	// captureScrollPosition must run synchronously in the click handler that
+	// opens the dialog, before showModal().
 	const captureScrollPosition = useScrollLock(isFiltersOpen);
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
@@ -72,7 +68,7 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const providerCounts = useMemo(() => (isFew ? [] : providerCountsForWatchlist(watchlist)), [isFew, watchlist]);
 
 	// A film the grid just marked watched stays in queueBeforeSearch below
-	// despite now being watched (see useGridWatchStatus), until the
+	// despite now being watched, until the
 	// mood/genre/provider filters themselves change — never, in few mode.
 	const { pendingWatchedIds, visitWatchedIds, changeStatus, changeEntryStatus, resetPending } = useGridWatchStatus(setWatchStatus);
 	useEffect(() => {
@@ -115,9 +111,8 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	// Scrolls back to the heading whenever a filter changes, so picking one
 	// further down the page (e.g. from the fixed mobile bar's dialog) doesn't
 	// leave the results grid's new (shorter) content scrolled past. Skipped
-	// on back/forward navigation to this page (see usePopstateAwareScrollReset),
-	// so returning here doesn't fight the browser's own scroll-position
-	// restoration.
+	// on back/forward navigation to this page, so returning here doesn't
+	// fight the browser's own scroll-position restoration.
 	//
 	// skip=isFiltersOpen: mood/genre/provider changes made inside the filters
 	// dialog land here too (it's the same state), but scrolling while it's

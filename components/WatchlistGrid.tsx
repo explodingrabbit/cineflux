@@ -15,9 +15,6 @@ type WatchlistGridProps = {
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
-// Watchlist entries as a FilmGrid of FilmGridCards, each with its own
-// mark-watched control — the landing page's results grid, in both of
-// WatchlistHome's modes (via WatchlistResultsSection in many mode).
 export default function WatchlistGrid({
 	entries,
 	moodFilter = EMPTY_MOOD_FILTER,

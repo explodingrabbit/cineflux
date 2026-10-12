@@ -20,7 +20,6 @@ vi.mock('@/components/WatchlistHome', async () => {
 
 const mockedUseSyncedWatchlist = vi.mocked(useSyncedWatchlist);
 
-// The first `unwatched` films are unwatched, the rest watched.
 const list = (unwatched: number, watched = 0): WatchlistEntry[] =>
 	Array.from({ length: unwatched + watched }, (_, i) => ({
 		filmId: i + 1,

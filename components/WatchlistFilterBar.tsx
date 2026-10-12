@@ -30,7 +30,7 @@ type WatchlistFilterBarProps = {
 };
 
 // The landing page's inline filtering: the mood toggles, a summary of every
-// active filter, and Clear / More filters (which opens WatchlistFiltersDialog).
+// active filter, and Clear / More filters (which opens the filters dialog).
 // A Fragment, so its two rows sit directly in the caller's own layout.
 export default function WatchlistFilterBar({
 	moodFilter,
@@ -76,17 +76,14 @@ export default function WatchlistFilterBar({
 								join: joinWithOr,
 								onEdit: onOpenFilters,
 								// Switches filtering off without forgetting which providers
-								// were picked — same "remembered independently of enabled"
-								// behavior as ProviderFilterPanel's own switch (see
-								// plans/filter-by-provider.md), not a provider-filter reset.
+								// were picked, rather than resetting the provider filter.
 								onClear: () => onProviderChange({ ...providerFilter, enabled: false }),
 							},
 						]}
 					/>
 				)}
-				{/* Hidden on mobile (see WatchlistFilterBar.module.css) — the fixed
-				    bottom bar (WatchlistMobileFilterBar) is that viewport's own
-				    entry point into the filters dialog instead. */}
+				{/* Hidden on mobile, where a fixed bottom bar opens the filters
+				    dialog instead. */}
 				<div className={styles.actions}>
 					<button
 						type="button"

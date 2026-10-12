@@ -30,7 +30,7 @@ function SuggestionCaption({ suggestion }: { suggestion: WatchlistSuggestion }) 
 	);
 }
 
-// The landing page's Suggested row, in WatchlistHome's few mode.
+// The landing page's Suggested row.
 // Shows a loader under its header while fetching, but renders nothing on
 // error or with no suggestions — the page is complete without it.
 export default function WatchlistSuggestions({ seeds, suggestions, isLoading, watchStatus, onStatusChange }: WatchlistSuggestionsProps) {

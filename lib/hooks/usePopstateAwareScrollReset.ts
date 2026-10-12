@@ -5,9 +5,7 @@ import { useEffect, useRef } from 'react';
 /**
  * Resets window scroll to the top whenever one of `deps` changes, but not on
  * back/forward navigation (popstate) — the browser already restores scroll
- * correctly on its own then, and forcing a reset would fight that. Shared by
- * /film/[id]'s own navigation-driven reset and the landing page's
- * filter-driven one (WatchlistHome's many mode).
+ * correctly on its own then, and forcing a reset would fight that.
  *
  * `skip`, when true, suppresses the reset for this particular dependency
  * change — e.g. while a scroll-locking modal is open, where scrolling would

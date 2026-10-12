@@ -31,7 +31,7 @@ const fetchPerSeed = async (seeds: SeedRef[]): Promise<PerSeed> => {
 	return perSeed;
 };
 
-// The landing page's Suggested row (see WatchlistSuggestions): suggestions
+// The landing page's Suggested row: suggestions
 // seeded from the watchlist, and onStatusChange for the row's own cards,
 // which passes each change on to changeStatus. `enabled` lets this be
 // mounted unconditionally; nothing is fetched while it's false.

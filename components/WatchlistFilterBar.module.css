@@ -15,7 +15,6 @@
 	margin-left: auto;
 }
 
-/* Mirrors WatchlistPanel.module.css's .showAllButton text-link style. */
 .clear {
 	border: none;
 	background: transparent;
@@ -35,9 +34,8 @@
 }
 
 @media (max-width: 768px) {
-	/* The inline mood bar's own grid has no room on a phone — replaced by
-	   WatchlistMobileFilterBar's fixed bottom bar instead (see
-	   WatchlistHome.tsx). */
+	/* The inline mood bar's own grid has no room on a phone — a fixed bottom
+	   bar stands in for it there. */
 	.moodBarWrapper {
 		display: none;
 	}

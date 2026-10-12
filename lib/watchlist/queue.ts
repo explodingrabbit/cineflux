@@ -49,8 +49,7 @@ export type SearchedSortedQueue = {
 export type WatchlistQueue = FilteredWatchlistQueue & SearchedSortedQueue;
 
 // Whether an entry belongs in the queue: unwatched, or marked watched but
-// still held there by the caller (see useGridWatchStatus and
-// usePendingWatched).
+// still held there by the caller.
 export const isQueued = (entry: WatchlistEntry, heldIds: Set<number>): boolean =>
 	!entry.watchedAt || heldIds.has(entry.filmId);
 
@@ -61,10 +60,7 @@ export const countQueued = (watchlist: WatchlistEntry[], heldIds: Set<number> = 
 	watchlist.filter(entry => isQueued(entry, heldIds)).length;
 
 // The mood/genre/provider-filtered half of deriveWatchlistQueue below, split
-// out so a caller that needs this but not the search/sort half too (the
-// heading count in WatchlistHome's many mode, which has no search box or
-// sort control of its own) doesn't have to recompute it a second time
-// the way WatchlistResultsSection separately would.
+// out for a caller that needs it without the search/sort half.
 export const deriveFilteredWatchlistQueue = (
 	watchlist: WatchlistEntry[],
 	moodFilter: MoodFilter,
@@ -135,13 +131,11 @@ export const deriveSearchedSortedQueue = (
 	return { queue, hasGroupedMoodMatches, queueFull, queuePartial };
 };
 
-// Pure derivation of everything WatchlistPanel's list view renders from the
+// Pure derivation of everything the watchlist's list view renders from the
 // raw watchlist plus its current filter/search/sort state — kept separate
 // from the component so it can be tested directly, the way every other
 // watchlist rule in this module already is. Delegates to the two halves
-// above; a caller that doesn't need both (WatchlistHome's many mode and the
-// results grid it hosts, which each need only one) calls whichever
-// half it actually needs instead.
+// above; a caller that needs only one calls it directly instead.
 export const deriveWatchlistQueue = (
 	watchlist: WatchlistEntry[],
 	moodFilter: MoodFilter,
