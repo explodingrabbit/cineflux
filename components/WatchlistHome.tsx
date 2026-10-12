@@ -30,8 +30,8 @@ import WatchlistSuggestions from './WatchlistSuggestions';
 
 const EMPTY_GENRE_FILTER: GenreFilter = [];
 
-// 'few': too few films to be worth filtering (see isSmallWatchlist) — a plain
-// grid plus a Suggested row instead. 'many': the filters, search and sort.
+// 'few': too few unwatched films to be worth filtering (see hasFewUnwatched)
+// — a plain grid plus a Suggested row instead. 'many': the filters, search and sort.
 export type WatchlistHomeMode = 'few' | 'many';
 
 // The landing page for a returning visitor — someone who's already saved
