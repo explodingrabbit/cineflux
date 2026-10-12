@@ -1,76 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CineFlux
 
-## Getting Started
+A Next.js app for exploring films through what connects them, and for keeping a
+watchlist you can filter by mood.
 
-First, run the development server:
+- **Film pages** (`/film/[id]`) show TMDB details and where to watch, plus three
+  tabs of related films:
+  - **by theme**: AI-curated groups (plot, mood, aesthetic, …)
+  - **by lineage**: sources, influences and the tradition a film belongs to, AI-curated
+  - **by people**: more work from the film's director, writer, cinematographer and
+    composer, ranked from TMDB data
+- **Watchlist**: add films, mark them watched, and filter by mood (six tone axes
+  each film is scored on), genre and streaming provider. It works signed out from
+  local storage; signing in with Google syncs it to your account.
+- **Landing page** (`/`): a search and popular films for a first visit; your
+  watchlist, with filters, search, sort and suggestions, once it has films in it.
+
+## Stack
+
+| | |
+|---|---|
+| App | Next.js 15 (App Router), React 19, TypeScript, CSS Modules, SWR |
+| Film data | [TMDB API](https://developer.themoviedb.org) (typed via `openapi-fetch`) |
+| AI | OpenAI (`gpt-5.4-mini` for themes and tone scoring, `gpt-5.4` for lineage) |
+| Auth | AWS Cognito with Google sign-in (`react-oidc-context`, `aws-jwt-verify`) |
+| Storage | DynamoDB (synced watchlists, server-side caches); localStorage on the client |
+| Secrets | AWS SSM Parameter Store |
+| Hosting | AWS Amplify Hosting (`amplify.yml`) |
+| Tests | Vitest + Testing Library (jsdom) |
+
+## Getting started
+
+Requires Node 22 and Yarn 4 (via Corepack).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+corepack enable
+yarn install
+git config core.hooksPath hooks   # one-time: enables the pre-push test hook
+yarn dev                          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### AWS access
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The server reads its TMDB and OpenAI keys from SSM Parameter Store and stores data
+in DynamoDB, so local development needs AWS credentials for `ap-southeast-2`
+(override with `AWS_REGION`) that can access:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **SSM parameters**: `/cineflux/tmdb-access-token`, `/cineflux/openai-api-key`
+- **DynamoDB tables**: `cineflux-Watchlists`, `cineflux-FilmPathsCache`,
+  `cineflux-FilmLineageCache`, `cineflux-FilmToneCache`,
+  `cineflux-PersonFilmographyCache`
 
-## Development setup
+No `.env` file is needed for those.
 
-This repo uses a local git hook to run tests before any push to `main`.
-One-time setup after cloning:
+## How it fits together
 
-    git config core.hooksPath hooks
+- **AI results are cached** in DynamoDB per film and versioned by the
+  `*_CACHE_VERSION` constants in `lib/suggestions/types.ts` and `lib/cache/`.
+  Bump a version when its prompt, schema or model changes. Theme, lineage and
+  people results are also cached in the browser.
+- **The watchlist** lives in localStorage for everyone. When you're signed in,
+  every change is also written to DynamoDB, and signing in merges the local and
+  account copies. Removed films are kept as tombstones so a stale copy on
+  another device can't bring them back (`lib/watchlist/merge.ts`).
+- **Tone scores, genres and runtimes** are filled in after a film is added: by the
+  watchlist API route when you're signed in, or by a client-side backfill when
+  you're not.
+- **Watch providers** depend on your region, which is resolved in the browser via
+  geolocation (defaulting to AU). They're refreshed in the background once the
+  filters have been opened.
 
-Feature branches push normally with no extra checks; pushing to `main`
-runs `yarn test` first and blocks the push if it fails.
+## Project layout
+
+```
+app/          routes: landing page, /film/[id] tabs, auth callbacks, API routes
+components/   UI components, each with its own CSS Module
+lib/
+  watchlist/    watchlist store, sync, merge rules, mood/genre/provider filters
+  suggestions/  theme, lineage and people generators, plus watchlist suggestions
+  tone/         mood-axis definitions and OpenAI tone scoring
+  tmdb/         TMDB client and fetchers
+  cache/        DynamoDB and browser caches
+  cognito/      browser auth client and server-side token verification
+  hooks/        shared React hooks
+scripts/      developer-run data tools
+types/        generated TMDB and database types
+plans/        design and implementation plans
+```
 
 ## Scripts
 
-### Letterboxd watchlist import (mood filter stress test)
+| Command | |
+|---|---|
+| `yarn dev` | Dev server |
+| `yarn build` / `yarn start` | Production build / serve |
+| `yarn test` | Run the test suite once |
+| `yarn lint` | ESLint |
+| `yarn tsc --noEmit` | Typecheck |
+| `yarn types:tmdb` | Regenerate `types/tmdb.v4.d.ts` from TMDB's OpenAPI spec |
 
-`scripts/import-letterboxd-watchlist.ts` is a developer-run tool for
-stress-testing the mood filters against a large, realistic watchlist instead
-of a handful of hand-picked films. It takes a Letterboxd `watchlist.csv`
-export, matches each film to TMDB, scores it on the app's own mood axes
-(reusing the same matching/scoring code the app itself uses), and writes out
-a `WatchlistEntry[]`. It is a local dev tool only — no user-facing import
-feature, no app UI or API changes.
+The pre-push hook runs `yarn test` before any push that updates `main` and blocks
+the push if it fails. Pushes to other branches aren't checked.
 
-```bash
-yarn import:letterboxd path/to/watchlist.csv
-yarn import:letterboxd --help   # full option list
-```
+### Developer data tools
 
-Needs local AWS credentials for `ap-southeast-2` (TMDB/OpenAI keys are read
-from SSM Parameter Store, same as the running app) and an OpenAI-billed key —
-scoring makes one paid API call per film. It resumes automatically if
-interrupted (progress is saved after every film), and can write its output
-either to a JSON file (default) or straight to DynamoDB under a fake test
-`userId` via `--dynamodb --user-id <fake-id>`.
+These are for testing the filters against a large, real watchlist. They aren't
+user-facing features.
 
-**Important:** loading the JSON output into `cineflux:watchlist` in a
-browser that is (or later becomes) signed in will merge it into that
-account's *real* DynamoDB watchlist on the next sign-in sync. Use a
-signed-out browser profile or a throwaway sign-in for the JSON output, or
-use `--dynamodb` with an obviously fake `--user-id` instead.
+- **`yarn import:letterboxd <export.csv>`** matches a Letterboxd watchlist or list
+  export to TMDB, scores each film's tone and fetches its genres and runtime,
+  then writes a `WatchlistEntry[]` JSON file, or writes straight to DynamoDB
+  with `--dynamodb --user-id <fake-id>`. Scoring makes one paid OpenAI call per
+  film. Progress is saved after every film, so an interrupted run resumes.
+- **`yarn apply-metadata <watchlist.json>`** fills in missing genres and runtimes
+  on an existing `WatchlistEntry[]` file.
 
-## Learn More
+Both take `--help` for their options.
 
-To learn more about Next.js, take a look at the following resources:
+> **Careful:** loading either tool's JSON into `cineflux:watchlist` in a browser
+> that is, or later becomes, signed in will merge it into that account's real
+> watchlist on the next sync. Use a signed-out browser profile, or `--dynamodb`
+> with an obviously fake `--user-id`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Hosted on AWS Amplify Hosting, which runs `yarn install` and `yarn build` as set
+out in `amplify.yml`.
 
-## Deploy on Vercel
+## Contributing
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [`AGENTS.md`](AGENTS.md) for project conventions, including how to write
+comments.
