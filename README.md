@@ -83,7 +83,7 @@ lib/
   cognito/      browser auth client and server-side token verification
   hooks/        shared React hooks
 scripts/      developer-run data tools
-types/        generated TMDB and database types
+types/        generated TMDB types
 plans/        design and implementation plans
 ```
 
