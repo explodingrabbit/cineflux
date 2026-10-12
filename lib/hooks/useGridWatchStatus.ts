@@ -21,7 +21,7 @@ const withStatusChange = (ids: Set<number>, filmId: number, next: WatchStatus | 
 //
 // visitWatchedIds is the same set but untouched by resetPending, so it lasts
 // the whole visit — for a count that should keep including those films after
-// the grid itself has let them go (ReturningUserHome's heading subtitle).
+// the grid itself has let them go (WatchlistHome's heading subtitle).
 export function useGridWatchStatus(setWatchStatus: SetWatchStatus) {
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const [visitWatchedIds, setVisitWatchedIds] = useState<Set<number>>(new Set());

@@ -74,7 +74,7 @@
 }
 
 @media (max-width: 768px) {
-	/* The bottom padding leaves room for ReturningUserHome's fixed mobile
+	/* The bottom padding leaves room for WatchlistHome's fixed mobile
 	   filter bar (WatchlistMobileFilterBar), so it never covers the links. */
 	.footer {
 		padding: 24px 16px calc(88px + env(safe-area-inset-bottom, 0px));

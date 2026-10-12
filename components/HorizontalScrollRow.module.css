@@ -2,7 +2,7 @@
 	position: relative;
 	/* A flex item's automatic min-width is its content's own (unshrunk)
 	   size, not 0 — without this, a caller that places this wrapper inside
-	   a flex row (e.g. FilterControls inside ReturningUserHome's .filterBar)
+	   a flex row (e.g. FilterControls inside WatchlistFilterBar's .filterBar)
 	   never lets it shrink below the scrolling child's full content width,
 	   so it overflows the flex row instead of ever engaging that child's own
 	   overflow-x: auto. Harmless where this isn't a flex item (e.g.
