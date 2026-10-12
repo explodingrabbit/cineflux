@@ -15,7 +15,6 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 	posterPath: string | null;
 	// Extra styling for the poster on top of the card's own (full width, 2:3).
 	posterClassName?: string;
-	// Passed straight through to FilmPoster — see its own props.
 	posterSizes?: string;
 	priority?: boolean;
 	onClick?: () => void;
@@ -29,10 +28,10 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 };
 
 // A clickable card with a poster on top and the caller's content below,
-// plus optional WatchStatusControls on the poster's corner — the shell both
-// FilmGridCard and PathFilmCard are built on. The link is a sibling laid
-// over the whole card rather than its wrapper, since a button nested inside
-// an <a> is invalid HTML; the controls are painted on top of it in turn.
+// plus optional WatchStatusControls on the poster's corner. The link is a
+// sibling laid over the whole card rather than its wrapper, since a button
+// nested inside an <a> is invalid HTML; the controls are painted on top of
+// it in turn.
 // Any other div attributes (style, hover/focus handlers…) go on the card.
 export default function PosterCard({
 	href,

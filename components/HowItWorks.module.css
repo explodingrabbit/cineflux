@@ -11,8 +11,8 @@
 	color: var(--color-ink-100);
 }
 
-/* D2's tablet width for the screenshots — any wider and they'd be scaled
-   well past the size they were captured at. */
+/* The tablet layout's width for the screenshots — any wider and they'd be
+   scaled well past the size they were captured at. */
 .crop {
 	max-width: 440px;
 }

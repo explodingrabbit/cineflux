@@ -9,7 +9,7 @@ export type TmdbMatch = {
 };
 
 /**
- * Server-side equivalent of useResolvedPathFilms' resolveFilm — same
+ * Server-side equivalent of the client's suggested-film resolution — same
  * normalized-title-then-single-result-fallback matching, but calls
  * searchFilms directly instead of round-tripping through /api/film/search.
  * Used to resolve lineage candidates to a canonical TMDB id at generation

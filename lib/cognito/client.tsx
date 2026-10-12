@@ -73,7 +73,7 @@ const origin = typeof window !== "undefined" ? window.location.origin : "";
 const cognitoAuthConfig = {
     authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
     client_id: "26i590dur4cjmq2ak3dbbtapf",
-    //redirect_uri: "https://d84l1y8p4kdic.cloudfront.net",
+
     redirect_uri: origin + redirectPath,
     response_type: "code",
     scope: "email openid phone",
@@ -160,10 +160,6 @@ export const useAuth = () => {
                 signOutRedirect();
             },
             signinPopup: (args?: SigninPopupArgs) => {
-                // Set only via the /auth/logout?switchAccount=1 escape hatch
-                // — normal sign-in stays silent (Google's own session
-                // carries over) so the vast majority of single-account users
-                // never see an extra picker.
                 if (!consumeForceAccountPicker()) return auth.signinPopup(args);
                 return auth.signinPopup({
                     ...args,

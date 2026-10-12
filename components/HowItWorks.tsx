@@ -46,7 +46,7 @@ const STEPS: Step[] = [
 ];
 
 // What a first-time visitor can do here, in three illustrated steps — shown
-// on the new-user landing page. The caller places it (spacing, rules).
+// on the new-user landing page.
 export default function HowItWorks({ className }: { className?: string }) {
 	const headingId = useId();
 	return (

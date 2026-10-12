@@ -14,7 +14,7 @@ import {
 import { useLocalStorageState } from './useLocalStorageState';
 
 // Each piece persists under its own localStorage key, independently of the
-// others — per plans/filter-by-provider.md, which providers are picked is
+// others — which providers are picked is
 // remembered independently of whether the filter is actually switched on,
 // so a reset/clear of one is never forced to touch another. Mood and genre
 // get the same independence for free from using the same mechanism.
@@ -36,11 +36,8 @@ const isBoolean = (value: unknown): value is boolean => typeof value === 'boolea
 
 /**
  * The watchlist's three filter facets (mood, genre, watch provider) plus the
- * derived "is anything active" and "clear everything" every caller that owns
- * this state also needs — the landing page and (previously) the Watchlist
- * dialog's own filters view, which is why each facet used to be its own
- * hook. Collapsed into one now that the landing page is the only remaining
- * caller.
+ * derived "is anything active" and "clear everything" their owner also
+ * needs.
  */
 export function useWatchlistFilterState() {
 	const [moodFilter, setMoodFilter] = useLocalStorageState<MoodFilter>(
@@ -55,10 +52,6 @@ export function useWatchlistFilterState() {
 		false,
 		isBoolean
 	);
-	// Memoized so callers that depend on it by reference (a useMemo/useEffect
-	// dependency array, React.memo, ...) don't see it change on every render
-	// — without this it'd be a fresh object every call, even when neither
-	// providerEnabled nor providerIds actually changed.
 	const providerFilter: ProviderFilter = useMemo(
 		() => ({ enabled: providerEnabled, ids: providerIds }),
 		[providerEnabled, providerIds]

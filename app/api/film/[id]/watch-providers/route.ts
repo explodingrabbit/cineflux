@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getWatchProviders, type WatchProviders } from '@/lib/tmdb/film';
 
-// Re-export types for API consumers
 export type { WatchProviders };
 
 export const GET = async (req: NextRequest, { params }: RouteContext<'/api/film/[id]/watch-providers'>) => {

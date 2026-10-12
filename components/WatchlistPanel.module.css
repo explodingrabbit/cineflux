@@ -6,9 +6,9 @@
 	margin-bottom: 0.75rem;
 }
 
-/* Mirrors Button's default (unpicked) state, same as FilterControls'
-   own .pill — this dialog just links straight to the richer filtering UI on
-   the landing page instead of hosting one of its own. */
+/* Mirrors the default (unpicked) button state — this dialog just links
+   straight to the richer filtering UI on the landing page instead of
+   hosting one of its own. */
 .whatToWatch {
 	display: flex;
 	align-items: center;
@@ -29,13 +29,13 @@
 	background: var(--color-control-bg-hover);
 }
 
-/* Bleeds edge-to-edge to cancel DialogPanel's own 1rem padding, same trick
-   as .footer/.filtersFooter below — but no border-radius (this bar isn't
-   flush against a panel corner) and a border on both edges (the bottom bars
-   only need border-top, since the panel's own border closes their far edge).
-   Just the chrome around WatchlistSearchSortBar — its own layout/count
-   styling lives in that component's module, since a caller without a
-   dialog to bleed against (the landing page) doesn't want this wrapper. */
+/* Bleeds edge-to-edge to cancel the dialog panel's own 1rem padding, same
+   trick as .footer below — but no border-radius (this bar isn't flush
+   against a panel corner) and a border on both edges (the bottom bar only
+   needs border-top, since the panel's own border closes its far edge).
+   Just the chrome around the search/sort bar — its own layout/count
+   styling lives with that component, since a caller without a dialog to
+   bleed against doesn't want this wrapper. */
 .toolbarWrapper {
 	margin: 0 -1rem;
 	padding: 0.75rem 1rem;
@@ -66,8 +66,7 @@
 	min-height: 0;
 	/* Bleeds to the panel's true edges (cancelling its 1rem padding) on all
 	   four sides, then re-adds the top/bottom as padding inside the
-	   scrolling box itself — same trick WatchlistFilterPanels.module.css's
-	   own .body uses — so the box stays flush against .toolbarWrapper/
+	   scrolling box itself, so the box stays flush against .toolbarWrapper/
 	   .footer's borders while its content keeps the breathing room. */
 	margin: 0 -1rem;
 	padding-inline: 0.5rem;
@@ -75,8 +74,7 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	/* Edge fade hinting more content above/below — same mask-image trick as
-	   WatchlistFilterPanels.module.css's own .body. */
+	/* Edge fade hinting more content above/below. */
 	--fade-start: transparent;
 	--fade-end: transparent;
 	mask-image: linear-gradient(

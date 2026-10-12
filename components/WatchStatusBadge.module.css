@@ -1,20 +1,19 @@
 /* Sizing for the chip, scaled with the width of the poster it's pinned to —
    composed onto that poster's nearest `container-type: inline-size`
-   element (FilmPoster.module.css's own .wrapper, or
-   WatchStatusControls.module.css's own .controls for a card around one).
-   cqw resolves against that container's inline size, not the viewport.
-   Reference is mockup 6b's own "card" context: a ~111px-wide poster, 26px
-   chip, 8px inset. The floor reproduces 6b's own "rail" numbers (38px
-   poster -> 17px chip, 5px inset) so it doesn't shrink into illegibility on
-   the smallest thumbnails; the ceiling caps it at that same "card" size
-   (the 200-300px suggestion-grid/hero posters). */
+   element (the poster's own wrapper, or the controls' wrapper for a card
+   around one). cqw resolves against that container's inline size, not the
+   viewport. The reference is a ~111px-wide card poster: 26px chip, 8px
+   inset. The floor (38px poster -> 17px chip, 5px inset) keeps it from
+   shrinking into illegibility on the smallest thumbnails; the ceiling caps
+   it at that same card size (the 200-300px suggestion-grid/hero posters). */
 .chipScale {
 	--corner-chip-size: clamp(17px, calc(26 / 111 * 100cqw), 26px);
 	--corner-chip-inset: clamp(5px, calc(8 / 111 * 100cqw), 8px);
 }
 
-/* The chip itself, unpositioned — shared with WatchStatusControls' buttons
-   so the badge and the buttons it gives way to on hover match exactly. */
+/* The chip itself, unpositioned — shared with the watch-status controls'
+   buttons so the badge and the buttons it gives way to on hover match
+   exactly. */
 .chipShape {
 	width: var(--corner-chip-size);
 	height: var(--corner-chip-size);

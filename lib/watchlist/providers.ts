@@ -1,24 +1,21 @@
-// Type-only — lib/tmdb/film.ts pulls in 'server-only' transitively (via its
-// own client.ts), but a `import type` is erased entirely at compile time, so
-// it carries none of that into this client-safe module. Same pattern
-// FilmLinks.tsx already relies on for the same two types.
+// Type-only, so none of the source module's 'server-only' imports reach this
+// client-safe module.
 import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
 import type { WatchlistEntry } from './index';
 
-// A watch provider as stored on a WatchlistEntry — just enough to render an
-// icon and filter by it, not the full TMDB shape (which also carries
-// display_priority and is split by flatrate/free/ads/rent/buy).
-// FilmLinks' own three where-to-watch groups (Free / Stream / Rent or Buy),
+// The film page's three where-to-watch groups (Free / Stream / Rent or Buy),
 // collapsed from TMDB's five raw categories (free+ads merge into "free",
 // rent+buy merge into "rentBuy") — the provider filter groups its catalogue
 // the same way, so a provider sits in one bucket consistently rather than
 // exposing all five.
 export type ProviderKind = 'free' | 'flatrate' | 'rentBuy';
 
+// A watch provider as stored on a WatchlistEntry — just enough to render an
+// icon and filter by it, not the full TMDB shape.
 export type WatchlistProvider = { id: number; name: string; logoPath: string | null; kind: ProviderKind };
 
 // Flattens TMDB's category-nested response into one deduped list ordered by
-// kind then display_priority — unlike FilmLinks (which can show the same
+// kind then display_priority — unlike the film page (which can show the same
 // provider under more than one of its groups for a single film), this
 // collapses each provider to a single kind, since the provider filter's
 // catalogue needs to put it in exactly one bucket. The same provider can
@@ -50,7 +47,7 @@ export const flattenWatchProviders = (providers: WatchProviders | null): Watchli
 };
 
 // How long a film's stored provider snapshot is trusted before the
-// background refresh (see sync.ts) treats it as due for a re-fetch —
+// background refresh treats it as due for a re-fetch —
 // providers change often enough (licensing deals, regional catalogue
 // shuffles) that a one-time fetch at add time would go stale silently.
 export const PROVIDERS_STALE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -63,9 +60,8 @@ const VALID_PROVIDER_KINDS: ReadonlySet<string> = new Set<ProviderKind>(['free',
 // field already existed on some watchlists) and so has none: without this,
 // a snapshot that already has `providers` would never be considered due for
 // a re-fetch on its own, leaving it permanently missing `kind` and
-// invisible to every group in ProviderFilterPanel until the 7-day window or
-// a region change happened to roll around. `now` is a parameter for the
-// same testability reason formatRelativeAddedAt takes one.
+// invisible to every group in the provider filter until the 7-day window or
+// a region change happened to roll around.
 export const isProvidersStale = (entry: WatchlistEntry, region: string, now: Date = new Date()): boolean => {
 	if (!entry.providers || !entry.providersFetchedAt || entry.providersRegion !== region) return true;
 	if (entry.providers.some(p => !VALID_PROVIDER_KINDS.has(p.kind))) return true;
@@ -74,16 +70,15 @@ export const isProvidersStale = (entry: WatchlistEntry, region: string, now: Dat
 
 // Unlike mood/genre, "which providers are picked" and "is the filter
 // actually applying" are tracked separately — toggling the filter off
-// doesn't forget the picks, so turning it back on restores them (see
-// filter-by-provider.md). isProviderFilterActive requires both: a filter
+// doesn't forget the picks, so turning it back on restores them.
+// isProviderFilterActive requires both: a filter
 // that's on but has nothing picked yet doesn't narrow anything either.
 export type ProviderFilter = { enabled: boolean; ids: number[] };
 
 export const EMPTY_PROVIDER_FILTER: ProviderFilter = { enabled: false, ids: [] };
 
-// Shape guard for a value read back from localStorage (see
-// useLocalStorageState in WatchlistPanel.tsx) — a stale value from an
-// earlier version of this type, or corrupted storage, falls back to
+// Shape guard for a value read back from localStorage — a stale value from
+// an earlier version of this type, or corrupted storage, falls back to
 // EMPTY_PROVIDER_FILTER instead of being trusted as-is.
 export const isProviderFilter = (value: unknown): value is ProviderFilter => {
 	if (typeof value !== 'object' || value === null) return false;
@@ -91,16 +86,14 @@ export const isProviderFilter = (value: unknown): value is ProviderFilter => {
 	return typeof enabled === 'boolean' && Array.isArray(ids) && ids.every(id => typeof id === 'number');
 };
 
-// Shape guard for the ids-only value useWatchlistFilterState persists (see
-// lib/hooks/useWatchlistFilterState.ts) — just the picks, kept under their
-// own storage key separately from the on/off switch.
+// Shape guard for the persisted ids-only value — just the picks, kept under
+// their own storage key separately from the on/off switch.
 export const isProviderIds = (value: unknown): value is number[] =>
 	Array.isArray(value) && value.every(id => typeof id === 'number');
 
 export const isProviderFilterActive = (filter: ProviderFilter): boolean => filter.enabled && filter.ids.length > 0;
 
-// OR semantics, same rationale as matchesGenreFilter — any one of the picked
-// providers is enough.
+// OR semantics — any one of the picked providers is enough.
 export const matchesProviderFilter = (entry: WatchlistEntry, filter: ProviderFilter): boolean => {
 	if (!isProviderFilterActive(filter)) return true;
 	if (!entry.providers) return false;
@@ -117,8 +110,8 @@ export const matchedProviders = (entry: WatchlistEntry, filter: ProviderFilter):
 export type ProviderCount = { id: number; name: string; logoPath: string | null; kind: ProviderKind; count: number };
 
 // Every provider actually present across the watchlist, with how many
-// entries have it — the option list for the provider filter chips, same
-// convention as genreCountsForWatchlist. First-seen name/logoPath/kind wins
+// entries have it — the option list for the provider filter chips.
+// First-seen name/logoPath/kind wins
 // for a given id; in practice a provider's own name/logo/kind don't vary
 // between films.
 export const providerCountsForWatchlist = (watchlist: WatchlistEntry[]): ProviderCount[] => {
@@ -136,8 +129,7 @@ export const providerCountsForWatchlist = (watchlist: WatchlistEntry[]): Provide
 };
 
 // The human-readable name for each picked provider, in providerCounts' own
-// (popularity) order — for the results-view summary pill, same role
-// pickedMoodLabels plays for mood.
+// (popularity) order — for the results-view summary pill.
 export const pickedProviderNames = (
 	filter: ProviderFilter,
 	providerCounts: Array<{ id: number; name: string }>

@@ -10,8 +10,8 @@ export const EMPTY_GENRE_FILTER: GenreFilter = [];
 
 export const isGenreFilterActive = (genres: GenreFilter): boolean => genres.length > 0;
 
-// OR semantics, same rationale as matchesMoodFilter: requiring every picked
-// genre at once would collapse a multi-genre pick to near-empty results.
+// OR semantics: requiring every picked genre at once would collapse a
+// multi-genre pick to near-empty results.
 export const matchesGenreFilter = (entry: WatchlistEntry, genres: GenreFilter): boolean => {
 	if (genres.length === 0) return true;
 	if (!entry.genres) return false;

@@ -43,12 +43,9 @@ export default function FilmSearchPanel({
 	// Inline variant only — the modal's list always shows while it's open.
 	// Driven entirely by the handlers on the inline <section> below.
 	const [isListOpen, setIsListOpen] = useState(false);
-	// Edge fade on .results hints there's more to scroll to — same mask-image
-	// pattern as PathSection's horizontal strip and WatchlistPanel's scroll
-	// regions, toggled on scrollTop/scrollHeight instead of scrollLeft/scrollWidth.
+	// Edge fade on .results hints there's more to scroll to.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
-	// Safe to call even in the inline variant, which never renders a <dialog>
-	// — see useControlledDialog for why its effects just no-op there.
+	// Safe to call even in the inline variant, which never renders a <dialog>.
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { history, allHistory } = useFilmHistory();
 	const { watchStatus } = useWatchlist();
@@ -66,8 +63,6 @@ export default function FilmSearchPanel({
 		.filter(entry => !trimmedQuery || entry.title.toLowerCase().includes(trimmedQuery.toLowerCase()))
 		.reverse()
 		.slice(0, MAX_VISIBLE_HISTORY);
-	// A film already surfaced from history shouldn't also show up in the
-	// live API results below it.
 	const matchedHistoryIds = new Set(matchedHistory.map(entry => entry.id));
 	const dedupedResults = results.filter(movie => !matchedHistoryIds.has(movie.id));
 	const showPopular = !trimmedQuery && allHistory.length < POPULAR_FILL_HISTORY_THRESHOLD;

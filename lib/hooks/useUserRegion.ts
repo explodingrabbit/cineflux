@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'cineflux:user-region-v1';
-const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const FALLBACK_REGION = 'AU';
 
 type CachedRegion = {
@@ -53,8 +53,8 @@ const resolveRegionFromCoords = async (latitude: number, longitude: number): Pro
  * doesn't inject one the way Vercel does. Falls back to AU on denial/error.
  *
  * `enabled` (default true) gates the whole lookup, cached or not — a caller
- * that's always mounted (e.g. the watchlist's background provider refresh,
- * via the globally-mounted WatchlistPanel) passes false until there's an
+ * that's always mounted (e.g. the watchlist's background provider refresh)
+ * passes false until there's an
  * actual reason to resolve a region, so a visitor who never touches
  * watch-provider filtering is never prompted for location on every page.
  */

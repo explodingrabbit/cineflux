@@ -5,33 +5,10 @@
 // axes, fetches its genres, and writes out a WatchlistEntry[] so the mood
 // and genre filters can both be exercised against hundreds of real films
 // instead of a handful of hand-picked ones. Reuses the app's own matching,
-// scoring, and genre-fetching code (see the imports below) so the stress
-// test is checking the real pipeline, not a copy of it.
-//
-// Usage:
-//   yarn import:letterboxd path/to/watchlist-or-list.csv [options]
-//
-// Options:
-//   --fresh              Ignore any existing progress file and start over.
-//   --concurrency <n>     Concurrent films in flight (default 4). TMDB's
-//                         limit is far higher than this; OpenAI rate limits
-//                         and cost visibility are the actual constraint.
-//   --output <path>       Where to write the resulting WatchlistEntry[] JSON
-//                         (default: scripts/.letterboxd-import/<csv name>.watchlist.json).
-//   --progress <path>     Progress/resume file (default: scripts/.letterboxd-import/<csv name>.progress.json).
-//   --dynamodb            Write entries directly to DynamoDB instead of a JSON file.
-//   --user-id <id>        Required with --dynamodb — the userId to write under.
-//                         Use an obviously fake id (e.g. test-letterboxd-import),
-//                         never a real account's id.
-//   -h, --help             Show this help.
-//
-// IMPORTANT — sign-in interaction: if you load the JSON output into
-// `cineflux:watchlist` in localStorage in a browser that is (or later
-// becomes) signed in, the sign-in sync will MERGE it into that account's
-// real DynamoDB watchlist (union by filmId, earliest addedAt wins, tone and
-// genres carried across) — putting hundreds of test films into a real
-// account. Use a signed-out browser profile or a throwaway sign-in for the
-// JSON mode, or use --dynamodb with a fake --user-id instead.
+// scoring, and genre-fetching code so the stress test is checking the real
+// pipeline, not a copy of it. Concurrency is kept low by default because
+// OpenAI rate limits and cost visibility, not TMDB's limit, are the actual
+// constraint.
 
 import 'server-only';
 import { parseArgs } from 'node:util';
@@ -87,8 +64,6 @@ async function retryUntil<T>(fn: () => Promise<T>, isAcceptable: (result: T) => 
 	return result;
 }
 
-// --- Progress store -----------------------------------------------------
-//
 // Keyed by Letterboxd URI. Persisted to disk after every completed film
 // (never batched to the end) — a crash or Ctrl-C at film 600 must not lose
 // the first 599 scores, since each is a paid OpenAI call. Writes are
@@ -142,11 +117,9 @@ class ProgressStore {
 	}
 }
 
-// --- Cost tracking --------------------------------------------------------
-//
-// scoreFilmTone doesn't return usage/cost — it only logs a line via
-// logCompletionCost (lib/openai/client.ts), and changing its signature is
-// out of scope (it's shared, load-bearing code). The per-film cost lines
+// scoreFilmTone doesn't return usage/cost — it only logs a line, and
+// changing its signature is out of scope (it's shared, load-bearing code).
+// The per-film cost lines
 // already print "for free" as a side effect of calling it; this intercepts
 // console.info to parse the running total out of them, rather than
 // duplicating OpenAI usage accounting in the script.
@@ -180,7 +153,6 @@ function installCostTracker() {
 	};
 }
 
-// --- Pipeline --------------------------------------------------------------
 
 async function resolvePosterPath(title: string, year: string, tmdbId: number): Promise<string | null> {
 	const data = await searchFilms({ query: title, year }).catch(() => null);
@@ -188,13 +160,13 @@ async function resolvePosterPath(title: string, year: string, tmdbId: number): P
 }
 
 // resolveTitleToTmdb swallows every TMDB error into the same `null` as a
-// genuine "no such film" (the "silent null" problem — see the plan). A run
+// genuine "no such film". A run
 // where every single film goes unmatched, including unambiguous titles, is
 // a strong sign the real cause is a systemic failure (bad TMDB token,
 // broken AWS/SSM credentials, network) rather than hundreds of individual
 // misses — so once the retries are exhausted, make one more un-swallowed
 // call ourselves purely to report *why* it failed, without touching
-// resolve.ts's own error handling.
+// resolveTitleToTmdb's own error handling.
 async function diagnoseUnmatched(title: string, year: string): Promise<string> {
 	try {
 		const data = await searchFilms({ query: title, year });
@@ -265,7 +237,6 @@ async function processRow(row: LetterboxdRow, progress: ProgressStore, counters:
 	await progress.record({ status: 'ok', uri: row.uri, name: row.name, year: row.year, entry, toneFailed, genresFailed });
 }
 
-// --- CLI ---------------------------------------------------------------
 
 function parseCliArgs(argv: string[]) {
 	const { values, positionals } = parseArgs({

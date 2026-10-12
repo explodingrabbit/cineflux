@@ -3,9 +3,8 @@
 import styles from './RevealMoreButton.module.css';
 
 type RevealMoreButtonProps = {
-	// Renders nothing once this reaches 0 — pair with useRevealList's own
-	// hiddenCount, which is already 0 once expanded, so a caller never needs
-	// a separate "already revealed" check of its own.
+	// Renders nothing once this reaches 0, so a caller never needs a
+	// separate "already revealed" check of its own.
 	hiddenCount: number;
 	onClick: () => void;
 };

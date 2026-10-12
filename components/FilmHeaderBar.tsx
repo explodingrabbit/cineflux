@@ -57,8 +57,8 @@ export default function FilmHeaderBar() {
 		const el = actionsRef.current;
 		const topRow = topRowRef.current;
 		if (!el || !topRow) return;
-		// .actions is absolutely positioned (see FilmHeaderBar.module.css) so
-		// it never reserves flex space of its own, and its real width varies
+		// .actions is absolutely positioned so it never reserves flex space
+		// of its own, and its real width varies
 		// by route (the search toggle is hidden on the new-user home) —
 		// measure it live so FilmHistoryStrip can keep its scroll arrow and
 		// trailing spacer clear of it instead of guessing a fixed width.

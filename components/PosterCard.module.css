@@ -2,7 +2,7 @@
    layout (gap, width, extra hover effects) without overriding any of these,
    so the order the two stylesheets load in never matters. */
 .card {
-	/* Positioning context for .link and the WatchStatusControls — both
+	/* Positioning context for .link and the watch-status controls — both
 	   siblings of the visible content, laid over it. */
 	position: relative;
 	display: flex;
@@ -12,8 +12,8 @@
 	border: 1px solid transparent;
 	color: var(--color-ink-100);
 	min-width: 0;
-	/* The WatchStatusControls size themselves against their nearest
-	   container, and they live outside FilmPoster's own wrapper — so this
+	/* The watch-status controls size themselves against their nearest
+	   container, and they live outside the poster's own wrapper — so this
 	   card is that container instead. The poster fills its full content
 	   width, so the result matches. The offset moves them in from this
 	   card's padding edge onto the poster's own corner. */
@@ -21,7 +21,7 @@
 	--poster-controls-offset: 0.5rem;
 }
 
-/* Keyboard focus only (same as WatchStatusControls' own reveal) — a
+/* Keyboard focus only — a
    clicked control keeps focus after the pointer leaves, which would
    otherwise leave the card highlighted. */
 .card:hover,
@@ -32,7 +32,7 @@
 
 /* Covers the whole card (painted on top of the content, since it comes
    later in the DOM) so the card stays clickable everywhere except the
-   WatchStatusControls, painted on top of this in turn. */
+   watch-status controls, painted on top of this in turn. */
 .link {
 	position: absolute;
 	inset: 0;

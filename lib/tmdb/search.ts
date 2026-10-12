@@ -1,7 +1,6 @@
 import { createClient } from './client';
 import type { paths } from '@/types/tmdb.v4';
 
-// Extract the response type from the TMDB API types
 type MovieSearchResponse = paths['/3/search/movie']['get']['responses'][200]['content']['application/json'];
 
 export interface SearchFilmsParams {
@@ -16,7 +15,6 @@ export async function searchFilms({ query, year }: SearchFilmsParams): Promise<S
 		throw new Error('Query parameter "q" is required');
 	}
 
-	// Prefer typed client with bearer token when available
 	const client = await createClient();
 	
 	const searchParams: {
@@ -32,7 +30,6 @@ export async function searchFilms({ query, year }: SearchFilmsParams): Promise<S
 		page: 1
 	};
 
-	// Add year parameter if provided
 	if (year && year.trim().length > 0) {
 		searchParams.year = year.trim();
 	}

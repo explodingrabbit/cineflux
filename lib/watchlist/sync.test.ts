@@ -72,14 +72,13 @@ describe('sign-out registration', () => {
 	// made against a vi.mock'd dependency (the mock isn't "live" yet at that
 	// point in module evaluation) — resetting the module registry and
 	// re-importing dynamically inside the test sidesteps that, at the cost of
-	// this getting its own independent copy of sync.ts's module state
-	// (harmless here, since this test doesn't touch that state).
+	// this getting its own independent copy of the module's state (harmless
+	// here, since this test doesn't touch that state).
 	it('registers clearWatchlist to run on every sign-out', async () => {
 		vi.resetModules();
-		// resetModules gives a fresh copy of every module in the graph, not
-		// just cognito/client — clearWatchlist has to come from that same
-		// fresh copy of './index', or it won't reference-match what sync.ts's
-		// own fresh import of it actually registered.
+		// resetModules gives a fresh copy of every module in the graph, so
+		// clearWatchlist has to come from that same fresh copy too, or it won't
+		// reference-match what the fresh sync module actually registered.
 		const { onSignOut: freshOnSignOut } = await import('../cognito/client');
 		const { clearWatchlist: freshClearWatchlist } = await import('./index');
 		await import('./sync');

@@ -29,14 +29,14 @@
 	}
 }
 
-/* Same hover lift as every other dark control (e.g. HeaderActionButton). */
+/* Same hover lift as every other dark control. */
 .arrow:hover {
 	border-color: var(--color-control-border-hover);
 	background: var(--color-control-bg-hover);
 }
 
-/* Matches .searchToggle's size (FilmHeaderBar.module.css) — the other
-   round control sharing the history strip's header row — instead of the
+/* Matches the header's search toggle size — the other round control
+   sharing the history strip's header row — instead of the
    full-size arrow, which reads as oversized against the shorter strip. */
 .small {
 	width: 2.25rem;

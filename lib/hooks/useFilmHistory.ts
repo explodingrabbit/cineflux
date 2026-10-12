@@ -25,7 +25,7 @@ type FilmHistoryState = {
 
 // Exported so tests can assert against the real cap/key values directly
 // instead of duplicating these numbers.
-export const STORAGE_KEY = 'cineflux:film-history-v3'; // v3: drops currentIndex — entries is now itself the recency-ordered trail
+export const STORAGE_KEY = 'cineflux:film-history-v3';
 const EMPTY_STATE: FilmHistoryState = { entries: [] };
 
 // The strip only shows this many entries, most-recently-viewed first —
@@ -99,15 +99,11 @@ export const clearFilmHistory = () => {
 	setStore(() => EMPTY_STATE);
 };
 
-// Registered at module load rather than inside the hook — this module is
-// always loaded (FilmHeaderBar is root-mounted), so the listener is in place
-// before any sign-out can happen.
+// Registered at module load rather than inside the hook, so the listener is
+// in place before any sign-out can happen.
 onSignOut(clearFilmHistory);
 
-// Test-only escape hatch: the module-level singleton above (`store`,
-// `hydrated`) is what lets every useFilmHistory() call site share state, but
-// that same singleton would otherwise leak between test cases. Not used by
-// application code.
+// The module-level singleton above would otherwise leak between test cases.
 export const __resetFilmHistoryForTests = () => {
 	store = EMPTY_STATE;
 	hydrated = false;
@@ -164,8 +160,7 @@ export const useFilmHistory = () => {
 
 	// Derived and memoized on the underlying entries array so its identity
 	// only changes when the trail actually changes, not on every unrelated
-	// re-render of a consumer (e.g. FilmHistoryStrip's auto-scroll effect
-	// depends on this list). `entries` is already in display order (oldest
+	// re-render of a consumer. `entries` is already in display order (oldest
 	// first), so the visible slice is simply its most recent tail.
 	const history = useMemo(() => state.entries.slice(-MAX_VISIBLE_HISTORY), [state.entries]);
 

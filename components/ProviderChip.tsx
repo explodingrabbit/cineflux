@@ -12,8 +12,7 @@ type ProviderChipProps = {
 	selected: boolean;
 	// True while the provider filter itself is off — the pick is still shown
 	// (and still toggleable, since turning it off doesn't forget anything),
-	// just visually muted to match the rest of the section (see
-	// ProviderFilterPanel.module.css's own opacity treatment).
+	// just visually muted to match the rest of the section.
 	disabled?: boolean;
 	onToggle: () => void;
 };

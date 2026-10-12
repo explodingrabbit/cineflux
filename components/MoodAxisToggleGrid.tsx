@@ -37,10 +37,8 @@ type MoodAxisToggleGridProps = {
 	onChange: (filter: MoodFilter) => void;
 };
 
-// The 6 mood-axis toggle pairs alone, with no heading of their own — shared
-// by MoodFilterPanel (which wraps it in the dialog's "Mood" FilterSection)
-// and the landing page's mood filter bar (which wraps it in its own
-// "Filter your watchlist by mood" heading instead).
+// The 6 mood-axis toggle pairs alone, with no heading of their own — each
+// caller supplies its own.
 export default function MoodAxisToggleGrid({ filter, onChange }: MoodAxisToggleGridProps) {
 	const setAxis = (axis: MoodAxis, value: -1 | 0 | 1) => {
 		onChange({ ...filter, [axis]: value });

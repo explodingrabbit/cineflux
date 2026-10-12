@@ -1,10 +1,9 @@
 // TMDB-data ranking/eligibility rules shared by the People generator
-// (server) and the landing page's watchlist suggestions (client) — kept
-// out of generators/people.ts since that module is server-only.
+// (server) and the landing page's watchlist suggestions (client), so this
+// module must stay free of server-only imports.
 
 // Weighted-rating (IMDB-style Bayesian average) inputs — unbenchmarked
-// starting guesses; see plans/people-tab-plan.md's "Open questions". Keep
-// as named constants so they're easy to find and retune.
+// starting guesses.
 export const WEIGHTED_RATING_MIN_VOTES = 300; // m
 export const WEIGHTED_RATING_GLOBAL_MEAN = 6.4; // C
 
@@ -38,9 +37,8 @@ export const isEligibleTmdbFilm = (film: TmdbFilmEligibilityFields, seedFilmId: 
 	if (film.id === seedFilmId) return false;
 	if (film.adult) return false;
 	if (!film.title) return false;
-	// No poster_path so the client's title-search fallback in
-	// useResolvedPathFilms never triggers for these (every other field
-	// here is already TMDB-sourced and exact).
+	// No poster_path so the client's title-search fallback never triggers
+	// for these (every other field here is already TMDB-sourced and exact).
 	if (!film.poster_path) return false;
 	// Unreleased films exist in TMDB with zero votes, which would
 	// otherwise sort oddly via the weighted rating.

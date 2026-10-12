@@ -1,4 +1,4 @@
-/* Mirrors Button's .commit exactly (solid accent fill, same-colour border,
+/* Mirrors the commit button exactly (solid accent fill, same-colour border,
    accent-hover on hover) — a picked filter facet is committed the moment
    it's picked, same category of state as a one-shot commit action. */
 .pillFilled {
@@ -15,8 +15,8 @@
 }
 
 @media (max-width: 768px) {
-	/* FilterControls.module.css switches .pillRow to a non-wrapping,
-	   horizontally scrolling row at this width — without this, a flex
+	/* The pill row switches to a non-wrapping, horizontally scrolling row
+	   at this width — without this, a flex
 	   item still shrinks (and its own text ellipsizes) to fit before ever
 	   overflowing into that scroll. */
 	.pillFilled {

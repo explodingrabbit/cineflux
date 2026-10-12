@@ -1,4 +1,4 @@
-/* On top of PosterCard's own .card. */
+/* On top of the poster card's own base styles. */
 .pathFilmCard {
 	gap: 12px;
 	transition: all 0.2s ease;
@@ -36,7 +36,6 @@
 	color: var(--color-ink-500);
 }
 
-/* Responsive Design */
 @media (max-width: 768px) {
 	.pathFilmCard {
 		width: clamp(140px, 33vw, 216px);

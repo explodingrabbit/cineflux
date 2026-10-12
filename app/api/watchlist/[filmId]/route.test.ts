@@ -41,7 +41,7 @@ const putRequest = (body: unknown): NextRequest =>
 	});
 
 // What the route's resolve callback produced against the row it read —
-// i.e. what would be stored. The real retry loop is covered in db.test.ts.
+// i.e. what would be stored.
 const writtenEntry = (): Promise<WatchlistEntry> => mockedWrite.mock.results[0].value;
 
 beforeEach(() => {

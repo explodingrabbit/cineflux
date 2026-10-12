@@ -1,6 +1,6 @@
-/* A label, not a control — per "the system" (rule 9: an edge means
-   pressable), genres describe the film rather than do anything, so this
-   gets a flat fill with no visible border and no pointer cursor. */
+/* A label, not a control — an edge means pressable, and genres describe the
+   film rather than do anything, so this gets a flat fill with no visible
+   border and no pointer cursor. */
 .tag {
 	display: inline-flex;
 	align-items: center;
@@ -17,7 +17,7 @@
 
 /* Distinguishes a second, independent facet of tags on the same row (e.g.
    genre alongside mood) — dimmer fill and lighter weight, not a border: an
-   edge would read as pressable (rule 9), which this still isn't. */
+   edge would read as pressable, which this still isn't. */
 .muted {
 	background: var(--color-ink-900);
 	color: var(--color-ink-500);

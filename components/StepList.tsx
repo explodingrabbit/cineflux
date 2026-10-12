@@ -12,7 +12,7 @@ export type Step = {
 };
 
 // A numbered sequence of steps, each with an icon tile joined to the next by
-// a vertical line. Knows nothing about what the steps are for.
+// a vertical line.
 export default function StepList({ steps, className }: { steps: Step[]; className?: string }) {
 	return (
 		<ol className={`${styles.list} ${className ?? ''}`}>

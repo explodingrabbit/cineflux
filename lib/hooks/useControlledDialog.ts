@@ -13,7 +13,7 @@ import { useLightDismissDialog } from './useLightDismissDialog';
  * truth for "this closed". Shared by every header-anchored modal panel
  * (search, watchlist, ...) so they stay identical in dismissal and keyboard
  * behavior. Safe to call even when the <dialog> isn't currently rendered
- * (e.g. FilmSearchPanel's inline variant) — the effects just no-op.
+ * (e.g. a panel's inline variant) — the effects just no-op.
  */
 export function useControlledDialog(isOpen: boolean, onClose: () => void) {
 	const dialogRef = useRef<HTMLDialogElement>(null);

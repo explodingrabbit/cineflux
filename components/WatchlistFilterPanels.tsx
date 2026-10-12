@@ -19,15 +19,12 @@ type WatchlistFilterPanelsProps = {
 	providerCounts: ProviderCount[];
 	matchCount: number;
 	totalCount: number;
-	// "Show N films" — closes the standalone WatchlistFiltersDialog this is
-	// rendered inside.
+	// "Show N films" — closes the dialog this is rendered inside.
 	onConfirm: () => void;
 };
 
 // The Mood/Genre/Watch-providers panel stack plus its scrollable body and
-// sticky "N of M films match" footer, rendered inside the standalone
-// WatchlistFiltersDialog (opened from the returning-user landing page) —
-// split out on its own so that dialog's own file isn't one giant component.
+// sticky "N of M films match" footer.
 export default function WatchlistFilterPanels({
 	moodFilter,
 	onMoodChange,

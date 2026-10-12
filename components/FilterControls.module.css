@@ -1,6 +1,6 @@
-/* Mirrors Button's default (unpicked) state, including its transition —
-   this pill and FilterSummaryPill's .pillFilled are the "before"/"after" of
-   the same control, so their states should read like the same button. */
+/* Mirrors the default (unpicked) button state, including its transition —
+   this pill and the filled summary pill are the "before"/"after" of the
+   same control, so their states should read like the same button. */
 .pill {
 	display: flex;
 	align-items: center;
@@ -41,19 +41,16 @@
 		-ms-overflow-style: none;
 
 		/* Bleeds to the true viewport edges (cancelling the page's own 16px
-		   mobile horizontal padding — see app/page.module.css's .page rule)
-		   so the scrollable row reaches them too, then re-adds that 16px as
-		   padding inside the scrolling box itself so the pills keep the same
-		   visual inset as the rest of the page. Same trick WatchlistPanel's
-		   own scrolling regions use against its dialog's padding. */
+		   mobile horizontal padding) so the scrollable row reaches them too,
+		   then re-adds that 16px as padding inside the scrolling box itself
+		   so the pills keep the same visual inset as the rest of the page. */
 		margin-inline: -1rem;
 		padding-inline: 1rem;
 
 		/* Edge fade hinting more pills to scroll to — data-at-start/
-		   data-at-end come from HorizontalScrollRow (see FilterControls.tsx),
-		   which also supplies the click-to-scroll arrows for pointer/mouse
-		   input; this mask-image is this component's own to add, same as
-		   PathSection's .pathFilmsStrip. */
+		   data-at-end come from the scroll row wrapping this, which also
+		   supplies the click-to-scroll arrows for pointer/mouse input; this
+		   mask-image is this component's own to add. */
 		--fade-start: transparent;
 		--fade-end: transparent;
 		mask-image: linear-gradient(

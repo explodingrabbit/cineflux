@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import styles from './FilmGrid.module.css';
 
-// Matches .grid's own widest breakpoint (FilmGrid.module.css) — this many
+// Matches .grid's own widest breakpoint — this many
 // cards are already on screen at first paint, so callers mark them
 // `priority` rather than lazy-loading them behind the rest of a long,
 // unpaginated list.
@@ -12,8 +12,7 @@ type FilmGridProps = {
 	children: ReactNode;
 };
 
-// The landing page's poster grid (6/4/2 columns) — FilmGridCard's own
-// POSTER_SIZES mirrors these breakpoints.
+// The landing page's poster grid (6/4/2 columns).
 export default function FilmGrid({ children }: FilmGridProps) {
 	return <ul className={styles.grid}>{children}</ul>;
 }

@@ -16,8 +16,6 @@ export async function generateFilmSuggestions(movieId: string): Promise<FilmSugg
 
 	const [groups] = await Promise.all([
 		generateThematicGroups(movie, credits),
-		// Add future generators as additional entries here, then flatten
-		// their SuggestionGroup[] results together below.
 	]);
 
 	const result: FilmSuggestions = { movie: movie.title, groups };
@@ -42,9 +40,9 @@ export async function generateFilmLineage(movieId: string): Promise<FilmLineage>
 }
 
 // No film-level cache read/write here, unlike the two above — People has no
-// OpenAI call to avoid re-running, and the per-person DynamoDB cache (see
-// lib/cache/dynamodb.ts) already makes a repeat request to the same film
-// cheap: every group it'd rebuild is itself a cache hit.
+// OpenAI call to avoid re-running, and the per-person DynamoDB cache already
+// makes a repeat request to the same film cheap: every group it'd rebuild is
+// itself a cache hit.
 export async function generateFilmPeople(movieId: string): Promise<FilmPeople> {
 	const { film: movie, credits } = await getFilmData(movieId);
 	const groups = await generatePeopleGroups(movie, credits);
@@ -53,7 +51,7 @@ export async function generateFilmPeople(movieId: string): Promise<FilmPeople> {
 
 // For the landing page's small-watchlist suggestions. No film-level cache,
 // same as generateFilmPeople — one cheap TMDB call, no OpenAI, and the
-// browser cache (lib/cache/browser.ts) already absorbs repeat visits.
+// browser cache already absorbs repeat visits.
 export async function generateFilmRecommendations(movieId: string): Promise<FilmRecommendations> {
 	const startedAt = Date.now();
 	const filmId = Number(movieId);

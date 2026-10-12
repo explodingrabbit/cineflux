@@ -21,10 +21,8 @@ type WatchlistFiltersDialogProps = {
 	totalCount: number;
 };
 
-// Opened from the returning-user landing page's "More filters" button — the
-// only mood/genre/provider filtering UI left in the app (the globally-
-// mounted WatchlistPanel just searches and sorts the whole watchlist now).
-// No "back" affordance, just the default close button.
+// Opened from the landing page's "More filters" button. No "back"
+// affordance, just the default close button.
 export default function WatchlistFiltersDialog({
 	isOpen,
 	onClose,

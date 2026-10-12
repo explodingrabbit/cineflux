@@ -6,8 +6,6 @@
 	margin-top: 1.5rem;
 }
 
-/* Pushed to the row's far edge regardless of .filterBar's own gap-based
-   layout — margin-left: auto on a flex item is enough. */
 .actions {
 	display: flex;
 	align-items: center;

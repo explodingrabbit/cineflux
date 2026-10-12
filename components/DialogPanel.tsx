@@ -11,15 +11,15 @@ type DialogPanelProps = {
 	// Escape hatch for a caller that needs to manage focus on the title
 	// itself (e.g. a fallback focus-restore target).
 	titleRef?: Ref<HTMLHeadingElement>;
-	// e.g. a back button (WatchlistPanel's filters view), rendered before the title.
+	// e.g. a back button, rendered before the title.
 	leading?: ReactNode;
 	// e.g. a "Reset all" action, rendered after the title, before the close button.
 	trailing?: ReactNode;
 	children: ReactNode;
 };
 
-// Header-anchored, top-sheet modal shell shared by every panel driven by
-// useControlledDialog (search, watchlist, ...) — styling only. The caller
+// Header-anchored, top-sheet modal shell shared by the app's modal panels
+// (search, watchlist, ...) — styling only. The caller
 // still owns the dialog's open/close wiring and body content. Every dialog
 // gets a consistent title + close button; the close button just closes the
 // native <dialog> directly, which fires the same `close` event Escape and

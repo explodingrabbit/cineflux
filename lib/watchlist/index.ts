@@ -5,9 +5,6 @@ import type { FilmTone } from '@/lib/tone';
 import { isLive, latestAdd, mergeWatchlistRecords, timestampAfter } from './merge';
 import type { WatchlistProvider } from './providers';
 
-// Each filter domain (mood/genre/provider) lives in its own file now that
-// this one had grown to cover four unrelated concerns at once — re-exported
-// here so every existing '@/lib/watchlist' import keeps working unchanged.
 export * from './mood';
 export * from './genre';
 export * from './providers';
@@ -22,8 +19,6 @@ export const joinWithOr = (items: string[]): string => {
 	return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
 };
 
-// Substring match on title or year, case-insensitive. Vacuously true for an
-// empty/whitespace query so an idle search box never hides anything.
 export const matchesSearchQuery = (entry: WatchlistEntry, query: string): boolean => {
 	const needle = query.trim().toLowerCase();
 	if (!needle) return true;
@@ -42,13 +37,9 @@ export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
 	{ id: 'runtimeAsc', label: 'Runtime, shortest' },
 ];
 
-// Ignores a leading "The " so it alphabetizes by the meaningful word, same
-// convention video/library catalogs conventionally use.
 const titleSortKey = (entry: WatchlistEntry): string => entry.title.replace(/^The /i, '');
 const compareByTitle = (a: WatchlistEntry, b: WatchlistEntry): number => titleSortKey(a).localeCompare(titleSortKey(b));
 
-// Only called once "Best match" isn't picked — that mode instead reuses the
-// existing mood/genre-strength ordering directly (see WatchlistPanel.tsx).
 export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: WatchlistEntry, b: WatchlistEntry): number => {
 	switch (mode) {
 		case 'added': return b.addedAt.localeCompare(a.addedAt);
@@ -58,23 +49,14 @@ export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: 
 		case 'runtimeDesc': return (b.runtime ?? -Infinity) - (a.runtime ?? -Infinity) || compareByTitle(a, b);
 		case 'runtimeAsc': return (a.runtime ?? Infinity) - (b.runtime ?? Infinity) || compareByTitle(a, b);
 		default: {
-			// Compile-time guard against a future QueueSortMode value landing
-			// here unhandled — this project's tsconfig doesn't set
-			// noImplicitReturns, so without this a missing case would
-			// silently return undefined and break .sort() at runtime instead
-			// of failing to compile.
 			const _exhaustive: never = mode;
 			return _exhaustive;
 		}
 	}
 };
 
-// How long ago a film was added, for the "Recently added" sort's per-row
-// label. now is a parameter (not just `new Date()` inline) so it's testable
-// deterministically.
-// No "Added" prefix — the caller (the "Recently added" sort) already says
-// what this date means, and repeating it on every row costs width a mobile
-// row can't spare.
+// No "Added" prefix — the "Recently added" sort already says what this date
+// means, and repeating it on every row costs width a mobile row can't spare.
 export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): string => {
 	const days = Math.floor((now.getTime() - new Date(addedAt).getTime()) / 86400000);
 	if (days <= 0) return 'Today';
@@ -84,8 +66,6 @@ export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): 
 	return `${Math.round(days / 30)}mo ago`;
 };
 
-// "2h 15m" / "45m" — shared by the film page's own runtime display and the
-// watchlist panel's per-row label when sorted by runtime.
 export const formatRuntime = (minutes: number): string => {
 	const hours = Math.floor(minutes / 60);
 	const mins = minutes % 60;
@@ -108,24 +88,22 @@ export type WatchlistEntry = {
 	watchedAt?: string;
 	// When the user last removed the film. The record is kept as a tombstone
 	// rather than deleted, so a copy still on another device can't bring the
-	// film back on the next sync — see isLive and mergeWatchlistRecords in
-	// ./merge.ts, which also explain lastAddedAt.
+	// film back on the next sync.
 	removedAt?: string;
 	lastAddedAt?: string;
 	// Set once, the first time a film is added to a watchlist — never
 	// recomputed after that, even across re-adds or watched-status toggles.
 	tone?: FilmTone;
 	// Genre names as returned by TMDB when the film was added (or later
-	// backfilled) — plain display strings, not ids, matching how
-	// matchedMoodTags already deals in display strings rather than raw keys.
+	// backfilled) — plain display strings, not ids.
 	genres?: string[];
 	// Minutes, as returned by TMDB when the film was added (or later
-	// backfilled) — same provenance/backfill convention as genres above.
+	// backfilled).
 	runtime?: number;
 	// Where this film can be watched, as of providersFetchedAt/providersRegion
 	// — unlike genres/runtime (fetched once and never touched again),
-	// providers get periodically refreshed in the background (see sync.ts)
-	// since licensing deals and regional catalogues shift over time.
+	// providers get periodically refreshed in the background, since
+	// licensing deals and regional catalogues shift over time.
 	providers?: WatchlistProvider[];
 	providersRegion?: string;
 	providersFetchedAt?: string;
@@ -139,9 +117,8 @@ export type WatchlistEntry = {
 
 // A new entry from a suggested film, which only carries the basics — tone,
 // genres, and runtime are filled in after the add (by the PUT route when
-// signed in, or backfillWatchlistEntryIfMissing in ./sync.ts when not),
-// providers by the background refresh. Takes the fields both suggestion
-// shapes (SuggestionFilm and RecommendedFilm) have in common.
+// signed in, or by a client-side backfill when not), providers by the
+// background refresh. Takes the fields both suggestion shapes have in common.
 export const watchlistEntryFromSuggestion = (film: {
 	id: number;
 	title: string;
@@ -216,10 +193,7 @@ const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
 	listeners.forEach(listener => listener());
 };
 
-// Test-only escape hatch: the module-level singleton above (`store`,
-// `hydrated`) is what lets every useWatchlist() call site share state, but
-// that same singleton would otherwise leak between test cases. Not used by
-// application code.
+// The module-level singleton above would otherwise leak between test cases.
 export const __resetWatchlistForTests = () => {
 	store = [];
 	liveStore = [];
@@ -284,7 +258,7 @@ export const mergeIntoWatchlist = (record: WatchlistEntry): void => {
 
 // Both return the updated entry (or null when filmId isn't on the
 // watchlist) so callers that also need to push the change to the remote
-// store (see sync.ts) don't have to re-derive it from the store themselves.
+// store don't have to re-derive it from the store themselves.
 export const markWatched = (filmId: number): WatchlistEntry | null => {
 	const current = getSnapshot().find(e => e.filmId === filmId);
 	if (!current) return null;
@@ -313,8 +287,8 @@ export const replaceWatchlist = (entries: WatchlistEntry[]): void => {
 
 // Wipes the local watchlist entirely — called on sign-out so this account's
 // list can't get merged into whichever different account signs in next on
-// the same browser (syncWatchlistOnSignIn uploads whatever's still in local
-// storage as part of its own sign-in sync).
+// the same browser (the sign-in sync uploads whatever's still in local
+// storage).
 export const clearWatchlist = (): void => {
 	setStore(() => []);
 };
@@ -327,22 +301,16 @@ export const setFilmTone = (filmId: number, tone: FilmTone): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, tone } : e)));
 };
 
-// Mirrors setFilmTone above — immediate local adoption of a server-backfilled
-// genres array, ahead of the next sign-in sync.
 export const setFilmGenres = (filmId: number, genres: string[]): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, genres } : e)));
 };
 
-// Mirrors setFilmGenres above — immediate local adoption of a server-
-// backfilled runtime, ahead of the next sign-in sync.
 export const setFilmRuntime = (filmId: number, runtime: number): void => {
 	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, runtime } : e)));
 };
 
-// Adopts a freshly (re)fetched provider snapshot — called both right after
-// adding a film (see app/film/[id]/layout.tsx) and by the background
-// refresh in sync.ts. A no-op if the film isn't (or is no longer) on the
-// local watchlist.
+// Adopts a freshly (re)fetched provider snapshot, right after an add or from
+// the background refresh.
 export const setFilmProviders = (
 	filmId: number,
 	providers: WatchlistProvider[],

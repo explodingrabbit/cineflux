@@ -12,7 +12,7 @@ import { DISPLAY_KIND_LABELS, type SuggestionGroup, type SuggestionFilm, type Li
 // gpt-5.4 correctly split it into direct_source (Nightmare Alley) and
 // direct_influence (Freaks). No amount of prompt tuning fixed this on mini —
 // it's a knowledge-depth gap, not a categorization-instruction gap. The
-// extra cost (~3.3x mini's per-token rate, see lib/openai/client.ts) is
+// extra cost (~3.3x mini's per-token rate) is
 // acceptable here because Lineage is fetched lazily per tab-open and
 // cached per film, unlike Thematic which fires on every page load.
 const MODEL = "gpt-5.4";
@@ -212,9 +212,9 @@ export async function generateLineageGroups(
 
 	const seenFilms = new Set<string>();
 
-	// Always return all four groups, even empty ones — PathSection already
-	// hides a group with zero resolved films, so there's no need to filter
-	// here, and keeping all four keeps the fixed order simple.
+	// Always return all four groups, even empty ones — the UI already hides a
+	// group with zero resolved films, so there's no need to filter here, and
+	// keeping all four keeps the fixed order simple.
 	return RELATIONSHIP_ORDER.map((relationship) => {
 		const films = (parsed[relationship]?.films ?? []).filter((film) => {
 			const resolved = resolvedByFilm.get(film);

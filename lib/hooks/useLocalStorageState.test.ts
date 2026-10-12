@@ -3,10 +3,6 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { useLocalStorageState, __resetLocalStorageStateForTests } from './useLocalStorageState';
 
 beforeEach(() => {
-	// The hook stores its state in a module-level registry, keyed by storage
-	// key (by design — see useLocalStorageState.ts), so it can be shared
-	// across every call site for a given key. That same registry would
-	// otherwise leak between test cases.
 	__resetLocalStorageStateForTests();
 	window.localStorage.clear();
 });

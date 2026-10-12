@@ -17,8 +17,8 @@
 	gap: 0.5rem;
 }
 
-/* Same small uppercase label FilmLinks uses for its own Free/Stream/Rent or
-   Buy sidebar groups. */
+/* Same small uppercase label as the film page's Free/Stream/Rent or Buy
+   sidebar groups. */
 .groupLabel {
 	font-size: 0.7rem;
 	font-weight: 700;
@@ -34,8 +34,8 @@
 }
 
 /* Picks are still shown (and still toggleable) while the filter itself is
-   off — see ProviderChip's own `disabled` comment — just muted so the
-   section visually reads as "not currently filtering". */
+   off, just muted so the section visually reads as "not currently
+   filtering". */
 .gridOff {
 	opacity: 0.5;
 }

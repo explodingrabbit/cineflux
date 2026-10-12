@@ -1,10 +1,10 @@
 /* A zero-size box on the poster's own top-right corner. The badge and the
-   buttons each sit --corner-chip-inset in from it, the same way
-   WatchStatusBadge does inside FilmPoster, so swapping one for the other
-   doesn't move anything. Composes the chip's own sizing since these
-   controls often live outside FilmPoster's wrapper (beside the poster, in a
-   card — see FilmGridCard), where the card is the container it scales
-   against; the poster fills the card's full content width, so it matches. */
+   buttons each sit --corner-chip-inset in from it, the same way the status
+   badge does inside the poster, so swapping one for the other doesn't move
+   anything. Composes the chip's own sizing since these controls often live
+   outside the poster's wrapper (beside the poster, in a card), where the
+   card is the container it scales against; the poster fills the card's
+   full content width, so it matches. */
 .controls {
 	composes: chipScale from './WatchStatusBadge.module.css';
 	position: absolute;

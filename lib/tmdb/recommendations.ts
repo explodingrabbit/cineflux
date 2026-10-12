@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/tmdb/client';
 
-// Only the fields lib/suggestions/recommendations.ts actually reads — the
+// Only the fields the recommendations curation actually reads — the
 // generated type for this endpoint is Record<string, never> (untyped), so
 // this is declared by hand rather than derived from it.
 export type RawRecommendation = {

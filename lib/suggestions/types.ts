@@ -1,7 +1,4 @@
 export type SuggestionCategory = 'thematic' | 'lineage' | 'people';
-// Future: a "reunions" category — films where two or more of this film's
-// key people worked together again. Noted in plans/people-tab-plan.md as a
-// separate design; not built.
 
 export type SuggestionDimension =
 	| 'plot'
@@ -17,9 +14,8 @@ export type LineageRelationship =
 	| 'cinematic_lineage'
 	| 'potential_influence';
 
-// Cast is deliberately excluded (see plans/people-tab-plan.md's "Not
-// doing") — weakest signal, huge filmographies, and "more films with X" is
-// what every other app already does.
+// Cast is deliberately excluded — weakest signal, huge filmographies, and
+// "more films with X" is what every other app already does.
 export type PersonRole = 'director' | 'writer' | 'cinematographer' | 'composer';
 
 export type SuggestionFilm = {
@@ -137,43 +133,39 @@ export type FilmLineage = {
 	groups: SuggestionGroup[]; // always category: 'lineage' here
 };
 
-// Same pattern as FilmLineage above, for the People tab.
 export type FilmPeople = {
 	movie: string;
 	groups: SuggestionGroup[]; // always category: 'people' here
 };
 
-// Shared by both the localStorage cache (lib/cache/browser.ts) and
-// the DynamoDB cache (lib/cache/dynamodb.ts) — they cache the same
-// FilmSuggestions data, so a single version keeps them invalidating together.
-// Bump whenever the prompt, JSON schema, or model changes meaningfully.
-export const FILM_PATHS_CACHE_VERSION = 7; // gpt-5.4-mini, removed the echoes & influences category
+// Shared by both the localStorage cache and the DynamoDB cache — they cache
+// the same FilmSuggestions data, so a single version keeps them invalidating
+// together. Bump whenever the prompt, JSON schema, or model changes
+// meaningfully.
+export const FILM_PATHS_CACHE_VERSION = 7;
 
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 8; // title and explanation are now model-written per film per category (previously fixed templates) — eyebrow labels stay fixed via DISPLAY_KIND_LABELS
+export const FILM_LINEAGE_CACHE_VERSION = 8;
 
-// Browser-side cache for the People tab (lib/cache/browser.ts) — bump
-// whenever the curation rules, constants, or stored shape change. There is
-// no OpenAI prompt behind this one (see plans/people-tab-plan.md), so this
-// versions the TMDB-derived curation logic instead.
+// Browser-side cache for the People tab — bump whenever the curation rules,
+// constants, or stored shape change. There is no OpenAI prompt behind this
+// one, so this versions the TMDB-derived curation logic instead.
 export const FILM_PEOPLE_CACHE_VERSION = 1;
 
 // Server-side (DynamoDB) cache for a single person's curated filmography —
 // keyed by personId + role set, not by film, since the same person's
-// filmography is reused across every film that credits them (see
-// lib/cache/dynamodb.ts). Bump for the same reasons as
+// filmography is reused across every film that credits them. Bump for the
+// same reasons as
 // FILM_PEOPLE_CACHE_VERSION; the two are independent since one caches a
 // whole film's groups and the other caches one person's curated films.
 export const PERSON_FILMOGRAPHY_CACHE_VERSION = 1;
 
-// One TMDB /recommendations result, curated (see
-// lib/suggestions/recommendations.ts) — deliberately not a SuggestionFilm:
-// there's no `reason` yet (that depends on which of the user's films
-// recommended it, only known client-side once every seed's list is merged —
-// see lib/suggestions/watchlist-suggestions.ts), and the vote fields are
-// what that merge step ranks on.
+// One curated TMDB /recommendations result — deliberately not a
+// SuggestionFilm: there's no `reason` yet (that depends on which of the
+// user's films recommended it, only known client-side once every seed's
+// list is merged), and the vote fields are what that merge step ranks on.
 export type RecommendedFilm = {
 	id: number;
 	title: string;
@@ -185,8 +177,8 @@ export type RecommendedFilm = {
 
 export type FilmRecommendations = { filmId: number; films: RecommendedFilm[] };
 
-// Browser-side cache for a film's TMDB recommendations (lib/cache/browser.ts)
-// — bump whenever the curation rules or stored shape change. Like
+// Browser-side cache for a film's TMDB recommendations — bump whenever the
+// curation rules or stored shape change. Like
 // FILM_PEOPLE_CACHE_VERSION, there's no prompt behind this one; unlike it,
 // entries also expire after 30 days, since this is plain TMDB data.
 export const FILM_RECOMMENDATIONS_CACHE_VERSION = 1;

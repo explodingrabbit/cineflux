@@ -13,7 +13,7 @@
 
 @media (max-width: 768px) {
 	/* No room for both the search box and this count — the count folds into
-	   the search placeholder instead (see WatchlistSearchSortBar.tsx). */
+	   the search placeholder instead. */
 	.toolbarCount {
 		display: none;
 	}

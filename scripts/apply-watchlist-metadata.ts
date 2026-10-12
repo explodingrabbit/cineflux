@@ -1,33 +1,16 @@
 // Developer-run maintenance script — NOT a user-facing feature.
 //
-// Takes an existing WatchlistEntry[] JSON file (e.g. output from
-// import-letterboxd-watchlist.ts generated before genre/runtime backfill
-// existed, or one where some TMDB fetches failed) and fills in `genres`
-// and/or `runtime` for entries missing either, via the same TMDB call the
-// app's own PUT-route backfill uses (lib/tmdb/film.ts's getFilmDetails) —
-// one fetch per film covers both fields. Never touches tone, watchedAt, or
-// any other field.
+// Takes an existing WatchlistEntry[] JSON file (e.g. an import generated
+// before genre/runtime backfill existed, or one where some TMDB fetches
+// failed) and fills in `genres` and/or `runtime` for entries missing either,
+// via the same TMDB call the app's own PUT-route backfill uses — one fetch
+// per film covers both fields. Never touches tone, watchedAt, or any other
+// field.
 //
-// Usage:
-//   yarn apply-metadata path/to/watchlist.json [options]
-//
-// Options:
-//   --output <path>    Where to write the updated WatchlistEntry[] JSON
-//                       (default: <input>.with-metadata.json alongside the
-//                       input — never overwrites the input by default).
-//   --in-place         Overwrite the input file itself instead of writing a
-//                       new one. Ignored if --output is also given.
-//   --force            Refetch genres/runtime even for entries that already
-//                       have them (default: only fill in what's missing —
-//                       an entry with `genres: []` already counts as
-//                       resolved, same as the app's own backfill).
-//   --concurrency <n>  Concurrent TMDB calls in flight (default 4).
-//   -h, --help         Show this help.
-//
-// IMPORTANT — sign-in interaction: same as import-letterboxd-watchlist.ts —
-// loading the output into `cineflux:watchlist` in a signed-in browser's
-// localStorage will merge it into that account's real DynamoDB watchlist on
-// the next sign-in sync. Use a signed-out profile for testing.
+// IMPORTANT — sign-in interaction: loading the output into
+// `cineflux:watchlist` in a signed-in browser's localStorage will merge it
+// into that account's real DynamoDB watchlist on the next sign-in sync. Use
+// a signed-out profile for testing.
 
 import 'server-only';
 import { parseArgs } from 'node:util';

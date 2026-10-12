@@ -63,10 +63,9 @@
 	background: var(--color-ink-800);
 }
 
-/* 768px is the app's one shared breakpoint (used across MoodFilterPanel,
-   HeaderActionButton, the film detail layout, ...). Below it, the panel
-   loses the floating-card treatment and fills the entire viewport
-   edge-to-edge, flush with the top — not just below the header bar, since
+/* 768px is the app's one shared breakpoint. Below it, the panel loses the
+   floating-card treatment and fills the entire viewport edge-to-edge,
+   flush with the top — not just below the header bar, since
    "full screen" on mobile means covering it, not docking under it. */
 @media (max-width: 768px) {
 	.panel {

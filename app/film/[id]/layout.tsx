@@ -24,8 +24,6 @@ import { describeFilmTone, type FilmTone } from '@/lib/tone';
 
 type SuggestionsTab = 'thematic' | 'lineage' | 'people';
 
-// Tab value -> its route segment. Explicit map rather than a nested
-// ternary, now that there are three tabs rather than two.
 const TAB_ROUTE_SEGMENT: Record<SuggestionsTab, 'theme' | 'lineage' | 'people'> = {
 	thematic: 'theme',
 	lineage: 'lineage',
@@ -71,8 +69,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 
 	// Independent of the film-details load above (which gates the whole page):
 	// tone is the slowest, OpenAI-backed piece, so genres/poster/rating keep
-	// painting immediately rather than waiting on it — same reasoning already
-	// applied to the lineage tab's own independent loading state.
+	// painting immediately rather than waiting on it.
 	const { data: toneData } = useSWR<{ tone: FilmTone }>(
 		filmId ? ['film-tone', filmId] : null,
 		fetchFilmTone,
@@ -87,7 +84,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
 	// "scroll new page into view" heuristic isn't reliable here — with the
-	// sticky FilmHeaderBar and the sticky .detailColumn both still visible
+	// sticky header bar and the sticky .detailColumn both still visible
 	// after navigating, it can conclude the top of the "new" page is already
 	// in view and skip resetting scroll. Do it ourselves for forward
 	// navigations, but not for back/forward (popstate), which the browser
@@ -136,8 +133,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
-	// Captured outside JSX below since PathSection's own callback param is
-	// also named `film`, shadowing this outer one.
 	const currentFilmId = film.id;
 	const status = watchStatus(currentFilmId);
 	const inWatchlist = status !== undefined;
@@ -155,9 +150,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		// Already fetched for this page's own FilmLinks display — reuse it
 		// rather than making a second TMDB call. If it hasn't resolved yet
 		// (region still loading, or the fetch is still in flight), this is
-		// just left off and the watchlist's own background refresh (see
-		// useWatchlistProviderRefresh in sync.ts) picks it up shortly after,
-		// same fail-open convention as tone above.
+		// just left off and the watchlist's own background refresh picks it
+		// up shortly after, same fail-open convention as tone above.
 		...(watchProviders !== undefined ? {
 			providers: flattenWatchProviders(watchProviders),
 			providersRegion: region,

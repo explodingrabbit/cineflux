@@ -8,8 +8,7 @@ type CollapsibleSectionProps = {
 	count: number;
 	defaultOpen?: boolean;
 	// For a caller that needs to programmatically focus this section's
-	// summary later (e.g. restoring focus after a row disappears from it) —
-	// see WatchlistPanel's Watched section.
+	// summary later (e.g. restoring focus after a row disappears from it).
 	summaryRef?: Ref<HTMLElement>;
 	summaryTabIndex?: number;
 	children: ReactNode;

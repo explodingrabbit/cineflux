@@ -27,7 +27,7 @@ const label = () => screen.queryByText('Or start with a popular film');
 beforeEach(() => {
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
-	// useScrollEdges (via HorizontalScrollRow) watches the strip's size;
+	// The strip's edge fade watches its size;
 	// jsdom has no ResizeObserver and does no layout anyway.
 	vi.stubGlobal('ResizeObserver', class {
 		observe() {}

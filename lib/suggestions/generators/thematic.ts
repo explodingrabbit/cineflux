@@ -76,7 +76,6 @@ export async function generateThematicGroups(
 	movie: Awaited<ReturnType<typeof getFilmData>>['film'],
 	credits: Awaited<ReturnType<typeof getFilmData>>['credits']
 ): Promise<SuggestionGroup[]> {
-	// --- Step 1. Build raw connections ---
 	const director = credits.crew.find(
 		(c: CrewMember) => c.job === 'Director'
 	);
@@ -88,7 +87,6 @@ export async function generateThematicGroups(
 		genres: movie.genres.map((g: { name: string }) => g.name),
 	};
 
-	// --- Step 2. Ask AI to create roadmap ---
 	const client = await createClient();
 
 	const prompt = buildFilmPathsPrompt({

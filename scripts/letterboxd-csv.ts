@@ -1,6 +1,5 @@
-// Pure helpers for the Letterboxd watchlist import script
-// (./import-letterboxd-watchlist.ts) — no network or filesystem access, so
-// these are the parts worth unit testing directly.
+// Pure helpers for the Letterboxd watchlist import script — no network or
+// filesystem access, so these are the parts worth unit testing directly.
 
 import { MOOD_AXES, type FilmTone, type MoodAxis, type WatchlistEntry } from '@/lib/watchlist';
 
@@ -193,8 +192,7 @@ export type TmdbFilmMatch = {
 
 // Builds the WatchlistEntry the app itself would have produced for this
 // film — same shape whether or not scoring/genre-fetching succeeded, so a
-// toneless and/or genre-less entry (see the "failed" reports) is still a
-// valid, addable watchlist row.
+// toneless and/or genre-less entry is still a valid, addable watchlist row.
 export function buildWatchlistEntry(params: {
 	row: LetterboxdRow;
 	match: TmdbFilmMatch;

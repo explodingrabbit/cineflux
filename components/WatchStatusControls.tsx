@@ -31,7 +31,7 @@ const ACTIONS = {
 
 // Pinned to the top-right corner of a poster — of its nearest positioned
 // ancestor, offset inward by --poster-controls-offset where that ancestor is
-// a card padded around its poster (see FilmGridCard.module.css). At rest
+// a card padded around its poster. At rest
 // WatchStatusBadge shows the film's status (nothing for the variant's
 // starting state — not listed for 'full', to watch for 'watched'); while
 // the controls' parent is hovered or has focus, it gives way to a chip-shaped
@@ -53,7 +53,7 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 	const bookmarkAction = isListed ? ACTIONS.remove : ACTIONS.add;
 
 	return (
-		// Spans, not divs: on the film page these sit inside FilmPoster's own
+		// Spans, not divs: on the film page these sit inside the poster's own
 		// <span> wrapper.
 		<span className={styles.controls}>
 			{badgeStatus && <WatchStatusBadge status={badgeStatus} className={styles.badge} />}

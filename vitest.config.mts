@@ -19,10 +19,10 @@ const staticImageData = (): Plugin => ({
 });
 
 export default defineConfig({
-	// tsconfig.json sets "jsx": "preserve" for Next's own compiler, but Vite's
-	// own transform reads that same setting and can't parse JSX itself — point
-	// it at a test-only tsconfig that overrides just that option, so any .tsx
-	// pulled into a test's import graph still transforms.
+	// The main tsconfig sets "jsx": "preserve" for Next's own compiler, but
+	// Vite's own transform reads that same setting and can't parse JSX itself
+	// — point it at a test-only tsconfig that overrides just that option, so
+	// any .tsx pulled into a test's import graph still transforms.
 	tsconfig: './tsconfig.vitest.json',
 	plugins: [staticImageData()],
 	test: {

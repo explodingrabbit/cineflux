@@ -31,10 +31,10 @@ const fetchPerSeed = async (seeds: SeedRef[]): Promise<PerSeed> => {
 	return perSeed;
 };
 
-// The landing page's Suggested row: suggestions
-// seeded from the watchlist, and onStatusChange for the row's own cards,
-// which passes each change on to changeStatus. `enabled` lets this be
-// mounted unconditionally; nothing is fetched while it's false.
+// The landing page's Suggested row: suggestions seeded from the watchlist,
+// and onStatusChange for the row's own cards, which passes each change on to
+// changeStatus. `enabled` lets this be mounted unconditionally; nothing is
+// fetched while it's false.
 export function useWatchlistSuggestions(watchlist: WatchlistEntry[], enabled: boolean, changeStatus: SetWatchStatus) {
 	// Films added from the row on this visit. They join the watchlist
 	// straight away, but stay out of the seeds — so an added suggestion

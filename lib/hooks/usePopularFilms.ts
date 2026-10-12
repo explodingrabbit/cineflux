@@ -11,11 +11,10 @@ const fetchPopularFilms = async (): Promise<PopularFilmsResult> => {
 	return res.json();
 };
 
-// TMDB's current popular films (first page, AU region — see
-// lib/tmdb/popular). Every caller shares the one SWR key, so the search
-// panel's suggestions and the landing page's poster row come from a single
-// request. Pass enabled=false to hold off fetching until the films are
-// actually wanted.
+// TMDB's current popular films (first page, AU region). Every caller shares
+// the one SWR key, so the search panel's suggestions and the landing page's
+// poster row come from a single request. Pass enabled=false to hold off
+// fetching until the films are actually wanted.
 export function usePopularFilms(enabled: boolean) {
 	const { data, error, isLoading } = useSWR(enabled ? 'popular-films' : null, fetchPopularFilms, {
 		revalidateOnFocus: false,

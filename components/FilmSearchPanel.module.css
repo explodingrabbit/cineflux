@@ -78,10 +78,9 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
-	/* Edge fade hinting more content above/below — same mask-image trick as
-	   PathSection's horizontal strip, vertical instead of horizontal.
-	   data-at-start/data-at-end (set from scrollTop/scrollHeight) switch off
-	   the fade at whichever edge there's nothing left to scroll to. */
+	/* Edge fade hinting more content above/below. data-at-start/data-at-end
+	   (set from scrollTop/scrollHeight) switch off the fade at whichever edge
+	   there's nothing left to scroll to. */
 	--fade-start: transparent;
 	--fade-end: transparent;
 	mask-image: linear-gradient(
@@ -106,8 +105,7 @@
 
 /* The inline variant's floating card around .results. A separate box
    because .results' edge-fade mask would also fade this card's border and
-   clip its shadow. Same popover treatment as SortMenu's .menu, and the same
-   z-index, so it stays under the sticky FilmHeaderBar (10). */
+   clip its shadow. z-index keeps it under the sticky header (10). */
 .resultsOverlay {
 	position: absolute;
 	top: calc(100% + 0.625rem);
