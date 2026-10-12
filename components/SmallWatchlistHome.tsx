@@ -24,7 +24,7 @@ import WatchlistSuggestions from './WatchlistSuggestions';
 // threshold, the visitor's last filters are still there.
 export default function SmallWatchlistHome() {
 	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const { pendingWatchedIds, changeStatus } = useGridWatchStatus(setWatchStatus);
+	const { pendingWatchedIds, changeStatus, changeEntryStatus } = useGridWatchStatus(setWatchStatus);
 
 	// Films added from the Suggested row on this visit. They join the grid
 	// straight away, but stay out of the seeds — so an added suggestion
@@ -71,7 +71,7 @@ export default function SmallWatchlistHome() {
 			{queue.length > 0 && (
 				<WatchlistGrid
 					entries={queue}
-					onStatusChange={(entry, next) => changeStatus(entry.filmId, next, () => entry)}
+					onStatusChange={changeEntryStatus}
 				/>
 			)}
 			<WatchlistSuggestions

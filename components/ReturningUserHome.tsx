@@ -63,7 +63,7 @@ export default function ReturningUserHome() {
 	// A film the results grid just marked watched stays in queueBeforeSearch
 	// below despite now being watched (see useGridWatchStatus), until the
 	// mood/genre/provider filters themselves change.
-	const { pendingWatchedIds, visitWatchedIds, changeStatus, resetPending } = useGridWatchStatus(setWatchStatus);
+	const { pendingWatchedIds, visitWatchedIds, changeEntryStatus, resetPending } = useGridWatchStatus(setWatchStatus);
 	useEffect(() => {
 		resetPending();
 	}, [moodFilter, genreFilter, providerFilter, resetPending]);
@@ -181,7 +181,7 @@ export default function ReturningUserHome() {
 					moodFilter={moodFilter}
 					genreFilter={genreFilter}
 					queueBeforeSearch={queueBeforeSearch}
-					onStatusChange={(entry, next) => changeStatus(entry.filmId, next, () => entry)}
+					onStatusChange={changeEntryStatus}
 				/>
 			</div>
 			<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />

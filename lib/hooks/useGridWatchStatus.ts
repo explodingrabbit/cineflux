@@ -34,5 +34,10 @@ export function useGridWatchStatus(setWatchStatus: SetWatchStatus) {
 		setVisitWatchedIds(prev => withStatusChange(prev, filmId, next));
 	};
 
-	return { pendingWatchedIds, visitWatchedIds, changeStatus, resetPending };
+	// changeStatus for a film already on the watchlist (a grid card), which
+	// is its own entry.
+	const changeEntryStatus = (entry: WatchlistEntry, next: WatchStatus | undefined) =>
+		changeStatus(entry.filmId, next, () => entry);
+
+	return { pendingWatchedIds, visitWatchedIds, changeStatus, changeEntryStatus, resetPending };
 }

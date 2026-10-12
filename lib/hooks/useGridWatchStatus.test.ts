@@ -26,6 +26,17 @@ describe('useGridWatchStatus', () => {
 		expect(setWatchStatus).toHaveBeenCalledWith(1, 'watched', buildEntry);
 	});
 
+	it('changeEntryStatus passes the entry itself as the one to build', () => {
+		const setWatchStatus = vi.fn();
+		const { result } = renderHook(() => useGridWatchStatus(setWatchStatus));
+
+		act(() => result.current.changeEntryStatus(entry(1), 'watched'));
+
+		expect(setWatchStatus).toHaveBeenCalledWith(1, 'watched', expect.any(Function));
+		expect(setWatchStatus.mock.calls[0][2]()).toEqual(entry(1));
+		expect(result.current.pendingWatchedIds.has(1)).toBe(true);
+	});
+
 	it('keeps a film marked watched pending', () => {
 		const { result } = renderHook(() => useGridWatchStatus(vi.fn()));
 
