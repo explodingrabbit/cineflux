@@ -19,10 +19,9 @@ import styles from './page.module.css';
 // Once the list is known (loaded, and synced if signed in), the few/many
 // choice holds for the rest of the visit — so marking films watched, or
 // adding them from few mode's own Suggested row, can't switch the page out
-// from under the visitor. It's
-// made afresh on the next visit (this component remounting), when a sync
-// starts (signing in can bring in a whole other list), or after the list
-// empties.
+// from under the visitor. It's made afresh on the next visit (this component
+// remounting), when a sync starts (signing in can bring in a whole other
+// list), or after the list empties.
 export default function Home() {
 	const { watchlist, isLoading } = useSyncedWatchlist();
 	const liveMode: WatchlistHomeMode = hasFewUnwatched(watchlist) ? 'few' : 'many';

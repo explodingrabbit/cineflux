@@ -62,8 +62,8 @@ export const countQueued = (watchlist: WatchlistEntry[], heldIds: Set<number> = 
 
 // The mood/genre/provider-filtered half of deriveWatchlistQueue below, split
 // out so a caller that needs this but not the search/sort half too (the
-// returning-user landing page's own heading count, which has no search box
-// or sort control of its own) doesn't have to recompute it a second time
+// heading count in WatchlistHome's many mode, which has no search box or
+// sort control of its own) doesn't have to recompute it a second time
 // the way WatchlistResultsSection separately would.
 export const deriveFilteredWatchlistQueue = (
 	watchlist: WatchlistEntry[],
@@ -139,8 +139,8 @@ export const deriveSearchedSortedQueue = (
 // raw watchlist plus its current filter/search/sort state — kept separate
 // from the component so it can be tested directly, the way every other
 // watchlist rule in this module already is. Delegates to the two halves
-// above; a caller that doesn't need both (the returning-user landing page
-// and the results grid it hosts, which each need only one) calls whichever
+// above; a caller that doesn't need both (WatchlistHome's many mode and the
+// results grid it hosts, which each need only one) calls whichever
 // half it actually needs instead.
 export const deriveWatchlistQueue = (
 	watchlist: WatchlistEntry[],
