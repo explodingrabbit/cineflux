@@ -44,7 +44,9 @@ axes genuinely applies before settling for a short list.
 For each category:
 - Give the grouping a short, evocative title (don't just restate the axis name).
 - Set "dimension" to the axis it's built on.
-- Write 1–2 sentences explaining how this theme relates to the starting film.
+- Write one sentence of at most 15 words saying what the films share with the
+  starting film. Don't restate the title or open with "Films that…" or
+  "Explores…". Write it like a caption, not a blurb.
 - Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
 
 Do not repeat the starting film's plot. Focus on insight, comparison, and meaningful curation.
@@ -123,6 +125,7 @@ export async function generateThematicGroups(
 									type: "string",
 									enum: ["plot", "mood", "character_dynamics", "aesthetic", "genre_play", "movement_or_context"]
 								},
+								explanation: { type: "string", minLength: 20, maxLength: 120 },
 								films: {
 									type: "array",
 									minItems: 3,
@@ -136,10 +139,9 @@ export async function generateThematicGroups(
 										},
 										required: ["title", "release_year", "reason"]
 									}
-								},
-								explanation: { type: "string", minLength: 20, maxLength: 300 }
+								}
 							},
-							required: ["title", "dimension", "films", "explanation"]
+							required: ["title", "dimension", "explanation", "films"]
 						}
 					}
 				},
@@ -155,8 +157,11 @@ export async function generateThematicGroups(
 		paths: Array<{ title: string; dimension: SuggestionDimension; explanation: string; films: SuggestionFilm[] }>;
 	};
 
+	// The legacy function-calling API doesn't enforce schema constraints like
+	// minLength, so the model can still return a blank explanation.
 	const thematicGroups = parsed.paths.map((group) => ({
 		...group,
+		explanation: group.explanation?.trim() || `More films in the spirit of ${movie.title}.`,
 		category: 'thematic' as const,
 	}));
 

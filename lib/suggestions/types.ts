@@ -142,7 +142,7 @@ export type FilmPeople = {
 // the same FilmSuggestions data, so a single version keeps them invalidating
 // together. Bump whenever the prompt, JSON schema, or model changes
 // meaningfully.
-export const FILM_PATHS_CACHE_VERSION = 7;
+export const FILM_PATHS_CACHE_VERSION = 9;
 
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
