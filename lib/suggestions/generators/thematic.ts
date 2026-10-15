@@ -44,7 +44,9 @@ axes genuinely applies before settling for a short list.
 For each category:
 - Give the grouping a short, evocative title (don't just restate the axis name).
 - Set "dimension" to the axis it's built on.
-- Write 1–2 sentences explaining how this theme relates to the starting film.
+- Write one sentence of at most 15 words saying what the films share with the
+  starting film. Don't restate the title or open with "Films that…" or
+  "Explores…". Write it like a caption, not a blurb.
 - Recommend 4–8 films, each with a brief note (5–12 words) about how it connects.
 
 Do not repeat the starting film's plot. Focus on insight, comparison, and meaningful curation.
@@ -137,7 +139,7 @@ export async function generateThematicGroups(
 										required: ["title", "release_year", "reason"]
 									}
 								},
-								explanation: { type: "string", minLength: 20, maxLength: 300 }
+								explanation: { type: "string", minLength: 20, maxLength: 120 }
 							},
 							required: ["title", "dimension", "films", "explanation"]
 						}
