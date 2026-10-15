@@ -125,6 +125,7 @@ export async function generateThematicGroups(
 									type: "string",
 									enum: ["plot", "mood", "character_dynamics", "aesthetic", "genre_play", "movement_or_context"]
 								},
+								explanation: { type: "string", minLength: 20, maxLength: 120 },
 								films: {
 									type: "array",
 									minItems: 3,
@@ -138,10 +139,9 @@ export async function generateThematicGroups(
 										},
 										required: ["title", "release_year", "reason"]
 									}
-								},
-								explanation: { type: "string", minLength: 20, maxLength: 120 }
+								}
 							},
-							required: ["title", "dimension", "films", "explanation"]
+							required: ["title", "dimension", "explanation", "films"]
 						}
 					}
 				},
@@ -157,8 +157,11 @@ export async function generateThematicGroups(
 		paths: Array<{ title: string; dimension: SuggestionDimension; explanation: string; films: SuggestionFilm[] }>;
 	};
 
+	// The legacy function-calling API doesn't enforce schema constraints like
+	// minLength, so the model can still return a blank explanation.
 	const thematicGroups = parsed.paths.map((group) => ({
 		...group,
+		explanation: group.explanation?.trim() || `More films in the spirit of ${movie.title}.`,
 		category: 'thematic' as const,
 	}));
 
