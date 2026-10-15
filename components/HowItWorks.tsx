@@ -35,7 +35,7 @@ const STEPS: Step[] = [
 		icon: <GitForkIcon size={20} />,
 		title: 'Follow the thread',
 		body: 'See what connects to it: shared themes, influences, and the people behind it.',
-		media: screenshot(pathsScreenshot, 'A themed path from Stalker, “Threshold journeys”, explaining what its films share, above posters for Solaris and The Sacrifice', 640),
+		media: screenshot(pathsScreenshot, 'A themed path from Stalker, “Threshold journeys”, explaining what its films share, above posters for Solaris and The Sacrifice', 548),
 	},
 	{
 		icon: <SlidersHorizontalIcon size={20} />,

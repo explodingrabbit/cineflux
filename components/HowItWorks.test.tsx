@@ -28,7 +28,7 @@ describe('HowItWorks', () => {
 		const aspects = [...container.querySelectorAll<HTMLElement>('[style*="--crop-aspect"]')]
 			.map(frame => frame.style.getPropertyValue('--crop-aspect'));
 
-		expect(aspects).toEqual(['832 / 330', '832 / 640', '832 / 250']);
+		expect(aspects).toEqual(['832 / 330', '832 / 548', '832 / 250']);
 	});
 
 	it('describes each screenshot in its alt text', () => {
