@@ -5,6 +5,7 @@ import {
 	clearedFilters,
 	FILTER_FACETS,
 	isAnyFilterActive,
+	type MoodPoleCounts,
 	type ProviderCount,
 	type WatchlistFilters,
 } from '@/lib/watchlist';
@@ -16,6 +17,7 @@ import WatchlistMoodFilterBar from './WatchlistMoodFilterBar';
 type WatchlistFilterBarProps = {
 	filters: WatchlistFilters;
 	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
+	moodCounts: MoodPoleCounts;
 	providerCounts: ProviderCount[];
 	onOpenFilters: () => void;
 };
@@ -23,13 +25,13 @@ type WatchlistFilterBarProps = {
 // The landing page's inline filtering: the mood toggles, a summary of every
 // active filter, and Clear / More filters (which opens the filters dialog).
 // A Fragment, so its two rows sit directly in the caller's own layout.
-export default function WatchlistFilterBar({ filters, onFiltersChange, providerCounts, onOpenFilters }: WatchlistFilterBarProps) {
+export default function WatchlistFilterBar({ filters, onFiltersChange, moodCounts, providerCounts, onOpenFilters }: WatchlistFilterBarProps) {
 	const hasActiveFilters = isAnyFilterActive(filters);
 
 	return (
 		<>
 			<div className={styles.moodBarWrapper}>
-				<WatchlistMoodFilterBar moodFilter={filters.mood} onChange={mood => onFiltersChange({ mood })} />
+				<WatchlistMoodFilterBar moodFilter={filters.mood} onChange={mood => onFiltersChange({ mood })} counts={moodCounts} />
 			</div>
 			<div className={styles.filterBar}>
 				{hasActiveFilters && (

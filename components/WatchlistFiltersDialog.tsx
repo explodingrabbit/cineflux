@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
-import type { ProviderCount, WatchlistFilters } from '@/lib/watchlist';
+import type { MoodPoleCounts, ProviderCount, WatchlistFilters } from '@/lib/watchlist';
 import DialogPanel from './DialogPanel';
 import WatchlistFilterPanels from './WatchlistFilterPanels';
 
@@ -11,6 +11,7 @@ type WatchlistFiltersDialogProps = {
 	onClose: () => void;
 	filters: WatchlistFilters;
 	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
+	moodCounts: MoodPoleCounts;
 	genreCounts: Array<{ name: string; count: number }>;
 	providerCounts: ProviderCount[];
 	matchCount: number;
@@ -24,6 +25,7 @@ export default function WatchlistFiltersDialog({
 	onClose,
 	filters,
 	onFiltersChange,
+	moodCounts,
 	genreCounts,
 	providerCounts,
 	matchCount,
@@ -42,6 +44,7 @@ export default function WatchlistFiltersDialog({
 			<WatchlistFilterPanels
 				filters={filters}
 				onFiltersChange={onFiltersChange}
+				moodCounts={moodCounts}
 				genreCounts={genreCounts}
 				providerCounts={providerCounts}
 				matchCount={matchCount}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import type { ProviderCount, WatchlistFilters } from '@/lib/watchlist';
+import type { MoodPoleCounts, ProviderCount, WatchlistFilters } from '@/lib/watchlist';
 import Button from './Button';
 import GenreFilterPanel from './GenreFilterPanel';
 import MoodFilterPanel from './MoodFilterPanel';
@@ -11,6 +11,7 @@ import styles from './WatchlistFilterPanels.module.css';
 type WatchlistFilterPanelsProps = {
 	filters: WatchlistFilters;
 	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
+	moodCounts: MoodPoleCounts;
 	genreCounts: Array<{ name: string; count: number }>;
 	providerCounts: ProviderCount[];
 	matchCount: number;
@@ -24,6 +25,7 @@ type WatchlistFilterPanelsProps = {
 export default function WatchlistFilterPanels({
 	filters,
 	onFiltersChange,
+	moodCounts,
 	genreCounts,
 	providerCounts,
 	matchCount,
@@ -35,7 +37,7 @@ export default function WatchlistFilterPanels({
 	return (
 		<>
 			<div className={styles.body} ref={bodyRef} data-at-start={atStart} data-at-end={atEnd}>
-				<MoodFilterPanel filter={filters.mood} onChange={mood => onFiltersChange({ mood })} />
+				<MoodFilterPanel filter={filters.mood} onChange={mood => onFiltersChange({ mood })} counts={moodCounts} />
 				<GenreFilterPanel genreCounts={genreCounts} selected={filters.genre} onChange={genre => onFiltersChange({ genre })} />
 				<ProviderFilterPanel
 					providerCounts={providerCounts}

@@ -52,7 +52,7 @@ export default function ManyFilmsHome() {
 	// ignoring the results grid's own (separately debounced) search text —
 	// passed down to WatchlistResultsSection so it isn't recomputed a second
 	// time there.
-	const { matchCount, queueBeforeSearch } = useMemo(
+	const { matchCount, queueBeforeSearch, moodCounts } = useMemo(
 		() => deriveFilteredWatchlistQueue(watchlist, filters, justWatchedIds),
 		[watchlist, filters, justWatchedIds]
 	);
@@ -94,6 +94,7 @@ export default function ManyFilmsHome() {
 			<WatchlistFilterBar
 				filters={filters}
 				onFiltersChange={setFilters}
+				moodCounts={moodCounts}
 				providerCounts={providerCounts}
 				onOpenFilters={openFilters}
 			/>
@@ -109,6 +110,7 @@ export default function ManyFilmsHome() {
 				onClose={() => setIsFiltersOpen(false)}
 				filters={filters}
 				onFiltersChange={setFilters}
+				moodCounts={moodCounts}
 				genreCounts={genreCounts}
 				providerCounts={providerCounts}
 				matchCount={matchCount}

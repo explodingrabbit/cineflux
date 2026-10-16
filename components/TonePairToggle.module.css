@@ -2,9 +2,16 @@
 	display: flex;
 }
 
-.group button {
+.side {
 	position: relative;
+	display: flex;
 	flex: 1 1 0;
+	min-width: 0;
+}
+
+.side button {
+	flex: 1 1 0;
+	min-width: 0;
 	border-radius: 0;
 	justify-content: center;
 }
@@ -12,12 +19,12 @@
 /* Round the outer corners of the end buttons directly, rather than clipping
    square corners with overflow: hidden — clipping cuts the border off in an
    arc instead of letting it follow the curve. */
-.group button:first-child {
+.side:first-child button {
 	border-top-left-radius: var(--radius-full);
 	border-bottom-left-radius: var(--radius-full);
 }
 
-.group button:last-child {
+.side:last-child button {
 	border-top-right-radius: var(--radius-full);
 	border-bottom-right-radius: var(--radius-full);
 }
@@ -25,12 +32,17 @@
 /* Both buttons keep a full border and overlap by 1px at the shared edge,
    rather than one of them dropping its border there — dropping it left the
    active button's accent outline stopping dead instead of wrapping round.
-   Raising the active button above its neighbor lets its own border paint
+   Raising the active side above its neighbor lets its own border paint
    over the shared edge instead. */
-.group button:not(:first-child) {
+.side:not(:first-child) {
 	margin-left: -1px;
 }
 
-.group button[aria-pressed="true"] {
+.raised {
 	z-index: 1;
+}
+
+.count {
+	font-weight: 500;
+	color: var(--color-ink-300);
 }
