@@ -7,7 +7,8 @@ import {
 	hasFewUnwatched,
 	isQueued,
 } from './queue';
-import { NO_FILTERS, type WatchlistEntry } from './index';
+import type { FilmTone } from '@/lib/tone';
+import { NO_FILTERS, type WatchlistEntry, type WatchlistFilters } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -146,5 +147,46 @@ describe('deriveSearchedSortedQueue', () => {
 		const queue = [entry(2, { title: 'Beta' }), entry(1, { title: 'Alpha' })];
 
 		expect(deriveSearchedSortedQueue(queue, '', 'title').map(e => e.filmId)).toEqual([1, 2]);
+	});
+});
+
+describe('deriveFilteredWatchlistQueue mood counts and unscored queue', () => {
+	const tone = (energy: number): FilmTone => ({
+		energy, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high',
+	});
+	const watched = '2026-01-02T00:00:00.000Z';
+
+	it('counts queued entries within the genre filter, ignoring the mood filter', () => {
+		const watchlist = [
+			entry(1, { tone: tone(2), genres: ['Drama'] }),
+			entry(2, { tone: tone(-1), genres: ['Drama'] }),
+			entry(3, { tone: tone(1), genres: ['Comedy'] }),
+			entry(4, { tone: tone(1), genres: ['Drama'], watchedAt: watched }),
+		];
+		const filters: WatchlistFilters = { ...NO_FILTERS, mood: { ...NO_FILTERS.mood, energy: -1 }, genre: ['Drama'] };
+		const result = deriveFilteredWatchlistQueue(watchlist, filters, new Set());
+
+		expect(result.moodCounts.energy).toEqual({ negative: 1, positive: 1 });
+	});
+
+	it('counts a just-watched entry, since it stays in the queue', () => {
+		const watchlist = [entry(1, { tone: tone(1), watchedAt: watched })];
+		const result = deriveFilteredWatchlistQueue(watchlist, NO_FILTERS, new Set([1]));
+
+		expect(result.moodCounts.energy.positive).toBe(1);
+	});
+
+	it('lists queued, unscored entries within the genre filter', () => {
+		const watchlist = [
+			entry(1, { genres: ['Drama'] }),
+			entry(2, { genres: ['Comedy'] }),
+			entry(3, { genres: ['Drama'], watchedAt: watched }),
+			entry(4, { tone: tone(1), genres: ['Drama'] }),
+		];
+		const filters: WatchlistFilters = { ...NO_FILTERS, mood: { ...NO_FILTERS.mood, energy: 1 }, genre: ['Drama'] };
+		const result = deriveFilteredWatchlistQueue(watchlist, filters, new Set());
+
+		expect(result.unscoredQueue.map(e => e.filmId)).toEqual([1]);
+		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([4]);
 	});
 });

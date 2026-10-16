@@ -19,12 +19,31 @@ export const EMPTY_MOOD_FILTER: MoodFilter = {
 // nothing to check it against. 0 is treated as a genuine "balanced" score
 // (the scoring prompt asks for that explicitly), so a picked pole requires a
 // strict sign match rather than a >=1 magnitude threshold.
+const leansToward = (entry: WatchlistEntry, axis: MoodAxis, pole: -1 | 1): boolean => {
+	if (!entry.tone) return false;
+	const score = entry.tone[axis];
+	return pole === -1 ? score < 0 : score > 0;
+};
+
 const axisMatches = (entry: WatchlistEntry, filter: MoodFilter, axis: MoodAxis): boolean => {
 	const pick = filter[axis];
-	if (pick === 0 || !entry.tone) return false;
-	const score = entry.tone[axis];
-	return pick === -1 ? score < 0 : score > 0;
+	return pick !== 0 && leansToward(entry, axis, pick);
 };
+
+export type MoodPoleCounts = Record<MoodAxis, { negative: number; positive: number }>;
+
+// How many entries would match picking each pole on its own. Since picked
+// axes are OR'd, picking one pole never changes another pole's count.
+export const moodPoleCounts = (entries: WatchlistEntry[]): MoodPoleCounts =>
+	Object.fromEntries(
+		MOOD_AXES.map(axis => [
+			axis,
+			{
+				negative: entries.filter(entry => leansToward(entry, axis, -1)).length,
+				positive: entries.filter(entry => leansToward(entry, axis, 1)).length,
+			},
+		])
+	) as MoodPoleCounts;
 
 const matchedMoodAxes = (entry: WatchlistEntry, filter: MoodFilter): MoodAxis[] =>
 	MOOD_AXES.filter(axis => axisMatches(entry, filter, axis));
