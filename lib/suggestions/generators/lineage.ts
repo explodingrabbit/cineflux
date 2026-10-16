@@ -86,7 +86,7 @@ it, also write:
   film — 1 short phrase, not a restatement of the category's nature (not
   "Direct Influences" or "What It's Based On" — name what's actually
   distinctive about this film's connections in that category).
-- One sentence of at most 15 words saying how those films connect to the
+- One sentence of at most 20 words saying how those films connect to the
   starting film. Don't restate the title or open with "Films that…". Write
   it like a caption, not a blurb. Match its confidence to the category:
   direct_source can state the derivation as fact; direct_influence should
@@ -166,7 +166,7 @@ export async function generateLineageGroups(
 						type: 'object',
 						properties: {
 							title: { type: 'string', minLength: 1, maxLength: 100 },
-							explanation: { type: 'string', minLength: 20, maxLength: 120 },
+							explanation: { type: 'string', minLength: 20, maxLength: 160 },
 							films: {
 								type: 'array',
 								minItems: 0,

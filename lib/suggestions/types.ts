@@ -147,7 +147,7 @@ export const FILM_PATHS_CACHE_VERSION = 9;
 // Independent of FILM_PATHS_CACHE_VERSION — Lineage is a separate OpenAI
 // call, cache table, and prompt, so it gets its own version counter rather
 // than sharing Thematic's invalidation lifecycle.
-export const FILM_LINEAGE_CACHE_VERSION = 9;
+export const FILM_LINEAGE_CACHE_VERSION = 10;
 
 // Browser-side cache for the People tab — bump whenever the curation rules,
 // constants, or stored shape change. There is no OpenAI prompt behind this
