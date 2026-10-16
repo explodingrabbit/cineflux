@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 /**
  * Locks background scroll while `isLocked` is true. Plain `overflow: hidden`
@@ -45,9 +45,9 @@ export function useScrollLock(isLocked: boolean, presetScrollY?: number) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [isLocked]);
 
-	const captureScrollPosition = () => {
+	const captureScrollPosition = useCallback(() => {
 		scrollYRef.current = window.scrollY;
-	};
+	}, []);
 
 	return captureScrollPosition;
 }

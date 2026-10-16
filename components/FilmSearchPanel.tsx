@@ -21,6 +21,7 @@ type FilmSearchPanelProps = {
 	// Only meaningful for variant="modal".
 	isOpen?: boolean;
 	onClose?: () => void;
+	initialQuery?: string;
 };
 
 const RESULT_LIMIT = 8;
@@ -32,6 +33,7 @@ export default function FilmSearchPanel({
 	variant = 'modal',
 	isOpen = false,
 	onClose = () => {},
+	initialQuery = '',
 }: FilmSearchPanelProps) {
 	const isModal = variant === 'modal';
 	const [query, setQuery] = useState('');
@@ -75,15 +77,15 @@ export default function FilmSearchPanel({
 			.slice(0, MAX_VISIBLE_HISTORY - matchedHistory.length)
 		: [];
 
-	// Each time the modal opens: focus the input and drop any leftover query
-	// from the last time. The inline variant needs neither — it only ever
-	// mounts fresh, and it's left unfocused so the landing page doesn't
+	// Each time the modal opens: focus the input and replace any leftover
+	// query from the last time. The inline variant needs neither — it only
+	// ever mounts fresh, and it's left unfocused so the landing page doesn't
 	// load with the search already active.
 	useEffect(() => {
 		if (!isModal || !isOpen) return;
 		inputRef.current?.focus();
-		setQuery('');
-	}, [isModal, isOpen]);
+		setQuery(initialQuery);
+	}, [isModal, isOpen, initialQuery]);
 
 	useEffect(() => {
 		if (debounceRef.current) clearTimeout(debounceRef.current);

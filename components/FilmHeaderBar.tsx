@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams, usePathname } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import { Bookmarks, CompassIcon, MagnifyingGlass } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
@@ -16,6 +16,26 @@ import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
+
+// `?search=` stands for "the search panel is open with this query": a link
+// with it opens the panel pre-filled, and closing the panel drops it, so
+// Back, a reload or a copied link doesn't open the panel again.
+function SearchQueryParam({ onSearch }: { onSearch: (query: string) => void }) {
+	const query = useSearchParams().get('search');
+
+	useEffect(() => {
+		if (query !== null) onSearch(query);
+	}, [query, onSearch]);
+
+	return null;
+}
+
+const clearSearchQueryParam = () => {
+	const url = new URL(window.location.href);
+	if (!url.searchParams.has('search')) return;
+	url.searchParams.delete('search');
+	window.history.replaceState(window.history.state, '', url);
+};
 
 export default function FilmHeaderBar() {
 	const params = useParams();
@@ -52,6 +72,14 @@ export default function FilmHeaderBar() {
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
 	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen, isWatchlistOpen ? watchlistScrollY : undefined);
+	const [initialSearchQuery, setInitialSearchQuery] = useState('');
+
+	const openSearchWithQuery = useCallback((query: string) => {
+		captureScrollPosition();
+		closeWatchlistPanel();
+		setInitialSearchQuery(query);
+		setIsSearchOpen(true);
+	}, [captureScrollPosition, closeWatchlistPanel]);
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -137,8 +165,16 @@ export default function FilmHeaderBar() {
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={isSearchOpen}
-				onClose={() => setIsSearchOpen(false)}
+				onClose={() => {
+					setIsSearchOpen(false);
+					setInitialSearchQuery('');
+					clearSearchQueryParam();
+				}}
+				initialQuery={initialSearchQuery}
 			/>
+			<Suspense fallback={null}>
+				<SearchQueryParam onSearch={openSearchWithQuery} />
+			</Suspense>
 		</div>
 	);
 }
