@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getUserSub } from '@/lib/cognito/server';
 import { queryWatchlistEntries, writeResolvedWatchlistEntry } from '@/lib/watchlist/db';
 import { mergeEntries, mergeWatchlistRecords, isLive, isValidEntry } from '@/lib/watchlist/merge';
@@ -45,9 +46,6 @@ export const POST = async (req: NextRequest) => {
 
 		return NextResponse.json({ status: 'ok', entries: written }, { status: 200 });
 	} catch (error) {
-		return NextResponse.json(
-			{ status: 'error', error: error instanceof Error ? error.message : String(error) },
-			{ status: 500 }
-		);
+		return serverErrorResponse(req, 'Failed to sync watchlist', error, { status: 'error' });
 	}
 };

@@ -105,14 +105,18 @@ describe('PUT /api/watchlist/[filmId]', () => {
 		expect(await writtenEntry()).toEqual(expected);
 	});
 
-	it('returns 500 when the write fails', async () => {
+	it('returns a generic 500 and logs the error when the write fails', async () => {
+		const error = new Error('dynamo down');
+		const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
 		mockedGetUserSub.mockResolvedValue('user-1');
-		mockedWrite.mockRejectedValue(new Error('dynamo down'));
+		mockedWrite.mockRejectedValue(error);
 
 		const res = await PUT(putRequest(validBody), { params: params('27205') });
 
 		expect(res.status).toBe(500);
-		expect(await res.json()).toEqual({ status: 'error', error: 'dynamo down' });
+		expect(await res.json()).toEqual({ status: 'error', error: 'Failed to save watchlist entry' });
+		expect(logError).toHaveBeenCalledWith(expect.stringContaining('Failed to save watchlist entry'), error);
+		logError.mockRestore();
 	});
 
 	it('passes a string watchedAt through to the write', async () => {

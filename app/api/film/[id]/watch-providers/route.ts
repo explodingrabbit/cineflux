@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getWatchProviders, type WatchProviders } from '@/lib/tmdb/film';
 
 export type { WatchProviders };
@@ -11,12 +12,6 @@ export const GET = async (req: NextRequest, { params }: RouteContext<'/api/film/
 		const providers = await getWatchProviders(id, region);
 		return NextResponse.json(providers, { status: 200 });
 	} catch (error) {
-		return NextResponse.json(
-			{
-				error: 'Failed to fetch watch providers',
-				details: error instanceof Error ? error.message : String(error)
-			},
-			{ status: 500 }
-		);
+		return serverErrorResponse(req, 'Failed to fetch watch providers', error);
 	}
 }

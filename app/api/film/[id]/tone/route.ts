@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { generateFilmTone } from '@/lib/tone/score';
 
 export async function GET(
@@ -11,9 +12,6 @@ export async function GET(
 		const tone = await generateFilmTone(id);
 		return NextResponse.json({ tone });
 	} catch (error) {
-		return NextResponse.json(
-			{ error: error instanceof Error ? error.message : 'Failed to score film tone' },
-			{ status: 500 }
-		);
+		return serverErrorResponse(request, 'Failed to score film tone', error);
 	}
 }

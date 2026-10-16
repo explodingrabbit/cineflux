@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { searchFilms } from '@/lib/tmdb/search';
 
 export const GET = async (req: NextRequest) => {
@@ -15,12 +16,6 @@ export const GET = async (req: NextRequest) => {
 		return NextResponse.json(result, { status: 200 });
 	}
 	catch(error) {
-		return NextResponse.json(
-			{ 
-				error: 'Failed to search', 
-				details: error instanceof Error ? error.message : String(error) 
-			}, 
-			{ status: 500 }
-		);
+		return serverErrorResponse(req, 'Failed to search', error);
 	}
 };

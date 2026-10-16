@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { getUserSub } from '@/lib/cognito/server';
 import { getWatchlistEntry, writeResolvedWatchlistEntry } from '@/lib/watchlist/db';
 import { isLive, resolveEntryWrite } from '@/lib/watchlist/merge';
@@ -99,9 +100,6 @@ export const PUT = async (req: NextRequest, { params }: RouteContext<'/api/watch
 		// and whether the write lost to a removal or re-add made elsewhere.
 		return NextResponse.json({ status: 'ok', entry }, { status: 200 });
 	} catch (error) {
-		return NextResponse.json(
-			{ status: 'error', error: error instanceof Error ? error.message : String(error) },
-			{ status: 500 }
-		);
+		return serverErrorResponse(req, 'Failed to save watchlist entry', error, { status: 'error' });
 	}
 };
