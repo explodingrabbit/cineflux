@@ -1,3 +1,4 @@
+import { memo, useCallback, useMemo } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
@@ -23,21 +24,57 @@ export default function WatchlistGrid({
 	return (
 		<FilmGrid>
 			{entries.map((entry, index) => (
-				<li key={entry.filmId}>
-					<FilmGridCard
-						href={buildFilmPath(entry.filmId, entry.title)}
-						posterPath={entry.posterPath}
-						title={entry.title}
-						year={entry.year}
-						runtime={entry.runtime}
-						tags={matchedRowTags(entry, moodFilter, genreFilter)}
-						priority={index < FILM_GRID_PRIORITY_COUNT}
-						status={entry.watchedAt ? 'watched' : 'toWatch'}
-						statusVariant="watched"
-						onStatusChange={next => onStatusChange(entry, next)}
-					/>
-				</li>
+				<WatchlistGridItem
+					key={entry.filmId}
+					entry={entry}
+					moodFilter={moodFilter}
+					genreFilter={genreFilter}
+					priority={index < FILM_GRID_PRIORITY_COUNT}
+					onStatusChange={onStatusChange}
+				/>
 			))}
 		</FilmGrid>
 	);
 }
+
+type WatchlistGridItemProps = {
+	entry: WatchlistEntry;
+	moodFilter: MoodFilter;
+	genreFilter: GenreFilter;
+	priority: boolean;
+	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+};
+
+// Memoised so a change to one entry, or a re-render of the page around the
+// grid, doesn't re-render every card. That relies on entries keeping their
+// identity until they change and onStatusChange keeping its identity.
+const WatchlistGridItem = memo(function WatchlistGridItem({
+	entry,
+	moodFilter,
+	genreFilter,
+	priority,
+	onStatusChange,
+}: WatchlistGridItemProps) {
+	const tags = useMemo(() => matchedRowTags(entry, moodFilter, genreFilter), [entry, moodFilter, genreFilter]);
+	const handleStatusChange = useCallback(
+		(next: WatchStatus | undefined) => onStatusChange(entry, next),
+		[entry, onStatusChange]
+	);
+
+	return (
+		<li>
+			<FilmGridCard
+				href={buildFilmPath(entry.filmId, entry.title)}
+				posterPath={entry.posterPath}
+				title={entry.title}
+				year={entry.year}
+				runtime={entry.runtime}
+				tags={tags}
+				priority={priority}
+				status={entry.watchedAt ? 'watched' : 'toWatch'}
+				statusVariant="watched"
+				onStatusChange={handleStatusChange}
+			/>
+		</li>
+	);
+});
