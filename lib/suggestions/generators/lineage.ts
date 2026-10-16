@@ -86,13 +86,14 @@ it, also write:
   film — 1 short phrase, not a restatement of the category's nature (not
   "Direct Influences" or "What It's Based On" — name what's actually
   distinctive about this film's connections in that category).
-- 1–2 sentences explaining those films in relation to the starting film.
-  Match the explanation's confidence to the category: direct_source can
-  state the derivation as fact; direct_influence should stay in the hedged,
-  attributive language already required above; cinematic_lineage must
-  describe a shared tradition or context WITHOUT implying any one film
-  specifically shaped this one; potential_influence must stay speculative
-  about the later films, not treat it as settled.
+- One sentence of at most 15 words saying how those films connect to the
+  starting film. Don't restate the title or open with "Films that…". Write
+  it like a caption, not a blurb. Match its confidence to the category:
+  direct_source can state the derivation as fact; direct_influence should
+  stay in the hedged, attributive language already required above;
+  cinematic_lineage must describe a shared tradition or context WITHOUT
+  implying any one film specifically shaped this one; potential_influence
+  must stay speculative about the later films, not treat it as settled.
 
 Do not repeat the starting film's plot. Do not include the starting film
 itself. Do not include remakes or sequels of the starting film unless they
@@ -165,7 +166,7 @@ export async function generateLineageGroups(
 						type: 'object',
 						properties: {
 							title: { type: 'string', minLength: 1, maxLength: 100 },
-							explanation: { type: 'string', minLength: 20, maxLength: 300 },
+							explanation: { type: 'string', minLength: 20, maxLength: 120 },
 							films: {
 								type: 'array',
 								minItems: 0,
