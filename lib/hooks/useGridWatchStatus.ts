@@ -29,14 +29,16 @@ export function useGridWatchStatus(setWatchStatus: SetWatchStatus) {
 	// every filter change.
 	const resetPending = useCallback(() => setPendingWatchedIds(prev => (prev.size === 0 ? prev : new Set())), []);
 
-	const changeStatus: SetWatchStatus = (filmId, next, buildEntry) => {
+	const changeStatus: SetWatchStatus = useCallback((filmId, next, buildEntry) => {
 		setWatchStatus(filmId, next, buildEntry);
 		setPendingWatchedIds(prev => withStatusChange(prev, filmId, next));
 		setVisitWatchedIds(prev => withStatusChange(prev, filmId, next));
-	};
+	}, [setWatchStatus]);
 
-	const changeEntryStatus = (entry: WatchlistEntry, next: WatchStatus | undefined) =>
-		changeStatus(entry.filmId, next, () => entry);
+	const changeEntryStatus = useCallback(
+		(entry: WatchlistEntry, next: WatchStatus | undefined) => changeStatus(entry.filmId, next, () => entry),
+		[changeStatus]
+	);
 
 	return { pendingWatchedIds, visitWatchedIds, changeStatus, changeEntryStatus, resetPending };
 }

@@ -1,3 +1,4 @@
+import { memo, useCallback, useMemo } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
@@ -44,7 +45,22 @@ type WatchlistGridItemProps = {
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
-function WatchlistGridItem({ entry, moodFilter, genreFilter, priority, onStatusChange }: WatchlistGridItemProps) {
+// Memoised so a change to one entry, or a re-render of the page around the
+// grid, doesn't re-render every card. That relies on entries keeping their
+// identity until they change and onStatusChange keeping its identity.
+const WatchlistGridItem = memo(function WatchlistGridItem({
+	entry,
+	moodFilter,
+	genreFilter,
+	priority,
+	onStatusChange,
+}: WatchlistGridItemProps) {
+	const tags = useMemo(() => matchedRowTags(entry, moodFilter, genreFilter), [entry, moodFilter, genreFilter]);
+	const handleStatusChange = useCallback(
+		(next: WatchStatus | undefined) => onStatusChange(entry, next),
+		[entry, onStatusChange]
+	);
+
 	return (
 		<li>
 			<FilmGridCard
@@ -53,12 +69,12 @@ function WatchlistGridItem({ entry, moodFilter, genreFilter, priority, onStatusC
 				title={entry.title}
 				year={entry.year}
 				runtime={entry.runtime}
-				tags={matchedRowTags(entry, moodFilter, genreFilter)}
+				tags={tags}
 				priority={priority}
 				status={entry.watchedAt ? 'watched' : 'toWatch'}
 				statusVariant="watched"
-				onStatusChange={next => onStatusChange(entry, next)}
+				onStatusChange={handleStatusChange}
 			/>
 		</li>
 	);
-}
+});

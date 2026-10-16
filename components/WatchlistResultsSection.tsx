@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import {
 	EMPTY_GENRE_FILTER,
@@ -28,7 +28,9 @@ type WatchlistResultsSectionProps = {
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
-export default function WatchlistResultsSection({
+// Memoised so a re-render of the page that doesn't change these props skips
+// the whole grid.
+export default memo(function WatchlistResultsSection({
 	watchlist,
 	moodFilter,
 	genreFilter = EMPTY_GENRE_FILTER,
@@ -70,4 +72,4 @@ export default function WatchlistResultsSection({
 			)}
 		</section>
 	);
-}
+});

@@ -9,6 +9,7 @@ import {
 	flattenWatchProviders,
 	getWatchlist,
 	getWatchlistRecords,
+	isInWatchlist as isInStoredWatchlist,
 	isProvidersStale,
 	mergeIntoWatchlist,
 	replaceWatchlist,
@@ -436,12 +437,17 @@ export function useSyncedWatchlist() {
 	// the mutations themselves. buildEntry is only
 	// called when the film actually needs adding, so a caller can defer
 	// assembling a full entry until then.
+	//
+	// Reads the store directly rather than through the hook's isInWatchlist,
+	// which changes with every watchlist update, so this keeps its identity
+	// and callers can memoise on it.
+
 	const setWatchStatus = useCallback((filmId: number, next: WatchStatus | undefined, buildEntry: () => WatchlistEntry) => {
 		if (next === undefined) {
 			removeFromWatchlist(filmId);
 			return;
 		}
-		if (!isInWatchlist(filmId)) {
+		if (!isInStoredWatchlist(filmId)) {
 			// A fresh add is already unwatched (see addToWatchlist), so only
 			// 'watched' needs a second write.
 			addToWatchlist(buildEntry());
@@ -450,7 +456,7 @@ export function useSyncedWatchlist() {
 		}
 		if (next === 'watched') markWatched(filmId);
 		else markUnwatched(filmId);
-	}, [isInWatchlist, addToWatchlist, removeFromWatchlist, markWatched, markUnwatched]);
+	}, [addToWatchlist, removeFromWatchlist, markWatched, markUnwatched]);
 
 	return {
 		watchlist,
