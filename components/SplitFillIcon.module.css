@@ -17,5 +17,5 @@
 }
 
 .half {
-	clip-path: inset(0 50% 0 0);
+	clip-path: polygon(0 0, 0 100%, 100% 100%);
 }
