@@ -27,7 +27,9 @@ export const MOOD_AXIS_LABELS: Record<MoodAxis, { negative: string; positive: st
 	logic: { negative: 'Straightforward', positive: 'Surreal', legend: 'Logic' },
 };
 
-export type FilmToneTag = { label: string; strength: number };
+export type MoodPole = 'negative' | 'positive';
+
+export type FilmToneTag = { axis: MoodAxis; pole: MoodPole; label: string; strength: number };
 
 // Every nonzero axis of a film's own tone, strongest first — for the film
 // detail page's own "here's this film's tone" display, which has no filter
@@ -36,7 +38,7 @@ export type FilmToneTag = { label: string; strength: number };
 export const describeFilmTone = (tone: FilmTone): FilmToneTag[] =>
 	MOOD_AXES.filter(axis => tone[axis] !== 0)
 		.sort((a, b) => Math.abs(tone[b]) - Math.abs(tone[a]))
-		.map(axis => ({
-			label: tone[axis] < 0 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive,
-			strength: Math.abs(tone[axis]),
-		}));
+		.map(axis => {
+			const pole: MoodPole = tone[axis] < 0 ? 'negative' : 'positive';
+			return { axis, pole, label: MOOD_AXIS_LABELS[axis][pole], strength: Math.abs(tone[axis]) };
+		});

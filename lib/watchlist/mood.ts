@@ -1,4 +1,4 @@
-import { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis } from '@/lib/tone';
+import { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type FilmToneTag, type MoodAxis, type MoodPole } from '@/lib/tone';
 import type { WatchlistEntry } from './index';
 
 export { MOOD_AXES, MOOD_AXIS_LABELS, type FilmTone, type MoodAxis };
@@ -63,7 +63,7 @@ export const isMoodFilterActive = (filter: MoodFilter): boolean =>
 export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number =>
 	matchedMoodAxes(entry, filter).reduce((total, axis) => total + Math.abs(entry.tone![axis]), 0);
 
-export type MatchedMoodTag = { label: string; strength: number };
+export type MatchedMoodTag = FilmToneTag;
 
 // The human-readable pole label (plus how strongly the film leans on that
 // axis) for each axis a film actually matched, strongest lean first — for
@@ -74,10 +74,10 @@ export type MatchedMoodTag = { label: string; strength: number };
 export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): MatchedMoodTag[] =>
 	matchedMoodAxes(entry, filter)
 		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
-		.map(axis => ({
-			label: filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive,
-			strength: Math.abs(entry.tone![axis]),
-		}));
+		.map(axis => {
+			const pole: MoodPole = filter[axis] === -1 ? 'negative' : 'positive';
+			return { axis, pole, label: MOOD_AXIS_LABELS[axis][pole], strength: Math.abs(entry.tone![axis]) };
+		});
 
 // The human-readable pole label for each picked mood axis, regardless of
 // whether any entry matches it — for the results-view summary pill.

@@ -1,22 +1,22 @@
-import { CircleHalfIcon, CircleIcon } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
+import SplitFillIcon from './SplitFillIcon';
 import Tag from './Tag';
 
 type MoodTagProps = {
 	label: string;
+	icon: Icon;
 	// How strongly a film leans on this mood axis (1 or 2), rendered as a
-	// half/full circle icon.
+	// half/full fill of the icon.
 	strength: number;
 	variant?: 'filled' | 'muted';
 };
 
-export default function MoodTag({ label, strength, variant }: MoodTagProps) {
+export default function MoodTag({ label, icon, strength, variant }: MoodTagProps) {
 	return (
 		<Tag
 			variant={variant}
 			size="sm"
-			icon={strength >= 2
-				? <CircleIcon size={10} weight="fill" aria-hidden="true" />
-				: <CircleHalfIcon size={10} weight="fill" aria-hidden="true" />}
+			icon={<SplitFillIcon icon={icon} fill={strength >= 2 ? 'full' : 'half'} size={12} />}
 		>
 			{label}
 		</Tag>

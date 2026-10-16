@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { Icon } from '@phosphor-icons/react';
 import Link from 'next/link';
 import {
 	isGenreFilterActive,
@@ -13,6 +14,7 @@ import {
 	type WatchlistProvider,
 	type WatchStatus,
 } from '@/lib/watchlist';
+import { MOOD_AXIS_ICONS } from '@/lib/tone/icons';
 import FilmPoster from './FilmPoster';
 //import ProviderLogo from './ProviderLogo';
 import FilmRowTags from './FilmRowTags';
@@ -26,10 +28,10 @@ import styles from './FilmRow.module.css';
 export type FilmRowTag = {
 	label: string;
 	variant?: 'filled' | 'muted';
-	// How strongly the film leans on this tag's mood axis (1 or 2) —
-	// rendered as a half/full circle icon. Omitted
-	// entirely for tags with no such notion (e.g. genre).
-	strength?: number;
+	// The mood pole's icon and how strongly the film leans on it (1 or 2),
+	// rendered as a half/full fill of that icon. Omitted entirely for tags
+	// with no such notion (e.g. genre).
+	mood?: { icon: Icon; strength: number };
 };
 
 // Why a watchlist entry matched the current mood/genre filters, as tag
@@ -37,7 +39,10 @@ export type FilmRowTag = {
 // the same tags the same way.
 export const matchedRowTags = (entry: WatchlistEntry, moodFilter: MoodFilter, genreFilter: GenreFilter): FilmRowTag[] => [
 	...(isMoodFilterActive(moodFilter)
-		? matchedMoodTags(entry, moodFilter).map(({ label, strength }) => ({ label, strength }))
+		? matchedMoodTags(entry, moodFilter).map(({ axis, pole, label, strength }) => ({
+			label,
+			mood: { icon: MOOD_AXIS_ICONS[axis][pole], strength },
+		}))
 		: []),
 	...(isGenreFilterActive(genreFilter)
 		? matchedGenreLabels(entry, genreFilter).map(label => ({ label, variant: 'muted' as const }))

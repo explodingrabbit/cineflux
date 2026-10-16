@@ -191,12 +191,12 @@ describe('mood filter', () => {
 
 		it('returns the negative pole label for a matched negative pick', () => {
 			expect(matchedMoodTags(entry(1, { tone }), filterFor({ impact: -1 })))
-				.toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
+				.toEqual([{ axis: 'impact', pole: 'negative', label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
 		});
 
 		it('returns the positive pole label for a matched positive pick', () => {
 			expect(matchedMoodTags(entry(1, { tone }), filterFor({ energy: 1 })))
-				.toEqual([{ label: MOOD_AXIS_LABELS.energy.positive, strength: 2 }]);
+				.toEqual([{ axis: 'energy', pole: 'positive', label: MOOD_AXIS_LABELS.energy.positive, strength: 2 }]);
 		});
 
 		it('excludes a picked axis the entry misses', () => {
@@ -204,15 +204,15 @@ describe('mood filter', () => {
 			// must not appear; impact: -1 (bleak) is correct and should.
 			const filter = filterFor({ energy: -1, impact: -1 });
 			expect(matchedMoodTags(entry(1, { tone }), filter))
-				.toEqual([{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
+				.toEqual([{ axis: 'impact', pole: 'negative', label: MOOD_AXIS_LABELS.impact.negative, strength: 2 }]);
 		});
 
 		it('orders multiple matches by descending strength', () => {
 			// impact: -2 (picked, abs 2) should lead world: 1 (picked, abs 1).
 			const filter = filterFor({ impact: -1, world: 1 });
 			expect(matchedMoodTags(entry(1, { tone }), filter)).toEqual([
-				{ label: MOOD_AXIS_LABELS.impact.negative, strength: 2 },
-				{ label: MOOD_AXIS_LABELS.world.positive, strength: 1 },
+				{ axis: 'impact', pole: 'negative', label: MOOD_AXIS_LABELS.impact.negative, strength: 2 },
+				{ axis: 'world', pole: 'positive', label: MOOD_AXIS_LABELS.world.positive, strength: 1 },
 			]);
 		});
 
@@ -220,7 +220,7 @@ describe('mood filter', () => {
 			// stimulus: -1 (picked) has abs 1, distinct from the ±2 axes above.
 			const filter = filterFor({ stimulus: -1 });
 			expect(matchedMoodTags(entry(1, { tone }), filter))
-				.toEqual([{ label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 }]);
+				.toEqual([{ axis: 'stimulus', pole: 'negative', label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 }]);
 		});
 	});
 });
