@@ -16,6 +16,8 @@ type WatchlistFilterPanelsProps = {
 	providerCounts: ProviderCount[];
 	matchCount: number;
 	totalCount: number;
+	// Films no mood pick can match yet. 0 hides the line.
+	unscoredCount: number;
 	// "Show N films" — closes the dialog this is rendered inside.
 	onConfirm: () => void;
 };
@@ -30,6 +32,7 @@ export default function WatchlistFilterPanels({
 	providerCounts,
 	matchCount,
 	totalCount,
+	unscoredCount,
 	onConfirm,
 }: WatchlistFilterPanelsProps) {
 	const { ref: bodyRef, atStart, atEnd } = useScrollEdges<HTMLDivElement>('y');
@@ -47,7 +50,8 @@ export default function WatchlistFilterPanels({
 			</div>
 			<div className={styles.footer}>
 				<span className={styles.footerCount}>
-					{matchCount} of {totalCount} films match
+					<span>{matchCount} of {totalCount} films match</span>
+					{unscoredCount > 0 && <span>{unscoredCount} not scored for mood yet</span>}
 				</span>
 				<Button commit onClick={onConfirm}>
 					Show {matchCount} films

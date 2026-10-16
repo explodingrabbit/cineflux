@@ -16,6 +16,7 @@ type WatchlistFiltersDialogProps = {
 	providerCounts: ProviderCount[];
 	matchCount: number;
 	totalCount: number;
+	unscoredCount: number;
 };
 
 // Opened from the landing page's "More filters" button. No "back"
@@ -30,6 +31,7 @@ export default function WatchlistFiltersDialog({
 	providerCounts,
 	matchCount,
 	totalCount,
+	unscoredCount,
 }: WatchlistFiltersDialogProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const titleRef = useRef<HTMLHeadingElement>(null);
@@ -49,6 +51,7 @@ export default function WatchlistFiltersDialog({
 				providerCounts={providerCounts}
 				matchCount={matchCount}
 				totalCount={totalCount}
+				unscoredCount={unscoredCount}
 				onConfirm={() => dialogRef.current?.close()}
 			/>
 		</DialogPanel>

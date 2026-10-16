@@ -7,7 +7,7 @@ import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollR
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
-import { genreCountsForWatchlist, providerCountsForWatchlist } from '@/lib/watchlist';
+import { genreCountsForWatchlist, isMoodFilterActive, providerCountsForWatchlist } from '@/lib/watchlist';
 import { countQueued, deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/providerRefresh';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
@@ -52,7 +52,7 @@ export default function ManyFilmsHome() {
 	// ignoring the results grid's own (separately debounced) search text —
 	// passed down to WatchlistResultsSection so it isn't recomputed a second
 	// time there.
-	const { matchCount, queueBeforeSearch, moodCounts } = useMemo(
+	const { matchCount, queueBeforeSearch, moodCounts, unscoredQueue } = useMemo(
 		() => deriveFilteredWatchlistQueue(watchlist, filters, justWatchedIds),
 		[watchlist, filters, justWatchedIds]
 	);
@@ -62,8 +62,8 @@ export default function ManyFilmsHome() {
 	// every toggle: rendering a large grid behind the dialog made the toggles
 	// themselves hang.
 	const isDialogFullScreen = useIsMobile();
-	const gridInputs = useRef({ queueBeforeSearch, filters });
-	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, filters };
+	const gridInputs = useRef({ queueBeforeSearch, unscoredQueue, filters });
+	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, unscoredQueue, filters };
 
 	const openFilters = () => {
 		captureScrollPosition();
@@ -102,6 +102,7 @@ export default function ManyFilmsHome() {
 				watchlist={watchlist}
 				filters={gridInputs.current.filters}
 				queueBeforeSearch={gridInputs.current.queueBeforeSearch}
+				unscoredQueue={gridInputs.current.unscoredQueue}
 				onStatusChange={changeEntryStatus}
 			/>
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
@@ -115,6 +116,7 @@ export default function ManyFilmsHome() {
 				providerCounts={providerCounts}
 				matchCount={matchCount}
 				totalCount={watchlist.length}
+				unscoredCount={isMoodFilterActive(filters.mood) ? unscoredQueue.length : 0}
 			/>
 		</>
 	);
