@@ -6,6 +6,7 @@ import { PathFilmCard, type HighlightedPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
+import SectionHeader from './SectionHeader';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
 import { watchlistEntryFromSuggestion } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
@@ -66,15 +67,12 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 	return (
 		<div className={styles.path} data-category={getDisplayKind(path)}>
 			<div className={styles.pathHeader}>
-				{showEyebrow && <span className={styles.pathEyebrow}>{eyebrow}</span>}
-				<div className={styles.pathHeaderRow}>
-					<h3 className={styles.pathTitle}>{path.title}</h3>
-					{!isLoading && (
-						<span className={styles.pathCount}>
-							{resolvedFilms.length} {resolvedFilms.length === 1 ? 'film' : 'films'}
-						</span>
-					)}
-				</div>
+				<SectionHeader
+					eyebrow={showEyebrow ? eyebrow : undefined}
+					title={path.title}
+					headingLevel={3}
+					titleAside={isLoading ? undefined : `${resolvedFilms.length} ${resolvedFilms.length === 1 ? 'film' : 'films'}`}
+				/>
 			</div>
 			<p className={styles.pathExplanation}>{path.explanation}</p>
 			{isLoading ? (

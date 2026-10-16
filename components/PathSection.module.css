@@ -2,31 +2,6 @@
 	margin-bottom: 0.75rem;
 }
 
-.pathEyebrow {
-	composes: eyebrowLabel from global;
-	display: block;
-	margin-bottom: 0.25rem;
-}
-
-.pathHeaderRow {
-	display: flex;
-	align-items: baseline;
-	gap: 0.5rem;
-}
-
-.pathTitle {
-	font-size: 1.375rem;
-	font-weight: 700;
-	letter-spacing: -0.01em;
-	color: var(--color-ink-100);
-}
-
-.pathCount {
-	flex-shrink: 0;
-	font-size: 0.85rem;
-	color: var(--color-ink-500);
-}
-
 .pathExplanation {
 	font-size: 0.9rem;
 	color: var(--color-ink-300);
