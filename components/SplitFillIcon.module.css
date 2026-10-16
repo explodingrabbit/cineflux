@@ -1,0 +1,21 @@
+.icon {
+	position: relative;
+	display: inline-block;
+	flex-shrink: 0;
+}
+
+.track,
+.fill {
+	position: absolute;
+	inset: 0;
+}
+
+/* The whole glyph stays visible underneath in a dim tone, so a half fill
+   still reads as its icon rather than as half a shape. */
+.track {
+	color: var(--color-ink-600);
+}
+
+.half {
+	clip-path: inset(0 50% 0 0);
+}

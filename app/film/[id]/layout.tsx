@@ -21,6 +21,7 @@ import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import { flattenWatchProviders, formatRuntime, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
+import { MOOD_AXIS_ICONS } from '@/lib/tone/icons';
 
 type SuggestionsTab = 'thematic' | 'lineage' | 'people';
 
@@ -234,7 +235,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										{tone && (
 											<div className={styles.tone}>
 												{describeFilmTone(tone).map(tag => (
-													<MoodTag key={tag.label} label={tag.label} strength={tag.strength} variant="muted" />
+													<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" />
 												))}
 											</div>
 										)}
