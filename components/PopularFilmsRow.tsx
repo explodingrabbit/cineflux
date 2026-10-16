@@ -7,7 +7,6 @@ import HorizontalScrollRow from './HorizontalScrollRow';
 import PosterCard from './PosterCard';
 import styles from './PopularFilmsRow.module.css';
 
-const MAX_FILMS = 10;
 // Roughly how many cards fit across before scrolling — these load eagerly,
 // and the same number of placeholders hold the space while fetching.
 const ABOVE_FOLD_COUNT = 4;
@@ -21,7 +20,7 @@ export default function PopularFilmsRow({ className }: { className?: string }) {
 	const labelId = useId();
 	const { films, isLoading, error } = usePopularFilms(true);
 	// A placeholder poster would look broken among real ones.
-	const withPosters = films.filter(film => film.poster_path).slice(0, MAX_FILMS);
+	const withPosters = films.filter(film => film.poster_path);
 
 	if (error || (!isLoading && withPosters.length === 0)) return null;
 

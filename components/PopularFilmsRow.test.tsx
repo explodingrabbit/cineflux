@@ -55,7 +55,7 @@ describe('PopularFilmsRow', () => {
 		expect(screen.queryByText(/2026/)).toBeNull();
 	});
 
-	it('skips films without a poster and shows at most 10', async () => {
+	it('skips films without a poster', async () => {
 		respondWith([
 			film(1, 'No Poster', null),
 			...Array.from({ length: 12 }, (_, i) => film(i + 2, `Film ${i + 2}`)),
@@ -64,7 +64,6 @@ describe('PopularFilmsRow', () => {
 
 		await screen.findByRole('link', { name: 'Film 2' });
 		const names = screen.getAllByRole('link').map(link => link.getAttribute('aria-label'));
-		expect(names).toHaveLength(10);
 		expect(names).not.toContain('No Poster');
 		expect(names[0]).toBe('Film 2');
 	});
