@@ -72,6 +72,28 @@ describe('useGridWatchStatus', () => {
 		expect(result.current.pendingWatchedIds.size).toBe(0);
 	});
 
+	it('resetPending with nothing pending does not re-render', () => {
+		let renders = 0;
+		const { result } = renderHook(() => {
+			renders++;
+			return useGridWatchStatus(vi.fn());
+		});
+		const before = renders;
+
+		act(() => result.current.resetPending());
+
+		expect(renders).toBe(before);
+	});
+
+	it('resetPending still clears a pending id', () => {
+		const { result } = renderHook(() => useGridWatchStatus(vi.fn()));
+
+		act(() => result.current.changeStatus(1, 'watched', () => entry(1)));
+		act(() => result.current.resetPending());
+
+		expect(result.current.pendingWatchedIds.has(1)).toBe(false);
+	});
+
 	it('keeps visitWatchedIds through resetPending, but drops a film un-watched or removed', () => {
 		const { result } = renderHook(() => useGridWatchStatus(vi.fn()));
 

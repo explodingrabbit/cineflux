@@ -24,7 +24,10 @@ export function useGridWatchStatus(setWatchStatus: SetWatchStatus) {
 	const [pendingWatchedIds, setPendingWatchedIds] = useState<Set<number>>(new Set());
 	const [visitWatchedIds, setVisitWatchedIds] = useState<Set<number>>(new Set());
 
-	const resetPending = useCallback(() => setPendingWatchedIds(new Set()), []);
+	// Returning the same set when nothing is pending lets React skip the
+	// re-render; a fresh empty set here would re-render the whole page on
+	// every filter change.
+	const resetPending = useCallback(() => setPendingWatchedIds(prev => (prev.size === 0 ? prev : new Set())), []);
 
 	const changeStatus: SetWatchStatus = (filmId, next, buildEntry) => {
 		setWatchStatus(filmId, next, buildEntry);
