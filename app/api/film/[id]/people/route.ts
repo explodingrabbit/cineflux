@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { serverErrorResponse } from '@/lib/api-error';
 import { generateFilmPeople } from '@/lib/suggestions';
 
 export type { FilmPeople } from '@/lib/suggestions/types';
@@ -13,9 +14,6 @@ export async function GET(
 		const result = await generateFilmPeople(id);
 		return NextResponse.json(result);
 	} catch (error) {
-		return NextResponse.json(
-			{ error: error instanceof Error ? error.message : 'Failed to generate film people' },
-			{ status: 500 }
-		);
+		return serverErrorResponse(request, 'Failed to generate film people', error);
 	}
 }

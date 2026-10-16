@@ -127,13 +127,17 @@ describe('POST /api/watchlist/sync', () => {
 		expect(mockedGetCachedTone).not.toHaveBeenCalled();
 	});
 
-	it('returns 500 when the DynamoDB query fails', async () => {
+	it('returns a generic 500 and logs the error when the DynamoDB query fails', async () => {
+		const error = new Error('dynamo down');
+		const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
 		mockedGetUserSub.mockResolvedValue('user-1');
-		mockedQuery.mockRejectedValue(new Error('dynamo down'));
+		mockedQuery.mockRejectedValue(error);
 
 		const res = await POST(request({ entries: [] }));
 
 		expect(res.status).toBe(500);
-		expect(await res.json()).toEqual({ status: 'error', error: 'dynamo down' });
+		expect(await res.json()).toEqual({ status: 'error', error: 'Failed to sync watchlist' });
+		expect(logError).toHaveBeenCalledWith(expect.stringContaining('Failed to sync watchlist'), error);
+		logError.mockRestore();
 	});
 });
