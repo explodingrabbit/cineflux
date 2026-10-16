@@ -42,7 +42,9 @@
 	z-index: 1;
 }
 
-.count {
-	font-weight: 500;
-	color: var(--color-ink-300);
+/* The count sits beside the label, not under it like the icon. */
+.label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 }

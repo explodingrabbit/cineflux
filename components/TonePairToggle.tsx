@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Button from './Button';
+import CountPill from './CountPill';
 import Tooltip from './Tooltip';
 import styles from './TonePairToggle.module.css';
 
@@ -52,9 +53,9 @@ export default function TonePairToggle({
 				aria-describedby={describedBy}
 				onClick={isEmpty ? undefined : () => toggle(side)}
 			>
-				<span>
+				<span className={styles.label}>
 					{label}
-					{count !== undefined && <span className={styles.count}> {count}</span>}
+					{count !== undefined && <CountPill count={count} isActive={isActive} />}
 				</span>
 			</Button>
 		);
