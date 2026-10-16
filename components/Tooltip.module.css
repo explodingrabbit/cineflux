@@ -1,12 +1,18 @@
 .anchor {
-	position: relative;
+	anchor-name: var(--tooltip-anchor);
 }
 
+/* Fixed, so a scrolling parent such as the filters dialog's body can't clip
+   it. Hidden where anchor positioning isn't supported; the anchor's
+   aria-describedby still carries the text. */
 .bubble {
-	position: absolute;
-	top: calc(100% + 6px);
-	left: 0;
-	z-index: 3;
+	display: none;
+	position: fixed;
+	position-anchor: var(--tooltip-anchor);
+	position-area: bottom span-right;
+	position-try-fallbacks: flip-block;
+	margin: 6px 0;
+	z-index: 20;
 	padding: 4px 8px;
 	border-radius: 4px;
 	background: var(--color-ink-100);
@@ -20,9 +26,14 @@
 	transition: opacity 0.1s ease;
 }
 
+@supports (anchor-name: --a) {
+	.bubble {
+		display: block;
+	}
+}
+
 .end {
-	left: auto;
-	right: 0;
+	position-area: bottom span-left;
 }
 
 .anchor:hover .bubble,
