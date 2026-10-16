@@ -1,7 +1,7 @@
 'use client';
 
 import Button from './Button';
-import styles from './GenreChip.module.css';
+import CountPill from './CountPill';
 
 type GenreChipProps = {
 	name: string;
@@ -14,7 +14,7 @@ export default function GenreChip({ name, count, selected, onToggle }: GenreChip
 	return (
 		<Button size="sm" isActive={selected} onClick={onToggle}>
 			{name}
-			<span className={`${styles.count} ${selected ? styles.countActive : ''}`}>{count}</span>
+			<CountPill count={count} isActive={selected} />
 		</Button>
 	);
 }
