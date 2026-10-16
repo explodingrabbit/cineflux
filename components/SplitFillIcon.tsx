@@ -10,8 +10,10 @@ type SplitFillIconProps = {
 export default function SplitFillIcon({ icon: IconComponent, fill, size }: SplitFillIconProps) {
 	return (
 		<span className={styles.icon} style={{ width: size, height: size }} aria-hidden="true">
-			<IconComponent className={styles.track} size={size} weight="fill" />
-			<IconComponent className={`${styles.fill} ${fill === 'half' ? styles.half : ''}`} size={size} weight="fill" />
+			<IconComponent className={styles.track} size={size} weight="bold" />
+			{fill !== 'half' && (
+				<IconComponent className={styles.fill} size={size} weight="fill" />
+			)}
 		</span>
 	);
 }

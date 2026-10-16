@@ -16,6 +16,6 @@
 	color: var(--color-ink-600);
 }
 
-.half {
+/* .half {
 	clip-path: polygon(0 0, 0 100%, 100% 100%);
-}
+} */
