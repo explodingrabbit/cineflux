@@ -11,6 +11,7 @@ import {
 } from '@/lib/watchlist';
 import Button from './Button';
 import FilterControls from './FilterControls';
+import TextButton from './TextButton';
 import styles from './WatchlistFilterBar.module.css';
 import WatchlistMoodFilterBar from './WatchlistMoodFilterBar';
 
@@ -48,14 +49,9 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, moodCount
 				{/* Hidden on mobile, where a fixed bottom bar opens the filters
 				    dialog instead. */}
 				<div className={styles.actions}>
-					<button
-						type="button"
-						className={styles.clear}
-						disabled={!hasActiveFilters}
-						onClick={() => onFiltersChange(clearedFilters(filters))}
-					>
+					<TextButton disabled={!hasActiveFilters} onClick={() => onFiltersChange(clearedFilters(filters))}>
 						Clear
-					</button>
+					</TextButton>
 					<Button size="sm" icon={<FunnelIcon size={16} weight="regular" aria-hidden="true" />} onClick={onOpenFilters}>
 						More filters
 					</Button>
