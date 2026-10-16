@@ -161,6 +161,17 @@ describe('FilmSearchPanel modal variant', () => {
 		expect(input().value).toBe('');
 	});
 
+	it('opens with the initial query, then clears it on a plain reopen', () => {
+		const onClose = vi.fn();
+		const { rerender } = render(<FilmSearchPanel variant="modal" isOpen onClose={onClose} initialQuery="stalker" />);
+		expect(input().value).toBe('stalker');
+		expect(screen.getByText('Search results')).toBeTruthy();
+
+		rerender(<FilmSearchPanel variant="modal" isOpen={false} onClose={onClose} />);
+		rerender(<FilmSearchPanel variant="modal" isOpen onClose={onClose} />);
+		expect(input().value).toBe('');
+	});
+
 	it('keeps the list showing while focus is elsewhere in the dialog', () => {
 		renderModal(true);
 		act(() => screen.getByRole('button', { name: 'Close' }).focus());
