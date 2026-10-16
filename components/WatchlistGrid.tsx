@@ -23,21 +23,42 @@ export default function WatchlistGrid({
 	return (
 		<FilmGrid>
 			{entries.map((entry, index) => (
-				<li key={entry.filmId}>
-					<FilmGridCard
-						href={buildFilmPath(entry.filmId, entry.title)}
-						posterPath={entry.posterPath}
-						title={entry.title}
-						year={entry.year}
-						runtime={entry.runtime}
-						tags={matchedRowTags(entry, moodFilter, genreFilter)}
-						priority={index < FILM_GRID_PRIORITY_COUNT}
-						status={entry.watchedAt ? 'watched' : 'toWatch'}
-						statusVariant="watched"
-						onStatusChange={next => onStatusChange(entry, next)}
-					/>
-				</li>
+				<WatchlistGridItem
+					key={entry.filmId}
+					entry={entry}
+					moodFilter={moodFilter}
+					genreFilter={genreFilter}
+					priority={index < FILM_GRID_PRIORITY_COUNT}
+					onStatusChange={onStatusChange}
+				/>
 			))}
 		</FilmGrid>
+	);
+}
+
+type WatchlistGridItemProps = {
+	entry: WatchlistEntry;
+	moodFilter: MoodFilter;
+	genreFilter: GenreFilter;
+	priority: boolean;
+	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+};
+
+function WatchlistGridItem({ entry, moodFilter, genreFilter, priority, onStatusChange }: WatchlistGridItemProps) {
+	return (
+		<li>
+			<FilmGridCard
+				href={buildFilmPath(entry.filmId, entry.title)}
+				posterPath={entry.posterPath}
+				title={entry.title}
+				year={entry.year}
+				runtime={entry.runtime}
+				tags={matchedRowTags(entry, moodFilter, genreFilter)}
+				priority={priority}
+				status={entry.watchedAt ? 'watched' : 'toWatch'}
+				statusVariant="watched"
+				onStatusChange={next => onStatusChange(entry, next)}
+			/>
+		</li>
 	);
 }
