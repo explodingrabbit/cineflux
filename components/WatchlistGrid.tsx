@@ -15,7 +15,9 @@ type WatchlistGridProps = {
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
-export default function WatchlistGrid({
+// Memoised as well as its items: re-running the map alone, for items that
+// then all bail out, is a noticeable cost on a large list.
+export default memo(function WatchlistGrid({
 	entries,
 	moodFilter = EMPTY_MOOD_FILTER,
 	genreFilter = EMPTY_GENRE_FILTER,
@@ -35,7 +37,7 @@ export default function WatchlistGrid({
 			))}
 		</FilmGrid>
 	);
-}
+});
 
 type WatchlistGridItemProps = {
 	entry: WatchlistEntry;

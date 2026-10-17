@@ -19,3 +19,6 @@ export const useMediaQuery = (query: string): boolean => {
 
 	return matches;
 };
+
+// Below the app's one shared breakpoint: the phone layout.
+export const useIsMobile = (): boolean => useMediaQuery('(max-width: 768px)');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { useIsMobile } from '@/lib/hooks/useMediaQuery';
 import { QUEUE_SORT_OPTIONS, type QueueSortMode } from '@/lib/watchlist';
 import SearchField from './SearchField';
 import SortMenu from './SortMenu';
@@ -36,7 +36,7 @@ export default function WatchlistSearchSortBar({
 }: WatchlistSearchSortBarProps) {
 	// Below this width there's no room for both the search box and a separate
 	// count — the count folds into the search placeholder instead.
-	const isMobile = useMediaQuery('(max-width: 768px)');
+	const isMobile = useIsMobile();
 
 	return (
 		<div className={styles.toolbar}>
