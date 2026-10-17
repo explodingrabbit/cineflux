@@ -1,0 +1,9 @@
+.content {
+	transition: opacity 0.15s ease;
+}
+
+/* Delayed so an update that lands quickly doesn't flicker. */
+.content[data-stale='true'] {
+	opacity: 0.6;
+	transition-delay: 0.15s;
+}

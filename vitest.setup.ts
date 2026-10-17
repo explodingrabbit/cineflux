@@ -6,3 +6,39 @@ import { vi } from 'vitest';
 // server-side module can be imported under test without repeating this in
 // each test file.
 vi.mock('server-only', () => ({}));
+
+// jsdom gaps, filled for every test. Assigned directly rather than with
+// vi.stubGlobal, since tests call vi.unstubAllGlobals() after each case.
+//
+// jsdom implements <dialog> but not showModal()/close(). These mirror the
+// parts components rely on: the `open` attribute (which also makes the
+// dialog's contents visible to role queries) and the `close` event.
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+	this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+	if (!this.hasAttribute('open')) return;
+	this.removeAttribute('open');
+	this.dispatchEvent(new Event('close'));
+};
+
+// jsdom does no layout, so there's nothing to observe or scroll.
+globalThis.ResizeObserver = class {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+};
+window.scrollTo = () => {};
+Element.prototype.scrollTo = () => {};
+
+// Never matches, i.e. the desktop layout.
+window.matchMedia = (query: string) => ({
+	matches: false,
+	media: query,
+	onchange: null,
+	addEventListener: () => {},
+	removeEventListener: () => {},
+	addListener: () => {},
+	removeListener: () => {},
+	dispatchEvent: () => false,
+});
