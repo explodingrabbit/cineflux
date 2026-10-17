@@ -11,17 +11,6 @@
 	}
 }
 
-.results {
-	transition: opacity 0.15s ease;
-}
-
-/* Dims a grid still showing the previous filters. Delayed so an update that
-   lands quickly doesn't flicker. */
-.results[data-stale='true'] {
-	opacity: 0.6;
-	transition-delay: 0.15s;
-}
-
 .empty {
 	margin: 0;
 	padding: 1rem 0;

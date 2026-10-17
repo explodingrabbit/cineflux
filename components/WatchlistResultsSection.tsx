@@ -11,6 +11,7 @@ import {
 	type WatchStatus,
 } from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
+import StaleContent from './StaleContent';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
@@ -63,7 +64,7 @@ export default memo(function WatchlistResultsSection({
 	);
 
 	return (
-		<section className={styles.section} aria-busy={isStale}>
+		<section className={styles.section}>
 			<WatchlistSearchSortBar
 				searchQuery={searchQuery}
 				onSearchChange={setSearchQuery}
@@ -73,7 +74,7 @@ export default memo(function WatchlistResultsSection({
 				sortMode={sortMode}
 				onSortChange={setSortMode}
 			/>
-			<div className={styles.results} data-stale={isStale}>
+			<StaleContent isStale={isStale}>
 				{queue.length === 0 ? (
 					<p className={styles.empty}>No films match. Try a different search or filter.</p>
 				) : (
@@ -84,7 +85,7 @@ export default memo(function WatchlistResultsSection({
 						onStatusChange={onStatusChange}
 					/>
 				)}
-			</div>
+			</StaleContent>
 		</section>
 	);
 });
