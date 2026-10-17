@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import WatchlistHome from './WatchlistHome';
 
@@ -35,6 +36,7 @@ const renderedCards = () => [...cardRenders].filter(([, count]) => count > 0).ma
 beforeEach(() => {
 	vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
 	__resetWatchlistForTests();
+	__resetLocalStorageStateForTests();
 	window.localStorage.clear();
 	window.localStorage.setItem(
 		'cineflux:watchlist',
@@ -87,5 +89,45 @@ describe('WatchlistHome grid rendering', () => {
 
 		expect(screen.queryByRole('button', { name: 'Film 3' })).toBeNull();
 		expect(screen.getAllByRole('button', { name: /^Film / })).toHaveLength(FILM_COUNT - 1);
+	});
+
+	const pickSlowBurnInDialog = () => {
+		act(() => {
+			fireEvent.click(screen.getAllByRole('button', { name: 'More filters' })[0]);
+		});
+		act(() => {
+			fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Slow burn/ }));
+		});
+	};
+
+	it('holds the grid behind the full-screen filters dialog on a phone until it closes', () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: true,
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+		render(<WatchlistHome mode="many" />);
+		cardRenders.clear();
+
+		pickSlowBurnInDialog();
+
+		expect(renderedCards()).toEqual([]);
+		expect(screen.getAllByRole('button', { name: /^Film /, hidden: true })).toHaveLength(FILM_COUNT);
+
+		act(() => {
+			fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+		});
+
+		expect(screen.queryAllByRole('button', { name: /^Film / })).toHaveLength(0);
+		expect(screen.getByText(/No films match/)).toBeTruthy();
+	});
+
+	it('updates the grid behind the filters dialog on wider screens', () => {
+		render(<WatchlistHome mode="many" />);
+
+		pickSlowBurnInDialog();
+
+		expect(screen.queryAllByRole('button', { name: /^Film /, hidden: true })).toHaveLength(0);
 	});
 });

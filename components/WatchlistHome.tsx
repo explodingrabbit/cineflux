@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGridWatchStatus } from '@/lib/hooks/useGridWatchStatus';
+import { useIsMobile } from '@/lib/hooks/useMediaQuery';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -101,6 +102,14 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	);
 	const filteredUnwatchedCount = queueBeforeSearch.length;
 
+	// On a phone the filters dialog covers the whole screen, so the grid keeps
+	// its last inputs until it closes rather than re-rendering, unseen, on
+	// every toggle: rendering a large grid behind the dialog made the toggles
+	// themselves hang.
+	const isDialogFullScreen = useIsMobile();
+	const gridInputs = useRef({ queueBeforeSearch, moodFilter, genreFilter });
+	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, moodFilter, genreFilter };
+
 	const suggestedRow = useWatchlistSuggestions(watchlist, isFew, changeStatus);
 
 	const openFilters = () => {
@@ -159,9 +168,9 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 					/>
 					<WatchlistResultsSection
 						watchlist={watchlist}
-						moodFilter={moodFilter}
-						genreFilter={genreFilter}
-						queueBeforeSearch={queueBeforeSearch}
+						moodFilter={gridInputs.current.moodFilter}
+						genreFilter={gridInputs.current.genreFilter}
+						queueBeforeSearch={gridInputs.current.queueBeforeSearch}
 						onStatusChange={changeEntryStatus}
 					/>
 					<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />
