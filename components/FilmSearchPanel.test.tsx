@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import FilmSearchPanel from './FilmSearchPanel';
@@ -25,29 +25,8 @@ vi.mock('@/lib/watchlist', async importOriginal => ({
 	useWatchlist: () => ({ watchStatus: () => undefined }),
 }));
 
-// jsdom implements <dialog> but not showModal()/close(). These mirror the
-// parts the component relies on: the `open` attribute (which also makes
-// the dialog's contents visible to role queries) and the `close` event.
-beforeAll(() => {
-	HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-		this.setAttribute('open', '');
-	};
-	HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-		if (!this.hasAttribute('open')) return;
-		this.removeAttribute('open');
-		this.dispatchEvent(new Event('close'));
-	};
-});
-
 beforeEach(() => {
 	vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ results: [] }))));
-	// The results list's edge fade watches its size; jsdom
-	// has no ResizeObserver and does no layout anyway.
-	vi.stubGlobal('ResizeObserver', class {
-		observe() {}
-		unobserve() {}
-		disconnect() {}
-	});
 });
 
 afterEach(() => {

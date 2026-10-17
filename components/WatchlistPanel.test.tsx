@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { __resetWatchlistPanelForTests, closeWatchlistPanel, openWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import type { WatchlistEntry } from '@/lib/watchlist';
@@ -19,30 +19,8 @@ const entry = (filmId: number, title: string): WatchlistEntry => ({
 	addedAt: `2026-01-0${filmId}T00:00:00.000Z`,
 });
 
-// jsdom implements <dialog> but not showModal()/close().
-beforeAll(() => {
-	HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-		this.setAttribute('open', '');
-	};
-	HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-		this.removeAttribute('open');
-		this.dispatchEvent(new Event('close'));
-	};
-	Element.prototype.scrollTo = () => {};
-});
-
 beforeEach(() => {
 	vi.useFakeTimers();
-	vi.stubGlobal('ResizeObserver', class {
-		observe() {}
-		disconnect() {}
-	});
-	vi.stubGlobal('matchMedia', (query: string) => ({
-		matches: false,
-		media: query,
-		addEventListener: () => {},
-		removeEventListener: () => {},
-	}));
 	vi.mocked(useSyncedWatchlist).mockReturnValue({
 		watchlist: [entry(1, 'Alien'), entry(2, 'Brazil'), entry(3, 'Casablanca')],
 		isLoading: false,
@@ -56,7 +34,6 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
-	vi.unstubAllGlobals();
 });
 
 const rows = () => screen.queryAllByRole('listitem', { hidden: true });
