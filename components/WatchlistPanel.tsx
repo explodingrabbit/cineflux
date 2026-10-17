@@ -74,11 +74,18 @@ export default function WatchlistPanel() {
 	// No mood/genre/provider filtering, and no separate "Watched" group,
 	// here — that's the landing page's job. This panel is just the whole
 	// watchlist, watched and unwatched films together, searched and sorted.
-	const searchedWatchlist = watchlist.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery));
-	// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
-	// nothing can ever set it — but the state itself is typed as the full
-	// QueueSortMode to match WatchlistSearchSortBar's own prop type.
-	const queue = [...searchedWatchlist].sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>));
+	//
+	// Only while open: a closed <dialog> is still in the DOM, so every film's
+	// row would otherwise stay mounted (and re-sorted on every watchlist
+	// change) on every page.
+	const queue = isOpen
+		? watchlist
+			.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery))
+			// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
+			// nothing can ever set it — but the state itself is typed as the full
+			// QueueSortMode to match WatchlistSearchSortBar's own prop type.
+			.sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>))
+		: [];
 
 	// Edge fade on .results hints there's more to scroll to.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
@@ -86,6 +93,16 @@ export default function WatchlistPanel() {
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
 	}, [debouncedSearchQuery, sortMode, resultsRef]);
+
+	// The rows unmount on close, so reopening would otherwise always start at
+	// the top. Tracked from scroll events rather than read on close, since a
+	// closed dialog has no layout to read it from. Restored in an effect
+	// rather than a layout effect, so it runs after the dialog's own effect
+	// has shown it: a hidden element can't be scrolled.
+	const resultsScrollTop = useRef(0);
+	useEffect(() => {
+		if (isOpen) resultsRef.current?.scrollTo(0, resultsScrollTop.current);
+	}, [isOpen, resultsRef]);
 
 	const renderQueueRow = (entry: WatchlistEntry) => {
 		const isWatched = Boolean(entry.watchedAt);
@@ -168,10 +185,18 @@ export default function WatchlistPanel() {
 					</div>
 				</>
 			)}
-			<div className={styles.results} ref={resultsRef} data-at-start={resultsAtStart} data-at-end={resultsAtEnd}>
+			<div
+				className={styles.results}
+				ref={resultsRef}
+				data-at-start={resultsAtStart}
+				data-at-end={resultsAtEnd}
+				onScroll={e => {
+					resultsScrollTop.current = e.currentTarget.scrollTop;
+				}}
+			>
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
-				) : queue.length === 0 ? (
+				) : !isOpen ? null : queue.length === 0 ? (
 					<p className={styles.empty}>
 						No films match &ldquo;{debouncedSearchQuery}&rdquo;.{' '}
 						<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
