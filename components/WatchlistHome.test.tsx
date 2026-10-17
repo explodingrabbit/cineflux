@@ -94,4 +94,20 @@ describe('WatchlistHome grid rendering', () => {
 		expect(renderedCards()).toEqual(['Film 3']);
 		expect(screen.getAllByRole('button', { name: /^Film / })).toHaveLength(FILM_COUNT);
 	});
+
+	it('keeps a film marked watched in the grid until a filter changes', () => {
+		render(<WatchlistHome mode="many" />);
+
+		act(() => {
+			fireEvent.click(screen.getByRole('button', { name: 'Film 3' }));
+		});
+		expect(screen.getByRole('button', { name: 'Film 3' })).toBeTruthy();
+
+		act(() => {
+			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
+		});
+
+		expect(screen.queryByRole('button', { name: 'Film 3' })).toBeNull();
+		expect(screen.getAllByRole('button', { name: /^Film / })).toHaveLength(FILM_COUNT - 1);
+	});
 });

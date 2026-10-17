@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import {
 	EMPTY_GENRE_FILTER,
@@ -44,13 +44,26 @@ export default memo(function WatchlistResultsSection({
 	// value.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 
+	// Deferred so the filter controls respond before a large grid has caught
+	// up. Filter state is a synchronous external store, so the caller can't
+	// use a transition instead. All three must lag together: the card tags
+	// read the filters, so deferring only the queue would still re-render
+	// every card in the urgent pass.
+	const deferredQueueBeforeSearch = useDeferredValue(queueBeforeSearch);
+	const deferredMoodFilter = useDeferredValue(moodFilter);
+	const deferredGenreFilter = useDeferredValue(genreFilter);
+	const isStale =
+		deferredQueueBeforeSearch !== queueBeforeSearch ||
+		deferredMoodFilter !== moodFilter ||
+		deferredGenreFilter !== genreFilter;
+
 	const { queue } = useMemo(
-		() => deriveSearchedSortedQueue(queueBeforeSearch, moodFilter, debouncedSearchQuery, sortMode),
-		[queueBeforeSearch, moodFilter, debouncedSearchQuery, sortMode]
+		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, deferredMoodFilter, debouncedSearchQuery, sortMode),
+		[deferredQueueBeforeSearch, deferredMoodFilter, debouncedSearchQuery, sortMode]
 	);
 
 	return (
-		<section className={styles.section}>
+		<section className={styles.section} aria-busy={isStale}>
 			<WatchlistSearchSortBar
 				searchQuery={searchQuery}
 				onSearchChange={setSearchQuery}
@@ -60,16 +73,18 @@ export default memo(function WatchlistResultsSection({
 				sortMode={sortMode}
 				onSortChange={setSortMode}
 			/>
-			{queue.length === 0 ? (
-				<p className={styles.empty}>No films match. Try a different search or filter.</p>
-			) : (
-				<WatchlistGrid
-					entries={queue}
-					moodFilter={moodFilter}
-					genreFilter={genreFilter}
-					onStatusChange={onStatusChange}
-				/>
-			)}
+			<div className={styles.results} data-stale={isStale}>
+				{queue.length === 0 ? (
+					<p className={styles.empty}>No films match. Try a different search or filter.</p>
+				) : (
+					<WatchlistGrid
+						entries={queue}
+						moodFilter={deferredMoodFilter}
+						genreFilter={deferredGenreFilter}
+						onStatusChange={onStatusChange}
+					/>
+				)}
+			</div>
 		</section>
 	);
 });
