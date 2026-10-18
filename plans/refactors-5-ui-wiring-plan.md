@@ -64,11 +64,9 @@ the trigger; Escape and backdrop clicks close each modal.
 
 In `app/film/[id]/layout.tsx`:
 
-- one shared SWR options constant for data that doesn't change, replacing the
-  repeated `revalidateOnFocus: false` blocks (10 across the app);
 - `useFilmDetails(filmId)` for the film, credits, tone and providers fetches,
   keeping tone independent so the page doesn't wait on it;
-- the active tab derived from `TAB_ROUTE_SEGMENT` instead of a nested ternary;
+- the active tab picked with plain `if`s instead of a nested ternary;
 - one component for the three identical loading, error and not-found
   wrappers.
 
@@ -82,8 +80,13 @@ dialog and the where-to-watch sheet could move to a per-modal hook, which
 would leave two ways of opening a modal side by side and the header still
 needing to know the rule. Revisit only with a lock several modals can share.
 
-**A data-fetching library beyond SWR.** Step 2 only names the SWR setup that's
-already there.
+**A shared SWR options constant.** The repeated `revalidateOnFocus: false,
+revalidateOnReconnect: false` options say what they do inline; a named
+constant would hide them behind a lookup to save a few lines, and the calls
+are independent fetches that may want different settings later.
+
+**A data-fetching library beyond SWR.** Step 2 only reorganises the SWR setup
+that's already there.
 
 ## Testing checklist
 
