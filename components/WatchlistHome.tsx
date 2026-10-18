@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGridWatchStatus } from '@/lib/hooks/useGridWatchStatus';
+import { useJustWatchedFilms } from '@/lib/hooks/useJustWatchedFilms';
 import { useIsMobile } from '@/lib/hooks/useMediaQuery';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
@@ -69,25 +69,22 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const genreCounts = useMemo(() => (isFew ? [] : genreCountsForWatchlist(watchlist)), [isFew, watchlist]);
 	const providerCounts = useMemo(() => (isFew ? [] : providerCountsForWatchlist(watchlist)), [isFew, watchlist]);
 
-	// A film the grid just marked watched stays in queueBeforeSearch below
-	// despite now being watched, until the mood/genre/provider filters
-	// themselves change — never, in few mode.
-	const { pendingWatchedIds, visitWatchedIds, changeStatus, changeEntryStatus, resetPending } = useGridWatchStatus(setWatchStatus);
+	// Just-watched films are released when a filter changes (never, in few
+	// mode).
+	const { justWatchedIds, watchedThisVisitIds, changeStatus, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
 	useEffect(() => {
-		resetPending();
-	}, [moodFilter, genreFilter, providerFilter, resetPending]);
+		releaseJustWatched();
+	}, [moodFilter, genreFilter, providerFilter, releaseJustWatched]);
 
-	// Counts a film the grid marked watched for the rest of the visit, even
-	// once a filter change has let it leave the grid.
-	const unwatchedCount = countQueued(watchlist, visitWatchedIds);
+	const unwatchedCount = countQueued(watchlist, watchedThisVisitIds);
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).
 	// queueBeforeSearch is the heading subtitle's own count below: just the
-	// unwatched (or pending-watched, see above) entries matching those same
-	// filters, ignoring the results grid's own (separately debounced) search
-	// text — passed down to WatchlistResultsSection so it isn't recomputed a
-	// second time there.
+	// unwatched (or just-watched) entries matching those same filters,
+	// ignoring the results grid's own (separately debounced) search text —
+	// passed down to WatchlistResultsSection so it isn't recomputed a second
+	// time there.
 	//
 	// Few mode has no filters, search or sort, so it skips the full
 	// derivation for just the queue, newest first.
@@ -95,10 +92,10 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 		() => isFew
 			? {
 				matchCount: watchlist.length,
-				queueBeforeSearch: watchlist.filter(entry => isQueued(entry, pendingWatchedIds)).sort(compareByQueueSort('added')),
+				queueBeforeSearch: watchlist.filter(entry => isQueued(entry, justWatchedIds)).sort(compareByQueueSort('added')),
 			}
-			: deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter),
-		[isFew, watchlist, moodFilter, genreFilter, pendingWatchedIds, providerFilter]
+			: deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, justWatchedIds, providerFilter),
+		[isFew, watchlist, moodFilter, genreFilter, justWatchedIds, providerFilter]
 	);
 	const filteredUnwatchedCount = queueBeforeSearch.length;
 

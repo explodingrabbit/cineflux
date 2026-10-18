@@ -25,15 +25,13 @@ export type FilteredWatchlistQueue = {
 	queueBeforeSearch: WatchlistEntry[];
 };
 
-// Whether an entry belongs in the queue: unwatched, or marked watched but
-// still held there by the caller.
-export const isQueued = (entry: WatchlistEntry, heldIds: Set<number>): boolean =>
-	!entry.watchedAt || heldIds.has(entry.filmId);
+export const isQueued = (entry: WatchlistEntry, justWatchedIds: Set<number>): boolean =>
+	!entry.watchedAt || justWatchedIds.has(entry.filmId);
 
-const NO_HELD_IDS: Set<number> = new Set();
+const NO_JUST_WATCHED_IDS: Set<number> = new Set();
 
-export const countQueued = (watchlist: WatchlistEntry[], heldIds: Set<number> = NO_HELD_IDS): number =>
-	watchlist.filter(entry => isQueued(entry, heldIds)).length;
+export const countQueued = (watchlist: WatchlistEntry[], justWatchedIds: Set<number> = NO_JUST_WATCHED_IDS): number =>
+	watchlist.filter(entry => isQueued(entry, justWatchedIds)).length;
 
 // Up to this many unwatched films, the landing page drops its filters for a
 // plain grid plus suggestions. The filters only ever narrow the unwatched
@@ -49,7 +47,7 @@ export const deriveFilteredWatchlistQueue = (
 	watchlist: WatchlistEntry[],
 	moodFilter: MoodFilter,
 	genreFilter: GenreFilter,
-	pendingWatchedIds: Set<number>,
+	justWatchedIds: Set<number>,
 	providerFilter: ProviderFilter = EMPTY_PROVIDER_FILTER
 ): FilteredWatchlistQueue => {
 	const filtered = watchlist.filter(
@@ -71,7 +69,7 @@ export const deriveFilteredWatchlistQueue = (
 			})
 		: filtered;
 
-	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, pendingWatchedIds));
+	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, justWatchedIds));
 
 	return { matchCount, queueBeforeSearch };
 };

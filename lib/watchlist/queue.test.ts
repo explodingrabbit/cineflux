@@ -19,12 +19,12 @@ const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): Watchli
 });
 
 describe('isQueued', () => {
-	it('queues an unwatched entry, held or not', () => {
+	it('queues an unwatched entry, just watched or not', () => {
 		expect(isQueued(entry(1), new Set())).toBe(true);
 		expect(isQueued(entry(1), new Set([1]))).toBe(true);
 	});
 
-	it('queues a watched entry only while it is held', () => {
+	it('queues a watched entry only while it is just watched', () => {
 		const watched = entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' });
 
 		expect(isQueued(watched, new Set([1]))).toBe(true);
@@ -39,7 +39,7 @@ describe('countQueued', () => {
 		expect(countQueued(watchlist)).toBe(1);
 	});
 
-	it('also counts watched entries that are held', () => {
+	it('also counts entries that are just watched', () => {
 		expect(countQueued(watchlist, new Set([2]))).toBe(2);
 	});
 });
@@ -81,7 +81,7 @@ describe('deriveFilteredWatchlistQueue', () => {
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
-	it('keeps a held watched entry in the queue', () => {
+	it('keeps a just-watched entry in the queue', () => {
 		const watchlist = [entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' })];
 		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set([1]));
 
