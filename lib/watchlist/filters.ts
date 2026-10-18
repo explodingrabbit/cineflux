@@ -1,6 +1,13 @@
 import { EMPTY_GENRE_FILTER, genreMatchCount, isGenreFilterActive, matchesGenreFilter, type GenreFilter } from './genre';
-import { EMPTY_MOOD_FILTER, isMoodFilterActive, matchesMoodFilter, moodMatchStrength, type MoodFilter } from './mood';
-import { EMPTY_PROVIDER_FILTER, isProviderFilterActive, matchesProviderFilter, type ProviderFilter } from './providers';
+import { EMPTY_MOOD_FILTER, isMoodFilterActive, matchesMoodFilter, moodMatchStrength, pickedMoodLabels, type MoodFilter } from './mood';
+import {
+	EMPTY_PROVIDER_FILTER,
+	isProviderFilterActive,
+	matchesProviderFilter,
+	pickedProviderNames,
+	type ProviderCount,
+	type ProviderFilter,
+} from './providers';
 import type { WatchlistEntry } from './index';
 
 export type WatchlistFilters = {
@@ -15,33 +22,60 @@ export const NO_FILTERS: WatchlistFilters = {
 	provider: EMPTY_PROVIDER_FILTER,
 };
 
+// English "or"-list join for the genre/provider summary pills — "Horror",
+// "Horror or Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
+// Intl.ListFormat(locale, {type:'disjunction'}): CLDR's English disjunction
+// pattern inserts an Oxford comma before the last item, which isn't the
+// wording wanted here.
+export const joinWithOr = (items: string[]): string => {
+	if (items.length <= 1) return items[0] ?? '';
+	return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
+};
+
 // One kind of filter, as every part of the page that filters sees it.
 export type FilterFacet = {
+	key: string;
+	label: string;
 	isActive: (filters: WatchlistFilters) => boolean;
 	matches: (entry: WatchlistEntry, filters: WatchlistFilters) => boolean;
 	// How strongly an entry matches, for ranking. Absent for a pass/fail
 	// facet.
 	rank?: (entry: WatchlistEntry, filters: WatchlistFilters) => number;
+	// For the summary pill. providerCounts supplies provider names.
+	pickedLabels: (filters: WatchlistFilters, providerCounts: ProviderCount[]) => string[];
+	joinLabels: (labels: string[]) => string;
 	clear: (filters: WatchlistFilters) => Partial<WatchlistFilters>;
 };
 
 const MOOD_FACET: FilterFacet = {
+	key: 'mood',
+	label: 'Mood',
 	isActive: filters => isMoodFilterActive(filters.mood),
 	matches: (entry, filters) => matchesMoodFilter(entry, filters.mood),
 	rank: (entry, filters) => moodMatchStrength(entry, filters.mood),
+	pickedLabels: filters => pickedMoodLabels(filters.mood),
+	joinLabels: labels => labels.join(' · '),
 	clear: () => ({ mood: EMPTY_MOOD_FILTER }),
 };
 
 const GENRE_FACET: FilterFacet = {
+	key: 'genre',
+	label: 'Genre',
 	isActive: filters => isGenreFilterActive(filters.genre),
 	matches: (entry, filters) => matchesGenreFilter(entry, filters.genre),
 	rank: (entry, filters) => genreMatchCount(entry, filters.genre),
+	pickedLabels: filters => filters.genre,
+	joinLabels: joinWithOr,
 	clear: () => ({ genre: EMPTY_GENRE_FILTER }),
 };
 
 const PROVIDER_FACET: FilterFacet = {
+	key: 'providers',
+	label: 'Watch providers',
 	isActive: filters => isProviderFilterActive(filters.provider),
 	matches: (entry, filters) => matchesProviderFilter(entry, filters.provider),
+	pickedLabels: (filters, providerCounts) => pickedProviderNames(filters.provider, providerCounts),
+	joinLabels: joinWithOr,
 	// Switches filtering off without forgetting which providers were picked.
 	clear: filters => ({ provider: { ...filters.provider, enabled: false } }),
 };

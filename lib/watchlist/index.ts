@@ -10,16 +10,6 @@ export * from './genre';
 export * from './providers';
 export * from './filters';
 
-// English "or"-list join for the genre/provider summary pills — "Horror",
-// "Horror or Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
-// Intl.ListFormat(locale, {type:'disjunction'}): CLDR's English disjunction
-// pattern inserts an Oxford comma before the last item, which isn't the
-// wording wanted here.
-export const joinWithOr = (items: string[]): string => {
-	if (items.length <= 1) return items[0] ?? '';
-	return `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
-};
-
 export const matchesSearchQuery = (entry: WatchlistEntry, query: string): boolean => {
 	const needle = query.trim().toLowerCase();
 	if (!needle) return true;
