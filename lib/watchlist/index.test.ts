@@ -17,7 +17,6 @@ import {
 	setFilmTone,
 	setFilmGenres,
 	setFilmProviders,
-	joinWithOr,
 	matchesSearchQuery,
 	compareByQueueSort,
 	formatRelativeAddedAt,
@@ -444,24 +443,6 @@ describe('watchlistEntryFromSuggestion', () => {
 		const entry = watchlistEntryFromSuggestion({ id: 1, title: 'Untitled', release_year: '' });
 
 		expect(entry).toMatchObject({ year: null, posterPath: null });
-	});
-});
-
-describe('joinWithOr', () => {
-	it('returns a single item unchanged', () => {
-		expect(joinWithOr(['Horror'])).toBe('Horror');
-	});
-
-	it('returns an empty string for an empty list', () => {
-		expect(joinWithOr([])).toBe('');
-	});
-
-	it('joins two items with "or" and no comma', () => {
-		expect(joinWithOr(['Horror', 'Comedy'])).toBe('Horror or Comedy');
-	});
-
-	it('joins three or more items with commas and a final "or", no Oxford comma', () => {
-		expect(joinWithOr(['Horror', 'Comedy', 'Sci-fi'])).toBe('Horror, Comedy or Sci-fi');
 	});
 });
 

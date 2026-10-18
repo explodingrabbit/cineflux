@@ -9,10 +9,6 @@ type FilterSummaryPillProps = {
 	label: string;
 	// Already human-readable, unjoined, in priority order.
 	picks: string[];
-	// Joins the visible slice into the pill's summary text — callers differ
-	// here (mood reads naturally bullet-separated, genre reads naturally as
-	// an "or"-list), so this stays the caller's decision.
-	join: (labels: string[]) => string;
 	onEdit: () => void;
 	onClear: () => void;
 	// Escape hatch for a caller that needs to style this one pill
@@ -22,7 +18,7 @@ type FilterSummaryPillProps = {
 
 const MAX_VISIBLE_PICKS = 3;
 
-export default function FilterSummaryPill({ label, picks, join, onEdit, onClear, className }: FilterSummaryPillProps) {
+export default function FilterSummaryPill({ label, picks, onEdit, onClear, className }: FilterSummaryPillProps) {
 	const overflow = picks.length - MAX_VISIBLE_PICKS;
 
 	return (
@@ -31,7 +27,7 @@ export default function FilterSummaryPill({ label, picks, join, onEdit, onClear,
 				<Funnel size={16} weight="regular" aria-hidden="true" />
 				<span className={styles.pillFilledTextGroup}>
 					<span className={styles.pillFilledLabel}>{label}</span>
-					<span className={styles.pillFilledText}>{join(picks.slice(0, MAX_VISIBLE_PICKS))}</span>
+					<span className={styles.pillFilledText}>{picks.slice(0, MAX_VISIBLE_PICKS).join(' · ')}</span>
 				</span>
 				{overflow > 0 && <span className={styles.overflow}>+{overflow}</span>}
 			</button>

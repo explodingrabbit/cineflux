@@ -33,7 +33,7 @@ describe('WatchlistFilterBar', () => {
 		const pillTexts = screen
 			.getAllByRole('button', { name: /^Clear .* filter$/ })
 			.map(clearButton => clearButton.previousElementSibling?.textContent);
-		expect(pillTexts).toEqual(['MoodFast paced', 'GenreHorror or Comedy', 'Watch providersNetflix']);
+		expect(pillTexts).toEqual(['MoodFast paced', 'GenreHorror · Comedy', 'Watch providersNetflix']);
 	});
 
 	it('shows no pills with no active filter', () => {
