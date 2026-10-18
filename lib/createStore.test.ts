@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { createStore } from './createStore';
+import { createPersistedStore, createStore } from './createStore';
 
 afterEach(() => {
 	cleanup();
+	window.localStorage.clear();
+	vi.restoreAllMocks();
 });
 
 describe('createStore', () => {
@@ -60,5 +62,43 @@ describe('createStore', () => {
 
 		expect(store.get()).toBe(3);
 		expect(listener).not.toHaveBeenCalled();
+	});
+});
+
+describe('createPersistedStore', () => {
+	const isNumber = (value: unknown) => typeof value === 'number';
+
+	it('reads the stored value on first use', () => {
+		window.localStorage.setItem('k', JSON.stringify(5));
+
+		expect(createPersistedStore('k', { fallback: 0, isValid: isNumber }).get()).toBe(5);
+	});
+
+	it('falls back when nothing valid is stored', () => {
+		window.localStorage.setItem('bad', JSON.stringify('five'));
+		window.localStorage.setItem('broken', 'not json{');
+
+		expect(createPersistedStore('missing', { fallback: 0, isValid: isNumber }).get()).toBe(0);
+		expect(createPersistedStore('bad', { fallback: 0, isValid: isNumber }).get()).toBe(0);
+		expect(createPersistedStore('broken', { fallback: 0, isValid: isNumber }).get()).toBe(0);
+	});
+
+	it('writes each change to storage', () => {
+		const store = createPersistedStore('k', { fallback: 0, isValid: isNumber });
+
+		store.set(3);
+
+		expect(window.localStorage.getItem('k')).toBe('3');
+	});
+
+	it('keeps working in memory when storage refuses a write', () => {
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('quota exceeded');
+		});
+		const store = createPersistedStore('k', { fallback: 0, isValid: isNumber });
+
+		store.set(3);
+
+		expect(store.get()).toBe(3);
 	});
 });
