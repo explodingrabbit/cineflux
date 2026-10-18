@@ -3,7 +3,6 @@ import type { FilmTone } from '@/lib/tone';
 import {
 	matchesMoodFilter,
 	isMoodFilterActive,
-	pickedMoodAxisCount,
 	moodMatchStrength,
 	matchedMoodTags,
 	pickedMoodLabels,
@@ -55,20 +54,6 @@ describe('mood filter', () => {
 		it('returns one label per picked axis regardless of any entry', () => {
 			const filter = filterFor({ energy: 1, impact: -1 });
 			expect(pickedMoodLabels(filter)).toEqual([MOOD_AXIS_LABELS.energy.positive, MOOD_AXIS_LABELS.impact.negative]);
-		});
-	});
-
-	describe('pickedMoodAxisCount', () => {
-		it('is 0 for EMPTY_MOOD_FILTER', () => {
-			expect(pickedMoodAxisCount(EMPTY_MOOD_FILTER)).toBe(0);
-		});
-
-		it('counts a single picked axis', () => {
-			expect(pickedMoodAxisCount(filterFor({ impact: -1 }))).toBe(1);
-		});
-
-		it('counts multiple picked axes regardless of which pole is picked', () => {
-			expect(pickedMoodAxisCount(filterFor({ energy: 1, impact: -1 }))).toBe(2);
 		});
 	});
 
