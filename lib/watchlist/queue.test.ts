@@ -7,7 +7,7 @@ import {
 	hasFewUnwatched,
 	isQueued,
 } from './queue';
-import { EMPTY_MOOD_FILTER, type WatchlistEntry } from './index';
+import { NO_FILTERS, type WatchlistEntry } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -75,7 +75,7 @@ describe('hasFewUnwatched', () => {
 describe('deriveFilteredWatchlistQueue', () => {
 	it('queues unwatched entries, and counts every filter match', () => {
 		const watchlist = [entry(1), entry(2, { watchedAt: '2026-01-02T00:00:00.000Z' })];
-		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set());
+		const result = deriveFilteredWatchlistQueue(watchlist, NO_FILTERS, new Set());
 
 		expect(result.matchCount).toBe(2);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
@@ -83,7 +83,7 @@ describe('deriveFilteredWatchlistQueue', () => {
 
 	it('keeps a just-watched entry in the queue', () => {
 		const watchlist = [entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' })];
-		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set([1]));
+		const result = deriveFilteredWatchlistQueue(watchlist, NO_FILTERS, new Set([1]));
 
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
@@ -93,7 +93,7 @@ describe('deriveFilteredWatchlistQueue', () => {
 			entry(1, { genres: ['Horror'] }),
 			entry(2, { genres: ['Comedy'] }),
 		];
-		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, ['Horror'], new Set());
+		const result = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, genre: ['Horror'] }, new Set());
 
 		expect(result.matchCount).toBe(1);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
@@ -106,10 +106,10 @@ describe('deriveFilteredWatchlistQueue', () => {
 			entry(2),
 		];
 
-		const off = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set(), { enabled: false, ids: [8] });
+		const off = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, provider: { enabled: false, ids: [8] } }, new Set());
 		expect(off.matchCount).toBe(2);
 
-		const on = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set(), { enabled: true, ids: [8] });
+		const on = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, provider: { enabled: true, ids: [8] } }, new Set());
 		expect(on.matchCount).toBe(1);
 		expect(on.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});

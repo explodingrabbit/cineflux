@@ -2,20 +2,16 @@
 
 import { useRef } from 'react';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
-import type { GenreFilter, MoodFilter, ProviderCount, ProviderFilter } from '@/lib/watchlist';
+import type { ProviderCount, WatchlistFilters } from '@/lib/watchlist';
 import DialogPanel from './DialogPanel';
 import WatchlistFilterPanels from './WatchlistFilterPanels';
 
 type WatchlistFiltersDialogProps = {
 	isOpen: boolean;
 	onClose: () => void;
-	moodFilter: MoodFilter;
-	onMoodChange: (filter: MoodFilter) => void;
-	genreFilter: GenreFilter;
-	onGenreChange: (filter: GenreFilter) => void;
+	filters: WatchlistFilters;
+	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
 	genreCounts: Array<{ name: string; count: number }>;
-	providerFilter: ProviderFilter;
-	onProviderChange: (filter: ProviderFilter) => void;
 	providerCounts: ProviderCount[];
 	matchCount: number;
 	totalCount: number;
@@ -26,13 +22,9 @@ type WatchlistFiltersDialogProps = {
 export default function WatchlistFiltersDialog({
 	isOpen,
 	onClose,
-	moodFilter,
-	onMoodChange,
-	genreFilter,
-	onGenreChange,
+	filters,
+	onFiltersChange,
 	genreCounts,
-	providerFilter,
-	onProviderChange,
 	providerCounts,
 	matchCount,
 	totalCount,
@@ -48,13 +40,9 @@ export default function WatchlistFiltersDialog({
 			titleRef={titleRef}
 		>
 			<WatchlistFilterPanels
-				moodFilter={moodFilter}
-				onMoodChange={onMoodChange}
-				genreFilter={genreFilter}
-				onGenreChange={onGenreChange}
+				filters={filters}
+				onFiltersChange={onFiltersChange}
 				genreCounts={genreCounts}
-				providerFilter={providerFilter}
-				onProviderChange={onProviderChange}
 				providerCounts={providerCounts}
 				matchCount={matchCount}
 				totalCount={totalCount}

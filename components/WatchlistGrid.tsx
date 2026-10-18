@@ -1,12 +1,12 @@
 import { memo, useCallback, useMemo } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import {
-	EMPTY_GENRE_FILTER,
-	EMPTY_MOOD_FILTER,
+	NO_FILTERS,
 	watchStatusOf,
 	type GenreFilter,
 	type MoodFilter,
 	type WatchlistEntry,
+	type WatchlistFilters,
 	type WatchStatus,
 } from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
@@ -16,9 +16,8 @@ import { matchedRowTags } from './FilmRow';
 type WatchlistGridProps = {
 	entries: WatchlistEntry[];
 	// Only used to pick which mood/genre tags each card shows — filtering
-	// itself is the caller's job. Both default to "off."
-	moodFilter?: MoodFilter;
-	genreFilter?: GenreFilter;
+	// itself is the caller's job.
+	filters?: WatchlistFilters;
 	// Keeping a just-watched film in `entries` is the caller's job.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
@@ -27,8 +26,7 @@ type WatchlistGridProps = {
 // then all bail out, is a noticeable cost on a large list.
 export default memo(function WatchlistGrid({
 	entries,
-	moodFilter = EMPTY_MOOD_FILTER,
-	genreFilter = EMPTY_GENRE_FILTER,
+	filters = NO_FILTERS,
 	onStatusChange,
 }: WatchlistGridProps) {
 	return (
@@ -37,8 +35,8 @@ export default memo(function WatchlistGrid({
 				<WatchlistGridItem
 					key={entry.filmId}
 					entry={entry}
-					moodFilter={moodFilter}
-					genreFilter={genreFilter}
+					moodFilter={filters.mood}
+					genreFilter={filters.genre}
 					priority={index < FILM_GRID_PRIORITY_COUNT}
 					onStatusChange={onStatusChange}
 				/>

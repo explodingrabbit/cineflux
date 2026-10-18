@@ -10,10 +10,8 @@ import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import {
 	compareByQueueSort,
-	EMPTY_GENRE_FILTER,
-	EMPTY_MOOD_FILTER,
-	EMPTY_PROVIDER_FILTER,
 	genreCountsForWatchlist,
+	NO_FILTERS,
 	providerCountsForWatchlist,
 } from '@/lib/watchlist';
 import { countQueued, deriveFilteredWatchlistQueue, isQueued } from '@/lib/watchlist/queue';
@@ -37,21 +35,10 @@ export type WatchlistHomeMode = 'few' | 'many';
 export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const isFew = mode === 'few';
 	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const {
-		moodFilter: storedMoodFilter,
-		setMoodFilter,
-		genreFilter: storedGenreFilter,
-		setGenreFilter,
-		providerFilter: storedProviderFilter,
-		setProviderFilter,
-		hasActiveFilters,
-		clearAll: handleClearAllFilters,
-	} = useWatchlistFilterState();
+	const { filters: storedFilters, setFilters } = useWatchlistFilterState();
 	// Few mode deliberately neither applies nor clears the stored filters: if
 	// the list grows into many mode, the visitor's last filters are still there.
-	const moodFilter = isFew ? EMPTY_MOOD_FILTER : storedMoodFilter;
-	const genreFilter = isFew ? EMPTY_GENRE_FILTER : storedGenreFilter;
-	const providerFilter = isFew ? EMPTY_PROVIDER_FILTER : storedProviderFilter;
+	const filters = isFew ? NO_FILTERS : storedFilters;
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 	// Sticky once true: the background provider refresh (and the region
@@ -74,7 +61,7 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	const { justWatchedIds, watchedThisVisitIds, changeStatus, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
 	useEffect(() => {
 		releaseJustWatched();
-	}, [moodFilter, genreFilter, providerFilter, releaseJustWatched]);
+	}, [filters, releaseJustWatched]);
 
 	const unwatchedCount = countQueued(watchlist, watchedThisVisitIds);
 
@@ -94,8 +81,8 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 				matchCount: watchlist.length,
 				queueBeforeSearch: watchlist.filter(entry => isQueued(entry, justWatchedIds)).sort(compareByQueueSort('added')),
 			}
-			: deriveFilteredWatchlistQueue(watchlist, moodFilter, genreFilter, justWatchedIds, providerFilter),
-		[isFew, watchlist, moodFilter, genreFilter, justWatchedIds, providerFilter]
+			: deriveFilteredWatchlistQueue(watchlist, filters, justWatchedIds),
+		[isFew, watchlist, filters, justWatchedIds]
 	);
 	const filteredUnwatchedCount = queueBeforeSearch.length;
 
@@ -104,8 +91,8 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	// every toggle: rendering a large grid behind the dialog made the toggles
 	// themselves hang.
 	const isDialogFullScreen = useIsMobile();
-	const gridInputs = useRef({ queueBeforeSearch, moodFilter, genreFilter });
-	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, moodFilter, genreFilter };
+	const gridInputs = useRef({ queueBeforeSearch, filters });
+	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, filters };
 
 	const suggestedRow = useWatchlistSuggestions(watchlist, isFew, changeStatus);
 
@@ -134,7 +121,7 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 	// Skipped entirely in few mode, which has no filters: its only run would
 	// be on mount, which a back navigation here would scroll to the top —
 	// this hook only starts listening for popstate once mounted.
-	usePopstateAwareScrollReset([moodFilter, genreFilter, providerFilter, isFiltersOpen], isFew || isFiltersOpen);
+	usePopstateAwareScrollReset([filters, isFiltersOpen], isFew || isFiltersOpen);
 
 	const unwatchedFilms = `unwatched film${unwatchedCount === 1 ? '' : 's'}`;
 	const subtitle = isFew
@@ -152,35 +139,24 @@ export default function WatchlistHome({ mode }: { mode: WatchlistHomeMode }) {
 			) : (
 				<>
 					<WatchlistFilterBar
-						moodFilter={moodFilter}
-						onMoodChange={setMoodFilter}
-						genreFilter={genreFilter}
-						onGenreChange={setGenreFilter}
-						providerFilter={providerFilter}
-						onProviderChange={setProviderFilter}
+						filters={filters}
+						onFiltersChange={setFilters}
 						providerCounts={providerCounts}
-						hasActiveFilters={hasActiveFilters}
-						onClearAll={handleClearAllFilters}
 						onOpenFilters={openFilters}
 					/>
 					<WatchlistResultsSection
 						watchlist={watchlist}
-						moodFilter={gridInputs.current.moodFilter}
-						genreFilter={gridInputs.current.genreFilter}
+						filters={gridInputs.current.filters}
 						queueBeforeSearch={gridInputs.current.queueBeforeSearch}
 						onStatusChange={changeEntryStatus}
 					/>
-					<WatchlistMobileFilterBar moodFilter={moodFilter} onOpenFilters={openFilters} />
+					<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 					<WatchlistFiltersDialog
 						isOpen={isFiltersOpen}
 						onClose={() => setIsFiltersOpen(false)}
-						moodFilter={moodFilter}
-						onMoodChange={setMoodFilter}
-						genreFilter={genreFilter}
-						onGenreChange={setGenreFilter}
+						filters={filters}
+						onFiltersChange={setFilters}
 						genreCounts={genreCounts}
-						providerFilter={providerFilter}
-						onProviderChange={setProviderFilter}
 						providerCounts={providerCounts}
 						matchCount={matchCount}
 						totalCount={watchlist.length}

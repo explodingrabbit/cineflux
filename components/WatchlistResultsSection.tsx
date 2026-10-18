@@ -2,14 +2,7 @@
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import {
-	EMPTY_GENRE_FILTER,
-	type GenreFilter,
-	type MoodFilter,
-	type QueueSortMode,
-	type WatchlistEntry,
-	type WatchStatus,
-} from '@/lib/watchlist';
+import type { QueueSortMode, WatchlistEntry, WatchlistFilters, WatchStatus } from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
 import StaleContent from './StaleContent';
 import WatchlistGrid from './WatchlistGrid';
@@ -18,14 +11,13 @@ import styles from './WatchlistResultsSection.module.css';
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
-	moodFilter: MoodFilter;
-	genreFilter?: GenreFilter;
+	filters: WatchlistFilters;
 	// Mood/genre/provider-filtered already, by the caller. This grid only
 	// ever needs to search and sort it further, so it doesn't re-derive the
 	// same filtered set itself.
 	queueBeforeSearch: WatchlistEntry[];
 	// A film marked watched through this grid stays in queueBeforeSearch —
-	// the caller owns the pending-ids set that keeps it there.
+	// the caller keeps it there as just watched.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
 
@@ -33,8 +25,7 @@ type WatchlistResultsSectionProps = {
 // the whole grid.
 export default memo(function WatchlistResultsSection({
 	watchlist,
-	moodFilter,
-	genreFilter = EMPTY_GENRE_FILTER,
+	filters,
 	queueBeforeSearch,
 	onStatusChange,
 }: WatchlistResultsSectionProps) {
@@ -47,16 +38,12 @@ export default memo(function WatchlistResultsSection({
 
 	// Deferred so the filter controls respond before a large grid has caught
 	// up. Filter state is a synchronous external store, so the caller can't
-	// use a transition instead. All three must lag together: the card tags
-	// read the filters, so deferring only the queue would still re-render
-	// every card in the urgent pass.
+	// use a transition instead. The queue and filters must lag together: the
+	// card tags read the filters, so deferring only the queue would still
+	// re-render every card in the urgent pass.
 	const deferredQueueBeforeSearch = useDeferredValue(queueBeforeSearch);
-	const deferredMoodFilter = useDeferredValue(moodFilter);
-	const deferredGenreFilter = useDeferredValue(genreFilter);
-	const isStale =
-		deferredQueueBeforeSearch !== queueBeforeSearch ||
-		deferredMoodFilter !== moodFilter ||
-		deferredGenreFilter !== genreFilter;
+	const deferredFilters = useDeferredValue(filters);
+	const isStale = deferredQueueBeforeSearch !== queueBeforeSearch || deferredFilters !== filters;
 
 	const queue = useMemo(
 		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, debouncedSearchQuery, sortMode),
@@ -80,8 +67,7 @@ export default memo(function WatchlistResultsSection({
 				) : (
 					<WatchlistGrid
 						entries={queue}
-						moodFilter={deferredMoodFilter}
-						genreFilter={deferredGenreFilter}
+						filters={deferredFilters}
 						onStatusChange={onStatusChange}
 					/>
 				)}

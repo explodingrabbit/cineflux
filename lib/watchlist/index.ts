@@ -8,6 +8,7 @@ import type { WatchlistProvider } from './providers';
 export * from './mood';
 export * from './genre';
 export * from './providers';
+export * from './filters';
 
 // English "or"-list join for the genre/provider summary pills — "Horror",
 // "Horror or Comedy", "Horror, Comedy or Sci-fi". Hand-rolled rather than
