@@ -40,7 +40,10 @@ Per `AGENTS.md`: one branch for this plan (`refactors-5-ui-wiring`),
 from `main` once part 4 is merged; one commit per
 step. Commit only; don't merge.
 
-## 1. A modal hook that owns the scroll-lock rule
+## 1. A modal hook that owns the scroll-lock rule (skipped)
+
+Skipped; see "Not doing" below.
+
 
 Add `useModal()` returning `{ isOpen, open, close, dialogProps }`. `open()`
 captures the scroll position synchronously before the dialog shows, and the
@@ -70,6 +73,14 @@ In `app/film/[id]/layout.tsx`:
   wrappers.
 
 ## Not doing
+
+**The modal hook (step 1).** Search and the watchlist panel share one scroll
+lock on purpose: switching straight from one to the other happens while the
+page is pinned, when the window reports a scroll position of 0, so a separate
+lock per modal would capture 0 and lose the visitor's place. Only the filters
+dialog and the where-to-watch sheet could move to a per-modal hook, which
+would leave two ways of opening a modal side by side and the header still
+needing to know the rule. Revisit only with a lock several modals can share.
 
 **A data-fetching library beyond SWR.** Step 2 only names the SWR setup that's
 already there.
