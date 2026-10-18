@@ -8,7 +8,6 @@ type FilterFacet = {
 	key: string;
 	label: string;
 	picks: string[];
-	join: (labels: string[]) => string;
 	onEdit: () => void;
 	onClear: () => void;
 	// Passed straight through to this facet's own FilterSummaryPill.
@@ -29,7 +28,6 @@ export default function FilterControls({ facets }: FilterControlsProps) {
 					key={facet.key}
 					label={facet.label}
 					picks={facet.picks}
-					join={facet.join}
 					onEdit={facet.onEdit}
 					onClear={facet.onClear}
 					className={facet.className}

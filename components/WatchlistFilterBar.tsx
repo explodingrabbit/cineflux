@@ -38,7 +38,6 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, providerC
 							key: facet.key,
 							label: facet.label,
 							picks: facet.pickedLabels(filters, providerCounts),
-							join: facet.joinLabels,
 							onEdit: onOpenFilters,
 							onClear: () => onFiltersChange(facet.clear(filters)),
 						}))}
