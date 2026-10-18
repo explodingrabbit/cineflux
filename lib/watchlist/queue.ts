@@ -1,20 +1,15 @@
 import {
 	compareByQueueSort,
-	EMPTY_PROVIDER_FILTER,
 	genreMatchCount,
-	isGenreFilterActive,
-	isMoodFilterActive,
-	isProviderFilterActive,
+	isAnyFilterActive,
 	matchesGenreFilter,
 	matchesMoodFilter,
 	matchesProviderFilter,
 	matchesSearchQuery,
 	moodMatchStrength,
-	type GenreFilter,
-	type MoodFilter,
-	type ProviderFilter,
 	type QueueSortMode,
 	type WatchlistEntry,
+	type WatchlistFilters,
 } from './index';
 
 export type FilteredWatchlistQueue = {
@@ -45,15 +40,13 @@ export const hasFewUnwatched = (watchlist: WatchlistEntry[]): boolean =>
 
 export const deriveFilteredWatchlistQueue = (
 	watchlist: WatchlistEntry[],
-	moodFilter: MoodFilter,
-	genreFilter: GenreFilter,
-	justWatchedIds: Set<number>,
-	providerFilter: ProviderFilter = EMPTY_PROVIDER_FILTER
+	filters: WatchlistFilters,
+	justWatchedIds: Set<number>
 ): FilteredWatchlistQueue => {
 	const filtered = watchlist.filter(
-		entry => matchesMoodFilter(entry, moodFilter)
-			&& matchesGenreFilter(entry, genreFilter)
-			&& matchesProviderFilter(entry, providerFilter)
+		entry => matchesMoodFilter(entry, filters.mood)
+			&& matchesGenreFilter(entry, filters.genre)
+			&& matchesProviderFilter(entry, filters.provider)
 	);
 	const matchCount = filtered.length;
 
@@ -61,11 +54,10 @@ export const deriveFilteredWatchlistQueue = (
 	// and genre-match count breaks ties; with no mood picked, mood strength is
 	// 0 for everything, so genre-match count alone decides. Provider is
 	// pass/fail with no strength, so it never ranks.
-	const isAnyFilterActive = isMoodFilterActive(moodFilter) || isGenreFilterActive(genreFilter) || isProviderFilterActive(providerFilter);
-	const orderedFiltered = isAnyFilterActive
+	const orderedFiltered = isAnyFilterActive(filters)
 		? [...filtered].sort((a, b) => {
-				const moodDiff = moodMatchStrength(b, moodFilter) - moodMatchStrength(a, moodFilter);
-				return moodDiff !== 0 ? moodDiff : genreMatchCount(b, genreFilter) - genreMatchCount(a, genreFilter);
+				const moodDiff = moodMatchStrength(b, filters.mood) - moodMatchStrength(a, filters.mood);
+				return moodDiff !== 0 ? moodDiff : genreMatchCount(b, filters.genre) - genreMatchCount(a, filters.genre);
 			})
 		: filtered;
 

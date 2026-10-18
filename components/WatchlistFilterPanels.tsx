@@ -1,7 +1,7 @@
 'use client';
 
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import type { GenreFilter, MoodFilter, ProviderCount, ProviderFilter } from '@/lib/watchlist';
+import type { ProviderCount, WatchlistFilters } from '@/lib/watchlist';
 import Button from './Button';
 import GenreFilterPanel from './GenreFilterPanel';
 import MoodFilterPanel from './MoodFilterPanel';
@@ -9,13 +9,9 @@ import ProviderFilterPanel from './ProviderFilterPanel';
 import styles from './WatchlistFilterPanels.module.css';
 
 type WatchlistFilterPanelsProps = {
-	moodFilter: MoodFilter;
-	onMoodChange: (filter: MoodFilter) => void;
-	genreFilter: GenreFilter;
-	onGenreChange: (filter: GenreFilter) => void;
+	filters: WatchlistFilters;
+	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
 	genreCounts: Array<{ name: string; count: number }>;
-	providerFilter: ProviderFilter;
-	onProviderChange: (filter: ProviderFilter) => void;
 	providerCounts: ProviderCount[];
 	matchCount: number;
 	totalCount: number;
@@ -26,13 +22,9 @@ type WatchlistFilterPanelsProps = {
 // The Mood/Genre/Watch-providers panel stack plus its scrollable body and
 // sticky "N of M films match" footer.
 export default function WatchlistFilterPanels({
-	moodFilter,
-	onMoodChange,
-	genreFilter,
-	onGenreChange,
+	filters,
+	onFiltersChange,
 	genreCounts,
-	providerFilter,
-	onProviderChange,
 	providerCounts,
 	matchCount,
 	totalCount,
@@ -43,9 +35,13 @@ export default function WatchlistFilterPanels({
 	return (
 		<>
 			<div className={styles.body} ref={bodyRef} data-at-start={atStart} data-at-end={atEnd}>
-				<MoodFilterPanel filter={moodFilter} onChange={onMoodChange} />
-				<GenreFilterPanel genreCounts={genreCounts} selected={genreFilter} onChange={onGenreChange} />
-				<ProviderFilterPanel providerCounts={providerCounts} filter={providerFilter} onChange={onProviderChange} />
+				<MoodFilterPanel filter={filters.mood} onChange={mood => onFiltersChange({ mood })} />
+				<GenreFilterPanel genreCounts={genreCounts} selected={filters.genre} onChange={genre => onFiltersChange({ genre })} />
+				<ProviderFilterPanel
+					providerCounts={providerCounts}
+					filter={filters.provider}
+					onChange={provider => onFiltersChange({ provider })}
+				/>
 			</div>
 			<div className={styles.footer}>
 				<span className={styles.footerCount}>

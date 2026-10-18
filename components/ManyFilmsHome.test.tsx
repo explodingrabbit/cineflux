@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
-import WatchlistHome from './WatchlistHome';
+import ManyFilmsHome from './ManyFilmsHome';
 
 const cardRenders = vi.hoisted(() => new Map<string, number>());
 
@@ -50,9 +50,9 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe('WatchlistHome grid rendering', () => {
+describe('ManyFilmsHome grid rendering', () => {
 	it('does not re-render the grid cards when the filters dialog opens', () => {
-		render(<WatchlistHome mode="many" />);
+		render(<ManyFilmsHome />);
 		expect(screen.getAllByRole('button', { name: /^Film / })).toHaveLength(FILM_COUNT);
 		cardRenders.clear();
 
@@ -64,7 +64,7 @@ describe('WatchlistHome grid rendering', () => {
 	});
 
 	it('re-renders only the card of a film marked watched', () => {
-		render(<WatchlistHome mode="many" />);
+		render(<ManyFilmsHome />);
 		cardRenders.clear();
 
 		act(() => {
@@ -76,7 +76,7 @@ describe('WatchlistHome grid rendering', () => {
 	});
 
 	it('keeps a film marked watched in the grid until a filter changes', () => {
-		render(<WatchlistHome mode="many" />);
+		render(<ManyFilmsHome />);
 
 		act(() => {
 			fireEvent.click(screen.getByRole('button', { name: 'Film 3' }));
@@ -107,7 +107,7 @@ describe('WatchlistHome grid rendering', () => {
 			addEventListener: () => {},
 			removeEventListener: () => {},
 		}));
-		render(<WatchlistHome mode="many" />);
+		render(<ManyFilmsHome />);
 		cardRenders.clear();
 
 		pickSlowBurnInDialog();
@@ -124,7 +124,7 @@ describe('WatchlistHome grid rendering', () => {
 	});
 
 	it('updates the grid behind the filters dialog on wider screens', () => {
-		render(<WatchlistHome mode="many" />);
+		render(<ManyFilmsHome />);
 
 		pickSlowBurnInDialog();
 

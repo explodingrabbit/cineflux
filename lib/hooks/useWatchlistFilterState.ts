@@ -1,15 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
 	EMPTY_MOOD_FILTER,
 	MOOD_AXES,
-	isMoodFilterActive,
-	isProviderFilterActive,
 	isProviderIds,
 	type GenreFilter,
 	type MoodFilter,
-	type ProviderFilter,
+	type WatchlistFilters,
 } from '@/lib/watchlist';
 import { useLocalStorageState } from './useLocalStorageState';
 
@@ -34,50 +32,31 @@ const isGenreFilter = (value: unknown): value is GenreFilter =>
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
-/**
- * The watchlist's three filter facets (mood, genre, watch provider) plus the
- * derived "is anything active" and "clear everything" their owner also
- * needs.
- */
+// The watchlist's filters, as one value that keeps its identity until a
+// filter changes. setFilters writes only the filters it's given.
 export function useWatchlistFilterState() {
-	const [moodFilter, setMoodFilter] = useLocalStorageState<MoodFilter>(
-		MOOD_FILTER_STORAGE_KEY,
-		EMPTY_MOOD_FILTER,
-		isMoodFilter
-	);
-	const [genreFilter, setGenreFilter] = useLocalStorageState<GenreFilter>(GENRE_FILTER_STORAGE_KEY, [], isGenreFilter);
+	const [mood, setMood] = useLocalStorageState<MoodFilter>(MOOD_FILTER_STORAGE_KEY, EMPTY_MOOD_FILTER, isMoodFilter);
+	const [genre, setGenre] = useLocalStorageState<GenreFilter>(GENRE_FILTER_STORAGE_KEY, [], isGenreFilter);
 	const [providerIds, setProviderIds] = useLocalStorageState<number[]>(PROVIDER_IDS_STORAGE_KEY, [], isProviderIds);
 	const [providerEnabled, setProviderEnabled] = useLocalStorageState<boolean>(
 		PROVIDER_ENABLED_STORAGE_KEY,
 		false,
 		isBoolean
 	);
-	const providerFilter: ProviderFilter = useMemo(
-		() => ({ enabled: providerEnabled, ids: providerIds }),
-		[providerEnabled, providerIds]
+
+	const filters: WatchlistFilters = useMemo(
+		() => ({ mood, genre, provider: { enabled: providerEnabled, ids: providerIds } }),
+		[mood, genre, providerEnabled, providerIds]
 	);
-	const setProviderFilter = (updater: ProviderFilter | ((prev: ProviderFilter) => ProviderFilter)) => {
-		const next = typeof updater === 'function' ? (updater as (prev: ProviderFilter) => ProviderFilter)(providerFilter) : updater;
-		setProviderEnabled(next.enabled);
-		setProviderIds(next.ids);
-	};
 
-	const hasActiveFilters = isMoodFilterActive(moodFilter) || genreFilter.length > 0 || isProviderFilterActive(providerFilter);
+	const setFilters = useCallback((change: Partial<WatchlistFilters>) => {
+		if (change.mood) setMood(change.mood);
+		if (change.genre) setGenre(change.genre);
+		if (change.provider) {
+			setProviderEnabled(change.provider.enabled);
+			setProviderIds(change.provider.ids);
+		}
+	}, [setMood, setGenre, setProviderEnabled, setProviderIds]);
 
-	const clearAll = () => {
-		setMoodFilter(EMPTY_MOOD_FILTER);
-		setGenreFilter([]);
-		setProviderEnabled(false);
-	};
-
-	return {
-		moodFilter,
-		setMoodFilter,
-		genreFilter,
-		setGenreFilter,
-		providerFilter,
-		setProviderFilter,
-		hasActiveFilters,
-		clearAll,
-	};
+	return { filters, setFilters };
 }

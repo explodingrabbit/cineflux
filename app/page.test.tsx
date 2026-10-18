@@ -7,16 +7,20 @@ import Home from './page';
 
 vi.mock('@/lib/watchlist/sync', () => ({ useSyncedWatchlist: vi.fn() }));
 vi.mock('@/components/NewUserHome', () => ({ default: () => <p>new</p> }));
-const watchlistHomeMounts = vi.hoisted(() => ({ count: 0 }));
-vi.mock('@/components/WatchlistHome', async () => {
-	const { useState } = await import('react');
-	return {
-		default: function WatchlistHome({ mode }: { mode: string }) {
-			const [mount] = useState(() => ++watchlistHomeMounts.count);
-			return <p data-mount={mount}>{mode}</p>;
-		},
+const mockHome = vi.hoisted(() => {
+	const mounts = { count: 0 };
+	return (mode: string) => async () => {
+		const { useState } = await import('react');
+		return {
+			default: function Home() {
+				const [mount] = useState(() => ++mounts.count);
+				return <p data-mount={mount}>{mode}</p>;
+			},
+		};
 	};
 });
+vi.mock('@/components/FewFilmsHome', mockHome('few'));
+vi.mock('@/components/ManyFilmsHome', mockHome('many'));
 
 const mockedUseSyncedWatchlist = vi.mocked(useSyncedWatchlist);
 
