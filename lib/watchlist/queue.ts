@@ -1,12 +1,9 @@
 import {
+	compareByFilterRank,
 	compareByQueueSort,
-	genreMatchCount,
 	isAnyFilterActive,
-	matchesGenreFilter,
-	matchesMoodFilter,
-	matchesProviderFilter,
+	matchesFilters,
 	matchesSearchQuery,
-	moodMatchStrength,
 	type QueueSortMode,
 	type WatchlistEntry,
 	type WatchlistFilters,
@@ -43,23 +40,13 @@ export const deriveFilteredWatchlistQueue = (
 	filters: WatchlistFilters,
 	justWatchedIds: Set<number>
 ): FilteredWatchlistQueue => {
-	const filtered = watchlist.filter(
-		entry => matchesMoodFilter(entry, filters.mood)
-			&& matchesGenreFilter(entry, filters.genre)
-			&& matchesProviderFilter(entry, filters.provider)
-	);
+	const filtered = watchlist.filter(entry => matchesFilters(entry, filters));
 	const matchCount = filtered.length;
 
-	// While filtering, the strongest matches lead. Mood strength ranks first
-	// and genre-match count breaks ties; with no mood picked, mood strength is
-	// 0 for everything, so genre-match count alone decides. Provider is
-	// pass/fail with no strength, so it never ranks.
-	const orderedFiltered = isAnyFilterActive(filters)
-		? [...filtered].sort((a, b) => {
-				const moodDiff = moodMatchStrength(b, filters.mood) - moodMatchStrength(a, filters.mood);
-				return moodDiff !== 0 ? moodDiff : genreMatchCount(b, filters.genre) - genreMatchCount(a, filters.genre);
-			})
-		: filtered;
+	let orderedFiltered = filtered;
+	if (isAnyFilterActive(filters)) {
+		orderedFiltered = [...filtered].sort(compareByFilterRank(filters));
+	}
 
 	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, justWatchedIds));
 
