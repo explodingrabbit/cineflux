@@ -42,15 +42,6 @@ export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): bo
 	return matchedMoodAxes(entry, filter).length > 0;
 };
 
-// Whether an entry matches every picked axis, not just some of them. Used to
-// split OR'd matches into "full match" vs "partial match" groups once 2+ axes
-// are picked — at 0 or 1 picks "some" and "every" are the same concept, so
-// callers should only branch on this once pickedMoodAxisCount(filter) >= 2.
-export const isFullMoodMatch = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
-	const pickedCount = pickedMoodAxisCount(filter);
-	return pickedCount === 0 || matchedMoodAxes(entry, filter).length === pickedCount;
-};
-
 export const isMoodFilterActive = (filter: MoodFilter): boolean =>
 	MOOD_AXES.some(axis => filter[axis] !== 0);
 
@@ -63,15 +54,13 @@ export const isMoodFilterActive = (filter: MoodFilter): boolean =>
 export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number =>
 	matchedMoodAxes(entry, filter).reduce((total, axis) => total + Math.abs(entry.tone![axis]), 0);
 
-export type MatchedMoodTag = FilmToneTag;
-
 // The human-readable pole label (plus how strongly the film leans on that
 // axis) for each axis a film actually matched, strongest lean first — for
 // showing "why" a row matched, alongside moodMatchStrength's aggregate "how
 // well" it matched overall. strength is always 1 or 2, since every axis is
 // scored as an integer from -2 to 2 and a tag is only ever shown for a
 // nonzero score.
-export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): MatchedMoodTag[] =>
+export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): FilmToneTag[] =>
 	matchedMoodAxes(entry, filter)
 		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
 		.map(axis => {

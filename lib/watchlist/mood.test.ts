@@ -4,7 +4,6 @@ import {
 	matchesMoodFilter,
 	isMoodFilterActive,
 	pickedMoodAxisCount,
-	isFullMoodMatch,
 	moodMatchStrength,
 	matchedMoodTags,
 	pickedMoodLabels,
@@ -70,47 +69,6 @@ describe('mood filter', () => {
 
 		it('counts multiple picked axes regardless of which pole is picked', () => {
 			expect(pickedMoodAxisCount(filterFor({ energy: 1, impact: -1 }))).toBe(2);
-		});
-	});
-
-	describe('isFullMoodMatch', () => {
-		it('is true when no axis is picked, including for an unscored entry', () => {
-			expect(isFullMoodMatch(entry(1), EMPTY_MOOD_FILTER)).toBe(true);
-			expect(isFullMoodMatch(entry(1, { tone }), EMPTY_MOOD_FILTER)).toBe(true);
-		});
-
-		it('is true for a single picked axis the entry matches', () => {
-			expect(isFullMoodMatch(entry(1, { tone }), filterFor({ impact: -1 }))).toBe(true);
-		});
-
-		it('is false for a single picked axis the entry misses', () => {
-			expect(isFullMoodMatch(entry(1, { tone }), filterFor({ energy: -1 }))).toBe(false);
-		});
-
-		it('is true when the entry matches every one of 2+ picked axes', () => {
-			// energy: 1 (fast paced) matches tone.energy=2; impact: -1 (bleak)
-			// matches tone.impact=-2 — both picked axes hit.
-			const filter = filterFor({ energy: 1, impact: -1 });
-			expect(isFullMoodMatch(entry(1, { tone }), filter)).toBe(true);
-		});
-
-		it('is false when the entry matches only some of 2+ picked axes', () => {
-			// energy: -1 is the wrong direction (tone.energy is +2); impact: -1
-			// matches. matchesMoodFilter would still be true (OR), but this is
-			// only a partial match.
-			const filter = filterFor({ energy: -1, impact: -1 });
-			expect(isFullMoodMatch(entry(1, { tone }), filter)).toBe(false);
-		});
-
-		it('is false when the entry matches none of 2+ picked axes', () => {
-			// Unreachable via the UI — matchesMoodFilter already excludes such
-			// entries upstream — but tested here for robustness in isolation.
-			const filter = filterFor({ energy: -1, world: -1 }); // both wrong direction
-			expect(isFullMoodMatch(entry(1, { tone }), filter)).toBe(false);
-		});
-
-		it('is false for a toneless entry once 2+ axes are picked', () => {
-			expect(isFullMoodMatch(entry(1), filterFor({ energy: 1, impact: -1 }))).toBe(false);
 		});
 	});
 

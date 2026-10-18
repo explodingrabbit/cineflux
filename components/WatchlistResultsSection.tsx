@@ -58,9 +58,9 @@ export default memo(function WatchlistResultsSection({
 		deferredMoodFilter !== moodFilter ||
 		deferredGenreFilter !== genreFilter;
 
-	const { queue } = useMemo(
-		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, deferredMoodFilter, debouncedSearchQuery, sortMode),
-		[deferredQueueBeforeSearch, deferredMoodFilter, debouncedSearchQuery, sortMode]
+	const queue = useMemo(
+		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, debouncedSearchQuery, sortMode),
+		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
 	);
 
 	return (
