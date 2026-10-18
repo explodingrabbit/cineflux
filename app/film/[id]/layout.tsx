@@ -31,20 +31,10 @@ const TAB_ROUTE_SEGMENT: Record<SuggestionsTab, 'theme' | 'lineage' | 'people'> 
 	people: 'people',
 };
 
-export default function FilmDetailsLayout({ children }: { children: ReactNode }) {
-	const params = useParams();
-	const router = useRouter();
-	const pathname = usePathname();
-	const filmId = parseFilmId(params.id as string);
-	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
-
-	const activeTab: SuggestionsTab = pathname.endsWith('/lineage')
-		? 'lineage'
-		: pathname.endsWith('/people')
-			? 'people'
-			: 'thematic';
-
-	const { data: filmData, error: filmFetchError, isLoading: loading } = useSWR<FilmData>(
+// The details load gates the whole page. Tone and watch providers fill in as
+// they arrive.
+function useFilmDetails(filmId: string) {
+	const { data: filmData, error: filmFetchError, isLoading } = useSWR<FilmData>(
 		filmId ? ['film-details', filmId] : null,
 		fetchFilmData,
 		{
@@ -52,11 +42,11 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			revalidateOnReconnect: false,
 		}
 	);
-	const film = filmData?.film ?? null;
-	const directors = filmData?.credits.crew.filter(member => member.job === 'Director') ?? [];
-	const error = filmFetchError
-		? (filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred')
-		: null;
+
+	let error: string | null = null;
+	if (filmFetchError) {
+		error = filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred';
+	}
 
 	const { region, loading: regionLoading } = useUserRegion();
 	const { data: watchProviders } = useSWR<WatchProviders | null>(
@@ -68,9 +58,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		}
 	);
 
-	// Independent of the film-details load above (which gates the whole page):
-	// tone is the slowest, OpenAI-backed piece, so genres/poster/rating keep
-	// painting immediately rather than waiting on it.
+	// Tone is the slowest, OpenAI-backed piece, so it's fetched separately and
+	// genres, poster and rating paint without waiting on it.
 	const { data: toneData } = useSWR<{ tone: FilmTone }>(
 		filmId ? ['film-tone', filmId] : null,
 		fetchFilmTone,
@@ -80,7 +69,42 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 			dedupingInterval: 60000,
 		}
 	);
-	const tone = toneData?.tone ?? null;
+
+	return {
+		film: filmData?.film ?? null,
+		directors: filmData?.credits.crew.filter(member => member.job === 'Director') ?? [],
+		isLoading,
+		error,
+		region,
+		watchProviders,
+		tone: toneData?.tone ?? null,
+	};
+}
+
+// Stands in for the whole page while the film loads or can't be shown.
+function FilmPageStatus({ isError = false, children }: { isError?: boolean; children: ReactNode }) {
+	return (
+		<div className={styles.page}>
+			<div className={isError ? styles.error : styles.loading}>{children}</div>
+		</div>
+	);
+}
+
+export default function FilmDetailsLayout({ children }: { children: ReactNode }) {
+	const params = useParams();
+	const router = useRouter();
+	const pathname = usePathname();
+	const filmId = parseFilmId(params.id as string);
+	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
+
+	let activeTab: SuggestionsTab = 'thematic';
+	if (pathname.endsWith('/lineage')) {
+		activeTab = 'lineage';
+	} else if (pathname.endsWith('/people')) {
+		activeTab = 'people';
+	}
+
+	const { film, directors, isLoading, error, region, watchProviders, tone } = useFilmDetails(filmId);
 
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
@@ -104,33 +128,27 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		// even when this layout instance itself persists across the tab switch.
 	}, [film, pathname]);
 
-	if (loading) {
+	if (isLoading) {
 		return (
-			<div className={styles.page}>
-				<div className={styles.loading}>
-					<LoadingIndicator message="Loading film details..." />
-				</div>
-			</div>
+			<FilmPageStatus>
+				<LoadingIndicator message="Loading film details..." />
+			</FilmPageStatus>
 		);
 	}
 
 	if (error) {
 		return (
-			<div className={styles.page}>
-				<div className={styles.error}>
-					<p>Error: {error}</p>
-				</div>
-			</div>
+			<FilmPageStatus isError>
+				<p>Error: {error}</p>
+			</FilmPageStatus>
 		);
 	}
 
 	if (!film) {
 		return (
-			<div className={styles.page}>
-				<div className={styles.error}>
-					<p>Film not found</p>
-				</div>
-			</div>
+			<FilmPageStatus isError>
+				<p>Film not found</p>
+			</FilmPageStatus>
 		);
 	}
 
