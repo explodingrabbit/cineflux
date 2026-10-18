@@ -46,6 +46,23 @@ afterEach(() => {
 });
 
 describe('useFilmHistory', () => {
+	it('loads a trail already in storage', () => {
+		const stored: FilmHistoryEntry = { ...film(7), viewedAt: '2026-01-01T00:00:00.000Z' };
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ entries: [stored] }));
+
+		const { result } = renderHook(() => useFilmHistory());
+
+		expect(result.current.history).toEqual([stored]);
+	});
+
+	it('ignores a stored value of the wrong shape', () => {
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify([film(7)]));
+
+		const { result } = renderHook(() => useFilmHistory());
+
+		expect(result.current.history).toEqual([]);
+	});
+
 	it('starts empty when nothing is stored', () => {
 		const { result } = renderHook(() => useFilmHistory());
 		expect(result.current.history).toEqual([]);

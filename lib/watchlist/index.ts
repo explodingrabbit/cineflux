@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import type { FilmTone } from '@/lib/tone';
+import { createPersistedStore } from '@/lib/createStore';
 import { isLive, latestAdd, mergeWatchlistRecords, timestampAfter } from './merge';
 import type { WatchlistProvider } from './providers';
 
@@ -125,65 +126,29 @@ export const watchlistEntryFromSuggestion = (film: {
 	addedAt: new Date().toISOString(),
 });
 
-const STORAGE_KEY = 'cineflux:watchlist';
-
-const readWatchlist = (): WatchlistEntry[] => {
-	try {
-		const raw = window.localStorage.getItem(STORAGE_KEY);
-		if (!raw) return [];
-		const parsed = JSON.parse(raw);
-		return Array.isArray(parsed) ? parsed : [];
-	} catch {
-		return [];
-	}
-};
-
-const writeWatchlist = (entries: WatchlistEntry[]) => {
-	try {
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-	} catch {
-		// private mode / quota exceeded — degrade to non-persistent list
-	}
-};
-
-// Module-level singleton store, shared by every useWatchlist() call site —
-// the film detail sidebar button and the header panel are never in a
-// descendant relationship, so a mutation from one must be visible to the
-// other without either of them re-reading localStorage on a timer.
-// `store` holds every record, tombstones included, for sync; `liveStore` is
-// what everything else sees, derived once per change so the snapshot keeps
-// a stable identity between changes.
-let store: WatchlistEntry[] = [];
-let liveStore: WatchlistEntry[] = [];
-let hydrated = false;
-const listeners = new Set<() => void>();
-
-const ensureHydrated = () => {
-	if (hydrated || typeof window === 'undefined') return;
-	store = readWatchlist();
-	liveStore = store.filter(isLive);
-	hydrated = true;
-};
-
-const subscribe = (listener: () => void) => {
-	ensureHydrated();
-	listeners.add(listener);
-	return () => listeners.delete(listener);
-};
-
-const getSnapshot = () => {
-	ensureHydrated();
-	return liveStore;
-};
-
 const EMPTY_WATCHLIST: WatchlistEntry[] = [];
+
+// Every record, tombstones included, for sync. Shared by every useWatchlist()
+// call site: the film page's button and the header panel never share an
+// ancestor, so a change made through one must reach the other.
+const recordsStore = createPersistedStore<WatchlistEntry[]>('cineflux:watchlist', {
+	fallback: EMPTY_WATCHLIST,
+	isValid: Array.isArray,
+});
+
+// What everything but sync sees. Derived once per change of the records, so
+// it keeps its identity between changes.
+let live = { records: EMPTY_WATCHLIST, entries: EMPTY_WATCHLIST };
+const getSnapshot = () => {
+	const records = recordsStore.get();
+	if (records !== live.records) live = { records, entries: records.filter(isLive) };
+	return live.entries;
+};
+
 const getServerSnapshot = (): WatchlistEntry[] => EMPTY_WATCHLIST;
 
 const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
-	store = updater(store);
-	liveStore = store.filter(isLive);
-	writeWatchlist(store);
-	listeners.forEach(listener => listener());
+	recordsStore.set(updater(recordsStore.get()));
 };
 
 // Every other record keeps its identity, so memoised views of unchanged
@@ -192,21 +157,15 @@ const updateFilm = (filmId: number, change: (entry: WatchlistEntry) => Watchlist
 	setStore(prev => prev.map(e => (e.filmId === filmId ? change(e) : e)));
 };
 
-// The module-level singleton above would otherwise leak between test cases.
 export const __resetWatchlistForTests = () => {
-	store = [];
-	liveStore = [];
-	hydrated = false;
-	listeners.clear();
+	recordsStore.reset();
+	live = { records: EMPTY_WATCHLIST, entries: EMPTY_WATCHLIST };
 };
 
 export const getWatchlist = (): WatchlistEntry[] => getSnapshot();
 
 // Every record, tombstones included — only for syncing with the account copy.
-export const getWatchlistRecords = (): WatchlistEntry[] => {
-	ensureHydrated();
-	return store;
-};
+export const getWatchlistRecords = (): WatchlistEntry[] => recordsStore.get();
 
 export const isInWatchlist = (filmId: number): boolean =>
 	getSnapshot().some(entry => entry.filmId === filmId);
@@ -320,7 +279,7 @@ export const setFilmProviders = (
 };
 
 export const useWatchlist = () => {
-	const watchlist = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+	const watchlist = useSyncExternalStore(recordsStore.subscribe, getSnapshot, getServerSnapshot);
 
 	const add = useCallback((entry: WatchlistEntry) => addToWatchlist(entry), []);
 	const remove = useCallback((filmId: number) => removeFromWatchlist(filmId), []);

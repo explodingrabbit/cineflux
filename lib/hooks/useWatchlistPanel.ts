@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { createStore } from '@/lib/createStore';
 
 type WatchlistPanelState = {
 	isOpen: boolean;
@@ -9,12 +10,9 @@ type WatchlistPanelState = {
 	scrollY: number;
 };
 
-// Module-level singleton — the Watchlist dialog is globally mounted rather
-// than owned by whichever component wants to open it, so "is it open" has to
-// live outside any one component's local state.
-let state: WatchlistPanelState = { isOpen: false, scrollY: 0 };
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach(listener => listener());
+// The Watchlist dialog is mounted once, globally, rather than by whichever
+// component opens it, so whether it's open can't live in that component.
+const panelStore = createStore<WatchlistPanelState>({ isOpen: false, scrollY: 0 });
 
 // Captures window.scrollY synchronously, inside this call rather than from
 // an effect — the scroll lock requires that, since
@@ -24,31 +22,17 @@ const notify = () => listeners.forEach(listener => listener());
 // a ref owned by one particular caller, is what lets any caller trigger the
 // same correct behavior.
 export const openWatchlistPanel = (): void => {
-	state = { isOpen: true, scrollY: window.scrollY };
-	notify();
+	panelStore.set({ isOpen: true, scrollY: window.scrollY });
 };
 
 export const closeWatchlistPanel = (): void => {
-	state = { ...state, isOpen: false };
-	notify();
+	panelStore.set({ ...panelStore.get(), isOpen: false });
 };
 
-export const __resetWatchlistPanelForTests = (): void => {
-	state = { isOpen: false, scrollY: 0 };
-	listeners.clear();
-};
-
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => listeners.delete(listener);
-};
-
-const getSnapshot = () => state;
-const EMPTY_STATE: WatchlistPanelState = { isOpen: false, scrollY: 0 };
-const getServerSnapshot = () => EMPTY_STATE;
+export const __resetWatchlistPanelForTests = panelStore.reset;
 
 export function useWatchlistPanel() {
-	const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+	const snapshot = panelStore.useValue();
 
 	return {
 		isOpen: snapshot.isOpen,

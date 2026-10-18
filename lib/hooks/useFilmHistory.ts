@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useMemo } from 'react';
 import { onSignOut } from '@/lib/cognito/client';
+import { createPersistedStore } from '@/lib/createStore';
 
 export type FilmHistoryEntry = {
 	id: number;
@@ -41,56 +42,16 @@ export const MAX_VISIBLE_HISTORY = 10;
 // grow the array, so there's nothing to prune on that path.
 export const MAX_STORED_HISTORY = 300;
 
-const readHistory = (): FilmHistoryState => {
-	try {
-		const raw = window.localStorage.getItem(STORAGE_KEY);
-		if (!raw) return EMPTY_STATE;
-		const parsed = JSON.parse(raw);
-		if (!parsed || !Array.isArray(parsed.entries)) return EMPTY_STATE;
-		return parsed;
-	} catch {
-		return EMPTY_STATE;
-	}
-};
+const isFilmHistoryState = (value: unknown): value is FilmHistoryState =>
+	typeof value === 'object' && value !== null && Array.isArray((value as FilmHistoryState).entries);
 
-const writeHistory = (state: FilmHistoryState) => {
-	try {
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-	} catch {
-		// private mode / quota exceeded — degrade to non-persistent trail
-	}
-};
-
-// Module-level singleton store rather than per-instance useState, so a future
-// second useFilmHistory() call site would see the same state immediately
-// rather than a stale snapshot from before it mounted.
-let store = EMPTY_STATE;
-let hydrated = false;
-const listeners = new Set<() => void>();
-
-const ensureHydrated = () => {
-	if (hydrated || typeof window === 'undefined') return;
-	store = readHistory();
-	hydrated = true;
-};
-
-const subscribe = (listener: () => void) => {
-	ensureHydrated();
-	listeners.add(listener);
-	return () => listeners.delete(listener);
-};
-
-const getSnapshot = () => {
-	ensureHydrated();
-	return store;
-};
-
-const getServerSnapshot = () => EMPTY_STATE;
+const historyStore = createPersistedStore<FilmHistoryState>(STORAGE_KEY, {
+	fallback: EMPTY_STATE,
+	isValid: isFilmHistoryState,
+});
 
 const setStore = (updater: (prev: FilmHistoryState) => FilmHistoryState) => {
-	store = updater(store);
-	writeHistory(store);
-	listeners.forEach(listener => listener());
+	historyStore.set(updater(historyStore.get()));
 };
 
 // Wipes the trail on sign-out so the next person to use this browser doesn't
@@ -103,15 +64,10 @@ export const clearFilmHistory = () => {
 // in place before any sign-out can happen.
 onSignOut(clearFilmHistory);
 
-// The module-level singleton above would otherwise leak between test cases.
-export const __resetFilmHistoryForTests = () => {
-	store = EMPTY_STATE;
-	hydrated = false;
-	listeners.clear();
-};
+export const __resetFilmHistoryForTests = historyStore.reset;
 
 export const useFilmHistory = () => {
-	const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+	const state = historyStore.useValue();
 
 	const addEntry = useCallback((entry: Omit<FilmHistoryEntry, 'viewedAt'>) => {
 		setStore(prev => {
