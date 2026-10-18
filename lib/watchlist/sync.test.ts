@@ -3,17 +3,11 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { authFetch } from '../api-fetch';
 import { useAuth } from '../cognito/client';
 import { addToWatchlist, getWatchlist, getWatchlistRecords, replaceWatchlist, setFilmTone, setFilmGenres, __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from './index';
-import {
-	syncWatchlistOnSignIn,
-	putWatchlistEntryRemote,
-	backfillWatchlistEntryIfMissing,
-	refreshNextStaleWatchlistProvider,
-	sweepMissingTones,
-	useSyncedWatchlist,
-	__resetSyncedAccessTokenForTests,
-	__resetFailedProviderFetchesForTests,
-	__resetToneSweepForTests,
-} from './sync';
+import { backfillWatchlistEntryIfMissing, sweepMissingTones, __resetToneSweepForTests } from './enrichment';
+import { refreshNextStaleWatchlistProvider, __resetFailedProviderFetchesForTests } from './providerRefresh';
+import { putWatchlistEntryRemote } from './remoteWrites';
+import { syncWatchlistOnSignIn, __resetSyncedAccessTokenForTests } from './signInSync';
+import { useSyncedWatchlist } from './sync';
 
 vi.mock('../api-fetch', () => ({ authFetch: vi.fn() }));
 vi.mock('../cognito/client', () => ({ useAuth: vi.fn(), onSignOut: vi.fn() }));
