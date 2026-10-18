@@ -254,7 +254,8 @@ export const clearWatchlist = (): void => {
 // Applies a tone score computed server-side back onto the local copy — the
 // immediate round trip for a fresh add, ahead of the next sign-in sync that
 // would otherwise be the only way it reaches localStorage. A no-op if the
-// film isn't (or is no longer) on the local watchlist.
+// film has no local record. A removed film still has one, which gets the
+// tone too, so re-adding the film reuses it.
 export const setFilmTone = (filmId: number, tone: FilmTone): void => {
 	updateFilm(filmId, e => ({ ...e, tone }));
 };
