@@ -77,15 +77,6 @@ export type ProviderFilter = { enabled: boolean; ids: number[] };
 
 export const EMPTY_PROVIDER_FILTER: ProviderFilter = { enabled: false, ids: [] };
 
-// Shape guard for a value read back from localStorage — a stale value from
-// an earlier version of this type, or corrupted storage, falls back to
-// EMPTY_PROVIDER_FILTER instead of being trusted as-is.
-export const isProviderFilter = (value: unknown): value is ProviderFilter => {
-	if (typeof value !== 'object' || value === null) return false;
-	const { enabled, ids } = value as ProviderFilter;
-	return typeof enabled === 'boolean' && Array.isArray(ids) && ids.every(id => typeof id === 'number');
-};
-
 // Shape guard for the persisted ids-only value — just the picks, kept under
 // their own storage key separately from the on/off switch.
 export const isProviderIds = (value: unknown): value is number[] =>

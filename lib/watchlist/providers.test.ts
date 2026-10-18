@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	isProviderFilter,
 	isProviderFilterActive,
 	matchesProviderFilter,
 	matchedProviders,
@@ -23,26 +22,6 @@ const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): Watchli
 describe('provider filter', () => {
 	const netflix = { id: 8, name: 'Netflix', logoPath: '/netflix.png', kind: 'flatrate' as const };
 	const stan = { id: 21, name: 'Stan', logoPath: null, kind: 'flatrate' as const };
-
-	describe('isProviderFilter', () => {
-		it('accepts a well-formed filter', () => {
-			expect(isProviderFilter({ enabled: true, ids: [8, 21] })).toBe(true);
-		});
-
-		it('rejects non-objects', () => {
-			expect(isProviderFilter(null)).toBe(false);
-			expect(isProviderFilter('nope')).toBe(false);
-		});
-
-		it('rejects a non-boolean enabled', () => {
-			expect(isProviderFilter({ enabled: 'yes', ids: [] })).toBe(false);
-		});
-
-		it('rejects a non-array or mistyped ids', () => {
-			expect(isProviderFilter({ enabled: true, ids: 'nope' })).toBe(false);
-			expect(isProviderFilter({ enabled: true, ids: ['8'] })).toBe(false);
-		});
-	});
 
 	describe('isProviderFilterActive', () => {
 		it('is false when off, even with picks', () => {
