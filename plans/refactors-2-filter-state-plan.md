@@ -74,6 +74,10 @@ Constraints:
 - **many:** filters, dialog, results section and scroll reset.
 
 Shared pieces (the heading subtitle and the just-watched hook) stay shared.
+The Suggested row stays a self-contained hook and component, with its
+`enabled` option, rather than being folded into `FewFilmsHome`: suggestions
+may be added to the many-films home later, which should then only need to
+render the row.
 Keep the `key={mode}` remount behaviour in `app/page.tsx`. The "few mode
 deliberately…" comments go away.
 
