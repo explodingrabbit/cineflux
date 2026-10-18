@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { onSignOut, useAuth } from '@/lib/cognito/client';
 import { createStore } from '@/lib/createStore';
+import { createKeyedSerialQueue, createSerialQueue } from '@/lib/serialQueue';
 import type { FilmDetails, WatchProviders } from '@/lib/tmdb/film';
 import {
 	clearWatchlist,
@@ -110,16 +111,7 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 // — silently dropping the other's tone. Chaining per filmId so a call only
 // starts once every earlier one for that filmId has actually landed closes
 // that race (and stops it double-scoring the same film in the process).
-const pendingByFilmId = new Map<number, Promise<void>>();
-
-function serializedByFilmId(filmId: number, run: () => Promise<void>): Promise<void> {
-	const next = (pendingByFilmId.get(filmId) ?? Promise.resolve()).then(run, run);
-	pendingByFilmId.set(filmId, next);
-	next.finally(() => {
-		if (pendingByFilmId.get(filmId) === next) pendingByFilmId.delete(filmId);
-	});
-	return next;
-}
+const filmWriteQueue = createKeyedSerialQueue<number>();
 
 // Fire-and-forget, fail-open exactly like syncWatchlistOnSignIn above: the
 // local mutation has already happened by the time these are called, so a
@@ -129,7 +121,7 @@ function serializedByFilmId(filmId: number, run: () => Promise<void>): Promise<v
 // for a removal — and the PUT route resolves it against the stored row, so no
 // separate endpoint is needed for watched state or removal.
 export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEntry): Promise<void> {
-	return serializedByFilmId(entry.filmId, async () => {
+	return filmWriteQueue.run(entry.filmId, async () => {
 		try {
 			const res = await authFetch(`/api/watchlist/${entry.filmId}`, accessToken, {
 				method: 'PUT',
@@ -188,13 +180,13 @@ export function putWatchlistEntryRemote(accessToken: string, entry: WatchlistEnt
 // add from somewhere with no film details to hand at all (a landing-page
 // suggestion). Hits the same shared, cached /api/film/[id] routes the film
 // page uses, so these are cheap cache reads in the common case — fail-open
-// and fire-and-forget like putWatchlistEntryRemote above, reusing the same
-// per-filmId dedup so a rapid re-add can't race itself.
+// and fire-and-forget like putWatchlistEntryRemote above, sharing its
+// per-film write queue so a rapid re-add can't race itself.
 export function backfillWatchlistEntryIfMissing(entry: WatchlistEntry): Promise<void> {
 	const needsTone = !entry.tone;
 	const needsDetails = !entry.genres || entry.runtime === undefined;
 	if (!needsTone && !needsDetails) return Promise.resolve();
-	return serializedByFilmId(entry.filmId, async () => {
+	return filmWriteQueue.run(entry.filmId, async () => {
 		await Promise.all([
 			needsTone && (async () => {
 				try {
@@ -227,11 +219,11 @@ export function backfillWatchlistEntryIfMissing(entry: WatchlistEntry): Promise<
 const toneSweptFilmIds = new Set<number>();
 // One film at a time across the whole sweep, so a backlog of unscored films
 // (each possibly a fresh OpenAI call) doesn't fire all at once.
-let toneSweepTail: Promise<void> = Promise.resolve();
+const toneSweepQueue = createSerialQueue();
 
 export const __resetToneSweepForTests = () => {
 	toneSweptFilmIds.clear();
-	toneSweepTail = Promise.resolve();
+	toneSweepQueue.reset();
 };
 
 // The catch-all for a live entry still missing its tone after load, i.e. one
@@ -243,7 +235,7 @@ export function sweepMissingTones(accessToken: string | undefined): void {
 	for (const entry of getWatchlist()) {
 		if (entry.tone || toneSweptFilmIds.has(entry.filmId)) continue;
 		toneSweptFilmIds.add(entry.filmId);
-		toneSweepTail = toneSweepTail.then(() => {
+		toneSweepQueue.run(() => {
 			// Re-read when its turn comes — an earlier write, or a sync that
 			// landed meanwhile, may have filled or removed it since.
 			const current = getWatchlist().find(e => e.filmId === entry.filmId);
