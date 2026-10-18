@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { onSignOut, useAuth } from '@/lib/cognito/client';
+import { createStore } from '@/lib/createStore';
 import type { FilmDetails, WatchProviders } from '@/lib/tmdb/film';
 import {
 	clearWatchlist,
@@ -38,31 +39,15 @@ onSignOut(clearWatchlist);
 // token refresh) gets another chance, matching the fail-open behavior below.
 let syncedAccessToken: string | undefined;
 
-// Also shared at module level, and for the same reason: whichever mounted
-// consumer's effect actually ends up making the request, every consumer's
-// isLoading should reflect it — not just the one that happened to fire first.
-let isSyncing = false;
-const syncListeners = new Set<() => void>();
-
-const setSyncing = (value: boolean) => {
-	if (isSyncing === value) return;
-	isSyncing = value;
-	syncListeners.forEach(listener => listener());
-};
-
-const subscribeSyncing = (listener: () => void) => {
-	syncListeners.add(listener);
-	return () => syncListeners.delete(listener);
-};
-
-const getSyncingSnapshot = () => isSyncing;
-const getSyncingServerSnapshot = () => false;
+// Shared for the same reason: whichever mounted consumer's effect actually
+// ends up making the request, every consumer's isLoading should reflect it —
+// not just the one that happened to fire first.
+const syncingStore = createStore(false);
 
 // This module-level dedup/state would otherwise leak between test cases.
 export const __resetSyncedAccessTokenForTests = () => {
 	syncedAccessToken = undefined;
-	isSyncing = false;
-	syncListeners.clear();
+	syncingStore.reset();
 };
 
 // Runs at most once per distinct access token — called from
@@ -75,7 +60,7 @@ export const __resetSyncedAccessTokenForTests = () => {
 export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> {
 	if (accessToken === syncedAccessToken) return;
 	syncedAccessToken = accessToken;
-	setSyncing(true);
+	syncingStore.set(true);
 	try {
 		const res = await authFetch('/api/watchlist/sync', accessToken, {
 			method: 'POST',
@@ -112,7 +97,7 @@ export async function syncWatchlistOnSignIn(accessToken: string): Promise<void> 
 		// truth until the next successful sign-in sync
 		syncedAccessToken = undefined;
 	} finally {
-		setSyncing(false);
+		syncingStore.set(false);
 	}
 }
 
@@ -380,7 +365,7 @@ export function useSyncedWatchlist() {
 		markWatched: markWatchedLocal,
 		markUnwatched: markUnwatchedLocal,
 	} = useWatchlist();
-	const isSyncing = useSyncExternalStore(subscribeSyncing, getSyncingSnapshot, getSyncingServerSnapshot);
+	const isSyncing = syncingStore.useValue();
 
 	useEffect(() => {
 		if (auth.isAuthenticated && auth.user?.access_token) {
@@ -398,7 +383,7 @@ export function useSyncedWatchlist() {
 	// isLoading: on the render where auth resolves, the effect above has only
 	// just started that sync, which this render's isLoading can't reflect.
 	useEffect(() => {
-		if (auth.isLoading || getSyncingSnapshot()) return;
+		if (auth.isLoading || syncingStore.get()) return;
 		sweepMissingTones(auth.isAuthenticated ? auth.user?.access_token : undefined);
 	}, [isLoading, auth.isLoading, auth.isAuthenticated, auth.user?.access_token]);
 
