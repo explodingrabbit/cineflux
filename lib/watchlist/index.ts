@@ -115,6 +115,8 @@ export type WatchlistEntry = {
 	[key: string]: unknown;
 };
 
+export const watchStatusOf = (entry: WatchlistEntry): WatchStatus => (entry.watchedAt ? 'watched' : 'toWatch');
+
 // A new entry from a suggested film, which only carries the basics — tone,
 // genres, and runtime are filled in after the add (by the PUT route when
 // signed in, or by a client-side backfill when not), providers by the
@@ -193,6 +195,12 @@ const setStore = (updater: (prev: WatchlistEntry[]) => WatchlistEntry[]) => {
 	listeners.forEach(listener => listener());
 };
 
+// Every other record keeps its identity, so memoised views of unchanged
+// films don't re-render.
+const updateFilm = (filmId: number, change: (entry: WatchlistEntry) => WatchlistEntry) => {
+	setStore(prev => prev.map(e => (e.filmId === filmId ? change(e) : e)));
+};
+
 // The module-level singleton above would otherwise leak between test cases.
 export const __resetWatchlistForTests = () => {
 	store = [];
@@ -242,7 +250,7 @@ export const removeFromWatchlist = (filmId: number): WatchlistEntry | null => {
 	if (!current) return null;
 
 	const removed: WatchlistEntry = { ...current, removedAt: timestampAfter(new Date().toISOString(), latestAdd(current)) };
-	setStore(prev => prev.map(e => (e.filmId === filmId ? removed : e)));
+	updateFilm(filmId, () => removed);
 	return removed;
 };
 
@@ -264,7 +272,7 @@ export const markWatched = (filmId: number): WatchlistEntry | null => {
 	if (!current) return null;
 
 	const updated: WatchlistEntry = { ...current, watchedAt: new Date().toISOString() };
-	setStore(prev => prev.map(e => (e.filmId === filmId ? updated : e)));
+	updateFilm(filmId, () => updated);
 	return updated;
 };
 
@@ -274,7 +282,7 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 
 	const updated: WatchlistEntry = { ...current };
 	delete updated.watchedAt;
-	setStore(prev => prev.map(e => (e.filmId === filmId ? updated : e)));
+	updateFilm(filmId, () => updated);
 	return updated;
 };
 
@@ -298,15 +306,15 @@ export const clearWatchlist = (): void => {
 // would otherwise be the only way it reaches localStorage. A no-op if the
 // film isn't (or is no longer) on the local watchlist.
 export const setFilmTone = (filmId: number, tone: FilmTone): void => {
-	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, tone } : e)));
+	updateFilm(filmId, e => ({ ...e, tone }));
 };
 
 export const setFilmGenres = (filmId: number, genres: string[]): void => {
-	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, genres } : e)));
+	updateFilm(filmId, e => ({ ...e, genres }));
 };
 
 export const setFilmRuntime = (filmId: number, runtime: number): void => {
-	setStore(prev => prev.map(e => (e.filmId === filmId ? { ...e, runtime } : e)));
+	updateFilm(filmId, e => ({ ...e, runtime }));
 };
 
 // Adopts a freshly (re)fetched provider snapshot, right after an add or from
@@ -317,9 +325,7 @@ export const setFilmProviders = (
 	region: string,
 	fetchedAt: string
 ): void => {
-	setStore(prev => prev.map(e => (
-		e.filmId === filmId ? { ...e, providers, providersRegion: region, providersFetchedAt: fetchedAt } : e
-	)));
+	updateFilm(filmId, e => ({ ...e, providers, providersRegion: region, providersFetchedAt: fetchedAt }));
 };
 
 export const useWatchlist = () => {
@@ -334,8 +340,7 @@ export const useWatchlist = () => {
 	);
 	const watchStatus = useCallback((filmId: number): WatchStatus | undefined => {
 		const entry = watchlist.find(e => e.filmId === filmId);
-		if (!entry) return undefined;
-		return entry.watchedAt ? 'watched' : 'toWatch';
+		return entry ? watchStatusOf(entry) : undefined;
 	}, [watchlist]);
 	const watch = useCallback((filmId: number) => markWatched(filmId), []);
 	const unwatch = useCallback((filmId: number) => markUnwatched(filmId), []);

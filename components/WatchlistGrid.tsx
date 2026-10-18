@@ -1,6 +1,14 @@
 import { memo, useCallback, useMemo } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
-import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, type GenreFilter, type MoodFilter, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
+import {
+	EMPTY_GENRE_FILTER,
+	EMPTY_MOOD_FILTER,
+	watchStatusOf,
+	type GenreFilter,
+	type MoodFilter,
+	type WatchlistEntry,
+	type WatchStatus,
+} from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import { matchedRowTags } from './FilmRow';
@@ -73,7 +81,7 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				runtime={entry.runtime}
 				tags={tags}
 				priority={priority}
-				status={entry.watchedAt ? 'watched' : 'toWatch'}
+				status={watchStatusOf(entry)}
 				statusVariant="watched"
 				onStatusChange={handleStatusChange}
 			/>
