@@ -88,6 +88,20 @@ describe('deriveFilteredWatchlistQueue', () => {
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
+	it('ranks by mood strength first, then by how many picked genres match', () => {
+		const tone = (energy: number) => ({ energy, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' as const });
+		const watchlist = [
+			entry(1, { tone: tone(1), genres: ['Horror', 'Comedy'] }),
+			entry(2, { tone: tone(2), genres: ['Horror'] }),
+			entry(3, { tone: tone(1), genres: ['Horror'] }),
+		];
+		const filters = { ...NO_FILTERS, mood: { ...NO_FILTERS.mood, energy: 1 as const }, genre: ['Horror', 'Comedy'] };
+
+		const result = deriveFilteredWatchlistQueue(watchlist, filters, new Set());
+
+		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([2, 1, 3]);
+	});
+
 	it('excludes genre-filtered-out entries', () => {
 		const watchlist = [
 			entry(1, { genres: ['Horror'] }),

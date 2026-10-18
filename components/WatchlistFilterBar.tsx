@@ -3,12 +3,8 @@
 import { FunnelIcon } from '@phosphor-icons/react';
 import {
 	clearedFilters,
-	EMPTY_GENRE_FILTER,
-	EMPTY_MOOD_FILTER,
+	FILTER_FACETS,
 	isAnyFilterActive,
-	joinWithOr,
-	pickedMoodLabels,
-	pickedProviderNames,
 	type ProviderCount,
 	type WatchlistFilters,
 } from '@/lib/watchlist';
@@ -38,34 +34,14 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, providerC
 			<div className={styles.filterBar}>
 				{hasActiveFilters && (
 					<FilterControls
-						facets={[
-							{
-								key: 'mood',
-								label: 'Mood',
-								picks: pickedMoodLabels(filters.mood),
-								join: labels => labels.join(' · '),
-								onEdit: onOpenFilters,
-								onClear: () => onFiltersChange({ mood: EMPTY_MOOD_FILTER }),
-							},
-							{
-								key: 'genre',
-								label: 'Genre',
-								picks: filters.genre,
-								join: joinWithOr,
-								onEdit: onOpenFilters,
-								onClear: () => onFiltersChange({ genre: EMPTY_GENRE_FILTER }),
-							},
-							{
-								key: 'providers',
-								label: 'Watch providers',
-								picks: pickedProviderNames(filters.provider, providerCounts),
-								join: joinWithOr,
-								onEdit: onOpenFilters,
-								// Switches filtering off without forgetting which providers
-								// were picked, rather than resetting the provider filter.
-								onClear: () => onFiltersChange({ provider: { ...filters.provider, enabled: false } }),
-							},
-						]}
+						facets={FILTER_FACETS.map(facet => ({
+							key: facet.key,
+							label: facet.label,
+							picks: facet.pickedLabels(filters, providerCounts),
+							join: facet.joinLabels,
+							onEdit: onOpenFilters,
+							onClear: () => onFiltersChange(facet.clear(filters)),
+						}))}
 					/>
 				)}
 				{/* Hidden on mobile, where a fixed bottom bar opens the filters
