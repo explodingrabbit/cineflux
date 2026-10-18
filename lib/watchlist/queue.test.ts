@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { countQueued, deriveWatchlistQueue, FEW_UNWATCHED_MAX, hasFewUnwatched, isQueued } from './queue';
-import { EMPTY_MOOD_FILTER, type MoodFilter, type WatchlistEntry } from './index';
+import {
+	countQueued,
+	deriveFilteredWatchlistQueue,
+	deriveSearchedSortedQueue,
+	FEW_UNWATCHED_MAX,
+	hasFewUnwatched,
+	isQueued,
+} from './queue';
+import { EMPTY_MOOD_FILTER, type WatchlistEntry } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -12,12 +19,12 @@ const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): Watchli
 });
 
 describe('isQueued', () => {
-	it('queues an unwatched entry, held or not', () => {
+	it('queues an unwatched entry, just watched or not', () => {
 		expect(isQueued(entry(1), new Set())).toBe(true);
 		expect(isQueued(entry(1), new Set([1]))).toBe(true);
 	});
 
-	it('queues a watched entry only while it is held', () => {
+	it('queues a watched entry only while it is just watched', () => {
 		const watched = entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' });
 
 		expect(isQueued(watched, new Set([1]))).toBe(true);
@@ -32,7 +39,7 @@ describe('countQueued', () => {
 		expect(countQueued(watchlist)).toBe(1);
 	});
 
-	it('also counts watched entries that are held', () => {
+	it('also counts entries that are just watched', () => {
 		expect(countQueued(watchlist, new Set([2]))).toBe(2);
 	});
 });
@@ -65,86 +72,31 @@ describe('hasFewUnwatched', () => {
 	});
 });
 
-describe('deriveWatchlistQueue', () => {
-	it('splits unwatched from watched, and counts filter matches', () => {
+describe('deriveFilteredWatchlistQueue', () => {
+	it('queues unwatched entries, and counts every filter match', () => {
 		const watchlist = [entry(1), entry(2, { watchedAt: '2026-01-02T00:00:00.000Z' })];
-		const result = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set());
+		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set());
 
 		expect(result.matchCount).toBe(2);
-		expect(result.hiddenCount).toBe(0);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
-		expect(result.watched.map(e => e.filmId)).toEqual([2]);
 	});
 
-	it('keeps a pending-watched entry in the queue instead of Watched', () => {
+	it('keeps a just-watched entry in the queue', () => {
 		const watchlist = [entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' })];
-		const result = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set([1]));
+		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set([1]));
 
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
-		expect(result.watched).toEqual([]);
 	});
 
-	it('sorts Watched by most-recently-watched when no filter is active', () => {
-		const watchlist = [
-			entry(1, { watchedAt: '2026-01-01T00:00:00.000Z' }),
-			entry(2, { watchedAt: '2026-01-03T00:00:00.000Z' }),
-		];
-		const result = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set());
-
-		expect(result.watched.map(e => e.filmId)).toEqual([2, 1]);
-	});
-
-	it('narrows the queue by search query without touching Watched', () => {
-		const watchlist = [
-			entry(1, { title: 'Alien' }),
-			entry(2, { title: 'Predator' }),
-			entry(3, { title: 'Alien', watchedAt: '2026-01-01T00:00:00.000Z' }),
-		];
-		const result = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], 'alien', 'best', new Set());
-
-		expect(result.queue.map(e => e.filmId)).toEqual([1]);
-		expect(result.watched.map(e => e.filmId)).toEqual([3]);
-	});
-
-	it('excludes genre-filtered-out entries and reports how many are hidden', () => {
+	it('excludes genre-filtered-out entries', () => {
 		const watchlist = [
 			entry(1, { genres: ['Horror'] }),
 			entry(2, { genres: ['Comedy'] }),
 		];
-		const result = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, ['Horror'], '', 'best', new Set());
+		const result = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, ['Horror'], new Set());
 
 		expect(result.matchCount).toBe(1);
-		expect(result.hiddenCount).toBe(1);
-		expect(result.queue.map(e => e.filmId)).toEqual([1]);
-	});
-
-	it('only groups into full/partial mood matches once 2+ axes are picked under "Best match"', () => {
-		const watchlist = [
-			entry(1, { tone: { energy: 1, impact: 1, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' } }),
-			entry(2, { tone: { energy: 1, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' } }),
-		];
-		const filter: MoodFilter = { ...EMPTY_MOOD_FILTER, energy: 1, impact: 1 };
-
-		const grouped = deriveWatchlistQueue(watchlist, filter, [], '', 'best', new Set());
-		expect(grouped.hasGroupedMoodMatches).toBe(true);
-		expect(grouped.queueFull.map(e => e.filmId)).toEqual([1]);
-		expect(grouped.queuePartial.map(e => e.filmId)).toEqual([2]);
-
-		const oneAxisFilter: MoodFilter = { ...EMPTY_MOOD_FILTER, energy: 1 };
-		const oneAxis = deriveWatchlistQueue(watchlist, oneAxisFilter, [], '', 'best', new Set());
-		expect(oneAxis.hasGroupedMoodMatches).toBe(false);
-		expect(oneAxis.queueFull).toEqual([]);
-		expect(oneAxis.queuePartial).toEqual([]);
-
-		const notBestSort = deriveWatchlistQueue(watchlist, filter, [], '', 'title', new Set());
-		expect(notBestSort.hasGroupedMoodMatches).toBe(false);
-	});
-
-	it('sorts the queue by the picked mode once sort strays from "Best match"', () => {
-		const watchlist = [entry(2, { title: 'Beta' }), entry(1, { title: 'Alpha' })];
-		const result = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'title', new Set());
-
-		expect(result.queue.map(e => e.filmId)).toEqual([1, 2]);
+		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
 	it('excludes provider-filtered-out entries only once the provider filter is enabled', () => {
@@ -154,11 +106,31 @@ describe('deriveWatchlistQueue', () => {
 			entry(2),
 		];
 
-		const off = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set(), { enabled: false, ids: [8] });
+		const off = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set(), { enabled: false, ids: [8] });
 		expect(off.matchCount).toBe(2);
 
-		const on = deriveWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], '', 'best', new Set(), { enabled: true, ids: [8] });
+		const on = deriveFilteredWatchlistQueue(watchlist, EMPTY_MOOD_FILTER, [], new Set(), { enabled: true, ids: [8] });
 		expect(on.matchCount).toBe(1);
-		expect(on.queue.map(e => e.filmId)).toEqual([1]);
+		expect(on.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
+	});
+});
+
+describe('deriveSearchedSortedQueue', () => {
+	it('narrows the queue by search query', () => {
+		const queue = [entry(1, { title: 'Alien' }), entry(2, { title: 'Predator' })];
+
+		expect(deriveSearchedSortedQueue(queue, 'alien', 'best').map(e => e.filmId)).toEqual([1]);
+	});
+
+	it('keeps the given order under "Best match"', () => {
+		const queue = [entry(2, { title: 'Beta' }), entry(1, { title: 'Alpha' })];
+
+		expect(deriveSearchedSortedQueue(queue, '', 'best').map(e => e.filmId)).toEqual([2, 1]);
+	});
+
+	it('sorts by the picked mode once sort strays from "Best match"', () => {
+		const queue = [entry(2, { title: 'Beta' }), entry(1, { title: 'Alpha' })];
+
+		expect(deriveSearchedSortedQueue(queue, '', 'title').map(e => e.filmId)).toEqual([1, 2]);
 	});
 });

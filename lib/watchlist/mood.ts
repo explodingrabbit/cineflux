@@ -29,30 +29,25 @@ const axisMatches = (entry: WatchlistEntry, filter: MoodFilter, axis: MoodAxis):
 const matchedMoodAxes = (entry: WatchlistEntry, filter: MoodFilter): MoodAxis[] =>
 	MOOD_AXES.filter(axis => axisMatches(entry, filter, axis));
 
-export const pickedMoodAxisCount = (filter: MoodFilter): number =>
-	MOOD_AXES.filter(axis => filter[axis] !== 0).length;
+const pickedMoodAxes = (filter: MoodFilter): MoodAxis[] =>
+	MOOD_AXES.filter(axis => filter[axis] !== 0);
+
+// Only meaningful for a picked axis.
+const pickedPole = (filter: MoodFilter, axis: MoodAxis): MoodPole =>
+	filter[axis] === -1 ? 'negative' : 'positive';
+
+export const isMoodFilterActive = (filter: MoodFilter): boolean =>
+	pickedMoodAxes(filter).length > 0;
 
 // Picked axes are OR'd together — a film only needs to hit one of the
 // selected moods to qualify — since requiring every axis at once made
 // multi-mood filters collapse to near-empty results.
 export const matchesMoodFilter = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
-	if (pickedMoodAxisCount(filter) === 0) return true;
+	if (!isMoodFilterActive(filter)) return true;
 	if (!entry.tone) return false;
 
 	return matchedMoodAxes(entry, filter).length > 0;
 };
-
-// Whether an entry matches every picked axis, not just some of them. Used to
-// split OR'd matches into "full match" vs "partial match" groups once 2+ axes
-// are picked — at 0 or 1 picks "some" and "every" are the same concept, so
-// callers should only branch on this once pickedMoodAxisCount(filter) >= 2.
-export const isFullMoodMatch = (entry: WatchlistEntry, filter: MoodFilter): boolean => {
-	const pickedCount = pickedMoodAxisCount(filter);
-	return pickedCount === 0 || matchedMoodAxes(entry, filter).length === pickedCount;
-};
-
-export const isMoodFilterActive = (filter: MoodFilter): boolean =>
-	MOOD_AXES.some(axis => filter[axis] !== 0);
 
 // How strongly a film leans toward the picked poles. Since matchesMoodFilter
 // OR's axes together, a picked axis is no longer guaranteed to be on the
@@ -63,24 +58,21 @@ export const isMoodFilterActive = (filter: MoodFilter): boolean =>
 export const moodMatchStrength = (entry: WatchlistEntry, filter: MoodFilter): number =>
 	matchedMoodAxes(entry, filter).reduce((total, axis) => total + Math.abs(entry.tone![axis]), 0);
 
-export type MatchedMoodTag = FilmToneTag;
-
 // The human-readable pole label (plus how strongly the film leans on that
 // axis) for each axis a film actually matched, strongest lean first — for
 // showing "why" a row matched, alongside moodMatchStrength's aggregate "how
 // well" it matched overall. strength is always 1 or 2, since every axis is
 // scored as an integer from -2 to 2 and a tag is only ever shown for a
 // nonzero score.
-export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): MatchedMoodTag[] =>
+export const matchedMoodTags = (entry: WatchlistEntry, filter: MoodFilter): FilmToneTag[] =>
 	matchedMoodAxes(entry, filter)
 		.sort((a, b) => Math.abs(entry.tone![b]) - Math.abs(entry.tone![a]))
 		.map(axis => {
-			const pole: MoodPole = filter[axis] === -1 ? 'negative' : 'positive';
+			const pole = pickedPole(filter, axis);
 			return { axis, pole, label: MOOD_AXIS_LABELS[axis][pole], strength: Math.abs(entry.tone![axis]) };
 		});
 
 // The human-readable pole label for each picked mood axis, regardless of
 // whether any entry matches it — for the results-view summary pill.
 export const pickedMoodLabels = (filter: MoodFilter): string[] =>
-	MOOD_AXES.filter(axis => filter[axis] !== 0)
-		.map(axis => (filter[axis] === -1 ? MOOD_AXIS_LABELS[axis].negative : MOOD_AXIS_LABELS[axis].positive));
+	pickedMoodAxes(filter).map(axis => MOOD_AXIS_LABELS[axis][pickedPole(filter, axis)]);

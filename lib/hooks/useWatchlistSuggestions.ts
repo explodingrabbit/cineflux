@@ -9,7 +9,7 @@ import {
 	type WatchlistSuggestion,
 } from '@/lib/suggestions/watchlist-suggestions';
 import { watchlistEntryFromSuggestion, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
-import type { SetWatchStatus } from './useGridWatchStatus';
+import type { SetWatchStatus } from './useJustWatchedFilms';
 
 type PerSeed = { seed: SeedRef; films: RecommendedFilm[] }[];
 
