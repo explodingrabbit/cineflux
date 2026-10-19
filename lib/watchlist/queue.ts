@@ -2,11 +2,14 @@ import {
 	compareByFilterRank,
 	compareByQueueSort,
 	EMPTY_MOOD_FILTER,
+	genreCountsForWatchlist,
 	isAnyFilterActive,
 	matchesFilters,
 	matchesSearchQuery,
 	moodPoleCounts,
+	providerCountsForWatchlist,
 	type MoodPoleCounts,
+	type ProviderCount,
 	type QueueSortMode,
 	type WatchlistEntry,
 	type WatchlistFilters,
@@ -18,9 +21,6 @@ export type FilteredWatchlistQueue = {
 	// The queued entries passing the filters, before the search box narrows
 	// them further.
 	queueBeforeSearch: WatchlistEntry[];
-	// Over the queue as the genre/provider filters narrow it, ignoring mood,
-	// so each count is what picking that pole would add to the results.
-	moodCounts: MoodPoleCounts;
 	// Queued entries passing the genre/provider filters but with no tone
 	// score yet, which no mood pick can match.
 	unscoredQueue: WatchlistEntry[];
@@ -52,7 +52,6 @@ export const deriveFilteredWatchlistQueue = (
 	const queuedBeforeMood = watchlist.filter(
 		entry => isQueued(entry, justWatchedIds) && matchesFilters(entry, { ...filters, mood: EMPTY_MOOD_FILTER })
 	);
-	const moodCounts = moodPoleCounts(queuedBeforeMood);
 	const unscoredQueue = queuedBeforeMood.filter(entry => !entry.tone);
 
 	const filtered = watchlist.filter(entry => matchesFilters(entry, filters));
@@ -65,7 +64,25 @@ export const deriveFilteredWatchlistQueue = (
 
 	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, justWatchedIds));
 
-	return { matchCount, queueBeforeSearch, moodCounts, unscoredQueue };
+	return { matchCount, queueBeforeSearch, unscoredQueue };
+};
+
+export type FilterOptionCounts = {
+	mood: MoodPoleCounts;
+	genre: Array<{ name: string; count: number }>;
+	provider: ProviderCount[];
+};
+
+// How many queued films each filter option covers, whatever else is
+// filtered. Every genre and provider on the watchlist stays listed, at 0 if
+// need be, so a pick whose films are all watched can still be unpicked.
+export const deriveFilterOptionCounts = (watchlist: WatchlistEntry[], justWatchedIds: Set<number>): FilterOptionCounts => {
+	const queued = watchlist.filter(entry => isQueued(entry, justWatchedIds));
+	return {
+		mood: moodPoleCounts(queued),
+		genre: genreCountsForWatchlist(watchlist, queued),
+		provider: providerCountsForWatchlist(watchlist, queued),
+	};
 };
 
 // Narrows the filtered queue by the search box and applies the sort. Takes

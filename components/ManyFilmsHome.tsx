@@ -7,8 +7,8 @@ import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollR
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
-import { genreCountsForWatchlist, isMoodFilterActive, providerCountsForWatchlist } from '@/lib/watchlist';
-import { countQueued, deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
+import { isMoodFilterActive } from '@/lib/watchlist';
+import { countQueued, deriveFilteredWatchlistQueue, deriveFilterOptionCounts } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/providerRefresh';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import WatchlistFilterBar from './WatchlistFilterBar';
@@ -35,15 +35,16 @@ export default function ManyFilmsHome() {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
-	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
-	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
-
 	const { justWatchedIds, watchedThisVisitIds, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
 	useEffect(() => {
 		releaseJustWatched();
 	}, [filters, releaseJustWatched]);
 
 	const unwatchedCount = countQueued(watchlist, watchedThisVisitIds);
+	const optionCounts = useMemo(
+		() => deriveFilterOptionCounts(watchlist, justWatchedIds),
+		[watchlist, justWatchedIds]
+	);
 
 	// matchCount is only for the filters dialog's own "N of M films match"
 	// footer (every entry matching the current filters, watched or not).
@@ -52,7 +53,7 @@ export default function ManyFilmsHome() {
 	// ignoring the results grid's own (separately debounced) search text —
 	// passed down to WatchlistResultsSection so it isn't recomputed a second
 	// time there.
-	const { matchCount, queueBeforeSearch, moodCounts, unscoredQueue } = useMemo(
+	const { matchCount, queueBeforeSearch, unscoredQueue } = useMemo(
 		() => deriveFilteredWatchlistQueue(watchlist, filters, justWatchedIds),
 		[watchlist, filters, justWatchedIds]
 	);
@@ -94,8 +95,8 @@ export default function ManyFilmsHome() {
 			<WatchlistFilterBar
 				filters={filters}
 				onFiltersChange={setFilters}
-				moodCounts={moodCounts}
-				providerCounts={providerCounts}
+				moodCounts={optionCounts.mood}
+				providerCounts={optionCounts.provider}
 				onOpenFilters={openFilters}
 			/>
 			<WatchlistResultsSection
@@ -111,9 +112,9 @@ export default function ManyFilmsHome() {
 				onClose={() => setIsFiltersOpen(false)}
 				filters={filters}
 				onFiltersChange={setFilters}
-				moodCounts={moodCounts}
-				genreCounts={genreCounts}
-				providerCounts={providerCounts}
+				moodCounts={optionCounts.mood}
+				genreCounts={optionCounts.genre}
+				providerCounts={optionCounts.provider}
 				matchCount={matchCount}
 				totalCount={watchlist.length}
 				unscoredCount={isMoodFilterActive(filters.mood) ? unscoredQueue.length : 0}

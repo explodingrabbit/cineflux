@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	countQueued,
 	deriveFilteredWatchlistQueue,
+	deriveFilterOptionCounts,
 	deriveSearchedSortedQueue,
 	FEW_UNWATCHED_MAX,
 	hasFewUnwatched,
@@ -150,32 +151,12 @@ describe('deriveSearchedSortedQueue', () => {
 	});
 });
 
-describe('deriveFilteredWatchlistQueue mood counts and unscored queue', () => {
-	const tone = (energy: number): FilmTone => ({
-		energy, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high',
-	});
-	const watched = '2026-01-02T00:00:00.000Z';
+const tone = (energy: number): FilmTone => ({
+	energy, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high',
+});
+const watched = '2026-01-02T00:00:00.000Z';
 
-	it('counts queued entries within the genre filter, ignoring the mood filter', () => {
-		const watchlist = [
-			entry(1, { tone: tone(2), genres: ['Drama'] }),
-			entry(2, { tone: tone(-1), genres: ['Drama'] }),
-			entry(3, { tone: tone(1), genres: ['Comedy'] }),
-			entry(4, { tone: tone(1), genres: ['Drama'], watchedAt: watched }),
-		];
-		const filters: WatchlistFilters = { ...NO_FILTERS, mood: { ...NO_FILTERS.mood, energy: -1 }, genre: ['Drama'] };
-		const result = deriveFilteredWatchlistQueue(watchlist, filters, new Set());
-
-		expect(result.moodCounts.energy).toEqual({ negative: 1, positive: 1 });
-	});
-
-	it('counts a just-watched entry, since it stays in the queue', () => {
-		const watchlist = [entry(1, { tone: tone(1), watchedAt: watched })];
-		const result = deriveFilteredWatchlistQueue(watchlist, NO_FILTERS, new Set([1]));
-
-		expect(result.moodCounts.energy.positive).toBe(1);
-	});
-
+describe('deriveFilteredWatchlistQueue unscored queue', () => {
 	it('lists queued, unscored entries within the genre filter', () => {
 		const watchlist = [
 			entry(1, { genres: ['Drama'] }),
@@ -188,5 +169,39 @@ describe('deriveFilteredWatchlistQueue mood counts and unscored queue', () => {
 
 		expect(result.unscoredQueue.map(e => e.filmId)).toEqual([1]);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([4]);
+	});
+});
+
+describe('deriveFilterOptionCounts', () => {
+	const netflix = { id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' as const };
+
+	it('counts only queued entries for every option', () => {
+		const watchlist = [
+			entry(1, { tone: tone(1), genres: ['Drama'], providers: [netflix] }),
+			entry(2, { tone: tone(-1), genres: ['Comedy'] }),
+			entry(3, { tone: tone(1), genres: ['Drama'], providers: [netflix], watchedAt: watched }),
+		];
+		const counts = deriveFilterOptionCounts(watchlist, new Set());
+
+		expect(counts.mood.energy).toEqual({ negative: 1, positive: 1 });
+		expect(counts.genre).toEqual([
+			{ name: 'Drama', count: 1 },
+			{ name: 'Comedy', count: 1 },
+		]);
+		expect(counts.provider.map(p => [p.name, p.count])).toEqual([['Netflix', 1]]);
+	});
+
+	it('counts a just-watched entry, since it stays in the queue', () => {
+		const watchlist = [entry(1, { tone: tone(1), watchedAt: watched })];
+
+		expect(deriveFilterOptionCounts(watchlist, new Set([1])).mood.energy.positive).toBe(1);
+	});
+
+	it('keeps a genre or provider whose films are all watched, at 0', () => {
+		const watchlist = [entry(1, { genres: ['Drama'], providers: [netflix], watchedAt: watched })];
+		const counts = deriveFilterOptionCounts(watchlist, new Set());
+
+		expect(counts.genre).toEqual([{ name: 'Drama', count: 0 }]);
+		expect(counts.provider.map(p => [p.name, p.count])).toEqual([['Netflix', 0]]);
 	});
 });
