@@ -4,9 +4,7 @@ import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { isMoodFilterActive, type QueueSortMode, type WatchlistEntry, type WatchlistFilters, type WatchStatus } from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
-import InfoNote from './InfoNote';
 import StaleContent from './StaleContent';
-import TextButton from './TextButton';
 import UnscoredFilmsGroup from './UnscoredFilmsGroup';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
@@ -60,14 +58,12 @@ export default memo(function WatchlistResultsSection({
 		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
 	);
 
-	const [isUnscoredShown, setIsUnscoredShown] = useState(false);
 	const unscored = useMemo(
 		() => deriveSearchedSortedQueue(deferredUnscoredQueue, debouncedSearchQuery, sortMode),
 		[deferredUnscoredQueue, debouncedSearchQuery, sortMode]
 	);
 	// Without a mood pick, unscored films are already among the results.
 	const hasUnscored = isMoodFilterActive(deferredFilters.mood) && unscored.length > 0;
-	const isOne = unscored.length === 1;
 
 	return (
 		<section className={styles.section}>
@@ -81,11 +77,6 @@ export default memo(function WatchlistResultsSection({
 				onSortChange={setSortMode}
 			/>
 			<StaleContent isStale={isStale}>
-				{hasUnscored && !isUnscoredShown && (
-					<InfoNote action={<TextButton onClick={() => setIsUnscoredShown(true)}>Show {isOne ? 'it' : 'them'}</TextButton>}>
-						{unscored.length} {isOne ? "film hasn't" : "films haven't"} been scored for mood yet, so {isOne ? "it's" : "they're"} not in these results.
-					</InfoNote>
-				)}
 				{queue.length === 0 ? (
 					<p className={styles.empty}>No films match. Try a different search or filter.</p>
 				) : (
@@ -95,11 +86,10 @@ export default memo(function WatchlistResultsSection({
 						onStatusChange={onStatusChange}
 					/>
 				)}
-				{hasUnscored && isUnscoredShown && (
+				{hasUnscored && (
 					<UnscoredFilmsGroup
 						entries={unscored}
 						filters={deferredFilters}
-						onHide={() => setIsUnscoredShown(false)}
 						onStatusChange={onStatusChange}
 					/>
 				)}
