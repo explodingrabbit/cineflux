@@ -29,16 +29,26 @@ export const genreMatchCount = (entry: WatchlistEntry, genres: GenreFilter): num
 export const matchedGenreLabels = (entry: WatchlistEntry, genres: GenreFilter): string[] =>
 	entry.genres ? entry.genres.filter(genre => genres.includes(genre)) : [];
 
-// Every genre actually present across the watchlist, with how many entries
-// have it — the option list for the genre filter chips, so a pick can never
-// return zero results. Sorted by count descending, then name ascending as a
-// stable tie-break.
-export const genreCountsForWatchlist = (watchlist: WatchlistEntry[]): Array<{ name: string; count: number }> => {
+const countGenres = (entries: WatchlistEntry[]): Map<string, number> => {
 	const counts = new Map<string, number>();
-	for (const entry of watchlist) {
+	for (const entry of entries) {
 		for (const genre of entry.genres ?? []) counts.set(genre, (counts.get(genre) ?? 0) + 1);
 	}
-	return [...counts.entries()]
-		.map(([name, count]) => ({ name, count }))
-		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+	return counts;
+};
+
+// Every genre actually present across the watchlist — the option list for the
+// genre filter chips. Ordered by how common each is across the whole
+// watchlist, then by name, so a chip keeps its place as other filters change.
+// Each count is over `counted` instead, which may be narrower and leave some
+// genres at 0.
+export const genreCountsForWatchlist = (
+	watchlist: WatchlistEntry[],
+	counted: WatchlistEntry[] = watchlist
+): Array<{ name: string; count: number }> => {
+	const totals = countGenres(watchlist);
+	const counts = counted === watchlist ? totals : countGenres(counted);
+	return [...totals.entries()]
+		.sort(([aName, aTotal], [bName, bTotal]) => bTotal - aTotal || aName.localeCompare(bName))
+		.map(([name]) => ({ name, count: counts.get(name) ?? 0 }));
 };
