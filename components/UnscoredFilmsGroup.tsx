@@ -31,7 +31,6 @@ export default function UnscoredFilmsGroup({ entries, filters, onStatusChange }:
 			<WatchlistGrid
 				entries={entries}
 				filters={filters}
-				caption="Mood not scored"
 				onStatusChange={onStatusChange}
 			/>
 		</section>

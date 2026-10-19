@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, type ReactNode } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import {
 	NO_FILTERS,
@@ -18,8 +18,6 @@ type WatchlistGridProps = {
 	// Only used to pick which mood/genre tags each card shows — filtering
 	// itself is the caller's job.
 	filters?: WatchlistFilters;
-	// The same line under every card.
-	caption?: ReactNode;
 	// Keeping a just-watched film in `entries` is the caller's job.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
@@ -29,7 +27,6 @@ type WatchlistGridProps = {
 export default memo(function WatchlistGrid({
 	entries,
 	filters = NO_FILTERS,
-	caption,
 	onStatusChange,
 }: WatchlistGridProps) {
 	return (
@@ -40,7 +37,6 @@ export default memo(function WatchlistGrid({
 					entry={entry}
 					moodFilter={filters.mood}
 					genreFilter={filters.genre}
-					caption={caption}
 					priority={index < FILM_GRID_PRIORITY_COUNT}
 					onStatusChange={onStatusChange}
 				/>
@@ -53,7 +49,6 @@ type WatchlistGridItemProps = {
 	entry: WatchlistEntry;
 	moodFilter: MoodFilter;
 	genreFilter: GenreFilter;
-	caption?: ReactNode;
 	priority: boolean;
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 };
@@ -65,7 +60,6 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 	entry,
 	moodFilter,
 	genreFilter,
-	caption,
 	priority,
 	onStatusChange,
 }: WatchlistGridItemProps) {
@@ -84,7 +78,6 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				year={entry.year}
 				runtime={entry.runtime}
 				tags={tags}
-				caption={caption}
 				priority={priority}
 				status={watchStatusOf(entry)}
 				statusVariant="watched"
