@@ -47,12 +47,14 @@
 	background: var(--color-accent-hover);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
 
-.button:disabled:hover {
+.button:disabled:hover,
+.button[aria-disabled='true']:hover {
 	border-color: var(--color-ink-700);
 	background: var(--color-control-bg);
 }

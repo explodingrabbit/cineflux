@@ -1,0 +1,17 @@
+.button {
+	border: none;
+	background: transparent;
+	color: var(--color-accent);
+	font-family: inherit;
+	font-weight: 600;
+	font-size: 0.8125rem;
+	text-decoration: underline;
+	cursor: pointer;
+	padding: 0;
+}
+
+.button:disabled {
+	color: var(--color-ink-600);
+	cursor: not-allowed;
+	text-decoration: none;
+}

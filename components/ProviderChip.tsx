@@ -2,6 +2,7 @@
 
 import { CheckIcon } from '@phosphor-icons/react';
 import Button from './Button';
+import CountPill from './CountPill';
 import ProviderLogo from './ProviderLogo';
 import styles from './ProviderChip.module.css';
 
@@ -33,7 +34,7 @@ export default function ProviderChip({ name, logoPath, count, selected, disabled
 			}
 		>
 			{name}
-			<span className={`${styles.count} ${selected ? styles.countActive : ''}`}>{count}</span>
+			<CountPill count={count} isActive={selected} />
 		</Button>
 	);
 }

@@ -103,5 +103,17 @@ describe('genre filter', () => {
 				{ name: 'Western', count: 1 },
 			]);
 		});
+
+		it('keeps every genre in whole-watchlist order but counts only the given entries', () => {
+			const watchlist = [
+				entry(1, { genres: ['Horror'] }),
+				entry(2, { genres: ['Horror'] }),
+				entry(3, { genres: ['Drama'] }),
+			];
+			expect(genreCountsForWatchlist(watchlist, [watchlist[2]])).toEqual([
+				{ name: 'Horror', count: 0 },
+				{ name: 'Drama', count: 1 },
+			]);
+		});
 	});
 });

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
 	countQueued,
 	deriveFilteredWatchlistQueue,
+	deriveFilterOptionCounts,
 	deriveSearchedSortedQueue,
 	FEW_UNWATCHED_MAX,
 	hasFewUnwatched,
 	isQueued,
 } from './queue';
-import { NO_FILTERS, type WatchlistEntry } from './index';
+import type { FilmTone } from '@/lib/tone';
+import { NO_FILTERS, type WatchlistEntry, type WatchlistFilters } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -73,11 +75,10 @@ describe('hasFewUnwatched', () => {
 });
 
 describe('deriveFilteredWatchlistQueue', () => {
-	it('queues unwatched entries, and counts every filter match', () => {
+	it('queues only unwatched entries', () => {
 		const watchlist = [entry(1), entry(2, { watchedAt: '2026-01-02T00:00:00.000Z' })];
 		const result = deriveFilteredWatchlistQueue(watchlist, NO_FILTERS, new Set());
 
-		expect(result.matchCount).toBe(2);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
@@ -109,7 +110,6 @@ describe('deriveFilteredWatchlistQueue', () => {
 		];
 		const result = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, genre: ['Horror'] }, new Set());
 
-		expect(result.matchCount).toBe(1);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
@@ -121,10 +121,9 @@ describe('deriveFilteredWatchlistQueue', () => {
 		];
 
 		const off = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, provider: { enabled: false, ids: [8] } }, new Set());
-		expect(off.matchCount).toBe(2);
+		expect(off.queueBeforeSearch).toHaveLength(2);
 
 		const on = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, provider: { enabled: true, ids: [8] } }, new Set());
-		expect(on.matchCount).toBe(1);
 		expect(on.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 });
@@ -146,5 +145,60 @@ describe('deriveSearchedSortedQueue', () => {
 		const queue = [entry(2, { title: 'Beta' }), entry(1, { title: 'Alpha' })];
 
 		expect(deriveSearchedSortedQueue(queue, '', 'title').map(e => e.filmId)).toEqual([1, 2]);
+	});
+});
+
+const tone = (energy: number): FilmTone => ({
+	energy, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high',
+});
+const watched = '2026-01-02T00:00:00.000Z';
+
+describe('deriveFilteredWatchlistQueue unscored queue', () => {
+	it('lists queued, unscored entries within the genre filter', () => {
+		const watchlist = [
+			entry(1, { genres: ['Drama'] }),
+			entry(2, { genres: ['Comedy'] }),
+			entry(3, { genres: ['Drama'], watchedAt: watched }),
+			entry(4, { tone: tone(1), genres: ['Drama'] }),
+		];
+		const filters: WatchlistFilters = { ...NO_FILTERS, mood: { ...NO_FILTERS.mood, energy: 1 }, genre: ['Drama'] };
+		const result = deriveFilteredWatchlistQueue(watchlist, filters, new Set());
+
+		expect(result.unscoredQueue.map(e => e.filmId)).toEqual([1]);
+		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([4]);
+	});
+});
+
+describe('deriveFilterOptionCounts', () => {
+	const netflix = { id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' as const };
+
+	it('counts only queued entries for every option', () => {
+		const watchlist = [
+			entry(1, { tone: tone(1), genres: ['Drama'], providers: [netflix] }),
+			entry(2, { tone: tone(-1), genres: ['Comedy'] }),
+			entry(3, { tone: tone(1), genres: ['Drama'], providers: [netflix], watchedAt: watched }),
+		];
+		const counts = deriveFilterOptionCounts(watchlist, new Set());
+
+		expect(counts.mood.energy).toEqual({ negative: 1, positive: 1 });
+		expect(counts.genre).toEqual([
+			{ name: 'Drama', count: 1 },
+			{ name: 'Comedy', count: 1 },
+		]);
+		expect(counts.provider.map(p => [p.name, p.count])).toEqual([['Netflix', 1]]);
+	});
+
+	it('counts a just-watched entry, since it stays in the queue', () => {
+		const watchlist = [entry(1, { tone: tone(1), watchedAt: watched })];
+
+		expect(deriveFilterOptionCounts(watchlist, new Set([1])).mood.energy.positive).toBe(1);
+	});
+
+	it('keeps a genre or provider whose films are all watched, at 0', () => {
+		const watchlist = [entry(1, { genres: ['Drama'], providers: [netflix], watchedAt: watched })];
+		const counts = deriveFilterOptionCounts(watchlist, new Set());
+
+		expect(counts.genre).toEqual([{ name: 'Drama', count: 0 }]);
+		expect(counts.provider.map(p => [p.name, p.count])).toEqual([['Netflix', 0]]);
 	});
 });

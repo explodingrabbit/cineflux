@@ -7,8 +7,8 @@ import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollR
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
-import { genreCountsForWatchlist, providerCountsForWatchlist } from '@/lib/watchlist';
-import { countQueued, deriveFilteredWatchlistQueue } from '@/lib/watchlist/queue';
+import { isMoodFilterActive } from '@/lib/watchlist';
+import { countQueued, deriveFilteredWatchlistQueue, deriveFilterOptionCounts } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/providerRefresh';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import WatchlistFilterBar from './WatchlistFilterBar';
@@ -35,24 +35,23 @@ export default function ManyFilmsHome() {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
-	const genreCounts = useMemo(() => genreCountsForWatchlist(watchlist), [watchlist]);
-	const providerCounts = useMemo(() => providerCountsForWatchlist(watchlist), [watchlist]);
-
 	const { justWatchedIds, watchedThisVisitIds, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
 	useEffect(() => {
 		releaseJustWatched();
 	}, [filters, releaseJustWatched]);
 
 	const unwatchedCount = countQueued(watchlist, watchedThisVisitIds);
+	const optionCounts = useMemo(
+		() => deriveFilterOptionCounts(watchlist, justWatchedIds),
+		[watchlist, justWatchedIds]
+	);
 
-	// matchCount is only for the filters dialog's own "N of M films match"
-	// footer (every entry matching the current filters, watched or not).
-	// queueBeforeSearch is the heading subtitle's own count below: just the
-	// unwatched (or just-watched) entries matching those same filters,
-	// ignoring the results grid's own (separately debounced) search text —
-	// passed down to WatchlistResultsSection so it isn't recomputed a second
-	// time there.
-	const { matchCount, queueBeforeSearch } = useMemo(
+	// queueBeforeSearch is the count in both the heading subtitle and the
+	// filters dialog's footer: the unwatched (or just-watched) entries
+	// matching the filters, ignoring the results grid's own (separately
+	// debounced) search text. It's passed down to WatchlistResultsSection so
+	// it isn't recomputed a second time there.
+	const { queueBeforeSearch, unscoredQueue } = useMemo(
 		() => deriveFilteredWatchlistQueue(watchlist, filters, justWatchedIds),
 		[watchlist, filters, justWatchedIds]
 	);
@@ -62,8 +61,8 @@ export default function ManyFilmsHome() {
 	// every toggle: rendering a large grid behind the dialog made the toggles
 	// themselves hang.
 	const isDialogFullScreen = useIsMobile();
-	const gridInputs = useRef({ queueBeforeSearch, filters });
-	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, filters };
+	const gridInputs = useRef({ queueBeforeSearch, unscoredQueue, filters });
+	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, unscoredQueue, filters };
 
 	const openFilters = () => {
 		captureScrollPosition();
@@ -94,13 +93,15 @@ export default function ManyFilmsHome() {
 			<WatchlistFilterBar
 				filters={filters}
 				onFiltersChange={setFilters}
-				providerCounts={providerCounts}
+				moodCounts={optionCounts.mood}
+				providerCounts={optionCounts.provider}
 				onOpenFilters={openFilters}
 			/>
 			<WatchlistResultsSection
 				watchlist={watchlist}
 				filters={gridInputs.current.filters}
 				queueBeforeSearch={gridInputs.current.queueBeforeSearch}
+				unscoredQueue={gridInputs.current.unscoredQueue}
 				onStatusChange={changeEntryStatus}
 			/>
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
@@ -109,10 +110,12 @@ export default function ManyFilmsHome() {
 				onClose={() => setIsFiltersOpen(false)}
 				filters={filters}
 				onFiltersChange={setFilters}
-				genreCounts={genreCounts}
-				providerCounts={providerCounts}
-				matchCount={matchCount}
-				totalCount={watchlist.length}
+				moodCounts={optionCounts.mood}
+				genreCounts={optionCounts.genre}
+				providerCounts={optionCounts.provider}
+				matchCount={queueBeforeSearch.length}
+				totalCount={unwatchedCount}
+				unscoredCount={isMoodFilterActive(filters.mood) ? unscoredQueue.length : 0}
 			/>
 		</>
 	);

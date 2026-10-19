@@ -19,6 +19,8 @@ vi.mock('./FilmGridCard', () => ({
 }));
 
 const FILM_COUNT = 12;
+// The one film leaning slow, so the Slow burn pole has something to pick.
+const SLOW_FILM_ID = FILM_COUNT;
 
 const entry = (filmId: number): WatchlistEntry => ({
 	filmId,
@@ -26,7 +28,7 @@ const entry = (filmId: number): WatchlistEntry => ({
 	year: 2000,
 	posterPath: null,
 	addedAt: `2026-01-${String(filmId).padStart(2, '0')}T00:00:00.000Z`,
-	tone: { energy: 1, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' },
+	tone: { energy: filmId === SLOW_FILM_ID ? -1 : 1, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' },
 	genres: ['Drama'],
 	runtime: 100,
 });
@@ -88,7 +90,7 @@ describe('ManyFilmsHome grid rendering', () => {
 		});
 
 		expect(screen.queryByRole('button', { name: 'Film 3' })).toBeNull();
-		expect(screen.getAllByRole('button', { name: /^Film / })).toHaveLength(FILM_COUNT - 1);
+		expect(screen.getAllByRole('button', { name: /^Film / })).toHaveLength(FILM_COUNT - 2);
 	});
 
 	const pickSlowBurnInDialog = () => {
@@ -119,8 +121,7 @@ describe('ManyFilmsHome grid rendering', () => {
 			fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
 		});
 
-		expect(screen.queryAllByRole('button', { name: /^Film / })).toHaveLength(0);
-		expect(screen.getByText(/No films match/)).toBeTruthy();
+		expect(screen.getAllByRole('button', { name: /^Film / }).map(card => card.textContent)).toEqual([`Film ${SLOW_FILM_ID}`]);
 	});
 
 	it('updates the grid behind the filters dialog on wider screens', () => {
@@ -128,6 +129,6 @@ describe('ManyFilmsHome grid rendering', () => {
 
 		pickSlowBurnInDialog();
 
-		expect(screen.queryAllByRole('button', { name: /^Film /, hidden: true })).toHaveLength(0);
+		expect(screen.getAllByRole('button', { name: /^Film /, hidden: true })).toHaveLength(1);
 	});
 });

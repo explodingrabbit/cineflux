@@ -100,12 +100,17 @@ export const matchedProviders = (entry: WatchlistEntry, filter: ProviderFilter):
 
 export type ProviderCount = { id: number; name: string; logoPath: string | null; kind: ProviderKind; count: number };
 
-// Every provider actually present across the watchlist, with how many
-// entries have it — the option list for the provider filter chips.
-// First-seen name/logoPath/kind wins
-// for a given id; in practice a provider's own name/logo/kind don't vary
-// between films.
-export const providerCountsForWatchlist = (watchlist: WatchlistEntry[]): ProviderCount[] => {
+// Every provider actually present across the watchlist — the option list for
+// the provider filter chips, and the source of picked providers' names.
+// Ordered by how common each is across the whole watchlist, then by name, so
+// a chip keeps its place as other filters change. Each count is over
+// `counted` instead, which may be narrower and leave some providers at 0.
+// First-seen name/logoPath/kind wins for a given id; in practice a provider's
+// own name/logo/kind don't vary between films.
+export const providerCountsForWatchlist = (
+	watchlist: WatchlistEntry[],
+	counted: WatchlistEntry[] = watchlist
+): ProviderCount[] => {
 	const counts = new Map<number, Omit<ProviderCount, 'id'>>();
 	for (const entry of watchlist) {
 		for (const provider of entry.providers ?? []) {
@@ -114,9 +119,16 @@ export const providerCountsForWatchlist = (watchlist: WatchlistEntry[]): Provide
 			else counts.set(provider.id, { name: provider.name, logoPath: provider.logoPath, kind: provider.kind, count: 1 });
 		}
 	}
-	return [...counts.entries()]
+	const options = [...counts.entries()]
 		.map(([id, v]) => ({ id, ...v }))
 		.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+	if (counted === watchlist) return options;
+
+	const countedById = new Map<number, number>();
+	for (const entry of counted) {
+		for (const provider of entry.providers ?? []) countedById.set(provider.id, (countedById.get(provider.id) ?? 0) + 1);
+	}
+	return options.map(option => ({ ...option, count: countedById.get(option.id) ?? 0 }));
 };
 
 // The human-readable name for each picked provider, in providerCounts' own

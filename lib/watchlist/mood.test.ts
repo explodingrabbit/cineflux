@@ -6,6 +6,7 @@ import {
 	moodMatchStrength,
 	matchedMoodTags,
 	pickedMoodLabels,
+	moodPoleCounts,
 	EMPTY_MOOD_FILTER,
 	MOOD_AXIS_LABELS,
 	type MoodFilter,
@@ -164,6 +165,21 @@ describe('mood filter', () => {
 			const filter = filterFor({ stimulus: -1 });
 			expect(matchedMoodTags(entry(1, { tone }), filter))
 				.toEqual([{ axis: 'stimulus', pole: 'negative', label: MOOD_AXIS_LABELS.stimulus.negative, strength: 1 }]);
+		});
+	});
+
+	describe('moodPoleCounts', () => {
+		it('counts each pole by the sign of its score, skipping 0 and unscored entries', () => {
+			const counts = moodPoleCounts([
+				entry(1, { tone }),
+				entry(2, { tone: { ...tone, energy: -1, tone: 2 } }),
+				entry(3),
+			]);
+
+			expect(counts.energy).toEqual({ negative: 1, positive: 1 });
+			expect(counts.impact).toEqual({ negative: 2, positive: 0 });
+			expect(counts.tone).toEqual({ negative: 0, positive: 1 });
+			expect(counts.logic).toEqual({ negative: 0, positive: 0 });
 		});
 	});
 });

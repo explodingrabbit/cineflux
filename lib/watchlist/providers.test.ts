@@ -92,6 +92,18 @@ describe('provider filter', () => {
 				{ id: 21, name: 'Stan', logoPath: null, kind: 'flatrate', count: 1 },
 			]);
 		});
+
+		it('keeps every provider in whole-watchlist order but counts only the given entries', () => {
+			const watchlist = [
+				entry(1, { providers: [netflix] }),
+				entry(2, { providers: [netflix] }),
+				entry(3, { providers: [stan] }),
+			];
+			expect(providerCountsForWatchlist(watchlist, [watchlist[2]]).map(p => [p.name, p.count])).toEqual([
+				['Netflix', 0],
+				['Stan', 1],
+			]);
+		});
 	});
 
 	describe('pickedProviderNames', () => {

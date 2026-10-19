@@ -9,6 +9,7 @@ import type { WatchStatus } from '@/lib/watchlist';
 import FilmGrid from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import LoadingIndicator from './LoadingIndicator';
+import SectionHeader from './SectionHeader';
 import Tag from './Tag';
 import styles from './WatchlistSuggestions.module.css';
 
@@ -38,13 +39,13 @@ export default function WatchlistSuggestions({ seeds, suggestions, isLoading, wa
 
 	return (
 		<section className={styles.section} aria-labelledby="watchlist-suggestions-heading">
-			<div className={styles.header}>
-				<span className={styles.eyebrow}>Suggested</span>
-				<h2 id="watchlist-suggestions-heading" className={styles.title}>More like the films on your list</h2>
-				<p className={styles.subtitle}>
-					{seeds.length === 1 ? `Based on ${seeds[0].title}` : `Based on the ${seeds.length} films you've added`}
-				</p>
-			</div>
+			<SectionHeader
+				eyebrow="Suggested"
+				title="More like the films on your list"
+				titleId="watchlist-suggestions-heading"
+				headingLevel={2}
+				subtitle={seeds.length === 1 ? `Based on ${seeds[0].title}` : `Based on the ${seeds.length} films you've added`}
+			/>
 			{isLoading ? (
 				<LoadingIndicator />
 			) : (

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, NO_FILTERS, type WatchlistFilters } from '@/lib/watchlist';
+import { EMPTY_GENRE_FILTER, EMPTY_MOOD_FILTER, moodPoleCounts, NO_FILTERS, type WatchlistFilters } from '@/lib/watchlist';
 import WatchlistFilterBar from './WatchlistFilterBar';
 
 afterEach(() => {
@@ -12,6 +12,7 @@ const filters: WatchlistFilters = {
 	genre: ['Horror', 'Comedy'],
 	provider: { enabled: true, ids: [8] },
 };
+const moodCounts = moodPoleCounts([]);
 const providerCounts = [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' as const, count: 3 }];
 
 const renderBar = (onFiltersChange = vi.fn()) => {
@@ -19,6 +20,7 @@ const renderBar = (onFiltersChange = vi.fn()) => {
 		<WatchlistFilterBar
 			filters={filters}
 			onFiltersChange={onFiltersChange}
+			moodCounts={moodCounts}
 			providerCounts={providerCounts}
 			onOpenFilters={() => {}}
 		/>
@@ -38,7 +40,13 @@ describe('WatchlistFilterBar', () => {
 
 	it('shows no pills with no active filter', () => {
 		render(
-			<WatchlistFilterBar filters={NO_FILTERS} onFiltersChange={vi.fn()} providerCounts={providerCounts} onOpenFilters={() => {}} />
+			<WatchlistFilterBar
+				filters={NO_FILTERS}
+				onFiltersChange={vi.fn()}
+				moodCounts={moodCounts}
+				providerCounts={providerCounts}
+				onOpenFilters={() => {}}
+			/>
 		);
 
 		expect(screen.queryAllByRole('button', { name: /^Clear .* filter$/ })).toEqual([]);
