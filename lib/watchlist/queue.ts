@@ -16,8 +16,6 @@ import {
 } from './index';
 
 export type FilteredWatchlistQueue = {
-	// Every entry passing the filters, watched or not.
-	matchCount: number;
 	// The queued entries passing the filters, before the search box narrows
 	// them further.
 	queueBeforeSearch: WatchlistEntry[];
@@ -54,17 +52,12 @@ export const deriveFilteredWatchlistQueue = (
 	);
 	const unscoredQueue = queuedBeforeMood.filter(entry => !entry.tone);
 
-	const filtered = watchlist.filter(entry => matchesFilters(entry, filters));
-	const matchCount = filtered.length;
-
-	let orderedFiltered = filtered;
+	let queueBeforeSearch = watchlist.filter(entry => isQueued(entry, justWatchedIds) && matchesFilters(entry, filters));
 	if (isAnyFilterActive(filters)) {
-		orderedFiltered = [...filtered].sort(compareByFilterRank(filters));
+		queueBeforeSearch = queueBeforeSearch.sort(compareByFilterRank(filters));
 	}
 
-	const queueBeforeSearch = orderedFiltered.filter(entry => isQueued(entry, justWatchedIds));
-
-	return { matchCount, queueBeforeSearch, unscoredQueue };
+	return { queueBeforeSearch, unscoredQueue };
 };
 
 export type FilterOptionCounts = {

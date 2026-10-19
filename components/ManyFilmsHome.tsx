@@ -46,14 +46,12 @@ export default function ManyFilmsHome() {
 		[watchlist, justWatchedIds]
 	);
 
-	// matchCount is only for the filters dialog's own "N of M films match"
-	// footer (every entry matching the current filters, watched or not).
-	// queueBeforeSearch is the heading subtitle's own count below: just the
-	// unwatched (or just-watched) entries matching those same filters,
-	// ignoring the results grid's own (separately debounced) search text —
-	// passed down to WatchlistResultsSection so it isn't recomputed a second
-	// time there.
-	const { matchCount, queueBeforeSearch, unscoredQueue } = useMemo(
+	// queueBeforeSearch is the count in both the heading subtitle and the
+	// filters dialog's footer: the unwatched (or just-watched) entries
+	// matching the filters, ignoring the results grid's own (separately
+	// debounced) search text. It's passed down to WatchlistResultsSection so
+	// it isn't recomputed a second time there.
+	const { queueBeforeSearch, unscoredQueue } = useMemo(
 		() => deriveFilteredWatchlistQueue(watchlist, filters, justWatchedIds),
 		[watchlist, filters, justWatchedIds]
 	);
@@ -115,8 +113,8 @@ export default function ManyFilmsHome() {
 				moodCounts={optionCounts.mood}
 				genreCounts={optionCounts.genre}
 				providerCounts={optionCounts.provider}
-				matchCount={matchCount}
-				totalCount={watchlist.length}
+				matchCount={queueBeforeSearch.length}
+				totalCount={unwatchedCount}
 				unscoredCount={isMoodFilterActive(filters.mood) ? unscoredQueue.length : 0}
 			/>
 		</>

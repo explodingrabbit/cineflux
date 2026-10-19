@@ -75,11 +75,10 @@ describe('hasFewUnwatched', () => {
 });
 
 describe('deriveFilteredWatchlistQueue', () => {
-	it('queues unwatched entries, and counts every filter match', () => {
+	it('queues only unwatched entries', () => {
 		const watchlist = [entry(1), entry(2, { watchedAt: '2026-01-02T00:00:00.000Z' })];
 		const result = deriveFilteredWatchlistQueue(watchlist, NO_FILTERS, new Set());
 
-		expect(result.matchCount).toBe(2);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
@@ -111,7 +110,6 @@ describe('deriveFilteredWatchlistQueue', () => {
 		];
 		const result = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, genre: ['Horror'] }, new Set());
 
-		expect(result.matchCount).toBe(1);
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 
@@ -123,10 +121,9 @@ describe('deriveFilteredWatchlistQueue', () => {
 		];
 
 		const off = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, provider: { enabled: false, ids: [8] } }, new Set());
-		expect(off.matchCount).toBe(2);
+		expect(off.queueBeforeSearch).toHaveLength(2);
 
 		const on = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, provider: { enabled: true, ids: [8] } }, new Set());
-		expect(on.matchCount).toBe(1);
 		expect(on.queueBeforeSearch.map(e => e.filmId)).toEqual([1]);
 	});
 });
