@@ -42,9 +42,18 @@
 	z-index: 1;
 }
 
-/* The count sits beside the label, not under it like the icon. */
+/* The label stays centred under the icon, with the count beside it in the
+   right-hand column. When space runs short the empty left column gives way
+   first, so a long label shifts left rather than the count overflowing. */
 .label {
-	display: flex;
+	align-self: stretch;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
 	align-items: center;
-	gap: 0.5rem;
+	justify-items: start;
+	column-gap: 0.5rem;
+}
+
+.labelText {
+	grid-column: 2;
 }

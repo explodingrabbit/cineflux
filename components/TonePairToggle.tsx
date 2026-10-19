@@ -54,7 +54,7 @@ export default function TonePairToggle({
 				onClick={isEmpty ? undefined : () => toggle(side)}
 			>
 				<span className={styles.label}>
-					{label}
+					<span className={styles.labelText}>{label}</span>
 					{count !== undefined && <CountPill count={count} isActive={isActive} />}
 				</span>
 			</Button>
