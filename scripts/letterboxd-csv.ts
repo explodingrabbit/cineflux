@@ -1,7 +1,8 @@
-// Pure helpers for the Letterboxd watchlist import script — no network or
-// filesystem access, so these are the parts worth unit testing directly.
+// Pure helpers for the Letterboxd scripts — no network or filesystem access,
+// so these are the parts worth unit testing directly.
 
 import { MOOD_AXES, type FilmTone, type MoodAxis, type WatchlistEntry } from '@/lib/watchlist';
+import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 
 export type LetterboxdRow = {
 	date: string;
@@ -182,6 +183,19 @@ export function parseLetterboxdCsv(text: string, referenceDate: Date = new Date(
 // adjacent day.
 export function letterboxdDateToIso(date: string): string {
 	return new Date(`${date}T12:00:00.000Z`).toISOString();
+}
+
+// Matches a row against entries already on the watchlist by normalized title
+// and year, without a TMDB lookup. A missing year on either side matches any
+// year. Returns null unless exactly one entry matches, so an ambiguous title
+// falls through to a TMDB lookup instead of guessing.
+export function findEntryForRow(row: LetterboxdRow, entries: WatchlistEntry[]): WatchlistEntry | null {
+	const title = normalizeTitle(row.name);
+	const year = Number(row.year) || null;
+	const matches = entries.filter(entry =>
+		normalizeTitle(entry.title) === title && (year === null || entry.year === null || entry.year === year)
+	);
+	return matches.length === 1 ? matches[0] : null;
 }
 
 export type TmdbFilmMatch = {

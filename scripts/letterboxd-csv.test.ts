@@ -3,6 +3,7 @@ import {
 	buildDistributionSummary,
 	buildWatchlistEntry,
 	extractListDate,
+	findEntryForRow,
 	letterboxdDateToIso,
 	listRowToDate,
 	parseLetterboxdCsv,
@@ -244,5 +245,30 @@ describe('buildDistributionSummary', () => {
 		const summary = buildDistributionSummary([]);
 		expect(summary.totalScored).toBe(0);
 		expect(summary.axes.energy).toEqual({ '-2': 0, '-1': 0, '0': 0, '1': 0, '2': 0 });
+	});
+});
+
+describe('findEntryForRow', () => {
+	const watchlistEntry = (filmId: number, title: string, year: number | null): WatchlistEntry => ({
+		filmId, title, year, posterPath: null, addedAt: '2024-01-01T12:00:00.000Z',
+	});
+	const row = (name: string, year: string) => ({ date: '2024-05-01', name, year, uri: 'https://boxd.it/x' });
+
+	it('matches on normalized title and year', () => {
+		const entries = [watchlistEntry(1, 'The Thing', 1982), watchlistEntry(2, 'Alien', 1979)];
+		expect(findEntryForRow(row('thing', '1982'), entries)?.filmId).toBe(1);
+	});
+
+	it('does not match the same title from a different year', () => {
+		expect(findEntryForRow(row('The Thing', '2011'), [watchlistEntry(1, 'The Thing', 1982)])).toBeNull();
+	});
+
+	it('matches any year when the row has none', () => {
+		expect(findEntryForRow(row('The Thing', ''), [watchlistEntry(1, 'The Thing', 1982)])?.filmId).toBe(1);
+	});
+
+	it('returns null when more than one entry matches', () => {
+		const entries = [watchlistEntry(1, 'The Thing', 1982), watchlistEntry(2, 'The Thing', 2011)];
+		expect(findEntryForRow(row('The Thing', ''), entries)).toBeNull();
 	});
 });

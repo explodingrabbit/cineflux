@@ -113,8 +113,12 @@ user-facing features.
   film. Progress is saved after every film, so an interrupted run resumes.
 - **`yarn apply-metadata <watchlist.json>`** fills in missing genres and runtimes
   on an existing `WatchlistEntry[]` file.
+- **`yarn mark-watched:letterboxd <watched.csv> --user-id <cognito-sub>`** marks
+  every film in a Letterboxd watched, diary or ratings export as watched on that
+  account's watchlist in DynamoDB, dated from the export. Films not on the
+  watchlist are skipped. `--dry-run` reports without writing.
 
-Both take `--help` for their options.
+All three take `--help` for their options.
 
 > **Careful:** loading either tool's JSON into `cineflux:watchlist` in a browser
 > that is, or later becomes, signed in will merge it into that account's real
