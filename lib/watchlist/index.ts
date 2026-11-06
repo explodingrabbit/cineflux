@@ -47,10 +47,10 @@ export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: 
 	}
 };
 
-// No "Added" prefix — the "Recently added" sort already says what this date
-// means, and repeating it on every row costs width a mobile row can't spare.
-export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): string => {
-	const days = Math.floor((now.getTime() - new Date(addedAt).getTime()) / 86400000);
+// No "Added"/"Watched" prefix — the selected sort already says what this
+// date means, and repeating it on every row costs width a mobile row can't spare.
+export const formatRelativeDate = (date: string, now: Date = new Date()): string => {
+	const days = Math.floor((now.getTime() - new Date(date).getTime()) / 86400000);
 	if (days <= 0) return 'Today';
 	if (days === 1) return 'Yesterday';
 	if (days < 7) return `${days}d ago`;
@@ -65,8 +65,10 @@ export const formatRuntime = (minutes: number): string => {
 };
 
 // Where a film stands relative to the watchlist — absent (undefined) when
-// it isn't on it at all.
-export type WatchStatus = 'toWatch' | 'watched';
+// it isn't on it at all. 'watchedOnly' is a film saved straight as watched:
+// it's stored with the watchlist but was never queued, so it doesn't count
+// as being on it.
+export type WatchStatus = 'toWatch' | 'watched' | 'watchedOnly';
 
 export type WatchlistEntry = {
 	filmId: number;
@@ -78,6 +80,10 @@ export type WatchlistEntry = {
 	// it carries state and date in one field, leaving room for a watched date
 	// or sorting later without another migration.
 	watchedAt?: string;
+	// Set when the film was saved as watched without ever being queued, so
+	// un-watching it removes it instead of putting it in the queue. Only
+	// meaningful alongside watchedAt.
+	watchedOnly?: boolean;
 	// When the user last removed the film. The record is kept as a tombstone
 	// rather than deleted, so a copy still on another device can't bring the
 	// film back on the next sync.
@@ -107,7 +113,29 @@ export type WatchlistEntry = {
 	[key: string]: unknown;
 };
 
-export const watchStatusOf = (entry: WatchlistEntry): WatchStatus => (entry.watchedAt ? 'watched' : 'toWatch');
+export const watchStatusOf = (entry: WatchlistEntry): WatchStatus => {
+	if (!entry.watchedAt) return 'toWatch';
+	return entry.watchedOnly ? 'watchedOnly' : 'watched';
+};
+
+export const isWatchedStatus = (status: WatchStatus | undefined): boolean =>
+	status === 'watched' || status === 'watchedOnly';
+
+// The status the eye moves a film to. Un-watching a film that was never
+// queued takes it off the list rather than queueing it.
+export const statusAfterEye = (status: WatchStatus | undefined): WatchStatus | undefined => {
+	switch (status) {
+		case undefined: return 'watchedOnly';
+		case 'toWatch': return 'watched';
+		case 'watched': return 'toWatch';
+		case 'watchedOnly': return undefined;
+	}
+};
+
+// The status the bookmark moves a film to. A watched film isn't on the
+// watchlist, so the bookmark queues it again.
+export const statusAfterBookmark = (status: WatchStatus | undefined): WatchStatus | undefined =>
+	status === 'toWatch' ? undefined : 'toWatch';
 
 // A new entry from a suggested film, which only carries the basics — tone,
 // genres, and runtime are filled in after the add (by the PUT route when
@@ -186,6 +214,7 @@ export const addToWatchlist = (entry: WatchlistEntry): WatchlistEntry => {
 		: entry;
 	if (current) {
 		delete added.watchedAt;
+		delete added.watchedOnly;
 		delete added.lastAddedAt;
 	}
 	setStore(prev => (current ? prev.map(e => (e.filmId === entry.filmId ? added : e)) : [...prev, added]));
@@ -217,11 +246,13 @@ export const mergeIntoWatchlist = (record: WatchlistEntry): void => {
 // Both return the updated entry (or null when filmId isn't on the
 // watchlist) so callers that also need to push the change to the remote
 // store don't have to re-derive it from the store themselves.
-export const markWatched = (filmId: number): WatchlistEntry | null => {
+export const markWatched = (filmId: number, watchedOnly = false): WatchlistEntry | null => {
 	const current = getSnapshot().find(e => e.filmId === filmId);
 	if (!current) return null;
 
 	const updated: WatchlistEntry = { ...current, watchedAt: new Date().toISOString() };
+	if (watchedOnly) updated.watchedOnly = true;
+	else delete updated.watchedOnly;
 	updateFilm(filmId, () => updated);
 	return updated;
 };
@@ -232,6 +263,7 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 
 	const updated: WatchlistEntry = { ...current };
 	delete updated.watchedAt;
+	delete updated.watchedOnly;
 	updateFilm(filmId, () => updated);
 	return updated;
 };
@@ -293,7 +325,7 @@ export const useWatchlist = () => {
 		const entry = watchlist.find(e => e.filmId === filmId);
 		return entry ? watchStatusOf(entry) : undefined;
 	}, [watchlist]);
-	const watch = useCallback((filmId: number) => markWatched(filmId), []);
+	const watch = useCallback((filmId: number, watchedOnly?: boolean) => markWatched(filmId, watchedOnly), []);
 	const unwatch = useCallback((filmId: number) => markUnwatched(filmId), []);
 
 	return {

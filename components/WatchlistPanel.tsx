@@ -1,26 +1,29 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
-import Link from 'next/link';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
+import FilterChipTabs from './FilterChipTabs';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
+import TextButton from './TextButton';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	QUEUE_SORT_OPTIONS,
 	compareByQueueSort,
-	formatRelativeAddedAt,
+	formatRelativeDate,
 	formatRuntime,
 	matchesSearchQuery,
+	statusAfterEye,
+	watchStatusOf,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
@@ -31,10 +34,25 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 // nothing for it to rank against here.
 const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
 
+// In the Watched chip the 'added' sort orders by, and rows show, the watched
+// date instead, so its label has to say so: rows carry no date prefix.
+const WATCHED_SORT_OPTIONS = SORT_OPTIONS.map(option =>
+	option.id === 'added' ? { ...option, label: 'Recently watched' } : option,
+);
+
+type PanelView = 'unwatched' | 'watched';
+
+const VIEW_LABELS: Record<PanelView, string> = { unwatched: 'Unwatched', watched: 'Watched' };
+
+const isInView = (entry: WatchlistEntry, view: PanelView) => Boolean(entry.watchedAt) === (view === 'watched');
+
+const dateInView = (entry: WatchlistEntry, view: PanelView) =>
+	view === 'watched' && entry.watchedAt ? entry.watchedAt : entry.addedAt;
+
 export default function WatchlistPanel() {
 	const { isOpen, close: onClose } = useWatchlistPanel();
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
-	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
+	const { watchlist, removeFromWatchlist, markWatched, setWatchStatus, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
 	const [searchQuery, setSearchQuery] = useState('');
@@ -44,26 +62,38 @@ export default function WatchlistPanel() {
 	// (and jump the scroll position) on every keystroke.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 	const [sortMode, setSortMode] = useState<QueueSortMode>('added');
+	const [view, setView] = useState<PanelView>('unwatched');
 	// Set right before an interaction that removes a row a screen reader/
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
 	// sensible instead. Harmless (a no-op) when focus wasn't actually there.
-	const pendingFocusRestore = useRef(false);
+	// Holds the removed row's index, so focus moves to the row that took its
+	// place: focusing the first row instead would scroll the list to the top.
+	const pendingFocusRestore = useRef<number | null>(null);
 	const queueListRef = useRef<HTMLDivElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
+	const tabsId = useId();
+	const tabIds: Record<PanelView, string> = { unwatched: `${tabsId}-unwatched`, watched: `${tabsId}-watched` };
+	const resultsId = `${tabsId}-results`;
 
 	useEffect(() => {
-		if (!pendingFocusRestore.current) return;
-		pendingFocusRestore.current = false;
+		const index = pendingFocusRestore.current;
+		if (index === null) return;
+		pendingFocusRestore.current = null;
 		if (document.activeElement !== document.body) return;
-		const target = queueListRef.current?.querySelector<HTMLElement>('li a, li button') ?? titleRef.current;
+		const rows = queueListRef.current?.querySelectorAll('li');
+		const row = rows?.[Math.min(index, rows.length - 1)];
+		const target = row?.querySelector<HTMLElement>('a, button') ?? titleRef.current;
 		target?.focus();
 	});
 
-	const handleMarkUnwatched = (filmId: number) => {
-		pendingFocusRestore.current = true;
-		markUnwatched(filmId);
+	const withFocusRestore = (entry: WatchlistEntry, action: () => void) => {
+		pendingFocusRestore.current = queue.indexOf(entry);
+		action();
 	};
+
+	const handleMarkUnwatched = (entry: WatchlistEntry) =>
+		withFocusRestore(entry, () => setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry));
 
 	const handleSignIn = () => {
 		// The resulting auth state change is picked up by useSyncedWatchlist's
@@ -71,28 +101,56 @@ export default function WatchlistPanel() {
 		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
-	// No mood/genre/provider filtering, and no separate "Watched" group,
-	// here — that's the landing page's job. This panel is just the whole
-	// watchlist, watched and unwatched films together, searched and sorted.
+	const watchedCount = watchlist.filter(entry => isInView(entry, 'watched')).length;
+	const viewCount = view === 'watched' ? watchedCount : watchlist.length - watchedCount;
+	const otherView: PanelView = view === 'watched' ? 'unwatched' : 'watched';
+
+	// No mood/genre/provider filtering here — that's the landing page's job.
+	// This panel is the watchlist split into unwatched and watched films,
+	// searched and sorted.
 	//
 	// Only while open: a closed <dialog> is still in the DOM, so every film's
 	// row would otherwise stay mounted (and re-sorted on every watchlist
 	// change) on every page.
+	let compareEntries: (a: WatchlistEntry, b: WatchlistEntry) => number;
+	if (sortMode === 'added') {
+		compareEntries = (a, b) => dateInView(b, view).localeCompare(dateInView(a, view));
+	} else {
+		// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
+		// nothing can ever set it — but the state itself is typed as the full
+		// QueueSortMode to match WatchlistSearchSortBar's own prop type.
+		compareEntries = compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>);
+	}
+
+	// The results only become the tabs' panel while the tabs are shown: an
+	// empty watchlist has none.
+	let resultsTabpanelProps = {};
+	if (watchlist.length > 0) {
+		resultsTabpanelProps = { role: 'tabpanel', 'aria-labelledby': tabIds[view] };
+	}
+
+	let sortOptions = SORT_OPTIONS;
+	if (view === 'watched') {
+		sortOptions = WATCHED_SORT_OPTIONS;
+	}
+
 	const queue = isOpen
 		? watchlist
-			.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery))
-			// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
-			// nothing can ever set it — but the state itself is typed as the full
-			// QueueSortMode to match WatchlistSearchSortBar's own prop type.
-			.sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>))
+			.filter(entry => isInView(entry, view) && matchesSearchQuery(entry, debouncedSearchQuery))
+			.sort(compareEntries)
 		: [];
+
+	// Search covers both chips, so a miss on this one can point at the other.
+	const otherViewMatchCount = isOpen && queue.length === 0 && debouncedSearchQuery.trim()
+		? watchlist.filter(entry => isInView(entry, otherView) && matchesSearchQuery(entry, debouncedSearchQuery)).length
+		: 0;
 
 	// Edge fade on .results hints there's more to scroll to.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [debouncedSearchQuery, sortMode, resultsRef]);
+	}, [debouncedSearchQuery, sortMode, view, resultsRef]);
 
 	// The rows unmount on close, so reopening would otherwise always start at
 	// the top. Tracked from scroll events rather than read on close, since a
@@ -117,7 +175,7 @@ export default function WatchlistPanel() {
 					highlightQuery={debouncedSearchQuery}
 					meta={
 						sortMode === 'added'
-							? formatRelativeAddedAt(entry.addedAt)
+							? formatRelativeDate(dateInView(entry, view))
 							: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
 								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
 								: undefined
@@ -130,24 +188,24 @@ export default function WatchlistPanel() {
 									icon: <EyeIcon size={14} weight="fill" aria-hidden="true" />,
 									label: `Mark ${entry.title} as unwatched`,
 									pressed: true,
-									onClick: () => handleMarkUnwatched(entry.filmId),
+									onClick: () => handleMarkUnwatched(entry),
 								},
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
 									label: `Remove ${entry.title} from watchlist`,
-									onClick: () => removeFromWatchlist(entry.filmId),
+									onClick: () => withFocusRestore(entry, () => removeFromWatchlist(entry.filmId)),
 								},
 							]
 							: [
 								{
 									icon: <EyeIcon size={14} weight="regular" aria-hidden="true" />,
 									label: `Mark ${entry.title} as watched`,
-									onClick: () => markWatched(entry.filmId),
+									onClick: () => withFocusRestore(entry, () => markWatched(entry.filmId)),
 								},
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
 									label: `Remove ${entry.title} from watchlist`,
-									onClick: () => removeFromWatchlist(entry.filmId),
+									onClick: () => withFocusRestore(entry, () => removeFromWatchlist(entry.filmId)),
 								},
 							]
 					}
@@ -162,31 +220,48 @@ export default function WatchlistPanel() {
 			onBackdropClick={handleBackdropClick}
 			title="Watchlist"
 			titleRef={titleRef}
+			trailing={watchlist.length > 0 ? (
+				<TextButton
+					href="/"
+					className={styles.whatToWatch}
+					icon={<CompassIcon size={16} weight="regular" aria-hidden="true" />}
+					onClick={() => dialogRef.current?.close()}
+				>
+					What to watch?
+				</TextButton>
+			) : undefined}
 		>
 			{watchlist.length > 0 && (
-				<>				
-					<div className={styles.controls}>
-						<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
-							<CompassIcon size={16} weight="regular" aria-hidden="true" />
-							What to watch?
-						</Link>
-					</div>
+				<>
+					<FilterChipTabs
+						className={styles.chips}
+						label="Show films"
+						options={[
+							{ value: 'unwatched', id: tabIds.unwatched, label: VIEW_LABELS.unwatched, count: watchlist.length - watchedCount },
+							{ value: 'watched', id: tabIds.watched, label: VIEW_LABELS.watched, count: watchedCount },
+						]}
+						value={view}
+						onChange={setView}
+						panelId={resultsId}
+					/>
 					<div className={styles.toolbarWrapper}>
 						<WatchlistSearchSortBar
 							searchQuery={searchQuery}
 							onSearchChange={setSearchQuery}
-							queueBeforeSearchCount={watchlist.length}
+							queueBeforeSearchCount={viewCount}
 							matchCount={queue.length}
-							totalCount={watchlist.length}
+							totalCount={viewCount}
 							sortMode={sortMode}
 							onSortChange={setSortMode}
-							sortOptions={SORT_OPTIONS}
+							sortOptions={sortOptions}
 						/>
 					</div>
 				</>
 			)}
 			<div
 				className={styles.results}
+				id={resultsId}
+				{...resultsTabpanelProps}
 				ref={resultsRef}
 				data-at-start={resultsAtStart}
 				data-at-end={resultsAtEnd}
@@ -197,12 +272,26 @@ export default function WatchlistPanel() {
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
 				) : !isOpen ? null : queue.length === 0 ? (
-					<p className={styles.empty}>
-						No films match &ldquo;{debouncedSearchQuery}&rdquo;.{' '}
-						<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
-							Clear search
-						</button>
-					</p>
+					debouncedSearchQuery.trim() ? (
+						<p className={styles.empty}>
+							No films match &ldquo;{debouncedSearchQuery}&rdquo; in {VIEW_LABELS[view]}.{' '}
+							{otherViewMatchCount > 0 ? (
+								<button type="button" className={styles.showAllButton} onClick={() => setView(otherView)}>
+									{otherViewMatchCount} match{otherViewMatchCount === 1 ? '' : 'es'} in {VIEW_LABELS[otherView]}
+								</button>
+							) : (
+								<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
+									Clear search
+								</button>
+							)}
+						</p>
+					) : (
+						<p className={styles.empty}>
+							{view === 'watched'
+								? 'Films you mark as watched will show up here.'
+								: 'Nothing to watch yet. Films you add to your watchlist will show up here.'}
+						</p>
+					)
 				) : (
 					<div ref={queueListRef}>
 						<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>

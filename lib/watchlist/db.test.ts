@@ -191,7 +191,7 @@ describe('watchlist/db', () => {
 		const command = client.send.mock.calls[0][0];
 		expect(command.input.Item).toBeUndefined();
 		expect(command.input.UpdateExpression).toBe(
-			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt REMOVE #watchedAt, #lastAddedAt'
+			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt REMOVE #watchedAt, #lastAddedAt, #watchedOnly'
 		);
 		expect(command.input.ExpressionAttributeNames).toEqual({
 			'#title': 'title',
@@ -200,6 +200,7 @@ describe('watchlist/db', () => {
 			'#addedAt': 'addedAt',
 			'#watchedAt': 'watchedAt',
 			'#lastAddedAt': 'lastAddedAt',
+			'#watchedOnly': 'watchedOnly',
 		});
 		expect(command.input.ConditionExpression).toBeUndefined();
 		expect(command.input.ExpressionAttributeValues).toEqual({
@@ -219,9 +220,23 @@ describe('watchlist/db', () => {
 
 		const command = client.send.mock.calls[0][0];
 		expect(command.input.UpdateExpression).toBe(
-			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt, #watchedAt = :watchedAt REMOVE #lastAddedAt'
+			'SET #title = :title, #year = :year, #posterPath = :posterPath, #addedAt = :addedAt, #watchedAt = :watchedAt REMOVE #lastAddedAt, #watchedOnly'
 		);
 		expect(command.input.ExpressionAttributeValues[':watchedAt']).toBe('2026-02-01T00:00:00.000Z');
+	});
+
+	it('putWatchlistEntry SETs watchedOnly when the entry has it, and REMOVEs it when not', async () => {
+		const client = fakeClient();
+		client.send.mockResolvedValue({});
+		const watched = { ...entry, watchedAt: '2026-02-01T00:00:00.000Z' };
+
+		await putWatchlistEntry('user-1', { ...watched, watchedOnly: true }, client);
+		await putWatchlistEntry('user-1', watched, client);
+
+		const [withFlag, withoutFlag] = client.send.mock.calls.map(call => call[0]);
+		expect(withFlag.input.UpdateExpression).toContain('#watchedOnly = :watchedOnly');
+		expect(withFlag.input.ExpressionAttributeValues[':watchedOnly']).toBe(true);
+		expect(withoutFlag.input.UpdateExpression).toMatch(/REMOVE .*#watchedOnly/);
 	});
 
 	it('putWatchlistEntry SETs an attribute this app does not model, alongside the known ones', async () => {
@@ -317,7 +332,7 @@ describe('watchlist/db', () => {
 		const command = client.send.mock.calls[0][0];
 		expect(command.input.ConditionExpression).toBe(
 			'#addedAt = :expected_addedAt AND #watchedAt = :expected_watchedAt'
-			+ ' AND attribute_not_exists(#lastAddedAt) AND attribute_not_exists(#removedAt)'
+			+ ' AND attribute_not_exists(#lastAddedAt) AND attribute_not_exists(#watchedOnly) AND attribute_not_exists(#removedAt)'
 		);
 		expect(command.input.ExpressionAttributeValues[':expected_addedAt']).toBe('2026-01-01T00:00:00.000Z');
 		expect(command.input.ExpressionAttributeValues[':expected_watchedAt']).toBe('2026-01-05T00:00:00.000Z');

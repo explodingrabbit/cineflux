@@ -1,32 +1,13 @@
-.controls {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
-	margin-bottom: 0.75rem;
-}
-
 /* Mirrors the default (unpicked) button state — this dialog just links
    straight to the richer filtering UI on the landing page instead of
    hosting one of its own. */
 .whatToWatch {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	height: 2.75rem;
-	padding: 0 1.125rem 0 0.875rem;
-	border-radius: var(--radius-full);
-	border: 1px solid var(--color-ink-700);
-	background: var(--color-control-bg);
-	color: var(--color-ink-100);
-	font-size: 0.9375rem;
-	font-weight: 500;
-	transition: background 0.15s ease, border-color 0.15s ease;
+	margin-right: 0.5rem;
+	white-space: nowrap;
 }
 
-.whatToWatch:hover {
-	border-color: var(--color-control-border-hover);
-	background: var(--color-control-bg-hover);
+.chips {
+	margin-bottom: 0.75rem;
 }
 
 /* Bleeds edge-to-edge to cancel the dialog panel's own 1rem padding, same

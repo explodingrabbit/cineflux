@@ -3,7 +3,7 @@
 import type { GenreFilter } from '@/lib/watchlist';
 import { useRevealList } from '@/lib/hooks/useRevealList';
 import FilterSection from './FilterSection';
-import GenreChip from './GenreChip';
+import FilterChip from './FilterChip';
 import RevealMoreButton from './RevealMoreButton';
 import styles from './GenreFilterPanel.module.css';
 
@@ -34,12 +34,12 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 		<FilterSection title="Genre">
 			<div className={styles.grid}>
 				{visible.map(genre => (
-					<GenreChip
+					<FilterChip
 						key={genre.name}
-						name={genre.name}
+						label={genre.name}
 						count={genre.count}
 						selected={selected.includes(genre.name)}
-						onToggle={() => toggle(genre.name)}
+						onClick={() => toggle(genre.name)}
 					/>
 				))}
 				<RevealMoreButton hiddenCount={hiddenCount} onClick={reveal} />

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
-import type { WatchStatus } from '@/lib/watchlist';
+import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
 import WatchStatusBadge from './WatchStatusBadge';
 import styles from './FilmPoster.module.css';
 
@@ -12,7 +12,7 @@ type FilmPosterProps = {
 	posterSize: 92 | 154 | 342 | 500;
 	status?: WatchStatus;
 	// Darkens the poster the way a watched film reads everywhere — implied by
-	// status 'watched', so only needed by a caller showing watched state some
+	// a watched status, so only needed by a caller showing watched state some
 	// other way (e.g. hover controls instead of the status badge).
 	dimmed?: boolean;
 	className?: string;
@@ -74,7 +74,7 @@ export default function FilmPoster({
 				fetchPriority={fetchPriority}
 				className={styles.image}
 			/>
-			{(dimmed || status === 'watched') && <span className={styles.scrim} aria-hidden="true" />}
+			{(dimmed || isWatchedStatus(status)) && <span className={styles.scrim} aria-hidden="true" />}
 			{status && <WatchStatusBadge status={status} />}
 			{overlay}
 		</span>

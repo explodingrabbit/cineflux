@@ -17,9 +17,12 @@ import {
 	setFilmTone,
 	setFilmGenres,
 	setFilmProviders,
+	statusAfterBookmark,
+	statusAfterEye,
+	watchStatusOf,
 	matchesSearchQuery,
 	compareByQueueSort,
-	formatRelativeAddedAt,
+	formatRelativeDate,
 	__resetWatchlistForTests,
 	type WatchlistEntry,
 	type FilmTone,
@@ -312,6 +315,57 @@ describe('watchlist', () => {
 		expect(markUnwatched(404)).toBeNull();
 	});
 
+	it('markWatched sets watchedOnly only when asked, and clears it otherwise', () => {
+		addToWatchlist(entry(1));
+
+		expect(markWatched(1, true)?.watchedOnly).toBe(true);
+		expect(getWatchlist()[0].watchedOnly).toBe(true);
+
+		expect('watchedOnly' in markWatched(1)!).toBe(false);
+	});
+
+	it('markUnwatched clears watchedOnly along with watchedAt', () => {
+		addToWatchlist(entry(1));
+		markWatched(1, true);
+
+		const updated = markUnwatched(1);
+
+		expect(updated).toEqual(entry(1));
+		expect(getWatchlist()[0]).toEqual(entry(1));
+	});
+
+	it('watchStatusOf tells a queued-then-watched film from one saved straight as watched', () => {
+		expect(watchStatusOf(entry(1))).toBe('toWatch');
+		expect(watchStatusOf(entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' }))).toBe('watched');
+		expect(watchStatusOf(entry(1, { watchedAt: '2026-01-02T00:00:00.000Z', watchedOnly: true }))).toBe('watchedOnly');
+	});
+
+	it('the eye saves, watches or un-watches, and un-watching a never-queued film leaves the list', () => {
+		expect(statusAfterEye(undefined)).toBe('watchedOnly');
+		expect(statusAfterEye('toWatch')).toBe('watched');
+		expect(statusAfterEye('watched')).toBe('toWatch');
+		expect(statusAfterEye('watchedOnly')).toBeUndefined();
+	});
+
+	it('the bookmark removes a queued film and queues anything else', () => {
+		expect(statusAfterBookmark('toWatch')).toBeUndefined();
+		expect(statusAfterBookmark(undefined)).toBe('toWatch');
+		expect(statusAfterBookmark('watched')).toBe('toWatch');
+		expect(statusAfterBookmark('watchedOnly')).toBe('toWatch');
+	});
+
+	it('re-adding a removed watched-only film starts it as an ordinary queued film', () => {
+		addToWatchlist(entry(1));
+		markWatched(1, true);
+		removeFromWatchlist(1);
+
+		addToWatchlist(entry(1, { addedAt: '2026-03-01T00:00:00.000Z' }));
+
+		const [record] = getWatchlistRecords();
+		expect(record.watchedAt).toBeUndefined();
+		expect(record.watchedOnly).toBeUndefined();
+	});
+
 	it('markUnwatched preserves fields other than watchedAt, e.g. tone', () => {
 		const tone: WatchlistEntry['tone'] = {
 			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, logic: 0, confidence: 'high',
@@ -515,27 +569,27 @@ describe('search & sort', () => {
 		});
 	});
 
-	describe('formatRelativeAddedAt', () => {
+	describe('formatRelativeDate', () => {
 		const now = new Date('2026-01-10T00:00:00.000Z');
 
 		it('is "Today" for the same day', () => {
-			expect(formatRelativeAddedAt('2026-01-10T00:00:00.000Z', now)).toBe('Today');
+			expect(formatRelativeDate('2026-01-10T00:00:00.000Z', now)).toBe('Today');
 		});
 
 		it('is "Yesterday" for exactly one day ago', () => {
-			expect(formatRelativeAddedAt('2026-01-09T00:00:00.000Z', now)).toBe('Yesterday');
+			expect(formatRelativeDate('2026-01-09T00:00:00.000Z', now)).toBe('Yesterday');
 		});
 
 		it('is "Nd ago" under a week', () => {
-			expect(formatRelativeAddedAt('2026-01-07T00:00:00.000Z', now)).toBe('3d ago');
+			expect(formatRelativeDate('2026-01-07T00:00:00.000Z', now)).toBe('3d ago');
 		});
 
 		it('is "Nwk ago" under two months', () => {
-			expect(formatRelativeAddedAt('2025-12-13T00:00:00.000Z', now)).toBe('4wk ago');
+			expect(formatRelativeDate('2025-12-13T00:00:00.000Z', now)).toBe('4wk ago');
 		});
 
 		it('is "Nmo ago" at two months or more', () => {
-			expect(formatRelativeAddedAt('2025-09-10T00:00:00.000Z', now)).toBe('4mo ago');
+			expect(formatRelativeDate('2025-09-10T00:00:00.000Z', now)).toBe('4mo ago');
 		});
 	});
 });

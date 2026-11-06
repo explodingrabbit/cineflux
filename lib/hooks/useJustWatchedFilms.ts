@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import type { WatchlistEntry, WatchStatus } from '@/lib/watchlist';
+import { isWatchedStatus, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 
 export type SetWatchStatus = (filmId: number, next: WatchStatus | undefined, buildEntry: () => WatchlistEntry) => void;
 
 const withStatusChange = (ids: Set<number>, filmId: number, next: WatchStatus | undefined) => {
-	if (next === 'watched') return ids.has(filmId) ? ids : new Set(ids).add(filmId);
+	if (isWatchedStatus(next)) return ids.has(filmId) ? ids : new Set(ids).add(filmId);
 	if (!ids.has(filmId)) return ids;
 	const without = new Set(ids);
 	without.delete(filmId);

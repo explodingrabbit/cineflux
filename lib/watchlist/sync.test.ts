@@ -909,7 +909,47 @@ describe('useSyncedWatchlist', () => {
 			expect(result.current.watchStatus(entry.filmId)).toBe('toWatch');
 		});
 
-		it('adds and marks watched a film not on the watchlist for "watched"', () => {
+		it('saves a film not on the watchlist as watched-only for a watched status', () => {
+			const { result } = renderHook(() => useSyncedWatchlist());
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watchedOnly', () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBe('watchedOnly');
+			expect(getWatchlistRecords()[0].watchedOnly).toBe(true);
+		});
+
+		it('queues a watched-only film for "toWatch", keeping it on the list', () => {
+			const { result } = renderHook(() => useSyncedWatchlist());
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watchedOnly', () => enriched);
+			});
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'toWatch', () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBe('toWatch');
+			expect(getWatchlistRecords()[0].watchedOnly).toBeUndefined();
+			expect(getWatchlistRecords()[0].removedAt).toBeUndefined();
+		});
+
+		it('keeps a watched-only film watched-only when it is marked watched again', () => {
+			const { result } = renderHook(() => useSyncedWatchlist());
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watchedOnly', () => enriched);
+			});
+
+			act(() => {
+				result.current.setWatchStatus(entry.filmId, 'watched', () => enriched);
+			});
+
+			expect(result.current.watchStatus(entry.filmId)).toBe('watchedOnly');
+		});
+
+		it('marks a queued film watched without flagging it watched-only', () => {
+			addToWatchlist(enriched);
 			const { result } = renderHook(() => useSyncedWatchlist());
 
 			act(() => {
@@ -917,6 +957,7 @@ describe('useSyncedWatchlist', () => {
 			});
 
 			expect(result.current.watchStatus(entry.filmId)).toBe('watched');
+			expect(getWatchlistRecords()[0].watchedOnly).toBeUndefined();
 		});
 
 		it('marks a listed film watched and back to unwatched without rebuilding its entry', () => {

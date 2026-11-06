@@ -161,6 +161,37 @@ describe('watchlist/merge', () => {
 		});
 	});
 
+	describe('watchedOnly', () => {
+		const flagged = (addedAt: string, watchedAt: string) => entry(1, addedAt, { watchedAt, watchedOnly: true });
+
+		it('carries the flag across when the only copy has it', () => {
+			expect(mergeEntries([], [flagged('2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z')])[0].watchedOnly).toBe(true);
+		});
+
+		it('keeps the flag when every copy has it', () => {
+			const remote = [flagged('2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z')];
+			const local = [flagged('2026-01-01T00:00:00.000Z', '2026-01-03T00:00:00.000Z')];
+			expect(mergeEntries(remote, local)[0].watchedOnly).toBe(true);
+		});
+
+		it('drops the flag when a copy without it was queued', () => {
+			const remote = [entry(1, '2026-01-01T00:00:00.000Z')];
+			const local = [flagged('2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z')];
+			const merged = mergeEntries(remote, local)[0];
+			expect(merged.watchedAt).toBe('2026-01-02T00:00:00.000Z');
+			expect(merged.watchedOnly).toBeUndefined();
+		});
+
+		it('never sets the flag on an unwatched film', () => {
+			expect(mergeEntries([], [entry(1, '2026-01-01T00:00:00.000Z', { watchedOnly: true })])[0].watchedOnly).toBeUndefined();
+		});
+
+		it('is rejected as a non-boolean by isValidEntry', () => {
+			expect(isValidEntry({ filmId: 1, addedAt: '2026-01-01T00:00:00.000Z', watchedOnly: 'yes' })).toBe(false);
+			expect(isValidEntry(flagged('2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z'))).toBe(true);
+		});
+	});
+
 	describe('tone', () => {
 		const tone: FilmTone = {
 			energy: 1,
@@ -328,6 +359,7 @@ describe('watchlist/merge', () => {
 				entry(1, t(1)),
 				entry(1, t(4)),
 				entry(1, t(2), { watchedAt: t(3) }),
+				entry(1, t(2), { watchedAt: t(3), watchedOnly: true }),
 				entry(1, t(1), { removedAt: t(3) }),
 				entry(1, t(5), { removedAt: t(3) }),
 				entry(1, t(5), { removedAt: t(3), watchedAt: t(6) }),
@@ -383,6 +415,21 @@ describe('watchlist/merge', () => {
 
 		it('lets a watch replace an unwatched row', () => {
 			expect(resolveEntryWrite(entry(1, t(1)), entry(1, t(1), { watchedAt: t(2) })).watchedAt).toBe(t(2));
+		});
+
+		it('lets the written record decide the watchedOnly flag', () => {
+			const queuedAgain = resolveEntryWrite(entry(1, t(1), { watchedAt: t(2), watchedOnly: true }), entry(1, t(1)));
+			expect(queuedAgain.watchedAt).toBeUndefined();
+			expect(queuedAgain.watchedOnly).toBeUndefined();
+
+			const savedWatched = resolveEntryWrite(entry(1, t(1)), entry(1, t(1), { watchedAt: t(2), watchedOnly: true }));
+			expect(savedWatched.watchedOnly).toBe(true);
+
+			const watchedFromQueue = resolveEntryWrite(
+				entry(1, t(1), { watchedAt: t(2), watchedOnly: true }),
+				entry(1, t(1), { watchedAt: t(3) })
+			);
+			expect(watchedFromQueue.watchedOnly).toBeUndefined();
 		});
 
 		it('discards a stale write that predates a stored removal, watched state included', () => {

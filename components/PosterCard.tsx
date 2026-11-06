@@ -2,7 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
-import type { WatchStatus } from '@/lib/watchlist';
+import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
 import WatchStatusControls, { type WatchStatusControlsVariant } from './WatchStatusControls';
 import styles from './PosterCard.module.css';
@@ -56,7 +56,7 @@ export default function PosterCard({
 				width={200}
 				height={300}
 				posterSize={342}
-				dimmed={status === 'watched'}
+				dimmed={isWatchedStatus(status)}
 				className={`${styles.poster} ${posterClassName ?? ''}`}
 				sizes={posterSizes}
 				priority={priority}

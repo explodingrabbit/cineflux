@@ -1,16 +1,38 @@
 'use client';
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
+import Link from 'next/link';
 import styles from './TextButton.module.css';
 
-type TextButtonProps = {
+type CommonProps = {
+	icon?: ReactNode;
 	children: ReactNode;
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
+	className?: string;
+};
 
-// An underlined accent-coloured action that sits in a line of text.
-export default function TextButton({ children, type = 'button', ...rest }: TextButtonProps) {
+type TextButtonButtonProps = CommonProps & { href?: undefined } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'>;
+
+type TextButtonLinkProps = CommonProps & Omit<ComponentProps<typeof Link>, 'className' | 'children'>;
+
+type TextButtonProps = TextButtonButtonProps | TextButtonLinkProps;
+
+// An underlined accent-coloured action that sits in a line of text: a link
+// when given an href, a button otherwise.
+export default function TextButton(props: TextButtonProps) {
+	if (props.href !== undefined) {
+		const { icon, children, className, ...rest } = props;
+		return (
+			<Link className={`${styles.button} ${className ?? ''}`} {...rest}>
+				{icon}
+				{children}
+			</Link>
+		);
+	}
+
+	const { icon, children, className, type = 'button', ...rest } = props;
 	return (
-		<button type={type} className={styles.button} {...rest}>
+		<button type={type} className={`${styles.button} ${className ?? ''}`} {...rest}>
+			{icon}
 			{children}
 		</button>
 	);
