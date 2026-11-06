@@ -47,10 +47,10 @@ export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: 
 	}
 };
 
-// No "Added" prefix — the "Recently added" sort already says what this date
-// means, and repeating it on every row costs width a mobile row can't spare.
-export const formatRelativeAddedAt = (addedAt: string, now: Date = new Date()): string => {
-	const days = Math.floor((now.getTime() - new Date(addedAt).getTime()) / 86400000);
+// No "Added"/"Watched" prefix — the selected sort already says what this
+// date means, and repeating it on every row costs width a mobile row can't spare.
+export const formatRelativeDate = (date: string, now: Date = new Date()): string => {
+	const days = Math.floor((now.getTime() - new Date(date).getTime()) / 86400000);
 	if (days <= 0) return 'Today';
 	if (days === 1) return 'Yesterday';
 	if (days < 7) return `${days}d ago`;

@@ -19,7 +19,7 @@ import { useAuth } from '@/lib/cognito/client';
 import {
 	QUEUE_SORT_OPTIONS,
 	compareByQueueSort,
-	formatRelativeAddedAt,
+	formatRelativeDate,
 	formatRuntime,
 	matchesSearchQuery,
 	statusAfterEye,
@@ -144,7 +144,7 @@ export default function WatchlistPanel() {
 					highlightQuery={debouncedSearchQuery}
 					meta={
 						sortMode === 'added'
-							? formatRelativeAddedAt(entry.addedAt)
+							? formatRelativeDate(entry.addedAt)
 							: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
 								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
 								: undefined
