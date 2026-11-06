@@ -101,19 +101,20 @@ describe('WatchlistPanel', () => {
 	});
 
 	it.each([
-		['marking a film watched', 'Mark Alien as watched'],
-		['removing a film', 'Remove Alien from watchlist'],
-	])('keeps keyboard focus in the list after %s', (_label, buttonName) => {
+		['marking a film watched', 'Mark Brazil as watched'],
+		['removing a film', 'Remove Brazil from watchlist'],
+	])('moves keyboard focus to the row that takes its place after %s', (_label, buttonName) => {
 		const { rerender } = render(<WatchlistPanel />);
 		act(() => openWatchlistPanel());
+		expect(rows()[1].textContent).toContain('Brazil');
 
 		const button = screen.getByRole('button', { name: buttonName, hidden: true });
 		button.focus();
 		fireEvent.click(button);
-		mockWatchlist([entry(2, 'Brazil'), entry(3, 'Casablanca')]);
+		mockWatchlist([entry(1, 'Alien'), entry(3, 'Casablanca')]);
 		rerender(<WatchlistPanel />);
 
-		expect(document.activeElement?.closest('li')).not.toBeNull();
+		expect(document.activeElement?.closest('li')).toBe(rows()[1]);
 	});
 
 	it('links to the landing page from the header', () => {

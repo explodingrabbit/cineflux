@@ -58,25 +58,30 @@ export default function WatchlistPanel() {
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
 	// sensible instead. Harmless (a no-op) when focus wasn't actually there.
-	const pendingFocusRestore = useRef(false);
+	// Holds the removed row's index, so focus moves to the row that took its
+	// place: focusing the first row instead would scroll the list to the top.
+	const pendingFocusRestore = useRef<number | null>(null);
 	const queueListRef = useRef<HTMLDivElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 
 	useEffect(() => {
-		if (!pendingFocusRestore.current) return;
-		pendingFocusRestore.current = false;
+		const index = pendingFocusRestore.current;
+		if (index === null) return;
+		pendingFocusRestore.current = null;
 		if (document.activeElement !== document.body) return;
-		const target = queueListRef.current?.querySelector<HTMLElement>('li a, li button') ?? titleRef.current;
+		const rows = queueListRef.current?.querySelectorAll('li');
+		const row = rows?.[Math.min(index, rows.length - 1)];
+		const target = row?.querySelector<HTMLElement>('a, button') ?? titleRef.current;
 		target?.focus();
 	});
 
-	const withFocusRestore = (action: () => void) => {
-		pendingFocusRestore.current = true;
+	const withFocusRestore = (entry: WatchlistEntry, action: () => void) => {
+		pendingFocusRestore.current = queue.indexOf(entry);
 		action();
 	};
 
 	const handleMarkUnwatched = (entry: WatchlistEntry) =>
-		withFocusRestore(() => setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry));
+		withFocusRestore(entry, () => setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry));
 
 	const handleSignIn = () => {
 		// The resulting auth state change is picked up by useSyncedWatchlist's
@@ -157,19 +162,19 @@ export default function WatchlistPanel() {
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
 									label: `Remove ${entry.title} from watchlist`,
-									onClick: () => withFocusRestore(() => removeFromWatchlist(entry.filmId)),
+									onClick: () => withFocusRestore(entry, () => removeFromWatchlist(entry.filmId)),
 								},
 							]
 							: [
 								{
 									icon: <EyeIcon size={14} weight="regular" aria-hidden="true" />,
 									label: `Mark ${entry.title} as watched`,
-									onClick: () => withFocusRestore(() => markWatched(entry.filmId)),
+									onClick: () => withFocusRestore(entry, () => markWatched(entry.filmId)),
 								},
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
 									label: `Remove ${entry.title} from watchlist`,
-									onClick: () => withFocusRestore(() => removeFromWatchlist(entry.filmId)),
+									onClick: () => withFocusRestore(entry, () => removeFromWatchlist(entry.filmId)),
 								},
 							]
 					}
