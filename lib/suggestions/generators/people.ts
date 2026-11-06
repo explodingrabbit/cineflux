@@ -36,8 +36,10 @@ const ROLE_VERBS: Record<PersonRole, string> = {
 
 export const MAX_PEOPLE_PER_ROLE = 2;
 export const MAX_GROUPS = 6;
-export const FILMOGRAPHY_POOL_SIZE = 6;
-export const MAX_FILMS_PER_GROUP = 6;
+// Rating decides which films make the pool and relevance orders it, so
+// ranking by relevance can't surface a poorly-attested film.
+export const FILMOGRAPHY_POOL_SIZE = 20;
+export const MAX_FILMS_PER_GROUP = 12;
 export const MIN_FILMS_PER_GROUP = 2;
 export const SHORT_FILM_MAX_MINUTES = 40;
 
@@ -163,9 +165,29 @@ const toSuggestionFilm = (film: PersonPoolFilm): SuggestionFilm => ({
 	backdrop_path: film.backdrop_path,
 });
 
-// The films a group shows, drawn from one person's pool.
-export function pickGroupFilms(pool: PersonPoolFilm[]): SuggestionFilm[] {
-	return pool.slice(0, MAX_FILMS_PER_GROUP).map(toSuggestionFilm);
+// Jaccard similarity of two genre sets, 0 when either is empty.
+const genreOverlap = (filmGenreIds: number[], seedGenreIds: number[]): number => {
+	const seed = new Set(seedGenreIds);
+	const film = new Set(filmGenreIds);
+	if (seed.size === 0 || film.size === 0) return 0;
+	const shared = [...film].filter(id => seed.has(id)).length;
+	return shared / (seed.size + film.size - shared);
+};
+
+// Most relevant first, where relevance is genre overlap with the viewed
+// film. The sort is stable, so films with equal overlap keep the pool's
+// rating order — which is also the whole order when the viewed film has no
+// genres.
+export function rankByRelevance(pool: PersonPoolFilm[], seedGenreIds: number[]): PersonPoolFilm[] {
+	return pool
+		.map(film => ({ film, overlap: genreOverlap(film.genre_ids, seedGenreIds) }))
+		.sort((a, b) => b.overlap - a.overlap)
+		.map(({ film }) => film);
+}
+
+// The films a group shows: the most relevant ones from one person's pool.
+export function pickGroupFilms(pool: PersonPoolFilm[], seedGenreIds: number[]): SuggestionFilm[] {
+	return rankByRelevance(pool, seedGenreIds).slice(0, MAX_FILMS_PER_GROUP).map(toSuggestionFilm);
 }
 
 const joinVerbsWithAnd = (verbs: string[]): string => {
@@ -175,7 +197,7 @@ const joinVerbsWithAnd = (verbs: string[]): string => {
 
 export function buildPeopleExplanation(name: string, movieTitle: string, roles: PersonRole[]): string {
 	const verbs = ROLE_PRIORITY.filter(role => roles.includes(role)).map(role => ROLE_VERBS[role]);
-	return `${name} ${joinVerbsWithAnd(verbs)} ${movieTitle}. More of their work, highest-rated first.`;
+	return `${name} ${joinVerbsWithAnd(verbs)} ${movieTitle}. More of their work, most relevant first.`;
 }
 
 const RUNTIME_CHECK_CONCURRENCY = 8;
@@ -246,6 +268,7 @@ export async function generatePeopleGroups(
 	const callCounter = { count: 0 };
 
 	const keyPeople = pickKeyPeople(credits.crew);
+	const seedGenreIds = movie.genres.map(genre => genre.id);
 
 	// Promise.allSettled, not Promise.all — one person's TMDB failure must
 	// drop only their own group, not the whole tab.
@@ -264,7 +287,7 @@ export async function generatePeopleGroups(
 			return;
 		}
 
-		const films = pickGroupFilms(result.value);
+		const films = pickGroupFilms(result.value, seedGenreIds);
 		// A debut director (etc.) simply doesn't get a group, rather than
 		// one with one or zero films in it.
 		if (films.length < MIN_FILMS_PER_GROUP) return;
