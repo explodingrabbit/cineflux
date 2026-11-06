@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { getCachedFilmTone, putCachedFilmTone, getCachedPersonFilmography, putCachedPersonFilmography } from './dynamodb';
 import type { FilmTone } from '@/lib/tone';
-import type { SuggestionFilm } from '@/lib/suggestions/types';
+import { PERSON_FILMOGRAPHY_CACHE_VERSION, type PersonPoolFilm } from '@/lib/suggestions/types';
 
 // vi.hoisted, not `vi.mocked(ddb.send)` after the fact — the real
 // DynamoDBDocumentClient['send'] type is overloaded, and mocking it that way
@@ -78,12 +78,12 @@ describe('putCachedFilmTone', () => {
 	});
 });
 
-const films: SuggestionFilm[] = [{ title: 'Film', release_year: '2020', reason: 'Directed', id: 1, poster_path: '/p.jpg' }];
+const films: PersonPoolFilm[] = [{ title: 'Film', release_year: '2020', reason: 'Directed', id: 1, poster_path: '/p.jpg', genre_ids: [18] }];
 
 describe('getCachedPersonFilmography', () => {
 	it('returns the cached films on a fresh, matching-version hit', async () => {
 		mockedSend.mockResolvedValue({
-			Item: { personId: '123', rolesKey: 'director', promptVersion: 1, fetchedAt: new Date().toISOString(), films },
+			Item: { personId: '123', rolesKey: 'director', promptVersion: PERSON_FILMOGRAPHY_CACHE_VERSION, fetchedAt: new Date().toISOString(), films },
 		});
 
 		const result = await getCachedPersonFilmography(123, 'director');
@@ -96,7 +96,7 @@ describe('getCachedPersonFilmography', () => {
 
 	it('is a hit even when the cached result is an empty array', async () => {
 		mockedSend.mockResolvedValue({
-			Item: { personId: '123', rolesKey: 'director', promptVersion: 1, fetchedAt: new Date().toISOString(), films: [] },
+			Item: { personId: '123', rolesKey: 'director', promptVersion: PERSON_FILMOGRAPHY_CACHE_VERSION, fetchedAt: new Date().toISOString(), films: [] },
 		});
 		expect(await getCachedPersonFilmography(123, 'director')).toEqual([]);
 	});
@@ -116,7 +116,7 @@ describe('getCachedPersonFilmography', () => {
 	it('returns null (a miss) once fetchedAt is older than 30 days', async () => {
 		const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
 		mockedSend.mockResolvedValue({
-			Item: { personId: '123', rolesKey: 'director', promptVersion: 1, fetchedAt: thirtyOneDaysAgo, films },
+			Item: { personId: '123', rolesKey: 'director', promptVersion: PERSON_FILMOGRAPHY_CACHE_VERSION, fetchedAt: thirtyOneDaysAgo, films },
 		});
 		expect(await getCachedPersonFilmography(123, 'director')).toBeNull();
 	});
@@ -124,7 +124,7 @@ describe('getCachedPersonFilmography', () => {
 	it('returns a hit just inside the 30-day window', async () => {
 		const twentyNineDaysAgo = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000).toISOString();
 		mockedSend.mockResolvedValue({
-			Item: { personId: '123', rolesKey: 'director', promptVersion: 1, fetchedAt: twentyNineDaysAgo, films },
+			Item: { personId: '123', rolesKey: 'director', promptVersion: PERSON_FILMOGRAPHY_CACHE_VERSION, fetchedAt: twentyNineDaysAgo, films },
 		});
 		expect(await getCachedPersonFilmography(123, 'director')).toEqual(films);
 	});
@@ -146,7 +146,7 @@ describe('putCachedPersonFilmography', () => {
 		const item = (command as PutCommand).input.Item as Record<string, unknown>;
 		expect(item.personId).toBe('123');
 		expect(item.rolesKey).toBe('director+writer');
-		expect(item.promptVersion).toBe(1);
+		expect(item.promptVersion).toBe(PERSON_FILMOGRAPHY_CACHE_VERSION);
 		expect(item.films).toEqual(films);
 		expect(typeof item.fetchedAt).toBe('string');
 	});

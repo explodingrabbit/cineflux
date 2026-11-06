@@ -1,8 +1,8 @@
 import 'server-only';
-import { getFilmData, getFilmDetails, type CrewMember } from '@/lib/tmdb/film';
+import { getFilmData, getFilmDetails, type CrewMember, type FilmDetails } from '@/lib/tmdb/film';
 import { getPersonMovieCredits, type PersonMovieCredit } from '@/lib/tmdb/person';
 import { getCachedPersonFilmography, putCachedPersonFilmography } from '@/lib/cache/dynamodb';
-import type { PersonRole, SuggestionFilm, SuggestionGroup } from '../types';
+import type { PersonPoolFilm, PersonRole, SuggestionFilm, SuggestionGroup } from '../types';
 import { isEligibleTmdbFilm, weightedRating } from '../tmdb-ranking';
 
 // Writer leaves out Story/Novel credits, which TMDB records inconsistently.
@@ -36,10 +36,12 @@ const ROLE_VERBS: Record<PersonRole, string> = {
 
 export const MAX_PEOPLE_PER_ROLE = 2;
 export const MAX_GROUPS = 6;
-export const MAX_FILMS_PER_GROUP = 6;
+// Rating decides which films make the pool and relevance orders it, so
+// ranking by relevance can't surface a poorly-attested film.
+export const FILMOGRAPHY_POOL_SIZE = 20;
+export const MAX_FILMS_PER_GROUP = 12;
 export const MIN_FILMS_PER_GROUP = 2;
 export const SHORT_FILM_MAX_MINUTES = 40;
-
 
 export type KeyPerson = { personId: number; name: string; roles: PersonRole[] };
 
@@ -106,16 +108,18 @@ const jobsForRoles = (roles: PersonRole[]): Set<string> => {
 const rolesMatchedByJob = (job: string, roles: PersonRole[]): PersonRole[] =>
 	ROLE_PRIORITY.filter(role => roles.includes(role) && ROLE_JOBS[role].includes(job));
 
-// Curates a person's own movie_credits.crew into the films their group will
-// show, ranked by weighted rating. Pure — no TMDB/network calls — so it's
-// unit-testable without mocks. The final runtime filter (dropping short
-// films) is deliberately NOT done here: it needs a per-film TMDB lookup,
-// which is the caller's (I/O) job.
+// Curates a person's own movie_credits.crew into their best-rated films,
+// in weighted-rating order. The pool doesn't depend on which film is being
+// viewed (beyond leaving that film out of it), so it can be cached per
+// person. Pure — no TMDB/network calls — so it's unit-testable without
+// mocks. The final runtime filter (dropping short films) is deliberately
+// NOT done here: it needs a per-film TMDB lookup, which is the caller's
+// (I/O) job.
 export function curateFilmography(
 	crew: PersonMovieCredit[],
 	roles: PersonRole[],
 	{ seedFilmId, today = new Date() }: CurateFilmographyOptions
-): SuggestionFilm[] {
+): PersonPoolFilm[] {
 	const matchedJobs = jobsForRoles(roles);
 
 	// Collapse by film id first — a person with two matching credits on one
@@ -141,24 +145,71 @@ export function curateFilmography(
 		weightedRating(b.credit.vote_average, b.credit.vote_count) - weightedRating(a.credit.vote_average, a.credit.vote_count)
 	));
 
-	return eligible.slice(0, MAX_FILMS_PER_GROUP).map(({ credit, matchedRoles }) => ({
+	return eligible.slice(0, FILMOGRAPHY_POOL_SIZE).map(({ credit, matchedRoles }) => ({
 		title: credit.title!,
 		release_year: credit.release_date!.slice(0, 4),
 		reason: ROLE_PRIORITY.filter(role => matchedRoles.has(role)).map(role => ROLE_CREDIT_LABELS[role]).join(' · '),
 		id: credit.id,
 		poster_path: credit.poster_path ?? null,
 		backdrop_path: credit.backdrop_path ?? null,
+		genre_ids: credit.genre_ids ?? [],
 	}));
 }
 
-const joinVerbsWithAnd = (verbs: string[]): string => {
-	if (verbs.length <= 1) return verbs[0] ?? '';
-	return `${verbs.slice(0, -1).join(', ')} and ${verbs[verbs.length - 1]}`;
+const toSuggestionFilm = (film: PersonPoolFilm): SuggestionFilm => ({
+	title: film.title,
+	release_year: film.release_year,
+	reason: film.reason,
+	id: film.id,
+	poster_path: film.poster_path,
+	backdrop_path: film.backdrop_path,
+});
+
+// Jaccard similarity of two genre sets, 0 when either is empty.
+const genreOverlap = (filmGenreIds: number[], seedGenreIds: number[]): number => {
+	const seed = new Set(seedGenreIds);
+	const film = new Set(filmGenreIds);
+	if (seed.size === 0 || film.size === 0) return 0;
+	const shared = [...film].filter(id => seed.has(id)).length;
+	return shared / (seed.size + film.size - shared);
 };
+
+// Most relevant first, where relevance is genre overlap with the viewed
+// film. The sort is stable, so films with equal overlap keep the pool's
+// rating order — which is also the whole order when the viewed film has no
+// genres.
+export function rankByRelevance(pool: PersonPoolFilm[], seedGenreIds: number[]): PersonPoolFilm[] {
+	return pool
+		.map(film => ({ film, overlap: genreOverlap(film.genre_ids, seedGenreIds) }))
+		.sort((a, b) => b.overlap - a.overlap)
+		.map(({ film }) => film);
+}
+
+const joinWithAnd = (items: string[]): string => {
+	if (items.length <= 1) return items[0] ?? '';
+	return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+};
+
+type RelevanceSeed = Pick<FilmDetails, 'title' | 'genres'>;
+
+// A pooled film's stored reason is only its credit line, since the pool
+// can't depend on the viewed film. The genres it shares with that film are
+// added here, in the viewed film's own genre order.
+const buildFilmReason = (film: PersonPoolFilm, seed: RelevanceSeed): string => {
+	const shared = seed.genres.filter(genre => film.genre_ids.includes(genre.id)).map(genre => genre.name);
+	return shared.length === 0 ? film.reason : `${film.reason} · Shares ${joinWithAnd(shared)} with ${seed.title}`;
+};
+
+// The films a group shows: the most relevant ones from one person's pool.
+export function pickGroupFilms(pool: PersonPoolFilm[], seed: RelevanceSeed): SuggestionFilm[] {
+	return rankByRelevance(pool, seed.genres.map(genre => genre.id))
+		.slice(0, MAX_FILMS_PER_GROUP)
+		.map(film => ({ ...toSuggestionFilm(film), reason: buildFilmReason(film, seed) }));
+}
 
 export function buildPeopleExplanation(name: string, movieTitle: string, roles: PersonRole[]): string {
 	const verbs = ROLE_PRIORITY.filter(role => roles.includes(role)).map(role => ROLE_VERBS[role]);
-	return `${name} ${joinVerbsWithAnd(verbs)} ${movieTitle}. More of their work, highest-rated first.`;
+	return `${name} ${joinWithAnd(verbs)} ${movieTitle}. More of their work, most relevant first.`;
 }
 
 const RUNTIME_CHECK_CONCURRENCY = 8;
@@ -181,7 +232,7 @@ async function mapWithConcurrencyLimit<T, R>(items: T[], concurrency: number, fn
 // kept, not dropped — and a dropped short is never backfilled with another
 // film, so a group occasionally showing fewer than MAX_FILMS_PER_GROUP is
 // expected, not a bug.
-export async function filterOutShortFilms(films: SuggestionFilm[], callCounter: { count: number } = { count: 0 }): Promise<SuggestionFilm[]> {
+export async function filterOutShortFilms<T extends SuggestionFilm>(films: T[], callCounter: { count: number } = { count: 0 }): Promise<T[]> {
 	const withRuntime = await mapWithConcurrencyLimit(films, RUNTIME_CHECK_CONCURRENCY, async film => {
 		let runtime: number | undefined;
 		try {
@@ -198,10 +249,10 @@ export async function filterOutShortFilms(films: SuggestionFilm[], callCounter: 
 		.map(({ film }) => film);
 }
 
-// One person's curated, runtime-filtered films — cached by person + role
+// One person's curated, runtime-filtered pool — cached by person + role
 // set so a cache hit costs a single DynamoDB read and zero TMDB calls, even
 // across different films sharing this person.
-async function fetchPersonFilms(person: KeyPerson, seedFilmId: number, callCounter: { count: number }): Promise<SuggestionFilm[]> {
+async function fetchPersonFilms(person: KeyPerson, seedFilmId: number, callCounter: { count: number }): Promise<PersonPoolFilm[]> {
 	// Priority order already, since KeyPerson.roles is built that way —
 	// same role set always produces the same key (e.g. "director+writer").
 	const rolesKey = person.roles.join('+');
@@ -247,7 +298,7 @@ export async function generatePeopleGroups(
 			return;
 		}
 
-		const films = result.value;
+		const films = pickGroupFilms(result.value, movie);
 		// A debut director (etc.) simply doesn't get a group, rather than
 		// one with one or zero films in it.
 		if (films.length < MIN_FILMS_PER_GROUP) return;

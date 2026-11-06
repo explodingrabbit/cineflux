@@ -22,6 +22,10 @@ import {
 	curateFilmography,
 	filterOutShortFilms,
 	generatePeopleGroups,
+	pickGroupFilms,
+	rankByRelevance,
+	FILMOGRAPHY_POOL_SIZE,
+	MAX_FILMS_PER_GROUP,
 	SHORT_FILM_MAX_MINUTES,
 } from './people';
 
@@ -165,10 +169,11 @@ describe('curateFilmography', () => {
 		expect(result.map(f => f.title)).toEqual(['Well Attested', 'Few Votes']);
 	});
 
-	it('caps at 6 films', () => {
-		const credits = Array.from({ length: 8 }, (_, i) => personCredit({ id: i + 1, title: `Film ${i + 1}`, vote_count: 1000 - i }));
+	it('caps the pool at FILMOGRAPHY_POOL_SIZE films, keeping the best-rated', () => {
+		const credits = Array.from({ length: FILMOGRAPHY_POOL_SIZE + 2 }, (_, i) => personCredit({ id: i + 1, title: `Film ${i + 1}`, vote_count: 1000 - i }));
 		const result = curateFilmography(credits, ['director'], { seedFilmId: 0, today: TODAY });
-		expect(result).toHaveLength(6);
+		expect(result).toHaveLength(FILMOGRAPHY_POOL_SIZE);
+		expect(result.map(f => f.id)).not.toContain(FILMOGRAPHY_POOL_SIZE + 2);
 	});
 
 	it('collapses a dual-role film into one entry with a joined credit line', () => {
@@ -181,9 +186,9 @@ describe('curateFilmography', () => {
 		expect(result[0].reason).toBe('Directed · Written');
 	});
 
-	it('returns the expected SuggestionFilm shape', () => {
+	it('returns the expected pool film shape, including genre ids', () => {
 		const result = curateFilmography(
-			[personCredit({ id: 7, title: 'Some Film', release_date: '2019-05-01', poster_path: '/p.jpg', backdrop_path: '/b.jpg' })],
+			[personCredit({ id: 7, title: 'Some Film', release_date: '2019-05-01', poster_path: '/p.jpg', backdrop_path: '/b.jpg', genre_ids: [18, 80] })],
 			['director'],
 			{ seedFilmId: 0, today: TODAY }
 		);
@@ -194,7 +199,17 @@ describe('curateFilmography', () => {
 			id: 7,
 			poster_path: '/p.jpg',
 			backdrop_path: '/b.jpg',
+			genre_ids: [18, 80],
 		}]);
+	});
+
+	it('defaults missing genre ids to an empty list', () => {
+		const result = curateFilmography(
+			[personCredit({ id: 7, genre_ids: undefined })],
+			['director'],
+			{ seedFilmId: 0, today: TODAY }
+		);
+		expect(result[0].genre_ids).toEqual([]);
 	});
 });
 
@@ -205,6 +220,102 @@ const suggestionFilm = (id: number) => ({
 	id,
 	poster_path: '/p.jpg',
 	backdrop_path: null,
+	genre_ids: [18],
+});
+
+const poolFilm = (id: number, genreIds: number[]) => ({ ...suggestionFilm(id), genre_ids: genreIds });
+
+describe('rankByRelevance', () => {
+	it('puts the film with the most genre overlap first', () => {
+		const pool = [poolFilm(1, [35]), poolFilm(2, [18, 80]), poolFilm(3, [18])];
+		expect(rankByRelevance(pool, [18, 80]).map(f => f.id)).toEqual([2, 3, 1]);
+	});
+
+	it('scores an exact genre match above one with extra genres', () => {
+		const pool = [poolFilm(1, [18, 80, 35]), poolFilm(2, [18, 80])];
+		expect(rankByRelevance(pool, [18, 80]).map(f => f.id)).toEqual([2, 1]);
+	});
+
+	it('keeps the pool\'s rating order between films with equal overlap', () => {
+		const pool = [poolFilm(1, [18]), poolFilm(2, [18]), poolFilm(3, [35])];
+		expect(rankByRelevance(pool, [18]).map(f => f.id)).toEqual([1, 2, 3]);
+	});
+
+	it('leaves the rating order untouched when the viewed film has no genres', () => {
+		const pool = [poolFilm(1, [35]), poolFilm(2, [18]), poolFilm(3, [])];
+		expect(rankByRelevance(pool, []).map(f => f.id)).toEqual([1, 2, 3]);
+	});
+
+	it('does not mutate the pool it is given', () => {
+		const pool = [poolFilm(1, [35]), poolFilm(2, [18])];
+		rankByRelevance(pool, [18]);
+		expect(pool.map(f => f.id)).toEqual([1, 2]);
+	});
+});
+
+const DRAMA = { id: 18, name: 'Drama' };
+const CRIME = { id: 80, name: 'Crime' };
+const COMEDY = { id: 35, name: 'Comedy' };
+const seedWith = (...genres: Array<{ id: number; name: string }>) => ({ title: 'Seed Film', genres });
+
+describe('pickGroupFilms', () => {
+	it('caps at MAX_FILMS_PER_GROUP', () => {
+		const pool = Array.from({ length: MAX_FILMS_PER_GROUP + 3 }, (_, i) => poolFilm(i + 1, [18]));
+		expect(pickGroupFilms(pool, seedWith(DRAMA))).toHaveLength(MAX_FILMS_PER_GROUP);
+	});
+
+	it('lets relevance decide which films make the cut, not just their order', () => {
+		const lessRelevant = Array.from({ length: MAX_FILMS_PER_GROUP }, (_, i) => poolFilm(i + 1, [35]));
+		const mostRelevant = [poolFilm(101, [18]), poolFilm(102, [18])];
+		const picked = pickGroupFilms([...lessRelevant, ...mostRelevant], seedWith(DRAMA));
+		expect(picked.slice(0, 2).map(f => f.id)).toEqual([101, 102]);
+		expect(picked).toHaveLength(MAX_FILMS_PER_GROUP);
+	});
+
+	it('strips genre ids so they never reach a group', () => {
+		const [film] = pickGroupFilms([suggestionFilm(1)], seedWith(DRAMA));
+		expect(film).not.toHaveProperty('genre_ids');
+		expect(film).toMatchObject({ id: 1, title: 'Film 1' });
+	});
+
+	describe('reason', () => {
+		it('adds the one genre a film shares with the viewed film to its credit line', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [18, 35])], seedWith(DRAMA, CRIME));
+			expect(film.reason).toBe('Directed · Shares Drama with Seed Film');
+		});
+
+		it('lists several shared genres in the viewed film\'s genre order', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [80, 18])], seedWith(DRAMA, CRIME));
+			expect(film.reason).toBe('Directed · Shares Drama and Crime with Seed Film');
+		});
+
+		it('joins three shared genres with commas and a final "and"', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [18, 80, 35])], seedWith(DRAMA, CRIME, COMEDY));
+			expect(film.reason).toBe('Directed · Shares Drama, Crime and Comedy with Seed Film');
+		});
+
+		it('keeps the credit line as it was stored, ahead of the genres', () => {
+			const pooled = { ...poolFilm(1, [18]), reason: 'Directed · Written' };
+			const [film] = pickGroupFilms([pooled], seedWith(DRAMA));
+			expect(film.reason).toBe('Directed · Written · Shares Drama with Seed Film');
+		});
+
+		it('is just the credit line when no genre is shared', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [35])], seedWith(DRAMA));
+			expect(film.reason).toBe('Directed');
+		});
+
+		it('is just the credit line when the viewed film has no genres', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [18])], seedWith());
+			expect(film.reason).toBe('Directed');
+		});
+
+		it('does not alter the pooled film it was built from', () => {
+			const pooled = poolFilm(1, [18]);
+			pickGroupFilms([pooled], seedWith(DRAMA));
+			expect(pooled.reason).toBe('Directed');
+		});
+	});
 });
 
 const filmDetails = (overrides: Partial<FilmDetails> = {}): FilmDetails => ({
@@ -311,6 +422,40 @@ describe('generatePeopleGroups', () => {
 		const groups = await generatePeopleGroups(movie, { cast: [], crew });
 
 		expect(groups.map(g => g.title)).toEqual(['The Director', 'The Writer', 'The Composer']);
+	});
+
+	it('orders each group by relevance to the viewed film', async () => {
+		const crime = filmDetails({ id: 999, title: 'Seed Film', genres: [{ id: 80, name: 'Crime' }] });
+		const crew = [crewMember({ id: 1, name: 'Director A', job: 'Director' })];
+		mockedGetPersonMovieCredits.mockResolvedValue({
+			crew: [
+				personCredit({ id: 10, genre_ids: [35] }),
+				personCredit({ id: 11, genre_ids: [80] }),
+			],
+		});
+		mockedGetFilmDetails.mockResolvedValue(filmDetails({ runtime: 100 }));
+
+		const groups = await generatePeopleGroups(crime, { cast: [], crew });
+
+		expect(groups[0].films.map(f => f.id)).toEqual([11, 10]);
+		expect(groups[0].films.map(f => f.reason)).toEqual([
+			'Directed · Shares Crime with Seed Film',
+			'Directed',
+		]);
+	});
+
+	it('ranks a cached pool against each viewed film, so two films share one person\'s pool', async () => {
+		const crew = [crewMember({ id: 1, name: 'Shared Cinematographer', job: 'Director of Photography' })];
+		mockedGetCachedPersonFilmography.mockResolvedValue([poolFilm(10, [35]), poolFilm(11, [80])]);
+
+		const crime = filmDetails({ id: 999, title: 'Crime Film', genres: [{ id: 80, name: 'Crime' }] });
+		const comedy = filmDetails({ id: 998, title: 'Comedy Film', genres: [{ id: 35, name: 'Comedy' }] });
+		const [crimeGroup] = await generatePeopleGroups(crime, { cast: [], crew });
+		const [comedyGroup] = await generatePeopleGroups(comedy, { cast: [], crew });
+
+		expect(crimeGroup.films.map(f => f.id)).toEqual([11, 10]);
+		expect(comedyGroup.films.map(f => f.id)).toEqual([10, 11]);
+		expect(mockedGetPersonMovieCredits).not.toHaveBeenCalled();
 	});
 
 	it('reuses a cached filmography without calling TMDB for that person', async () => {
