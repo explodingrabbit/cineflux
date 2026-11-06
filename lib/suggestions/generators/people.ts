@@ -1,5 +1,5 @@
 import 'server-only';
-import { getFilmData, getFilmDetails, type CrewMember } from '@/lib/tmdb/film';
+import { getFilmData, getFilmDetails, type CrewMember, type FilmDetails } from '@/lib/tmdb/film';
 import { getPersonMovieCredits, type PersonMovieCredit } from '@/lib/tmdb/person';
 import { getCachedPersonFilmography, putCachedPersonFilmography } from '@/lib/cache/dynamodb';
 import type { PersonPoolFilm, PersonRole, SuggestionFilm, SuggestionGroup } from '../types';
@@ -185,15 +185,27 @@ export function rankByRelevance(pool: PersonPoolFilm[], seedGenreIds: number[]):
 		.map(({ film }) => film);
 }
 
-// The films a group shows: the most relevant ones from one person's pool.
-export function pickGroupFilms(pool: PersonPoolFilm[], seedGenreIds: number[]): SuggestionFilm[] {
-	return rankByRelevance(pool, seedGenreIds).slice(0, MAX_FILMS_PER_GROUP).map(toSuggestionFilm);
-}
-
 const joinWithAnd = (items: string[]): string => {
 	if (items.length <= 1) return items[0] ?? '';
 	return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 };
+
+type RelevanceSeed = Pick<FilmDetails, 'title' | 'genres'>;
+
+// A pooled film's stored reason is only its credit line, since the pool
+// can't depend on the viewed film. The genres it shares with that film are
+// added here, in the viewed film's own genre order.
+const buildFilmReason = (film: PersonPoolFilm, seed: RelevanceSeed): string => {
+	const shared = seed.genres.filter(genre => film.genre_ids.includes(genre.id)).map(genre => genre.name);
+	return shared.length === 0 ? film.reason : `${film.reason} · Shares ${joinWithAnd(shared)} with ${seed.title}`;
+};
+
+// The films a group shows: the most relevant ones from one person's pool.
+export function pickGroupFilms(pool: PersonPoolFilm[], seed: RelevanceSeed): SuggestionFilm[] {
+	return rankByRelevance(pool, seed.genres.map(genre => genre.id))
+		.slice(0, MAX_FILMS_PER_GROUP)
+		.map(film => ({ ...toSuggestionFilm(film), reason: buildFilmReason(film, seed) }));
+}
 
 export function buildPeopleExplanation(name: string, movieTitle: string, roles: PersonRole[]): string {
 	const verbs = ROLE_PRIORITY.filter(role => roles.includes(role)).map(role => ROLE_VERBS[role]);
@@ -268,7 +280,6 @@ export async function generatePeopleGroups(
 	const callCounter = { count: 0 };
 
 	const keyPeople = pickKeyPeople(credits.crew);
-	const seedGenreIds = movie.genres.map(genre => genre.id);
 
 	// Promise.allSettled, not Promise.all — one person's TMDB failure must
 	// drop only their own group, not the whole tab.
@@ -287,7 +298,7 @@ export async function generatePeopleGroups(
 			return;
 		}
 
-		const films = pickGroupFilms(result.value, seedGenreIds);
+		const films = pickGroupFilms(result.value, movie);
 		// A debut director (etc.) simply doesn't get a group, rather than
 		// one with one or zero films in it.
 		if (films.length < MIN_FILMS_PER_GROUP) return;

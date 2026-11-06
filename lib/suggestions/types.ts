@@ -157,7 +157,7 @@ export const FILM_LINEAGE_CACHE_VERSION = 10;
 // Browser-side cache for the People tab — bump whenever the curation rules,
 // constants, or stored shape change. There is no OpenAI prompt behind this
 // one, so this versions the TMDB-derived curation logic instead.
-export const FILM_PEOPLE_CACHE_VERSION = 2;
+export const FILM_PEOPLE_CACHE_VERSION = 3;
 
 // Server-side (DynamoDB) cache for a single person's filmography pool —
 // keyed by personId + role set, not by film, since the same pool is reused

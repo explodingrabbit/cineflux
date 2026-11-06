@@ -253,24 +253,68 @@ describe('rankByRelevance', () => {
 	});
 });
 
+const DRAMA = { id: 18, name: 'Drama' };
+const CRIME = { id: 80, name: 'Crime' };
+const COMEDY = { id: 35, name: 'Comedy' };
+const seedWith = (...genres: Array<{ id: number; name: string }>) => ({ title: 'Seed Film', genres });
+
 describe('pickGroupFilms', () => {
 	it('caps at MAX_FILMS_PER_GROUP', () => {
 		const pool = Array.from({ length: MAX_FILMS_PER_GROUP + 3 }, (_, i) => poolFilm(i + 1, [18]));
-		expect(pickGroupFilms(pool, [18])).toHaveLength(MAX_FILMS_PER_GROUP);
+		expect(pickGroupFilms(pool, seedWith(DRAMA))).toHaveLength(MAX_FILMS_PER_GROUP);
 	});
 
 	it('lets relevance decide which films make the cut, not just their order', () => {
 		const lessRelevant = Array.from({ length: MAX_FILMS_PER_GROUP }, (_, i) => poolFilm(i + 1, [35]));
 		const mostRelevant = [poolFilm(101, [18]), poolFilm(102, [18])];
-		const picked = pickGroupFilms([...lessRelevant, ...mostRelevant], [18]);
+		const picked = pickGroupFilms([...lessRelevant, ...mostRelevant], seedWith(DRAMA));
 		expect(picked.slice(0, 2).map(f => f.id)).toEqual([101, 102]);
 		expect(picked).toHaveLength(MAX_FILMS_PER_GROUP);
 	});
 
 	it('strips genre ids so they never reach a group', () => {
-		const [film] = pickGroupFilms([suggestionFilm(1)], [18]);
+		const [film] = pickGroupFilms([suggestionFilm(1)], seedWith(DRAMA));
 		expect(film).not.toHaveProperty('genre_ids');
-		expect(film).toMatchObject({ id: 1, title: 'Film 1', reason: 'Directed' });
+		expect(film).toMatchObject({ id: 1, title: 'Film 1' });
+	});
+
+	describe('reason', () => {
+		it('adds the one genre a film shares with the viewed film to its credit line', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [18, 35])], seedWith(DRAMA, CRIME));
+			expect(film.reason).toBe('Directed · Shares Drama with Seed Film');
+		});
+
+		it('lists several shared genres in the viewed film\'s genre order', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [80, 18])], seedWith(DRAMA, CRIME));
+			expect(film.reason).toBe('Directed · Shares Drama and Crime with Seed Film');
+		});
+
+		it('joins three shared genres with commas and a final "and"', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [18, 80, 35])], seedWith(DRAMA, CRIME, COMEDY));
+			expect(film.reason).toBe('Directed · Shares Drama, Crime and Comedy with Seed Film');
+		});
+
+		it('keeps the credit line as it was stored, ahead of the genres', () => {
+			const pooled = { ...poolFilm(1, [18]), reason: 'Directed · Written' };
+			const [film] = pickGroupFilms([pooled], seedWith(DRAMA));
+			expect(film.reason).toBe('Directed · Written · Shares Drama with Seed Film');
+		});
+
+		it('is just the credit line when no genre is shared', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [35])], seedWith(DRAMA));
+			expect(film.reason).toBe('Directed');
+		});
+
+		it('is just the credit line when the viewed film has no genres', () => {
+			const [film] = pickGroupFilms([poolFilm(1, [18])], seedWith());
+			expect(film.reason).toBe('Directed');
+		});
+
+		it('does not alter the pooled film it was built from', () => {
+			const pooled = poolFilm(1, [18]);
+			pickGroupFilms([pooled], seedWith(DRAMA));
+			expect(pooled.reason).toBe('Directed');
+		});
 	});
 });
 
@@ -394,6 +438,10 @@ describe('generatePeopleGroups', () => {
 		const groups = await generatePeopleGroups(crime, { cast: [], crew });
 
 		expect(groups[0].films.map(f => f.id)).toEqual([11, 10]);
+		expect(groups[0].films.map(f => f.reason)).toEqual([
+			'Directed · Shares Crime with Seed Film',
+			'Directed',
+		]);
 	});
 
 	it('ranks a cached pool against each viewed film, so two films share one person\'s pool', async () => {
