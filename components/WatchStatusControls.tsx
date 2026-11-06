@@ -2,7 +2,7 @@
 
 import type { MouseEvent } from 'react';
 import { BookmarkSimpleIcon, EyeIcon } from '@phosphor-icons/react';
-import type { WatchStatus } from '@/lib/watchlist';
+import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
 import WatchStatusBadge from './WatchStatusBadge';
 import styles from './WatchStatusControls.module.css';
 
@@ -39,7 +39,7 @@ const ACTIONS = {
 // film as already watched) and, for 'full', the bookmark.
 export default function WatchStatusControls({ status, variant, title, onChange }: WatchStatusControlsProps) {
 	const isListed = status !== undefined;
-	const isWatched = status === 'watched';
+	const isWatched = isWatchedStatus(status);
 	const badgeStatus = variant === 'full' || isWatched ? status : undefined;
 
 	const handle = (next: WatchStatus | undefined) => (e: MouseEvent) => {

@@ -19,7 +19,7 @@ import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollR
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
-import { flattenWatchProviders, formatRuntime, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
+import { flattenWatchProviders, formatRuntime, isWatchedStatus, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 import { MOOD_AXIS_ICONS } from '@/lib/tone/icons';
 
@@ -155,7 +155,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const currentFilmId = film.id;
 	const status = watchStatus(currentFilmId);
 	const inWatchlist = status !== undefined;
-	const isWatched = status === 'watched';
+	const isWatched = isWatchedStatus(status);
 
 	const buildEntry = (): WatchlistEntry => ({
 		filmId: currentFilmId,

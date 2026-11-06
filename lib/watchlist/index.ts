@@ -113,6 +113,8 @@ export type WatchlistEntry = {
 
 export const watchStatusOf = (entry: WatchlistEntry): WatchStatus => (entry.watchedAt ? 'watched' : 'toWatch');
 
+export const isWatchedStatus = (status: WatchStatus | undefined): boolean => status === 'watched';
+
 // A new entry from a suggested film, which only carries the basics — tone,
 // genres, and runtime are filled in after the add (by the PUT route when
 // signed in, or by a client-side backfill when not), providers by the
