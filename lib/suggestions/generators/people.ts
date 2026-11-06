@@ -190,14 +190,14 @@ export function pickGroupFilms(pool: PersonPoolFilm[], seedGenreIds: number[]): 
 	return rankByRelevance(pool, seedGenreIds).slice(0, MAX_FILMS_PER_GROUP).map(toSuggestionFilm);
 }
 
-const joinVerbsWithAnd = (verbs: string[]): string => {
-	if (verbs.length <= 1) return verbs[0] ?? '';
-	return `${verbs.slice(0, -1).join(', ')} and ${verbs[verbs.length - 1]}`;
+const joinWithAnd = (items: string[]): string => {
+	if (items.length <= 1) return items[0] ?? '';
+	return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 };
 
 export function buildPeopleExplanation(name: string, movieTitle: string, roles: PersonRole[]): string {
 	const verbs = ROLE_PRIORITY.filter(role => roles.includes(role)).map(role => ROLE_VERBS[role]);
-	return `${name} ${joinVerbsWithAnd(verbs)} ${movieTitle}. More of their work, most relevant first.`;
+	return `${name} ${joinWithAnd(verbs)} ${movieTitle}. More of their work, most relevant first.`;
 }
 
 const RUNTIME_CHECK_CONCURRENCY = 8;
