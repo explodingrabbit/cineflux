@@ -270,16 +270,14 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								{inWatchlist ? 'On your watchlist' : 'Add to watchlist'}
 							</Button>
 
-							{inWatchlist && (
-								<Button
-									icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
-									isActive={isWatched}
-									fullWidth
-									onClick={() => changeStatus(isWatched ? 'toWatch' : 'watched')}
-								>
-									{isWatched ? 'Watched' : 'Mark as watched'}
-								</Button>
-							)}
+							<Button
+								icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+								isActive={isWatched}
+								fullWidth
+								onClick={() => changeStatus(isWatched ? 'toWatch' : 'watched')}
+							>
+								{isWatched ? 'Watched' : 'Mark as watched'}
+							</Button>
 
 							<FilmLinks
 								providers={watchProviders ?? null}

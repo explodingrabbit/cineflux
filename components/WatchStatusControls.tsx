@@ -35,8 +35,8 @@ const ACTIONS = {
 // WatchStatusBadge shows the film's status (nothing for the variant's
 // starting state — not listed for 'full', to watch for 'watched'); while
 // the controls' parent is hovered or has focus, it gives way to a chip-shaped
-// button per action: the eye (only once the film is on the watchlist) and,
-// for 'full', the bookmark.
+// button per action: the eye (on a film not yet on the watchlist it saves the
+// film as already watched) and, for 'full', the bookmark.
 export default function WatchStatusControls({ status, variant, title, onChange }: WatchStatusControlsProps) {
 	const isListed = status !== undefined;
 	const isWatched = status === 'watched';
@@ -58,17 +58,15 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 		<span className={styles.controls}>
 			{badgeStatus && <WatchStatusBadge status={badgeStatus} className={styles.badge} />}
 			<span className={styles.buttons}>
-				{isListed && (
-					<button
-						type="button"
-						className={`${styles.button} ${isWatched ? styles.watched : styles.idle}`}
-						aria-label={eyeAction.label(title)}
-						title={eyeAction.tooltip}
-						onClick={handle(isWatched ? 'toWatch' : 'watched')}
-					>
-						<EyeIcon weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />
-					</button>
-				)}
+				<button
+					type="button"
+					className={`${styles.button} ${isWatched ? styles.watched : styles.idle}`}
+					aria-label={eyeAction.label(title)}
+					title={eyeAction.tooltip}
+					onClick={handle(isWatched ? 'toWatch' : 'watched')}
+				>
+					<EyeIcon weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />
+				</button>
 				{variant === 'full' && (
 					<button
 						type="button"
