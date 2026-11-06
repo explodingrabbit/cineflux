@@ -4,6 +4,8 @@ import { useCallback, useEffect } from 'react';
 import { useAuth } from '@/lib/cognito/client';
 import {
 	isInWatchlist as isInStoredWatchlist,
+	isWatched as isStoredWatched,
+	isWatchedStatus,
 	useWatchlist,
 	type WatchlistEntry,
 	type WatchStatus,
@@ -65,8 +67,8 @@ export function useSyncedWatchlist() {
 		}
 	}, [removeLocal, auth.isAuthenticated, auth.user?.access_token]);
 
-	const markWatched = useCallback((filmId: number) => {
-		const updated = markWatchedLocal(filmId);
+	const markWatched = useCallback((filmId: number, watchedOnly?: boolean) => {
+		const updated = markWatchedLocal(filmId, watchedOnly);
 		if (updated && auth.isAuthenticated && auth.user?.access_token) {
 			putWatchlistEntryRemote(auth.user.access_token, updated);
 		}
@@ -94,15 +96,18 @@ export function useSyncedWatchlist() {
 			removeFromWatchlist(filmId);
 			return;
 		}
+		const watched = isWatchedStatus(next);
 		if (!isInStoredWatchlist(filmId)) {
-			// A fresh add is already unwatched (see addToWatchlist), so only
-			// 'watched' needs a second write.
+			// A fresh add is already unwatched (see addToWatchlist), so only a
+			// watched status needs a second write. The film was never queued,
+			// hence watchedOnly.
 			addToWatchlist(buildEntry());
-			if (next === 'watched') markWatched(filmId);
+			if (watched) markWatched(filmId, true);
 			return;
 		}
-		if (next === 'watched') markWatched(filmId);
-		else markUnwatched(filmId);
+		if (!watched) markUnwatched(filmId);
+		// Not re-marked when already watched: that would drop its watchedOnly flag.
+		else if (!isStoredWatched(filmId)) markWatched(filmId);
 	}, [addToWatchlist, removeFromWatchlist, markWatched, markUnwatched]);
 
 	return {

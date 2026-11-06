@@ -65,8 +65,10 @@ export const formatRuntime = (minutes: number): string => {
 };
 
 // Where a film stands relative to the watchlist — absent (undefined) when
-// it isn't on it at all.
-export type WatchStatus = 'toWatch' | 'watched';
+// it isn't on it at all. 'watchedOnly' is a film saved straight as watched:
+// it's stored with the watchlist but was never queued, so it doesn't count
+// as being on it.
+export type WatchStatus = 'toWatch' | 'watched' | 'watchedOnly';
 
 export type WatchlistEntry = {
 	filmId: number;
@@ -111,9 +113,29 @@ export type WatchlistEntry = {
 	[key: string]: unknown;
 };
 
-export const watchStatusOf = (entry: WatchlistEntry): WatchStatus => (entry.watchedAt ? 'watched' : 'toWatch');
+export const watchStatusOf = (entry: WatchlistEntry): WatchStatus => {
+	if (!entry.watchedAt) return 'toWatch';
+	return entry.watchedOnly ? 'watchedOnly' : 'watched';
+};
 
-export const isWatchedStatus = (status: WatchStatus | undefined): boolean => status === 'watched';
+export const isWatchedStatus = (status: WatchStatus | undefined): boolean =>
+	status === 'watched' || status === 'watchedOnly';
+
+// The status the eye moves a film to. Un-watching a film that was never
+// queued takes it off the list rather than queueing it.
+export const statusAfterEye = (status: WatchStatus | undefined): WatchStatus | undefined => {
+	switch (status) {
+		case undefined: return 'watchedOnly';
+		case 'toWatch': return 'watched';
+		case 'watched': return 'toWatch';
+		case 'watchedOnly': return undefined;
+	}
+};
+
+// The status the bookmark moves a film to. A watched film isn't on the
+// watchlist, so the bookmark queues it again.
+export const statusAfterBookmark = (status: WatchStatus | undefined): WatchStatus | undefined =>
+	status === 'toWatch' ? undefined : 'toWatch';
 
 // A new entry from a suggested film, which only carries the basics — tone,
 // genres, and runtime are filled in after the add (by the PUT route when

@@ -17,6 +17,9 @@ import {
 	setFilmTone,
 	setFilmGenres,
 	setFilmProviders,
+	statusAfterBookmark,
+	statusAfterEye,
+	watchStatusOf,
 	matchesSearchQuery,
 	compareByQueueSort,
 	formatRelativeAddedAt,
@@ -329,6 +332,26 @@ describe('watchlist', () => {
 
 		expect(updated).toEqual(entry(1));
 		expect(getWatchlist()[0]).toEqual(entry(1));
+	});
+
+	it('watchStatusOf tells a queued-then-watched film from one saved straight as watched', () => {
+		expect(watchStatusOf(entry(1))).toBe('toWatch');
+		expect(watchStatusOf(entry(1, { watchedAt: '2026-01-02T00:00:00.000Z' }))).toBe('watched');
+		expect(watchStatusOf(entry(1, { watchedAt: '2026-01-02T00:00:00.000Z', watchedOnly: true }))).toBe('watchedOnly');
+	});
+
+	it('the eye saves, watches or un-watches, and un-watching a never-queued film leaves the list', () => {
+		expect(statusAfterEye(undefined)).toBe('watchedOnly');
+		expect(statusAfterEye('toWatch')).toBe('watched');
+		expect(statusAfterEye('watched')).toBe('toWatch');
+		expect(statusAfterEye('watchedOnly')).toBeUndefined();
+	});
+
+	it('the bookmark removes a queued film and queues anything else', () => {
+		expect(statusAfterBookmark('toWatch')).toBeUndefined();
+		expect(statusAfterBookmark(undefined)).toBe('toWatch');
+		expect(statusAfterBookmark('watched')).toBe('toWatch');
+		expect(statusAfterBookmark('watchedOnly')).toBe('toWatch');
 	});
 
 	it('re-adding a removed watched-only film starts it as an ordinary queued film', () => {
