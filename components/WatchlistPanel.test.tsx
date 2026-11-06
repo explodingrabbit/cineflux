@@ -150,8 +150,8 @@ describe('WatchlistPanel', () => {
 			act(() => openWatchlistPanel());
 
 			expect(screen.getByRole('button', { name: /^Unwatched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
-			expect(screen.getByRole('button', { name: /^Unwatched\s?2$/, hidden: true })).toBeTruthy();
-			expect(screen.getByRole('button', { name: /^Watched\s?2$/, hidden: true })).toBeTruthy();
+			expect(screen.getByRole('button', { name: 'Unwatched, 2', hidden: true })).toBeTruthy();
+			expect(screen.getByRole('button', { name: 'Watched, 2', hidden: true })).toBeTruthy();
 			expect(rows().map(row => row.textContent)).toEqual([
 				expect.stringContaining('Brazil'),
 				expect.stringContaining('Alien'),
