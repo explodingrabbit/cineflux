@@ -22,6 +22,8 @@ import {
 	curateFilmography,
 	filterOutShortFilms,
 	generatePeopleGroups,
+	pickGroupFilms,
+	MAX_FILMS_PER_GROUP,
 	SHORT_FILM_MAX_MINUTES,
 } from './people';
 
@@ -181,9 +183,9 @@ describe('curateFilmography', () => {
 		expect(result[0].reason).toBe('Directed · Written');
 	});
 
-	it('returns the expected SuggestionFilm shape', () => {
+	it('returns the expected pool film shape, including genre ids', () => {
 		const result = curateFilmography(
-			[personCredit({ id: 7, title: 'Some Film', release_date: '2019-05-01', poster_path: '/p.jpg', backdrop_path: '/b.jpg' })],
+			[personCredit({ id: 7, title: 'Some Film', release_date: '2019-05-01', poster_path: '/p.jpg', backdrop_path: '/b.jpg', genre_ids: [18, 80] })],
 			['director'],
 			{ seedFilmId: 0, today: TODAY }
 		);
@@ -194,7 +196,17 @@ describe('curateFilmography', () => {
 			id: 7,
 			poster_path: '/p.jpg',
 			backdrop_path: '/b.jpg',
+			genre_ids: [18, 80],
 		}]);
+	});
+
+	it('defaults missing genre ids to an empty list', () => {
+		const result = curateFilmography(
+			[personCredit({ id: 7, genre_ids: undefined })],
+			['director'],
+			{ seedFilmId: 0, today: TODAY }
+		);
+		expect(result[0].genre_ids).toEqual([]);
 	});
 });
 
@@ -205,6 +217,20 @@ const suggestionFilm = (id: number) => ({
 	id,
 	poster_path: '/p.jpg',
 	backdrop_path: null,
+	genre_ids: [18],
+});
+
+describe('pickGroupFilms', () => {
+	it('caps at MAX_FILMS_PER_GROUP', () => {
+		const pool = Array.from({ length: MAX_FILMS_PER_GROUP + 3 }, (_, i) => suggestionFilm(i + 1));
+		expect(pickGroupFilms(pool)).toHaveLength(MAX_FILMS_PER_GROUP);
+	});
+
+	it('strips genre ids so they never reach a group', () => {
+		const [film] = pickGroupFilms([suggestionFilm(1)]);
+		expect(film).not.toHaveProperty('genre_ids');
+		expect(film).toMatchObject({ id: 1, title: 'Film 1', reason: 'Directed' });
+	});
 });
 
 const filmDetails = (overrides: Partial<FilmDetails> = {}): FilmDetails => ({

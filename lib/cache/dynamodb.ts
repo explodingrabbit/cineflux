@@ -7,7 +7,7 @@ import {
 	PERSON_FILMOGRAPHY_CACHE_VERSION,
 	type FilmSuggestions,
 	type FilmLineage,
-	type SuggestionFilm,
+	type PersonPoolFilm,
 } from "@/lib/suggestions/types";
 import type { FilmTone } from "@/lib/tone";
 
@@ -80,12 +80,13 @@ export async function putCachedFilmLineage(filmId: string, data: FilmLineage): P
 	}
 }
 
-// Keyed by person + role set (not by film) — the same person's curated
-// filmography is reused by every film that credits them, e.g. two films
-// sharing a cinematographer. Caches the curated, runtime-filtered result
-// (not raw TMDB credits), so a hit costs one DynamoDB read and zero TMDB
-// calls, at the price of one cache entry per distinct role set.
-export async function getCachedPersonFilmography(personId: number, rolesKey: string): Promise<SuggestionFilm[] | null> {
+// Keyed by person + role set (not by film) — the same person's pool is
+// reused by every film that credits them, e.g. two films sharing a
+// cinematographer. Caches the curated, runtime-filtered pool (not raw TMDB
+// credits) in rating order, so a hit costs one DynamoDB read and zero TMDB
+// calls, at the price of one cache entry per distinct role set. Nothing
+// here depends on the film being viewed.
+export async function getCachedPersonFilmography(personId: number, rolesKey: string): Promise<PersonPoolFilm[] | null> {
 	try {
 		const { Item } = await ddb.send(new GetCommand({
 			TableName: PERSON_FILMOGRAPHY_TABLE,
@@ -96,7 +97,7 @@ export async function getCachedPersonFilmography(personId: number, rolesKey: str
 		const fetchedAt = typeof Item.fetchedAt === 'string' ? new Date(Item.fetchedAt).getTime() : NaN;
 		if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > PERSON_FILMOGRAPHY_MAX_AGE_MS) return null;
 
-		return Item.films as SuggestionFilm[];
+		return Item.films as PersonPoolFilm[];
 	} catch (error) {
 		console.warn("getCachedPersonFilmography failed, falling back to a cache miss", error);
 		return null;
@@ -106,7 +107,7 @@ export async function getCachedPersonFilmography(personId: number, rolesKey: str
 // Writes even an empty/short result — a thin filmography (e.g. a debut
 // director) should never be refetched just because it curated down to
 // nothing.
-export async function putCachedPersonFilmography(personId: number, rolesKey: string, films: SuggestionFilm[]): Promise<void> {
+export async function putCachedPersonFilmography(personId: number, rolesKey: string, films: PersonPoolFilm[]): Promise<void> {
 	try {
 		await ddb.send(new PutCommand({
 			TableName: PERSON_FILMOGRAPHY_TABLE,
