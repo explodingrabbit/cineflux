@@ -312,6 +312,37 @@ describe('watchlist', () => {
 		expect(markUnwatched(404)).toBeNull();
 	});
 
+	it('markWatched sets watchedOnly only when asked, and clears it otherwise', () => {
+		addToWatchlist(entry(1));
+
+		expect(markWatched(1, true)?.watchedOnly).toBe(true);
+		expect(getWatchlist()[0].watchedOnly).toBe(true);
+
+		expect('watchedOnly' in markWatched(1)!).toBe(false);
+	});
+
+	it('markUnwatched clears watchedOnly along with watchedAt', () => {
+		addToWatchlist(entry(1));
+		markWatched(1, true);
+
+		const updated = markUnwatched(1);
+
+		expect(updated).toEqual(entry(1));
+		expect(getWatchlist()[0]).toEqual(entry(1));
+	});
+
+	it('re-adding a removed watched-only film starts it as an ordinary queued film', () => {
+		addToWatchlist(entry(1));
+		markWatched(1, true);
+		removeFromWatchlist(1);
+
+		addToWatchlist(entry(1, { addedAt: '2026-03-01T00:00:00.000Z' }));
+
+		const [record] = getWatchlistRecords();
+		expect(record.watchedAt).toBeUndefined();
+		expect(record.watchedOnly).toBeUndefined();
+	});
+
 	it('markUnwatched preserves fields other than watchedAt, e.g. tone', () => {
 		const tone: WatchlistEntry['tone'] = {
 			energy: 1, impact: -1, world: -2, stimulus: 0, tone: -1, logic: 0, confidence: 'high',

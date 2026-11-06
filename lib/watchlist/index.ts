@@ -78,6 +78,10 @@ export type WatchlistEntry = {
 	// it carries state and date in one field, leaving room for a watched date
 	// or sorting later without another migration.
 	watchedAt?: string;
+	// Set when the film was saved as watched without ever being queued, so
+	// un-watching it removes it instead of putting it in the queue. Only
+	// meaningful alongside watchedAt.
+	watchedOnly?: boolean;
 	// When the user last removed the film. The record is kept as a tombstone
 	// rather than deleted, so a copy still on another device can't bring the
 	// film back on the next sync.
@@ -186,6 +190,7 @@ export const addToWatchlist = (entry: WatchlistEntry): WatchlistEntry => {
 		: entry;
 	if (current) {
 		delete added.watchedAt;
+		delete added.watchedOnly;
 		delete added.lastAddedAt;
 	}
 	setStore(prev => (current ? prev.map(e => (e.filmId === entry.filmId ? added : e)) : [...prev, added]));
@@ -217,11 +222,13 @@ export const mergeIntoWatchlist = (record: WatchlistEntry): void => {
 // Both return the updated entry (or null when filmId isn't on the
 // watchlist) so callers that also need to push the change to the remote
 // store don't have to re-derive it from the store themselves.
-export const markWatched = (filmId: number): WatchlistEntry | null => {
+export const markWatched = (filmId: number, watchedOnly = false): WatchlistEntry | null => {
 	const current = getSnapshot().find(e => e.filmId === filmId);
 	if (!current) return null;
 
 	const updated: WatchlistEntry = { ...current, watchedAt: new Date().toISOString() };
+	if (watchedOnly) updated.watchedOnly = true;
+	else delete updated.watchedOnly;
 	updateFilm(filmId, () => updated);
 	return updated;
 };
@@ -232,6 +239,7 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 
 	const updated: WatchlistEntry = { ...current };
 	delete updated.watchedAt;
+	delete updated.watchedOnly;
 	updateFilm(filmId, () => updated);
 	return updated;
 };
@@ -293,7 +301,7 @@ export const useWatchlist = () => {
 		const entry = watchlist.find(e => e.filmId === filmId);
 		return entry ? watchStatusOf(entry) : undefined;
 	}, [watchlist]);
-	const watch = useCallback((filmId: number) => markWatched(filmId), []);
+	const watch = useCallback((filmId: number, watchedOnly?: boolean) => markWatched(filmId, watchedOnly), []);
 	const unwatch = useCallback((filmId: number) => markUnwatched(filmId), []);
 
 	return {

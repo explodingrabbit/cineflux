@@ -41,11 +41,11 @@ export const fromItem = (item: WatchlistItem): WatchlistEntry => {
 	};
 };
 
-// Optional timestamps that a write has to be able to clear, not just set —
+// Optional fields that a write has to be able to clear, not just set —
 // omitting one from an UpdateExpression would leave the old value in place.
 // Not removedAt: merging only ever moves it later, so no write needs to
 // clear it.
-const CLEARABLE_FIELDS = ['watchedAt', 'lastAddedAt'] as const;
+const CLEARABLE_FIELDS = ['watchedAt', 'lastAddedAt', 'watchedOnly'] as const;
 // Every field the merge reads to decide whether a film is on the list and
 // whether it's watched — what a conditional write guards against changing
 // underneath it.

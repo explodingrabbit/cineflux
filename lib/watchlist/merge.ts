@@ -6,6 +6,7 @@ export const isValidEntry = (entry: unknown): entry is WatchlistEntry => {
 	if (!entry || typeof entry !== 'object') return false;
 	const e = entry as Record<string, unknown>;
 	if (typeof e.filmId !== 'number' || typeof e.addedAt !== 'string') return false;
+	if (e.watchedOnly !== undefined && typeof e.watchedOnly !== 'boolean') return false;
 	return OPTIONAL_TIMESTAMPS.every(field => e[field] === undefined || typeof e[field] === 'string');
 };
 
@@ -74,6 +75,7 @@ export const mergeWatchlistRecords = (records: WatchlistEntry[]): WatchlistEntry
 
 	const merged: WatchlistEntry = { ...Object.assign({}, ...records), ...base, addedAt: addedAtOf(base) };
 	for (const field of OPTIONAL_TIMESTAMPS) delete merged[field];
+	delete merged.watchedOnly;
 	if (removedAt) merged.removedAt = removedAt;
 	if (candidates.length === 0) return merged;
 
@@ -88,6 +90,10 @@ export const mergeWatchlistRecords = (records: WatchlistEntry[]): WatchlistEntry
 		.filter((value): value is string => Boolean(value) && (!removedAt || value! > removedAt))
 		.reduce<string | undefined>((earliest, value) => (!earliest || value < earliest ? value : earliest), undefined);
 	if (watchedAt) merged.watchedAt = watchedAt;
+
+	// A copy without the flag was queued at some point, so the film only stays
+	// watched-only when every surviving copy says so.
+	if (watchedAt && candidates.every(record => record.watchedOnly)) merged.watchedOnly = true;
 
 	return merged;
 };
@@ -110,10 +116,11 @@ export const mergeEntries = (remote: WatchlistEntry[], local: WatchlistEntry[]):
 
 // Resolves one device's write of a record (add, remove, watched toggle)
 // against the copy already stored. Same as a merge, except for watched
-// state: when the written record survives the merge, its watchedAt (present
-// or not) is the user's latest explicit choice, so it replaces the stored
-// one rather than being OR'd with it — otherwise un-watching could never
-// stick. A write that loses to a later removal changes nothing.
+// state: when the written record survives the merge, its watchedAt and
+// watchedOnly (present or not) are the user's latest explicit choice, so they
+// replace the stored ones rather than being OR'd with them — otherwise
+// un-watching could never stick. A write that loses to a later removal
+// changes nothing.
 export const resolveEntryWrite = (existing: WatchlistEntry | null, incoming: WatchlistEntry): WatchlistEntry => {
 	if (!existing) return incoming;
 
@@ -122,8 +129,10 @@ export const resolveEntryWrite = (existing: WatchlistEntry | null, incoming: Wat
 	if (!isLive(merged) || !incomingSurvives) return merged;
 
 	delete merged.watchedAt;
+	delete merged.watchedOnly;
 	if (incoming.watchedAt && (!merged.removedAt || incoming.watchedAt > merged.removedAt)) {
 		merged.watchedAt = incoming.watchedAt;
+		if (incoming.watchedOnly) merged.watchedOnly = true;
 	}
 	return merged;
 };
