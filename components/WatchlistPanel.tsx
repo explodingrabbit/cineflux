@@ -184,15 +184,15 @@ export default function WatchlistPanel() {
 			onBackdropClick={handleBackdropClick}
 			title="Watchlist"
 			titleRef={titleRef}
+			trailing={watchlist.length > 0 ? (
+				<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
+					<CompassIcon size={16} weight="regular" aria-hidden="true" />
+					What to watch?
+				</Link>
+			) : undefined}
 		>
 			{watchlist.length > 0 && (
-				<>				
-					<div className={styles.controls}>
-						<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
-							<CompassIcon size={16} weight="regular" aria-hidden="true" />
-							What to watch?
-						</Link>
-					</div>
+				<>
 					<div className={styles.chips} role="group" aria-label="Show films">
 						<CountChip label={VIEW_LABELS.unwatched} count={watchlist.length - watchedCount} selected={view === 'unwatched'} onToggle={() => setView('unwatched')} />
 						<CountChip label={VIEW_LABELS.watched} count={watchedCount} selected={view === 'watched'} onToggle={() => setView('watched')} />

@@ -116,6 +116,24 @@ describe('WatchlistPanel', () => {
 		expect(document.activeElement?.closest('li')).not.toBeNull();
 	});
 
+	it('links to the landing page from the header', () => {
+		render(<WatchlistPanel />);
+		act(() => openWatchlistPanel());
+
+		const link = screen.getByRole('link', { name: 'What to watch?', hidden: true });
+		expect(link.getAttribute('href')).toBe('/');
+		expect(link.closest('li')).toBeNull();
+	});
+
+	it('hides the landing-page link and chips when the list is empty', () => {
+		mockWatchlist([]);
+		render(<WatchlistPanel />);
+		act(() => openWatchlistPanel());
+
+		expect(screen.queryByRole('link', { name: 'What to watch?', hidden: true })).toBeNull();
+		expect(screen.queryByRole('button', { name: /^Unwatched/, hidden: true })).toBeNull();
+	});
+
 	describe('chips', () => {
 		beforeEach(() => {
 			mockWatchlist([
