@@ -9,7 +9,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
-import CountChip from './CountChip';
+import FilterChip from './FilterChip';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
@@ -220,8 +220,8 @@ export default function WatchlistPanel() {
 			{watchlist.length > 0 && (
 				<>
 					<div className={styles.chips} role="group" aria-label="Show films">
-						<CountChip label={VIEW_LABELS.unwatched} count={watchlist.length - watchedCount} selected={view === 'unwatched'} onToggle={() => setView('unwatched')} />
-						<CountChip label={VIEW_LABELS.watched} count={watchedCount} selected={view === 'watched'} onToggle={() => setView('watched')} />
+						<FilterChip label={VIEW_LABELS.unwatched} count={watchlist.length - watchedCount} selected={view === 'unwatched'} onClick={() => setView('unwatched')} />
+						<FilterChip label={VIEW_LABELS.watched} count={watchedCount} selected={view === 'watched'} onClick={() => setView('watched')} />
 					</div>
 					<div className={styles.toolbarWrapper}>
 						<WatchlistSearchSortBar
