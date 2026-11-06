@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { buildFilmPath } from '@/lib/film-routes';
@@ -9,7 +9,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
-import FilterChip from './FilterChip';
+import FilterChipTabs from './FilterChipTabs';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
@@ -72,6 +72,9 @@ export default function WatchlistPanel() {
 	const pendingFocusRestore = useRef<number | null>(null);
 	const queueListRef = useRef<HTMLDivElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
+	const tabsId = useId();
+	const tabIds: Record<PanelView, string> = { unwatched: `${tabsId}-unwatched`, watched: `${tabsId}-watched` };
+	const resultsId = `${tabsId}-results`;
 
 	useEffect(() => {
 		const index = pendingFocusRestore.current;
@@ -117,6 +120,13 @@ export default function WatchlistPanel() {
 		// nothing can ever set it — but the state itself is typed as the full
 		// QueueSortMode to match WatchlistSearchSortBar's own prop type.
 		compareEntries = compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>);
+	}
+
+	// The results only become the tabs' panel while the tabs are shown: an
+	// empty watchlist has none.
+	let resultsTabpanelProps = {};
+	if (watchlist.length > 0) {
+		resultsTabpanelProps = { role: 'tabpanel', 'aria-labelledby': tabIds[view] };
 	}
 
 	let sortOptions = SORT_OPTIONS;
@@ -219,10 +229,17 @@ export default function WatchlistPanel() {
 		>
 			{watchlist.length > 0 && (
 				<>
-					<div className={styles.chips} role="group" aria-label="Show films">
-						<FilterChip label={VIEW_LABELS.unwatched} count={watchlist.length - watchedCount} selected={view === 'unwatched'} onClick={() => setView('unwatched')} />
-						<FilterChip label={VIEW_LABELS.watched} count={watchedCount} selected={view === 'watched'} onClick={() => setView('watched')} />
-					</div>
+					<FilterChipTabs
+						className={styles.chips}
+						label="Show films"
+						options={[
+							{ value: 'unwatched', id: tabIds.unwatched, label: VIEW_LABELS.unwatched, count: watchlist.length - watchedCount },
+							{ value: 'watched', id: tabIds.watched, label: VIEW_LABELS.watched, count: watchedCount },
+						]}
+						value={view}
+						onChange={setView}
+						panelId={resultsId}
+					/>
 					<div className={styles.toolbarWrapper}>
 						<WatchlistSearchSortBar
 							searchQuery={searchQuery}
@@ -239,6 +256,8 @@ export default function WatchlistPanel() {
 			)}
 			<div
 				className={styles.results}
+				id={resultsId}
+				{...resultsTabpanelProps}
 				ref={resultsRef}
 				data-at-start={resultsAtStart}
 				data-at-end={resultsAtEnd}

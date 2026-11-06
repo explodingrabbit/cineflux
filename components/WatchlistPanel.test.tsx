@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 const rows = () => screen.queryAllByRole('listitem', { hidden: true });
-const showWatched = () => fireEvent.click(screen.getByRole('button', { name: /^Watched/, hidden: true }));
+const showWatched = () => fireEvent.click(screen.getByRole('tab', { name: /^Watched/, hidden: true }));
 const watchedAt = '2026-02-01T00:00:00.000Z';
 const mockWatchlist = (watchlist: WatchlistEntry[]) =>
 	vi.mocked(useSyncedWatchlist).mockReturnValue({
@@ -132,7 +132,7 @@ describe('WatchlistPanel', () => {
 		act(() => openWatchlistPanel());
 
 		expect(screen.queryByRole('link', { name: 'What to watch?', hidden: true })).toBeNull();
-		expect(screen.queryByRole('button', { name: /^Unwatched/, hidden: true })).toBeNull();
+		expect(screen.queryByRole('tab', { name: /^Unwatched/, hidden: true })).toBeNull();
 	});
 
 	describe('chips', () => {
@@ -149,9 +149,9 @@ describe('WatchlistPanel', () => {
 			render(<WatchlistPanel />);
 			act(() => openWatchlistPanel());
 
-			expect(screen.getByRole('button', { name: /^Unwatched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
-			expect(screen.getByRole('button', { name: 'Unwatched, 2', hidden: true })).toBeTruthy();
-			expect(screen.getByRole('button', { name: 'Watched, 2', hidden: true })).toBeTruthy();
+			expect(screen.getByRole('tab', { name: /^Unwatched/, hidden: true }).getAttribute('aria-selected')).toBe('true');
+			expect(screen.getByRole('tab', { name: 'Unwatched, 2', hidden: true })).toBeTruthy();
+			expect(screen.getByRole('tab', { name: 'Watched, 2', hidden: true })).toBeTruthy();
 			expect(rows().map(row => row.textContent)).toEqual([
 				expect.stringContaining('Brazil'),
 				expect.stringContaining('Alien'),
@@ -164,7 +164,7 @@ describe('WatchlistPanel', () => {
 
 			showWatched();
 
-			expect(screen.getByRole('button', { name: /^Watched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
+			expect(screen.getByRole('tab', { name: /^Watched/, hidden: true }).getAttribute('aria-selected')).toBe('true');
 			expect(rows().map(row => row.textContent)).toEqual([
 				expect.stringContaining('Dune'),
 				expect.stringContaining('Casablanca'),
@@ -188,6 +188,33 @@ describe('WatchlistPanel', () => {
 				expect.stringContaining('3d ago'),
 			]);
 			expect(rows()[0].textContent).toContain('Alien');
+		});
+
+		it('are tabs controlling the results, moved between with the arrow keys', () => {
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+			const unwatchedTab = screen.getByRole('tab', { name: /^Unwatched/, hidden: true });
+			const watchedTab = screen.getByRole('tab', { name: /^Watched/, hidden: true });
+			const panel = screen.getByRole('tabpanel', { hidden: true });
+
+			expect(unwatchedTab.getAttribute('aria-controls')).toBe(panel.id);
+			expect(panel.getAttribute('aria-labelledby')).toBe(unwatchedTab.id);
+			expect(unwatchedTab.tabIndex).toBe(0);
+			expect(watchedTab.tabIndex).toBe(-1);
+
+			unwatchedTab.focus();
+			fireEvent.keyDown(unwatchedTab, { key: 'ArrowRight' });
+
+			expect(document.activeElement).toBe(watchedTab);
+			expect(watchedTab.getAttribute('aria-selected')).toBe('true');
+			expect(panel.getAttribute('aria-labelledby')).toBe(watchedTab.id);
+			expect(rows().map(row => row.textContent)).toEqual([
+				expect.stringContaining('Dune'),
+				expect.stringContaining('Casablanca'),
+			]);
+
+			fireEvent.keyDown(watchedTab, { key: 'ArrowRight' });
+			expect(document.activeElement).toBe(unwatchedTab);
 		});
 
 		it('scopes the search and its count to the active chip', () => {
@@ -228,7 +255,7 @@ describe('WatchlistPanel', () => {
 			expect(screen.queryByRole('button', { name: 'Clear search', hidden: true })).toBeNull();
 			fireEvent.click(screen.getByRole('button', { name: '1 match in Watched', hidden: true }));
 
-			expect(screen.getByRole('button', { name: /^Watched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
+			expect(screen.getByRole('tab', { name: /^Watched/, hidden: true }).getAttribute('aria-selected')).toBe('true');
 			expect(rows().map(row => row.textContent)).toEqual([expect.stringContaining('Dune')]);
 		});
 
