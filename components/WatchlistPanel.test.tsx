@@ -100,6 +100,22 @@ describe('WatchlistPanel', () => {
 		expect(setWatchStatus).toHaveBeenLastCalledWith(2, 'toWatch', expect.any(Function));
 	});
 
+	it.each([
+		['marking a film watched', 'Mark Alien as watched'],
+		['removing a film', 'Remove Alien from watchlist'],
+	])('keeps keyboard focus in the list after %s', (_label, buttonName) => {
+		const { rerender } = render(<WatchlistPanel />);
+		act(() => openWatchlistPanel());
+
+		const button = screen.getByRole('button', { name: buttonName, hidden: true });
+		button.focus();
+		fireEvent.click(button);
+		mockWatchlist([entry(2, 'Brazil'), entry(3, 'Casablanca')]);
+		rerender(<WatchlistPanel />);
+
+		expect(document.activeElement?.closest('li')).not.toBeNull();
+	});
+
 	describe('chips', () => {
 		beforeEach(() => {
 			mockWatchlist([

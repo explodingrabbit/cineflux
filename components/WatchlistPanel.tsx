@@ -70,10 +70,13 @@ export default function WatchlistPanel() {
 		target?.focus();
 	});
 
-	const handleMarkUnwatched = (entry: WatchlistEntry) => {
+	const withFocusRestore = (action: () => void) => {
 		pendingFocusRestore.current = true;
-		setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry);
+		action();
 	};
+
+	const handleMarkUnwatched = (entry: WatchlistEntry) =>
+		withFocusRestore(() => setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry));
 
 	const handleSignIn = () => {
 		// The resulting auth state change is picked up by useSyncedWatchlist's
@@ -154,19 +157,19 @@ export default function WatchlistPanel() {
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
 									label: `Remove ${entry.title} from watchlist`,
-									onClick: () => removeFromWatchlist(entry.filmId),
+									onClick: () => withFocusRestore(() => removeFromWatchlist(entry.filmId)),
 								},
 							]
 							: [
 								{
 									icon: <EyeIcon size={14} weight="regular" aria-hidden="true" />,
 									label: `Mark ${entry.title} as watched`,
-									onClick: () => markWatched(entry.filmId),
+									onClick: () => withFocusRestore(() => markWatched(entry.filmId)),
 								},
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
 									label: `Remove ${entry.title} from watchlist`,
-									onClick: () => removeFromWatchlist(entry.filmId),
+									onClick: () => withFocusRestore(() => removeFromWatchlist(entry.filmId)),
 								},
 							]
 					}
