@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
-import Link from 'next/link';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
@@ -13,6 +12,7 @@ import FilterChipTabs from './FilterChipTabs';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
+import TextButton from './TextButton';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
@@ -221,10 +221,14 @@ export default function WatchlistPanel() {
 			title="Watchlist"
 			titleRef={titleRef}
 			trailing={watchlist.length > 0 ? (
-				<Link href="/" className={styles.whatToWatch} onClick={() => dialogRef.current?.close()}>
-					<CompassIcon size={16} weight="regular" aria-hidden="true" />
+				<TextButton
+					href="/"
+					className={styles.whatToWatch}
+					icon={<CompassIcon size={16} weight="regular" aria-hidden="true" />}
+					onClick={() => dialogRef.current?.close()}
+				>
 					What to watch?
-				</Link>
+				</TextButton>
 			) : undefined}
 		>
 			{watchlist.length > 0 && (
