@@ -17,7 +17,7 @@ describe('WatchStatusControls', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Add Heat to watchlist' }));
 		expect(onChange).toHaveBeenLastCalledWith('toWatch');
 		fireEvent.click(screen.getByRole('button', { name: 'Mark Heat as watched' }));
-		expect(onChange).toHaveBeenLastCalledWith('watched');
+		expect(onChange).toHaveBeenLastCalledWith('watchedOnly');
 	});
 
 	it('marks a listed film watched through the eye, and the bookmark removes it', () => {
@@ -31,14 +31,24 @@ describe('WatchStatusControls', () => {
 		expect(onChange).toHaveBeenLastCalledWith(undefined);
 	});
 
-	it('returns a watched film to unwatched through the eye, or removes it through the bookmark', () => {
+	it('returns a watched film to the queue through the eye, and queues it through the bookmark too', () => {
 		const onChange = vi.fn();
 		render(<WatchStatusControls status="watched" variant="full" title="Heat" onChange={onChange} />);
 
 		fireEvent.click(screen.getByRole('button', { name: 'Mark Heat as unwatched' }));
 		expect(onChange).toHaveBeenLastCalledWith('toWatch');
-		fireEvent.click(screen.getByRole('button', { name: 'Remove Heat from watchlist' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Add Heat to watchlist' }));
+		expect(onChange).toHaveBeenLastCalledWith('toWatch');
+	});
+
+	it('takes a film saved straight as watched off the list through the eye, and queues it through the bookmark', () => {
+		const onChange = vi.fn();
+		render(<WatchStatusControls status="watchedOnly" variant="full" title="Heat" onChange={onChange} />);
+
+		fireEvent.click(screen.getByRole('button', { name: 'Mark Heat as unwatched' }));
 		expect(onChange).toHaveBeenLastCalledWith(undefined);
+		fireEvent.click(screen.getByRole('button', { name: 'Add Heat to watchlist' }));
+		expect(onChange).toHaveBeenLastCalledWith('toWatch');
 	});
 
 	it('offers only the eye for the watched variant', () => {

@@ -26,7 +26,7 @@ beforeEach(() => {
 		isLoading: false,
 		removeFromWatchlist: vi.fn(),
 		markWatched: vi.fn(),
-		markUnwatched: vi.fn(),
+		setWatchStatus: vi.fn(),
 	} as unknown as ReturnType<typeof useSyncedWatchlist>);
 	__resetWatchlistPanelForTests();
 });
@@ -68,5 +68,25 @@ describe('WatchlistPanel', () => {
 
 		expect((screen.getByLabelText('Search watchlist') as HTMLInputElement).value).toBe('braz');
 		expect(rows()).toHaveLength(1);
+	});
+
+	it('un-watching a film saved straight as watched takes it off the list, and a queued one back to the queue', () => {
+		const setWatchStatus = vi.fn();
+		const watchedAt = '2026-02-01T00:00:00.000Z';
+		vi.mocked(useSyncedWatchlist).mockReturnValue({
+			watchlist: [{ ...entry(1, 'Alien'), watchedAt, watchedOnly: true }, { ...entry(2, 'Brazil'), watchedAt }],
+			isLoading: false,
+			removeFromWatchlist: vi.fn(),
+			markWatched: vi.fn(),
+			setWatchStatus,
+		} as unknown as ReturnType<typeof useSyncedWatchlist>);
+		render(<WatchlistPanel />);
+		act(() => openWatchlistPanel());
+
+		fireEvent.click(screen.getByRole('button', { name: 'Mark Alien as unwatched', hidden: true }));
+		expect(setWatchStatus).toHaveBeenLastCalledWith(1, undefined, expect.any(Function));
+
+		fireEvent.click(screen.getByRole('button', { name: 'Mark Brazil as unwatched', hidden: true }));
+		expect(setWatchStatus).toHaveBeenLastCalledWith(2, 'toWatch', expect.any(Function));
 	});
 });

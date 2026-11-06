@@ -2,13 +2,13 @@
 
 import type { MouseEvent } from 'react';
 import { BookmarkSimpleIcon, EyeIcon } from '@phosphor-icons/react';
-import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
+import { isWatchedStatus, statusAfterBookmark, statusAfterEye, type WatchStatus } from '@/lib/watchlist';
 import WatchStatusBadge from './WatchStatusBadge';
 import styles from './WatchStatusControls.module.css';
 
-// 'watched' only offers the eye, for a film that's always on the watchlist
-// (e.g. the landing page's own watchlist grid, where removing isn't on
-// offer); 'full' adds the bookmark, to add or remove the film too.
+// 'watched' only offers the eye, for a film that's always in the watchlist
+// store (e.g. the landing page's own watchlist grid, where the bookmark isn't
+// on offer); 'full' adds the bookmark, to queue or dequeue the film too.
 export type WatchStatusControlsVariant = 'watched' | 'full';
 
 type WatchStatusControlsProps = {
@@ -36,9 +36,10 @@ const ACTIONS = {
 // starting state — not listed for 'full', to watch for 'watched'); while
 // the controls' parent is hovered or has focus, it gives way to a chip-shaped
 // button per action: the eye (on a film not yet on the watchlist it saves the
-// film as already watched) and, for 'full', the bookmark.
+// film as already watched) and, for 'full', the bookmark. The bookmark is
+// filled only while the film is queued; on a watched film it queues it again.
 export default function WatchStatusControls({ status, variant, title, onChange }: WatchStatusControlsProps) {
-	const isListed = status !== undefined;
+	const isQueued = status === 'toWatch';
 	const isWatched = isWatchedStatus(status);
 	const badgeStatus = variant === 'full' || isWatched ? status : undefined;
 
@@ -50,7 +51,7 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 	};
 
 	const eyeAction = isWatched ? ACTIONS.unwatched : ACTIONS.watched;
-	const bookmarkAction = isListed ? ACTIONS.remove : ACTIONS.add;
+	const bookmarkAction = isQueued ? ACTIONS.remove : ACTIONS.add;
 
 	return (
 		// Spans, not divs: on the film page these sit inside the poster's own
@@ -63,19 +64,19 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 					className={`${styles.button} ${isWatched ? styles.watched : styles.idle}`}
 					aria-label={eyeAction.label(title)}
 					title={eyeAction.tooltip}
-					onClick={handle(isWatched ? 'toWatch' : 'watched')}
+					onClick={handle(statusAfterEye(status))}
 				>
 					<EyeIcon weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />
 				</button>
 				{variant === 'full' && (
 					<button
 						type="button"
-						className={`${styles.button} ${isListed ? styles.listed : styles.idle}`}
+						className={`${styles.button} ${isQueued ? styles.listed : styles.idle}`}
 						aria-label={bookmarkAction.label(title)}
 						title={bookmarkAction.tooltip}
-						onClick={handle(isListed ? undefined : 'toWatch')}
+						onClick={handle(statusAfterBookmark(status))}
 					>
-						<BookmarkSimpleIcon weight={isListed ? 'fill' : 'regular'} aria-hidden="true" />
+						<BookmarkSimpleIcon weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />
 					</button>
 				)}
 			</span>

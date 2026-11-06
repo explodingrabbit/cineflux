@@ -21,6 +21,8 @@ import {
 	formatRelativeAddedAt,
 	formatRuntime,
 	matchesSearchQuery,
+	statusAfterEye,
+	watchStatusOf,
 	type QueueSortMode,
 	type WatchlistEntry,
 } from '@/lib/watchlist';
@@ -34,7 +36,7 @@ const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
 export default function WatchlistPanel() {
 	const { isOpen, close: onClose } = useWatchlistPanel();
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
-	const { watchlist, removeFromWatchlist, markWatched, markUnwatched, isLoading } = useSyncedWatchlist();
+	const { watchlist, removeFromWatchlist, markWatched, setWatchStatus, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
 
 	const [searchQuery, setSearchQuery] = useState('');
@@ -60,9 +62,9 @@ export default function WatchlistPanel() {
 		target?.focus();
 	});
 
-	const handleMarkUnwatched = (filmId: number) => {
+	const handleMarkUnwatched = (entry: WatchlistEntry) => {
 		pendingFocusRestore.current = true;
-		markUnwatched(filmId);
+		setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry);
 	};
 
 	const handleSignIn = () => {
@@ -130,7 +132,7 @@ export default function WatchlistPanel() {
 									icon: <EyeIcon size={14} weight="fill" aria-hidden="true" />,
 									label: `Mark ${entry.title} as unwatched`,
 									pressed: true,
-									onClick: () => handleMarkUnwatched(entry.filmId),
+									onClick: () => handleMarkUnwatched(entry),
 								},
 								{
 									icon: <X size={12} weight="bold" aria-hidden="true" />,
