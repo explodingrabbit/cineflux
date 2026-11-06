@@ -9,6 +9,7 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
 import Button from './Button';
+import CountChip from './CountChip';
 import DialogPanel from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
@@ -33,6 +34,10 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 // nothing for it to rank against here.
 const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
 
+type PanelView = 'unwatched' | 'watched';
+
+const isInView = (entry: WatchlistEntry, view: PanelView) => Boolean(entry.watchedAt) === (view === 'watched');
+
 export default function WatchlistPanel() {
 	const { isOpen, close: onClose } = useWatchlistPanel();
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
@@ -46,6 +51,7 @@ export default function WatchlistPanel() {
 	// (and jump the scroll position) on every keystroke.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
 	const [sortMode, setSortMode] = useState<QueueSortMode>('added');
+	const [view, setView] = useState<PanelView>('unwatched');
 	// Set right before an interaction that removes a row a screen reader/
 	// keyboard user might have had focus inside — checked on the next render
 	// so focus that would otherwise fall back to <body> lands somewhere
@@ -73,16 +79,19 @@ export default function WatchlistPanel() {
 		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
 	};
 
-	// No mood/genre/provider filtering, and no separate "Watched" group,
-	// here — that's the landing page's job. This panel is just the whole
-	// watchlist, watched and unwatched films together, searched and sorted.
+	const watchedCount = watchlist.filter(entry => isInView(entry, 'watched')).length;
+	const viewCount = view === 'watched' ? watchedCount : watchlist.length - watchedCount;
+
+	// No mood/genre/provider filtering here — that's the landing page's job.
+	// This panel is the watchlist split into unwatched and watched films,
+	// searched and sorted.
 	//
 	// Only while open: a closed <dialog> is still in the DOM, so every film's
 	// row would otherwise stay mounted (and re-sorted on every watchlist
 	// change) on every page.
 	const queue = isOpen
 		? watchlist
-			.filter(entry => matchesSearchQuery(entry, debouncedSearchQuery))
+			.filter(entry => isInView(entry, view) && matchesSearchQuery(entry, debouncedSearchQuery))
 			// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
 			// nothing can ever set it — but the state itself is typed as the full
 			// QueueSortMode to match WatchlistSearchSortBar's own prop type.
@@ -94,7 +103,7 @@ export default function WatchlistPanel() {
 
 	useEffect(() => {
 		resultsRef.current?.scrollTo(0, 0);
-	}, [debouncedSearchQuery, sortMode, resultsRef]);
+	}, [debouncedSearchQuery, sortMode, view, resultsRef]);
 
 	// The rows unmount on close, so reopening would otherwise always start at
 	// the top. Tracked from scroll events rather than read on close, since a
@@ -173,13 +182,17 @@ export default function WatchlistPanel() {
 							What to watch?
 						</Link>
 					</div>
+					<div className={styles.chips} role="group" aria-label="Show films">
+						<CountChip label="Unwatched" count={watchlist.length - watchedCount} selected={view === 'unwatched'} onToggle={() => setView('unwatched')} />
+						<CountChip label="Watched" count={watchedCount} selected={view === 'watched'} onToggle={() => setView('watched')} />
+					</div>
 					<div className={styles.toolbarWrapper}>
 						<WatchlistSearchSortBar
 							searchQuery={searchQuery}
 							onSearchChange={setSearchQuery}
-							queueBeforeSearchCount={watchlist.length}
+							queueBeforeSearchCount={viewCount}
 							matchCount={queue.length}
-							totalCount={watchlist.length}
+							totalCount={viewCount}
 							sortMode={sortMode}
 							onSortChange={setSortMode}
 							sortOptions={SORT_OPTIONS}
@@ -199,12 +212,20 @@ export default function WatchlistPanel() {
 				{watchlist.length === 0 ? (
 					<p className={styles.empty}>Films you add to your watchlist will show up here.</p>
 				) : !isOpen ? null : queue.length === 0 ? (
-					<p className={styles.empty}>
-						No films match &ldquo;{debouncedSearchQuery}&rdquo;.{' '}
-						<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
-							Clear search
-						</button>
-					</p>
+					debouncedSearchQuery.trim() ? (
+						<p className={styles.empty}>
+							No films match &ldquo;{debouncedSearchQuery}&rdquo; in {view === 'watched' ? 'Watched' : 'Unwatched'}.{' '}
+							<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
+								Clear search
+							</button>
+						</p>
+					) : (
+						<p className={styles.empty}>
+							{view === 'watched'
+								? 'Films you mark as watched will show up here.'
+								: 'Nothing to watch yet. Films you add to your watchlist will show up here.'}
+						</p>
+					)
 				) : (
 					<div ref={queueListRef}>
 						<ul className={styles.list}>{queue.map(renderQueueRow)}</ul>

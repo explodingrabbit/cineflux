@@ -49,9 +49,9 @@ The sync footer, the row layout, how rows open a film, and the sign-in prompt.
 One commit per step, on one branch. The branch comes off the watched-without-watchlist branch, since the Watched chip depends on films saved straight as watched.
 
 1. **Extract a shared count chip.** Behaviour-neutral. The genre chip is a button with a label and a count pill, and nothing about it is genre-specific. Replace it with a content-agnostic count chip used by the genre filter, so the panel can share it. The genre chip then has no other caller, so delete it rather than keep a wrapper.
-2. **Chips and filtering.** Add the view state, the two chips with counts, and the partition. Reset scroll on chip change.
-3. **Search across both chips.** The cross-chip hint on a miss, and the toolbar count scoped to the active chip.
-4. **Focus restore and empty states.** Route mark watched, mark unwatched and remove through one handler that arms the focus restore. Add the per-chip empty states.
+2. **Chips and filtering.** Add the view state, the two chips with counts, and the partition. Reset scroll on chip change. Scope the toolbar's "N of M films" count to the active chip, and add the per-chip empty states, so the panel is never left showing a wrong message between commits.
+3. **Search across both chips.** The cross-chip hint on a miss.
+4. **Focus restore.** Route mark watched, mark unwatched and remove through one handler that arms the focus restore.
 5. **Header link.** Move "What to watch?" into the dialog's trailing slot and remove its controls row.
 
 Tests go in the same commit as the behaviour they cover: chip counts, the partition for queued-then-watched and watched-only films, the cross-chip hint and its switch, focus restore on each action, and each empty state.

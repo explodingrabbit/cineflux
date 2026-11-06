@@ -37,6 +37,16 @@ afterEach(() => {
 });
 
 const rows = () => screen.queryAllByRole('listitem', { hidden: true });
+const showWatched = () => fireEvent.click(screen.getByRole('button', { name: /^Watched/, hidden: true }));
+const watchedAt = '2026-02-01T00:00:00.000Z';
+const mockWatchlist = (watchlist: WatchlistEntry[]) =>
+	vi.mocked(useSyncedWatchlist).mockReturnValue({
+		watchlist,
+		isLoading: false,
+		removeFromWatchlist: vi.fn(),
+		markWatched: vi.fn(),
+		setWatchStatus: vi.fn(),
+	} as unknown as ReturnType<typeof useSyncedWatchlist>);
 
 describe('WatchlistPanel', () => {
 	it('mounts no rows while closed', () => {
@@ -72,7 +82,6 @@ describe('WatchlistPanel', () => {
 
 	it('un-watching a film saved straight as watched takes it off the list, and a queued one back to the queue', () => {
 		const setWatchStatus = vi.fn();
-		const watchedAt = '2026-02-01T00:00:00.000Z';
 		vi.mocked(useSyncedWatchlist).mockReturnValue({
 			watchlist: [{ ...entry(1, 'Alien'), watchedAt, watchedOnly: true }, { ...entry(2, 'Brazil'), watchedAt }],
 			isLoading: false,
@@ -82,11 +91,89 @@ describe('WatchlistPanel', () => {
 		} as unknown as ReturnType<typeof useSyncedWatchlist>);
 		render(<WatchlistPanel />);
 		act(() => openWatchlistPanel());
+		showWatched();
 
 		fireEvent.click(screen.getByRole('button', { name: 'Mark Alien as unwatched', hidden: true }));
 		expect(setWatchStatus).toHaveBeenLastCalledWith(1, undefined, expect.any(Function));
 
 		fireEvent.click(screen.getByRole('button', { name: 'Mark Brazil as unwatched', hidden: true }));
 		expect(setWatchStatus).toHaveBeenLastCalledWith(2, 'toWatch', expect.any(Function));
+	});
+
+	describe('chips', () => {
+		beforeEach(() => {
+			mockWatchlist([
+				entry(1, 'Alien'),
+				entry(2, 'Brazil'),
+				{ ...entry(3, 'Casablanca'), watchedAt },
+				{ ...entry(4, 'Dune'), watchedAt, watchedOnly: true },
+			]);
+		});
+
+		it('opens on Unwatched, with a count on each chip', () => {
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			expect(screen.getByRole('button', { name: /^Unwatched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
+			expect(screen.getByRole('button', { name: /^Unwatched\s?2$/, hidden: true })).toBeTruthy();
+			expect(screen.getByRole('button', { name: /^Watched\s?2$/, hidden: true })).toBeTruthy();
+			expect(rows().map(row => row.textContent)).toEqual([
+				expect.stringContaining('Brazil'),
+				expect.stringContaining('Alien'),
+			]);
+		});
+
+		it('lists queued-then-watched and watched-only films under Watched', () => {
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			showWatched();
+
+			expect(screen.getByRole('button', { name: /^Watched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
+			expect(rows().map(row => row.textContent)).toEqual([
+				expect.stringContaining('Dune'),
+				expect.stringContaining('Casablanca'),
+			]);
+		});
+
+		it('scopes the search and its count to the active chip', () => {
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'a' } });
+			act(() => vi.advanceTimersByTime(250));
+
+			expect(rows()).toHaveLength(2);
+			expect(screen.getByText('2 of 2 films')).toBeTruthy();
+
+			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'bra' } });
+			act(() => vi.advanceTimersByTime(250));
+
+			expect(rows()).toHaveLength(1);
+			expect(screen.getByText('1 of 2 films')).toBeTruthy();
+		});
+
+		it('says what belongs on each chip when it is empty', () => {
+			mockWatchlist([entry(1, 'Alien')]);
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			showWatched();
+
+			expect(screen.getByText('Films you mark as watched will show up here.')).toBeTruthy();
+		});
+
+		it('names the active chip when a search matches nothing, and clears it', () => {
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'zzz' } });
+			act(() => vi.advanceTimersByTime(250));
+
+			expect(screen.getByText(/No films match .zzz. in Unwatched\./)).toBeTruthy();
+			fireEvent.click(screen.getByRole('button', { name: 'Clear search', hidden: true }));
+			act(() => vi.advanceTimersByTime(250));
+			expect(rows()).toHaveLength(2);
+		});
 	});
 });

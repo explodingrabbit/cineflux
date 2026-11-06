@@ -29,6 +29,12 @@
 	background: var(--color-control-bg-hover);
 }
 
+.chips {
+	display: flex;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+}
+
 /* Bleeds edge-to-edge to cancel the dialog panel's own 1rem padding, same
    trick as .footer below — but no border-radius (this bar isn't flush
    against a panel corner) and a border on both edges (the bottom bar only
