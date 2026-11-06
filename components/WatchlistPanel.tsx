@@ -36,6 +36,8 @@ const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
 
 type PanelView = 'unwatched' | 'watched';
 
+const VIEW_LABELS: Record<PanelView, string> = { unwatched: 'Unwatched', watched: 'Watched' };
+
 const isInView = (entry: WatchlistEntry, view: PanelView) => Boolean(entry.watchedAt) === (view === 'watched');
 
 export default function WatchlistPanel() {
@@ -81,6 +83,7 @@ export default function WatchlistPanel() {
 
 	const watchedCount = watchlist.filter(entry => isInView(entry, 'watched')).length;
 	const viewCount = view === 'watched' ? watchedCount : watchlist.length - watchedCount;
+	const otherView: PanelView = view === 'watched' ? 'unwatched' : 'watched';
 
 	// No mood/genre/provider filtering here — that's the landing page's job.
 	// This panel is the watchlist split into unwatched and watched films,
@@ -97,6 +100,11 @@ export default function WatchlistPanel() {
 			// QueueSortMode to match WatchlistSearchSortBar's own prop type.
 			.sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>))
 		: [];
+
+	// Search covers both chips, so a miss on this one can point at the other.
+	const otherViewMatchCount = isOpen && queue.length === 0 && debouncedSearchQuery.trim()
+		? watchlist.filter(entry => isInView(entry, otherView) && matchesSearchQuery(entry, debouncedSearchQuery)).length
+		: 0;
 
 	// Edge fade on .results hints there's more to scroll to.
 	const { ref: resultsRef, atStart: resultsAtStart, atEnd: resultsAtEnd } = useScrollEdges<HTMLDivElement>('y');
@@ -183,8 +191,8 @@ export default function WatchlistPanel() {
 						</Link>
 					</div>
 					<div className={styles.chips} role="group" aria-label="Show films">
-						<CountChip label="Unwatched" count={watchlist.length - watchedCount} selected={view === 'unwatched'} onToggle={() => setView('unwatched')} />
-						<CountChip label="Watched" count={watchedCount} selected={view === 'watched'} onToggle={() => setView('watched')} />
+						<CountChip label={VIEW_LABELS.unwatched} count={watchlist.length - watchedCount} selected={view === 'unwatched'} onToggle={() => setView('unwatched')} />
+						<CountChip label={VIEW_LABELS.watched} count={watchedCount} selected={view === 'watched'} onToggle={() => setView('watched')} />
 					</div>
 					<div className={styles.toolbarWrapper}>
 						<WatchlistSearchSortBar
@@ -214,10 +222,16 @@ export default function WatchlistPanel() {
 				) : !isOpen ? null : queue.length === 0 ? (
 					debouncedSearchQuery.trim() ? (
 						<p className={styles.empty}>
-							No films match &ldquo;{debouncedSearchQuery}&rdquo; in {view === 'watched' ? 'Watched' : 'Unwatched'}.{' '}
-							<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
-								Clear search
-							</button>
+							No films match &ldquo;{debouncedSearchQuery}&rdquo; in {VIEW_LABELS[view]}.{' '}
+							{otherViewMatchCount > 0 ? (
+								<button type="button" className={styles.showAllButton} onClick={() => setView(otherView)}>
+									{otherViewMatchCount} match{otherViewMatchCount === 1 ? '' : 'es'} in {VIEW_LABELS[otherView]}
+								</button>
+							) : (
+								<button type="button" className={styles.showAllButton} onClick={() => setSearchQuery('')}>
+									Clear search
+								</button>
+							)}
 						</p>
 					) : (
 						<p className={styles.empty}>

@@ -163,6 +163,21 @@ describe('WatchlistPanel', () => {
 			expect(screen.getByText('Films you mark as watched will show up here.')).toBeTruthy();
 		});
 
+		it('points at matches in the other chip, and switches to them', () => {
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'dun' } });
+			act(() => vi.advanceTimersByTime(250));
+
+			expect(rows()).toEqual([]);
+			expect(screen.queryByRole('button', { name: 'Clear search', hidden: true })).toBeNull();
+			fireEvent.click(screen.getByRole('button', { name: '1 match in Watched', hidden: true }));
+
+			expect(screen.getByRole('button', { name: /^Watched/, hidden: true }).getAttribute('aria-pressed')).toBe('true');
+			expect(rows().map(row => row.textContent)).toEqual([expect.stringContaining('Dune')]);
+		});
+
 		it('names the active chip when a search matches nothing, and clears it', () => {
 			render(<WatchlistPanel />);
 			act(() => openWatchlistPanel());
