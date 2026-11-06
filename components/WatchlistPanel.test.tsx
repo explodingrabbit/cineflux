@@ -141,7 +141,7 @@ describe('WatchlistPanel', () => {
 				entry(1, 'Alien'),
 				entry(2, 'Brazil'),
 				{ ...entry(3, 'Casablanca'), watchedAt },
-				{ ...entry(4, 'Dune'), watchedAt, watchedOnly: true },
+				{ ...entry(4, 'Dune'), watchedAt: '2026-02-02T00:00:00.000Z', watchedOnly: true },
 			]);
 		});
 
@@ -169,6 +169,25 @@ describe('WatchlistPanel', () => {
 				expect.stringContaining('Dune'),
 				expect.stringContaining('Casablanca'),
 			]);
+		});
+
+		it('dates and orders Watched by when each film was watched', () => {
+			vi.setSystemTime(new Date('2026-02-10T00:00:00.000Z'));
+			mockWatchlist([
+				{ ...entry(1, 'Alien'), watchedAt: '2026-02-09T00:00:00.000Z' },
+				{ ...entry(2, 'Brazil'), watchedAt: '2026-02-07T00:00:00.000Z' },
+			]);
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+
+			showWatched();
+
+			expect(screen.getByText('Recently watched')).toBeTruthy();
+			expect(rows().map(row => row.textContent)).toEqual([
+				expect.stringContaining('Yesterday'),
+				expect.stringContaining('3d ago'),
+			]);
+			expect(rows()[0].textContent).toContain('Alien');
 		});
 
 		it('scopes the search and its count to the active chip', () => {

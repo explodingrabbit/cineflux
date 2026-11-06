@@ -34,11 +34,20 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 // nothing for it to rank against here.
 const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
 
+// In the Watched chip the 'added' sort orders by, and rows show, the watched
+// date instead, so its label has to say so: rows carry no date prefix.
+const WATCHED_SORT_OPTIONS = SORT_OPTIONS.map(option =>
+	option.id === 'added' ? { ...option, label: 'Recently watched' } : option,
+);
+
 type PanelView = 'unwatched' | 'watched';
 
 const VIEW_LABELS: Record<PanelView, string> = { unwatched: 'Unwatched', watched: 'Watched' };
 
 const isInView = (entry: WatchlistEntry, view: PanelView) => Boolean(entry.watchedAt) === (view === 'watched');
+
+const dateInView = (entry: WatchlistEntry, view: PanelView) =>
+	view === 'watched' && entry.watchedAt ? entry.watchedAt : entry.addedAt;
 
 export default function WatchlistPanel() {
 	const { isOpen, close: onClose } = useWatchlistPanel();
@@ -100,13 +109,25 @@ export default function WatchlistPanel() {
 	// Only while open: a closed <dialog> is still in the DOM, so every film's
 	// row would otherwise stay mounted (and re-sorted on every watchlist
 	// change) on every page.
+	let compareEntries: (a: WatchlistEntry, b: WatchlistEntry) => number;
+	if (sortMode === 'added') {
+		compareEntries = (a, b) => dateInView(b, view).localeCompare(dateInView(a, view));
+	} else {
+		// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
+		// nothing can ever set it — but the state itself is typed as the full
+		// QueueSortMode to match WatchlistSearchSortBar's own prop type.
+		compareEntries = compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>);
+	}
+
+	let sortOptions = SORT_OPTIONS;
+	if (view === 'watched') {
+		sortOptions = WATCHED_SORT_OPTIONS;
+	}
+
 	const queue = isOpen
 		? watchlist
 			.filter(entry => isInView(entry, view) && matchesSearchQuery(entry, debouncedSearchQuery))
-			// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
-			// nothing can ever set it — but the state itself is typed as the full
-			// QueueSortMode to match WatchlistSearchSortBar's own prop type.
-			.sort(compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>))
+			.sort(compareEntries)
 		: [];
 
 	// Search covers both chips, so a miss on this one can point at the other.
@@ -144,7 +165,7 @@ export default function WatchlistPanel() {
 					highlightQuery={debouncedSearchQuery}
 					meta={
 						sortMode === 'added'
-							? formatRelativeDate(entry.addedAt)
+							? formatRelativeDate(dateInView(entry, view))
 							: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
 								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
 								: undefined
@@ -211,7 +232,7 @@ export default function WatchlistPanel() {
 							totalCount={viewCount}
 							sortMode={sortMode}
 							onSortChange={setSortMode}
-							sortOptions={SORT_OPTIONS}
+							sortOptions={sortOptions}
 						/>
 					</div>
 				</>
