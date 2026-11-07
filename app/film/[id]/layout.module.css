@@ -104,6 +104,10 @@
 	gap: 1rem;
 }
 
+.watchActions {
+	display: contents;
+}
+
 .posterContainer {
 	width: 100%;
 	align-self: flex-start;
@@ -267,6 +271,12 @@
 		flex-direction: row;
 		align-items: center;
 		gap: 1rem;
+	}
+
+	.watchActions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.5rem;
 	}
 
 	.posterContainer {
