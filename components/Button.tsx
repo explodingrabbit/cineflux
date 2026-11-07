@@ -17,6 +17,9 @@ type ButtonProps = {
 	// Icon above the label instead of beside it — for buttons identified as
 	// much by their icon as their text (e.g. tone poles).
 	stacked?: boolean;
+	// Smaller text and padding on phone widths, with the label wrapping rather
+	// than overflowing — for buttons that share a row there.
+	compactOnMobile?: boolean;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 
 export default function Button({
@@ -27,13 +30,14 @@ export default function Button({
 	fullWidth,
 	size = 'md',
 	stacked,
+	compactOnMobile,
 	type = 'button',
 	...rest
 }: ButtonProps) {
 	return (
 		<button
 			type={type}
-			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''}`}
+			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compactOnMobile ? styles.compactOnMobile : ''}`}
 			aria-pressed={isActive !== undefined ? isActive : undefined}
 			{...rest}
 		>
