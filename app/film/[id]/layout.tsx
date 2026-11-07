@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { BookmarkSimple, EyeIcon, StarIcon } from '@phosphor-icons/react';
+import { BookmarkSimpleIcon, EyeIcon, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -269,23 +269,27 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								</div>
 							</div>
 
-							<Button
-								icon={<BookmarkSimple size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
-								isActive={isQueued}
-								fullWidth
-								onClick={() => changeStatus(statusAfterBookmark(status))}
-							>
-								{isQueued ? 'On your watchlist' : 'Add to watchlist'}
-							</Button>
+							<div className={styles.watchActions}>
+								<Button
+									icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
+									isActive={isQueued}
+									fullWidth
+									compactOnMobile
+									onClick={() => changeStatus(statusAfterBookmark(status))}
+								>
+									{isQueued ? 'On your watchlist' : 'Add to watchlist'}
+								</Button>
 
-							<Button
-								icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
-								isActive={isWatched}
-								fullWidth
-								onClick={() => changeStatus(statusAfterEye(status))}
-							>
-								{isWatched ? 'Watched' : 'Mark as watched'}
-							</Button>
+								<Button
+									icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+									isActive={isWatched}
+									fullWidth
+									compactOnMobile
+									onClick={() => changeStatus(statusAfterEye(status))}
+								>
+									{isWatched ? 'Watched' : 'Mark as watched'}
+								</Button>
+							</div>
 
 							<FilmLinks
 								providers={watchProviders ?? null}
