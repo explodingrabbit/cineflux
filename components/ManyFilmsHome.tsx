@@ -45,6 +45,17 @@ export default function ManyFilmsHome() {
 
 	const suggestedRow = useWatchlistSuggestions(watchlist, true, changeStatus, watchedThisVisitIds);
 
+	// A button rather than an #suggested link: a hash link adds a history
+	// entry, so Back would undo the jump instead of leaving the page.
+	let jumpToSuggestions: (() => void) | undefined;
+	if (suggestedRow.isLoading || suggestedRow.suggestions.length > 0) {
+		jumpToSuggestions = () => {
+			let behavior: ScrollBehavior = 'smooth';
+			if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) behavior = 'auto';
+			document.getElementById('suggested')?.scrollIntoView({ behavior });
+		};
+	}
+
 	const unwatchedCount = countQueued(watchlist, watchedThisVisitIds);
 	const optionCounts = useMemo(
 		() => deriveFilterOptionCounts(watchlist, justWatchedIds),
@@ -94,7 +105,11 @@ export default function ManyFilmsHome() {
 
 	return (
 		<>
-			<WatchlistHomeHeading unwatchedCount={unwatchedCount} filteredCount={queueBeforeSearch.length} />
+			<WatchlistHomeHeading
+				unwatchedCount={unwatchedCount}
+				filteredCount={queueBeforeSearch.length}
+				onJumpToSuggestions={jumpToSuggestions}
+			/>
 			<WatchlistFilterBar
 				filters={filters}
 				onFiltersChange={setFilters}

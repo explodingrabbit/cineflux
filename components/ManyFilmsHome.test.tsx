@@ -158,6 +158,18 @@ describe('ManyFilmsHome Suggested row', () => {
 		const lastGridCard = screen.getAllByRole('button', { name: /^Film / }).at(-1)!;
 		expect(lastGridCard.compareDocumentPosition(suggestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(screen.getByRole('heading', { name: 'More like the films on your list' })).toBeTruthy();
+
+		const scrollIntoView = vi.fn();
+		document.getElementById('suggested')!.scrollIntoView = scrollIntoView;
+		fireEvent.click(screen.getByRole('button', { name: 'Jump to suggestions' }));
+		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
+	});
+
+	it('offers no Jump link when there are no suggestions', async () => {
+		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
+
+		await waitFor(() => expect(screen.queryByText('Suggested')).toBeNull());
+		expect(screen.queryByRole('button', { name: 'Jump to suggestions' })).toBeNull();
 	});
 });
 
