@@ -259,45 +259,34 @@ describe('isSameFilm', () => {
 });
 
 describe('themeCandidates', () => {
-	it('flattens a seed\'s groups in display order, then each group\'s own order', () => {
-		// Plot sorts before aesthetic, whatever order the groups arrive in.
+	const DAY = '2026-11-08';
+	const titles = (candidates: { title: string }[]) => candidates.map(c => c.title);
+
+	it('lists every title from every group of a seed', () => {
 		const groups = [group('aesthetic', ['A1', 'A2']), group('plot', ['P1', 'P2'])];
 
-		const result = themeCandidates([{ seed: seed(1), groups }], []);
+		const result = themeCandidates([{ seed: seed(1), groups }], [], DAY);
 
-		expect(result.map(c => c.title)).toEqual(['P1', 'P2', 'A1', 'A2']);
+		expect([...titles(result)].sort()).toEqual(['A1', 'A2', 'P1', 'P2']);
 	});
 
-	it('counts a film repeated across one seed\'s groups once, at its earliest position', () => {
+	it('counts a film repeated across one seed\'s groups once', () => {
 		const groups = [group('plot', ['P1', 'Shared']), group('aesthetic', ['Shared', 'A1'])];
 
-		const result = themeCandidates([{ seed: seed(1), groups }], []);
+		const result = themeCandidates([{ seed: seed(1), groups }], [], DAY);
 
-		expect(result.map(c => c.title)).toEqual(['P1', 'Shared', 'A1']);
-		expect(result[1].seeds).toEqual([seed(1)]);
+		expect([...titles(result)].sort()).toEqual(['A1', 'P1', 'Shared']);
+		expect(result.find(c => c.title === 'Shared')!.seeds).toEqual([seed(1)]);
 	});
 
 	it('ranks a film suggested for two seeds first, with both seeds', () => {
 		const result = themeCandidates([
 			{ seed: seed(1), groups: [group('plot', ['Only1', 'Shared'])] },
 			{ seed: seed(2), groups: [group('plot', ['Only2', 'Shared'])] },
-		], []);
+		], [], DAY);
 
 		expect(result[0]).toEqual({ title: 'Shared', releaseYear: '2000', seeds: [seed(1), seed(2)] });
-		expect(result.map(c => c.title)).toEqual(['Shared', 'Only1', 'Only2']);
-	});
-
-	it('sorts by position before seed order, so every seed is represented', () => {
-		const longList = (prefix: string) => Array.from({ length: RESOLVE_LIMIT }, (_, i) => `${prefix}${i}`);
-
-		const result = themeCandidates([
-			{ seed: seed(1), groups: [group('plot', longList('A'))] },
-			{ seed: seed(2), groups: [group('plot', longList('B'))] },
-		], []);
-
-		expect(result).toHaveLength(RESOLVE_LIMIT);
-		expect(result.slice(0, 4).map(c => c.title)).toEqual(['A0', 'B0', 'A1', 'B1']);
-		expect(result.filter(c => c.seeds[0].filmId === 2)).toHaveLength(RESOLVE_LIMIT / 2);
+		expect([...titles(result.slice(1))].sort()).toEqual(['Only1', 'Only2']);
 	});
 
 	it('pre-filters films matching an exclusion by title and year', () => {
@@ -311,7 +300,7 @@ describe('themeCandidates', () => {
 			{ title: 'The Thing', year: 1982 },
 			{ title: 'Solaris', year: 1972 },
 			{ title: 'Alien', year: null },
-		]);
+		], DAY);
 
 		expect(result.map(c => `${c.title} ${c.releaseYear}`)).toEqual(['Solaris 2002']);
 	});
@@ -319,17 +308,44 @@ describe('themeCandidates', () => {
 	it('respects the limit', () => {
 		const groups = [group('plot', ['A', 'B', 'C', 'D'])];
 
-		expect(themeCandidates([{ seed: seed(1), groups }], [], 2).map(c => c.title)).toEqual(['A', 'B']);
+		expect(themeCandidates([{ seed: seed(1), groups }], [], DAY, 2)).toHaveLength(2);
 	});
 
-	it('returns the same order for the same input', () => {
+	describe('the order among equally ranked titles', () => {
+		const names = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}${i}`);
 		const perSeed = [
-			{ seed: seed(1), groups: [group('plot', ['A', 'B']), group('aesthetic', ['C'])] },
-			{ seed: seed(2), groups: [group('plot', ['D', 'A'])] },
+			{ seed: seed(1), groups: [group('plot', names('A', 30))] },
+			{ seed: seed(2), groups: [group('plot', names('B', 30))] },
 		];
 
-		expect(themeCandidates(perSeed, [])).toEqual(themeCandidates(perSeed, []));
-		expect(themeCandidates(perSeed, []).map(c => c.title)).toEqual(['A', 'D', 'B', 'C']);
+		it('is the same all day, whatever order the groups and seeds come in', () => {
+			const first = themeCandidates(perSeed, [], DAY);
+
+			expect(themeCandidates(perSeed, [], DAY)).toEqual(first);
+			expect(titles(themeCandidates([...perSeed].reverse(), [], DAY))).toEqual(titles(first));
+		});
+
+		it('changes from one day to the next', () => {
+			expect(titles(themeCandidates(perSeed, [], '2026-11-09'))).not.toEqual(titles(themeCandidates(perSeed, [], DAY)));
+		});
+
+		it('does not favour the titles the AI listed first', () => {
+			const picked = titles(themeCandidates(perSeed, [], DAY));
+			const listedFirst = [...names('A', RESOLVE_LIMIT / 2), ...names('B', RESOLVE_LIMIT / 2)];
+
+			expect([...picked].sort()).not.toEqual([...listedFirst].sort());
+		});
+
+		it('keeps its picks when a title that missed the cut is dropped', () => {
+			const picked = titles(themeCandidates(perSeed, [], DAY));
+			const missed = names('A', 30).find(name => !picked.includes(name))!;
+			const without = [
+				{ seed: seed(1), groups: [group('plot', names('A', 30).filter(name => name !== missed))] },
+				perSeed[1],
+			];
+
+			expect(titles(themeCandidates(without, [], DAY))).toEqual(picked);
+		});
 	});
 });
 
