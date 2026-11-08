@@ -158,7 +158,7 @@ describe('ManyFilmsHome Suggested row', () => {
 		// the same seeds isn't reused.
 		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
 
-		const suggestion = await waitFor(() => screen.getByRole('button', { name: 'Theme Pick' }));
+		const suggestion = await waitFor(() => screen.getByRole('link', { name: 'Theme Pick' }));
 		const lastGridCard = screen.getAllByRole('button', { name: /^Film / }).at(-1)!;
 		expect(lastGridCard.compareDocumentPosition(suggestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(screen.getByRole('heading', { name: 'More like the films on your list' })).toBeTruthy();
@@ -172,12 +172,13 @@ describe('ManyFilmsHome Suggested row', () => {
 	it('keeps a suggestion marked watched out of the grid and the unwatched count', async () => {
 		stubOneSuggestion();
 		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
-		const suggestion = await waitFor(() => screen.getByRole('button', { name: 'Theme Pick' }));
+		const markWatched = await waitFor(() => screen.getByRole('button', { name: 'Mark Theme Pick as watched' }));
 
 		act(() => {
-			fireEvent.click(suggestion);
+			fireEvent.click(markWatched);
 		});
 
+		expect(screen.getByRole('button', { name: 'Mark Theme Pick as unwatched' })).toBeTruthy();
 		// The grid holds exactly one page, so a thirteenth film would bring up Load more.
 		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
 		expect(screen.getByText(`${FILM_COUNT} of ${FILM_COUNT} unwatched films`)).toBeTruthy();

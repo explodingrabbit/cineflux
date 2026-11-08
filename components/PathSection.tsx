@@ -1,14 +1,16 @@
 'use client';
 
-import { PathFilmCard, type ResolvedPathFilm } from './PathFilmCard';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { PathFilmCard, type HighlightedPathFilm, type ResolvedPathFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
-import { usePathFilmHighlight } from '@/lib/hooks/usePathFilmHighlight';
 import { watchlistEntryFromSuggestion, type WatchStatus } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './PathSection.module.css';
+
+const HIGHLIGHT_HIDE_DELAY_MS = 100;
 
 type PathSectionProps = {
 	eyebrow?: string;
@@ -38,7 +40,24 @@ const PathSection = ({
 	onStatusChange,
 }: PathSectionProps) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const { highlighted, onHighlightChange } = usePathFilmHighlight();
+	const [highlighted, setHighlighted] = useState<HighlightedPathFilm | null>(null);
+	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const handleHighlightChange = useCallback((next: HighlightedPathFilm | null) => {
+		if (hideTimeoutRef.current) {
+			clearTimeout(hideTimeoutRef.current);
+			hideTimeoutRef.current = null;
+		}
+		if (next) {
+			setHighlighted(next);
+		} else {
+			hideTimeoutRef.current = setTimeout(() => setHighlighted(null), HIGHLIGHT_HIDE_DELAY_MS);
+		}
+	}, []);
+
+	useEffect(() => () => {
+		if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+	}, []);
 
 	if (!isLoading && films.length === 0) return null;
 
@@ -69,7 +88,7 @@ const PathSection = ({
 							film={film}
 							status={watchStatus(film.id)}
 							onStatusChange={next => changeStatus(film, next)}
-							onHighlightChange={onHighlightChange}
+							onHighlightChange={handleHighlightChange}
 						/>
 					))}
 				</HorizontalScrollRow>

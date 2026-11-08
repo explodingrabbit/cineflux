@@ -23,7 +23,7 @@ import WatchlistSuggestions from './WatchlistSuggestions';
 // filter: the mood bar and filters dialog, the searchable, sortable grid, then
 // a Suggested row.
 export default function ManyFilmsHome() {
-	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
+	const { watchlist, setWatchStatus } = useSyncedWatchlist();
 	const { filters, setFilters } = useWatchlistFilterState();
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -124,7 +124,7 @@ export default function ManyFilmsHome() {
 				unscoredQueue={gridInputs.current.unscoredQueue}
 				onStatusChange={changeEntryStatus}
 			/>
-			<WatchlistSuggestions {...suggestedRow} watchStatus={watchStatus} />
+			<WatchlistSuggestions {...suggestedRow} />
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}

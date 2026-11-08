@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
+import type { ResolvedPathFilm } from '@/components/PathFilmCard';
 import { readCachedFilmPaths } from '@/lib/cache/browser';
 import { fetchFilmPaths, fetchFilmRecommendations, fetchSavedFilmPaths } from '@/lib/film-detail-fetchers';
 import { findTmdbMatch } from '@/lib/film-search-match';
@@ -161,7 +162,7 @@ export function useWatchlistSuggestions(
 		[perSeed, seedSource]
 	);
 
-	const onStatusChange = useCallback((film: RecommendedFilm, next: WatchStatus | undefined) => {
+	const onStatusChange = useCallback((film: ResolvedPathFilm, next: WatchStatus | undefined) => {
 		setAddedFromSuggestions(prev => {
 			if ((next !== undefined) === prev.has(film.id)) return prev;
 			const updated = new Set(prev);

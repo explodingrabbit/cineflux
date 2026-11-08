@@ -9,7 +9,6 @@
 	   least once, only falling back to the 380px estimate before that. */
 	content-visibility: auto;
 	contain-intrinsic-height: auto 380px;
-	anchor-name: var(--card-anchor);
 }
 
 .title {

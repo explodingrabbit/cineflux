@@ -13,7 +13,7 @@ import WatchlistSuggestions from './WatchlistSuggestions';
 // The landing page for a returning visitor with too few unwatched films to be
 // worth filtering: a plain grid, newest first, then a Suggested row.
 export default function FewFilmsHome() {
-	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
+	const { watchlist, setWatchStatus } = useSyncedWatchlist();
 	const { justWatchedIds, watchedThisVisitIds, changeEntryStatus } = useJustWatchedFilms(setWatchStatus);
 
 	const queue = useMemo(
@@ -26,7 +26,7 @@ export default function FewFilmsHome() {
 		<>
 			<WatchlistHomeHeading unwatchedCount={countQueued(watchlist, watchedThisVisitIds)} />
 			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} />}
-			<WatchlistSuggestions {...suggestedRow} watchStatus={watchStatus} />
+			<WatchlistSuggestions {...suggestedRow} />
 		</>
 	);
 }

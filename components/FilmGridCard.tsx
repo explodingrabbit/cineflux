@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
@@ -23,13 +22,7 @@ type FilmGridCardProps = {
 	status?: WatchStatus;
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
-	// A CSS anchor name (a dashed ident) a floating panel can position against.
-	anchorName?: string;
-	// True while the card is hovered or anything in it has focus.
-	onActiveChange?: (active: boolean) => void;
 };
-
-type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
 
 // Matches the film grid's breakpoints (6/4/2 columns, with its 20px column
 // gap) — every caller renders this card inside that grid.
@@ -49,8 +42,6 @@ export default function FilmGridCard({
 	status,
 	statusVariant,
 	onStatusChange,
-	anchorName,
-	onActiveChange,
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
 
@@ -66,11 +57,6 @@ export default function FilmGridCard({
 			statusVariant={statusVariant}
 			onStatusChange={onStatusChange}
 			className={styles.card}
-			style={anchorName ? ({ '--card-anchor': anchorName } as AnchorCardStyle) : undefined}
-			onMouseEnter={onActiveChange && (() => onActiveChange(true))}
-			onMouseLeave={onActiveChange && (() => onActiveChange(false))}
-			onFocus={onActiveChange && (() => onActiveChange(true))}
-			onBlur={onActiveChange && (() => onActiveChange(false))}
 		>
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
