@@ -2,7 +2,7 @@ import type { TmdbSearchResult } from '@/lib/film-search-match';
 import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import { isEligibleTmdbFilm, weightedRating } from './tmdb-ranking';
-import { sortSuggestionGroups, type RecommendedFilm, type SuggestionGroup } from './types';
+import type { RecommendedFilm, SuggestionGroup } from './types';
 
 // Client-safe (no server-only import) — builds the landing page's single
 // Suggested row from each seed's thematic suggestions, or its TMDB
@@ -80,46 +80,44 @@ export type ThemeCandidate = {
 };
 
 // Ranks AI-suggested titles before any are looked up, so only the best
-// `limit` cost a search. A film's position is its index in its seed's
-// flattened groups. Sorting on position before seed order means one seed's
-// long list can't use up every lookup.
+// `limit` cost a search. A title suggested for more seeds ranks first. Ties
+// fall to a random order that holds for the day (`day` is any string that
+// changes daily), so the AI's own ordering doesn't decide which titles make
+// the cut and the row varies from day to day.
 export const themeCandidates = (
 	perSeed: { seed: SeedRef; groups: SuggestionGroup[] }[],
 	exclude: { title: string; year: number | null }[],
+	day: string,
 	limit: number = RESOLVE_LIMIT
 ): ThemeCandidate[] => {
-	const byKey = new Map<string, ThemeCandidate & { position: number; firstSeedIndex: number }>();
+	const byKey = new Map<string, ThemeCandidate>();
 
-	perSeed.forEach(({ seed, groups }, seedIndex) => {
-		const films = sortSuggestionGroups(groups).flatMap(group => group.films);
+	for (const { seed, groups } of perSeed) {
 		const seenForSeed = new Set<string>();
 
-		films.forEach((film, position) => {
+		for (const film of groups.flatMap(group => group.films)) {
 			const key = `${normalizeTitle(film.title)}|${film.release_year}`;
-			if (seenForSeed.has(key)) return;
+			if (seenForSeed.has(key)) continue;
 			seenForSeed.add(key);
 
 			const year = parseYear(film.release_year);
-			if (exclude.some(excluded => isSameFilm(excluded, { title: film.title, year }))) return;
+			if (exclude.some(excluded => isSameFilm(excluded, { title: film.title, year }))) continue;
 
 			const existing = byKey.get(key);
-			if (existing) {
-				existing.seeds.push(seed);
-				existing.position = Math.min(existing.position, position);
-			} else {
-				byKey.set(key, { title: film.title, releaseYear: film.release_year, seeds: [seed], position, firstSeedIndex: seedIndex });
-			}
-		});
-	});
+			if (existing) existing.seeds.push(seed);
+			else byKey.set(key, { title: film.title, releaseYear: film.release_year, seeds: [seed] });
+		}
+	}
 
-	return [...byKey.values()]
+	return [...byKey.entries()]
+		.map(([key, candidate]) => ({ key, candidate, rank: hashString(`${day}:${key}`) }))
 		.sort((a, b) => (
-			b.seeds.length - a.seeds.length
-			|| a.position - b.position
-			|| a.firstSeedIndex - b.firstSeedIndex
+			b.candidate.seeds.length - a.candidate.seeds.length
+			|| a.rank - b.rank
+			|| a.key.localeCompare(b.key)
 		))
 		.slice(0, limit)
-		.map(({ title, releaseYear, seeds }) => ({ title, releaseYear, seeds }));
+		.map(({ candidate }) => candidate);
 };
 
 // `savedIds` are seeds with thematic suggestions in the browser or the

@@ -59,7 +59,8 @@ const findSavedSuggestions = async (seeds: SeedRef[]) => {
 // generation runs, and the fallback fetches don't wait for it.
 const loadSuggestionPools = async (
 	seeds: SeedRef[],
-	exclude: { title: string; year: number | null }[]
+	exclude: { title: string; year: number | null }[],
+	day: string
 ): Promise<PerSeed> => {
 	const { saved, savedLookup } = await findSavedSuggestions(seeds);
 	const { themeSeeds, coldSeed, fallbackSeeds } = chooseSources(seeds, new Set(saved.keys()), savedLookup);
@@ -86,7 +87,8 @@ const loadSuggestionPools = async (
 	const candidates = themeCandidates(
 		[...themeSeeds, ...(coldSeed && themed.has(coldSeed.filmId) ? [coldSeed] : [])]
 			.map(seed => ({ seed, groups: themed.get(seed.filmId)!.groups })),
-		exclude
+		exclude,
+		day
 	);
 	const matches = await Promise.allSettled(
 		candidates.map(candidate => findTmdbMatch({ title: candidate.title, release_year: candidate.releaseYear }))
@@ -151,7 +153,7 @@ export function useWatchlistSuggestions(
 
 	const { data: perSeed, isLoading } = useSWR<PerSeed>(
 		enabled && seeds.length > 0 ? ['watchlist-suggestions', ...seeds.map(s => s.filmId)] : null,
-		() => loadSuggestionPools(seeds, seedSource.map(({ title, year }) => ({ title, year }))),
+		() => loadSuggestionPools(seeds, seedSource.map(({ title, year }) => ({ title, year })), day),
 		{
 			revalidateOnFocus: false,
 			revalidateOnReconnect: false,
