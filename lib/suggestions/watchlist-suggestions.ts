@@ -11,22 +11,30 @@ import { sortSuggestionGroups, type RecommendedFilm, type SuggestionGroup } from
 export type SeedRef = { filmId: number; title: string; watched: boolean };
 export type WatchlistSuggestion = { film: RecommendedFilm; seeds: SeedRef[] };
 
-export const MAX_SEEDS = 5;
-export const MAX_SUGGESTIONS = 6;
-export const RESOLVE_LIMIT = 12;
+export const MAX_SEEDS = 20;
+export const MAX_UNWATCHED_SEEDS = 8;
+export const MAX_SUGGESTIONS = 10;
+export const RESOLVE_LIMIT = 20;
 export const FALLBACK_PER_SEED = 6;
+// Each TMDB fallback is a request, unlike a saved seed's cache read, so only
+// this many unsaved seeds get one.
+export const MAX_FALLBACK_SEEDS = 5;
+export const MAX_REASON_TITLES = 3;
 
 const byRecency = (key: 'watchedAt' | 'addedAt') => (a: WatchlistEntry, b: WatchlistEntry) =>
 	b[key]!.localeCompare(a[key]!) || a.filmId - b.filmId;
 
-// Watched films first, as the strongest taste signal, then the newest added
-// to fill any remaining slots. Watched state only orders the seeds; it never
-// filters what gets suggested.
+// Watched films lead, so the most recently watched is the seed that may get
+// a generation. Unwatched films are capped so a long watchlist can't crowd
+// out the watched ones, and either kind takes up slots the other leaves
+// unused. Watched state only orders the seeds; it never filters what gets
+// suggested.
 export const pickSeeds = (watchlist: WatchlistEntry[], max: number = MAX_SEEDS): SeedRef[] => {
 	const watched = watchlist.filter(entry => entry.watchedAt).sort(byRecency('watchedAt'));
 	const unwatched = watchlist.filter(entry => !entry.watchedAt).sort(byRecency('addedAt'));
-	return [...watched, ...unwatched]
-		.slice(0, max)
+	const unwatchedCount = Math.min(unwatched.length, Math.max(MAX_UNWATCHED_SEEDS, max - watched.length));
+	const watchedCount = Math.min(watched.length, max - unwatchedCount);
+	return [...watched.slice(0, watchedCount), ...unwatched.slice(0, unwatchedCount)]
 		.map(({ filmId, title, watchedAt }) => ({ filmId, title, watched: Boolean(watchedAt) }));
 };
 
@@ -104,7 +112,9 @@ export const chooseSources = (
 ): { themeSeeds: SeedRef[]; coldSeed: SeedRef | null; fallbackSeeds: SeedRef[] } => {
 	const themeSeeds = seeds.filter(seed => savedIds.has(seed.filmId));
 	const coldSeed = savedLookup === 'ok' && themeSeeds.length === 0 ? seeds[0] ?? null : null;
-	const fallbackSeeds = seeds.filter(seed => !savedIds.has(seed.filmId) && seed !== coldSeed);
+	const fallbackSeeds = seeds
+		.filter(seed => !savedIds.has(seed.filmId) && seed !== coldSeed)
+		.slice(0, MAX_FALLBACK_SEEDS);
 	return { themeSeeds, coldSeed, fallbackSeeds };
 };
 
@@ -162,5 +172,9 @@ export const suggestionReason = ({ seeds }: WatchlistSuggestion): string => {
 		const [seed] = seeds;
 		return seed.watched ? `Because you watched ${seed.title}` : `Because you added ${seed.title}`;
 	}
-	return `Fits ${seeds.length} of your films: ${seedTitleList.format(seeds.map(seed => seed.title))}`;
+	// A single hidden title is named rather than counted.
+	const hidden = seeds.length > MAX_REASON_TITLES + 1 ? seeds.length - MAX_REASON_TITLES : 0;
+	const titles = seeds.slice(0, hidden ? MAX_REASON_TITLES : seeds.length).map(seed => seed.title);
+	if (hidden) titles.push(`${hidden} more`);
+	return `Similar to ${seeds.length} of your films: ${seedTitleList.format(titles)}`;
 };
