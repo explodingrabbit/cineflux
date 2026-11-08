@@ -134,21 +134,25 @@ describe('ManyFilmsHome grid rendering', () => {
 	});
 });
 
+const stubOneSuggestion = () => {
+	const pick = { title: 'Theme Pick', release_year: '1990', reason: '' };
+	vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+		const url = new URL(input, 'http://localhost');
+		if (url.pathname === '/api/film/cached-paths') {
+			const groups = [{ category: 'thematic', dimension: 'plot', title: 'Plot', explanation: '', films: [pick] }];
+			return new Response(JSON.stringify({ films: { [String(FILM_COUNT)]: { movie: 'Film', groups } } }));
+		}
+		if (url.pathname === '/api/film/search') {
+			const result = { adult: false, id: 900, title: pick.title, poster_path: '/pick.jpg', release_date: '1990-05-01', vote_average: 7, vote_count: 100 };
+			return new Response(JSON.stringify({ results: [result] }));
+		}
+		throw new Error('offline');
+	}));
+};
+
 describe('ManyFilmsHome Suggested row', () => {
 	it('shows the suggestions below the results grid', async () => {
-		const pick = { title: 'Theme Pick', release_year: '1990', reason: '' };
-		vi.stubGlobal('fetch', vi.fn(async (input: string) => {
-			const url = new URL(input, 'http://localhost');
-			if (url.pathname === '/api/film/cached-paths') {
-				const groups = [{ category: 'thematic', dimension: 'plot', title: 'Plot', explanation: '', films: [pick] }];
-				return new Response(JSON.stringify({ films: { [String(FILM_COUNT)]: { movie: 'Film', groups } } }));
-			}
-			if (url.pathname === '/api/film/search') {
-				const result = { adult: false, id: 900, title: pick.title, poster_path: '/pick.jpg', release_date: '1990-05-01', vote_average: 7, vote_count: 100 };
-				return new Response(JSON.stringify({ results: [result] }));
-			}
-			throw new Error('offline');
-		}));
+		stubOneSuggestion();
 
 		// A fresh SWR cache, so the earlier tests' empty, offline result for
 		// the same seeds isn't reused.
@@ -163,6 +167,20 @@ describe('ManyFilmsHome Suggested row', () => {
 		document.getElementById('suggested')!.scrollIntoView = scrollIntoView;
 		fireEvent.click(screen.getByRole('button', { name: 'Jump to suggestions' }));
 		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
+	});
+
+	it('keeps a suggestion marked watched out of the grid and the unwatched count', async () => {
+		stubOneSuggestion();
+		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
+		const suggestion = await waitFor(() => screen.getByRole('button', { name: 'Theme Pick' }));
+
+		act(() => {
+			fireEvent.click(suggestion);
+		});
+
+		// The grid holds exactly one page, so a thirteenth film would bring up Load more.
+		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+		expect(screen.getByText(`${FILM_COUNT} of ${FILM_COUNT} unwatched films`)).toBeTruthy();
 	});
 
 	it('offers no Jump link when there are no suggestions', async () => {

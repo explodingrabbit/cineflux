@@ -14,13 +14,13 @@ import WatchlistSuggestions from './WatchlistSuggestions';
 // worth filtering: a plain grid, newest first, then a Suggested row.
 export default function FewFilmsHome() {
 	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const { justWatchedIds, watchedThisVisitIds, changeStatus, changeEntryStatus } = useJustWatchedFilms(setWatchStatus);
+	const { justWatchedIds, watchedThisVisitIds, changeEntryStatus } = useJustWatchedFilms(setWatchStatus);
 
 	const queue = useMemo(
 		() => watchlist.filter(entry => isQueued(entry, justWatchedIds)).sort(compareByQueueSort('added')),
 		[watchlist, justWatchedIds]
 	);
-	const suggestedRow = useWatchlistSuggestions(watchlist, true, changeStatus, watchedThisVisitIds);
+	const suggestedRow = useWatchlistSuggestions(watchlist, true, setWatchStatus, watchedThisVisitIds);
 
 	return (
 		<>

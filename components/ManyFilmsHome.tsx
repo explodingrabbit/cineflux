@@ -38,12 +38,12 @@ export default function ManyFilmsHome() {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
-	const { justWatchedIds, watchedThisVisitIds, changeStatus, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
+	const { justWatchedIds, watchedThisVisitIds, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
 	useEffect(() => {
 		releaseJustWatched();
 	}, [filters, releaseJustWatched]);
 
-	const suggestedRow = useWatchlistSuggestions(watchlist, true, changeStatus, watchedThisVisitIds);
+	const suggestedRow = useWatchlistSuggestions(watchlist, true, setWatchStatus, watchedThisVisitIds);
 
 	// A button rather than an #suggested link: a hash link adds a history
 	// entry, so Back would undo the jump instead of leaving the page.

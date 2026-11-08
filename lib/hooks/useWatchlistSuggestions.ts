@@ -106,13 +106,16 @@ const loadSuggestionPools = async (
 };
 
 // The landing page's Suggested row: suggestions seeded from the films the
-// user has watched (then added), and onStatusChange for the row's own cards, which passes each change on to
-// changeStatus. `enabled` lets this be mounted unconditionally; nothing is
-// fetched while it's false.
+// user has watched (then added), and onStatusChange for the row's own cards,
+// which passes each change on to setWatchStatus. That must be the plain
+// watchlist setter, not the grid's just-watched one: a suggestion was never
+// queued, so marking it watched mustn't hold it in the grid as unwatched.
+// `enabled` lets this be mounted unconditionally; nothing is fetched while
+// it's false.
 export function useWatchlistSuggestions(
 	watchlist: WatchlistEntry[],
 	enabled: boolean,
-	changeStatus: SetWatchStatus,
+	setWatchStatus: SetWatchStatus,
 	watchedThisVisitIds: ReadonlySet<number>
 ) {
 	// Films added from the row on this visit. They join the watchlist
@@ -166,8 +169,8 @@ export function useWatchlistSuggestions(
 			else updated.add(film.id);
 			return updated;
 		});
-		changeStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
-	}, [changeStatus]);
+		setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
+	}, [setWatchStatus]);
 
 	return { seeds, suggestions, isLoading, onStatusChange };
 }
