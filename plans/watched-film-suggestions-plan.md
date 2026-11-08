@@ -44,6 +44,10 @@ Why this shape, in brief (so the reasoning travels with the plan):
   already exist.
 - **Overlap first.** A film suggested for more than one seed is a stronger signal, so
   it ranks first and says so.
+- **Reasons live in the hover panel.** Each card stays a plain poster, title and
+  year. Why it was suggested appears in the same "Why this film" panel the film
+  page's suggestions use (`PathFilmReasonPanel`), not as a caption or chip on the
+  card.
 - **AI calls stay bounded.** At most one cold generation per page load, and only when
   none of the seeds has a saved result. Every other seed that lacks one falls back to
   TMDB. The result of that one generation is cached, so the next load has it.
@@ -64,6 +68,7 @@ Why this shape, in brief (so the reasoning travels with the plan):
 | AI calls | No more than one cold generation per load, and only if no seed has saved suggestions |
 | Waiting | The row waits for the cold generation to finish before showing anything. No time limit for now. If the call fails, that seed falls back to TMDB |
 | Mood | Suggestions are not mood-filtered |
+| Reason per suggestion | Shown in the "Why this film" panel (`PathFilmReasonPanel`) on hover and focus. **No chip and no caption** on the card |
 | Exclusions | Any film already on the watchlist (watched or not) and the seeds themselves |
 | Eligibility | Same rule as the People tab and today's row: `isEligibleTmdbFilm` (not adult, has title and poster, has a release date not in the future, not a TV movie) |
 | Failure | Render nothing for the section (loader while loading) |
@@ -82,15 +87,20 @@ changing one shouldn't ripple.
 | Matching AI titles to TMDB ids | Rank candidates on title+year **before** resolving, then resolve only the top **12** with the existing client-side search matcher | `RESOLVE_LIMIT` |
 | Ranking after resolving | Seeds that suggest it (descending), then weighted rating using the vote data from the search result that resolved it, then first seen. This is today's `mergeSuggestions`, unchanged | `mergeSuggestions` |
 | TMDB fallback size | The first **6** eligible recommendations per fallback seed, in TMDB order, so popular TMDB picks can't crowd out thematic ones | `FALLBACK_PER_SEED` |
-| Caption copy | Watched seed: "Because you watched {title}". Unwatched seed: "Because you added {title}". Two or more seeds: the existing chip "Fits {n} of your films" | `SuggestionCaption` |
+| Reason copy (in the panel) | One watched seed: "Because you watched {title}". One unwatched seed: "Because you added {title}". Two or more seeds: "Fits {n} of your films: {titles}" | `suggestionReason` |
 | Subtitle copy | One seed: "Based on {title}". All seeds watched: "Based on the {n} films you've watched". Otherwise: "Based on {n} films from your list" | `WatchlistSuggestions` |
 | Grid cap | **12** films, "Load more" adds 12. The cap resets to 12 when a filter, the search text or the sort changes | `RESULTS_PAGE_SIZE` |
 | Jump link | `ManyFilmsHome` only, shown whenever the Suggested section is rendered (including its loader). A button styled as a link that scrolls, not a `#hash` anchor | Heading |
 | Seeds hold for the visit | Films marked watched on the page this visit are still treated as unwatched when picking seeds, so marking a film doesn't change the row under the visitor | `useWatchlistSuggestions` |
 
-## 1. Extract the title-to-TMDB matcher (behaviour-neutral)
+## 1. Two behaviour-neutral extractions
 
-Own commit. `lib/hooks/useResolvedPathFilms.ts` has a private `resolveFilm` that
+Each in its own commit. Neither changes behaviour on the film page, and existing
+tests must pass untouched.
+
+### 1a. The title-to-TMDB matcher
+
+`lib/hooks/useResolvedPathFilms.ts` has a private `resolveFilm` that
 calls `/api/film/search`, matches the result by normalized title (display title or
 original title), and falls back to a single unambiguous result. The Suggested row
 needs the same matching, and AGENTS.md says to extract rather than duplicate.
@@ -105,7 +115,17 @@ needs the same matching, and AGENTS.md says to extract rather than duplicate.
   `PathFilm` exactly as it does today.
 - `lib/tmdb/search.ts` is server-only. Keep the new module free of server-only imports
   (it only needs the `SearchFilmsResult` *type* and `fetch`).
-- No behaviour change on the film page. Existing tests must pass untouched.
+### 1b. The reason panel's highlight state
+
+`components/PathSection.tsx` owns the state behind `PathFilmReasonPanel`: a
+`highlighted` value (`HighlightedPathFilm | null`), a hide timeout
+(`HIGHLIGHT_HIDE_DELAY_MS`, 100ms, so moving between cards doesn't flicker the
+panel) and its cleanup on unmount. The Suggested row needs the same, so extract it.
+
+- New `lib/hooks/usePathFilmHighlight.ts` returning `{ highlighted, onHighlightChange }`.
+  Move the state, the timeout, the constant and the unmount cleanup over unchanged.
+  `onHighlightChange` keeps a stable identity (it's a `useCallback` today).
+- `PathSection` calls the hook and passes the same two values on, as before.
 
 ## 2. Cache-only batch read of saved thematic suggestions
 
@@ -145,8 +165,15 @@ export type SeedRef = { filmId: number; title: string; watched: boolean };
   `watchedAt` descending (ties by `filmId` ascending); then unwatched entries by
   `addedAt` descending (same tie-break); take `max`. A watched entry is one with
   `watchedAt`, including `watchedOnly` entries. Set `watched` on each `SeedRef`.
-- `suggestionReason` for a single seed returns
-  `{ kind: 'single'; title: string; watched: boolean }`; the multi case is unchanged.
+- `suggestionReason(suggestion): string` now returns the sentence the reason panel
+  shows. It returned a `single`/`multi` union for the card caption, and nothing else
+  used that, so drop the union type. One seed: "Because you watched {title}" for a
+  watched seed, "Because you added {title}" for an unwatched one. Two or more seeds:
+  "Fits {n} of your films: {titles}", with the titles joined by
+  `Intl.ListFormat('en-AU', { style: 'long', type: 'conjunction' })` (AU is the
+  project's default region). No trailing full stop, matching the film page's
+  reasons. In the tests, build the expected list text with the same formatter rather
+  than hand-typing it.
 
 **Candidates from thematic suggestions**
 
@@ -219,7 +246,8 @@ export type ThemeCandidate = {
 - `chooseSources`: some saved → no cold seed; none saved and lookup ok → first seed
   is cold and the rest fall back; none saved and lookup failed → no cold seed and
   all seeds fall back; all saved → no fallback.
-- `suggestionReason`: single carries `watched`.
+- `suggestionReason`: a watched single seed, an unwatched single seed and a multi-seed
+  film (every seed title listed, in seed order) produce the strings above.
 - `resolvedToRecommended`: ineligible (no poster, future date, TV movie, adult) →
   `null`; eligible → mapped.
 
@@ -304,13 +332,33 @@ today, so adding or removing a film elsewhere re-filters without refetching.
 **`components/WatchlistSuggestions.tsx`**
 
 - Give the `<section>` `id="suggested"` and `scroll-margin-top` (see step 7).
-- `SuggestionCaption`: single seed → `watched` ? "Because you watched {title}" :
-  "Because you added {title}". Multi → unchanged.
+- Remove `SuggestionCaption`, the `caption` prop on each card and the `Tag` import.
+  Each card shows only poster, title and year.
+- Call `usePathFilmHighlight()` and render one `<PathFilmReasonPanel highlighted={highlighted} />`
+  inside the section. It is `position: fixed`, so where it sits in the markup doesn't
+  matter.
+- Render each suggestion through a small `SuggestionItem` component. It needs its own
+  `useId()` for the anchor name, which a `.map` can't hold; build the name as
+  `PathFilmCard` does (`--pfr-${useId().replace(/:/g, '')}`). It passes `anchorName`
+  and `onActiveChange` to `FilmGridCard`, and turns `onActiveChange(true)` into
+  `onHighlightChange({ anchorName, reason: suggestionReason(suggestion) })` and
+  `false` into `onHighlightChange(null)`.
 - Subtitle per the defaults table.
 - Wrap in `memo`, and make the `onStatusChange` the hook returns a stable
   `useCallback`, so toggling a filter in `ManyFilmsHome` doesn't re-render the row.
   Update the component and hook comments that describe the row as seeded from "the
   films you've added" or from the watchlist, where they're now wrong.
+
+**`components/FilmGridCard.tsx`**
+
+- Add `anchorName?: string` and `onActiveChange?: (active: boolean) => void`. Neither
+  is specific to suggestions: any card can anchor a floating panel.
+- `anchorName` is set as the `--card-anchor` custom property on the card's `style`, and
+  `.card` gets `anchor-name: var(--card-anchor)`, as `PathFilmCard` does.
+- `onActiveChange(true)` on mouse enter and focus, `(false)` on mouse leave and blur.
+  React focus events bubble, so the card's link and its watch-status controls both
+  count. Pass the handlers and style through `PosterCard`'s extra div attributes.
+- Remove the `caption` prop and the `.caption` rule: nothing else uses them.
 
 **`components/FewFilmsHome.tsx`**: pass `watchedThisVisitIds` (already destructured
 there) to the hook. Nothing else changes.
@@ -378,13 +426,14 @@ and add a case where suggestions resolve and the row appears below the grid.
 
 ## Commit order
 
-1. `refactor:` extract the title matcher (step 1). Behaviour-neutral.
-2. `feat:` cache-only batch read of saved suggestions (step 2).
-3. `feat:` seed, candidate and source logic with tests (step 3).
-4. `feat:` rebuild the suggestions hook on those (step 4).
-5. `feat:` show the Suggested row in both homes, with the new copy (step 5).
-6. `feat:` cap the results grid with Load more (step 6).
-7. `feat:` Jump to suggestions link (step 7).
+1. `refactor:` extract the title matcher (step 1a). Behaviour-neutral.
+2. `refactor:` extract the reason panel's highlight state (step 1b). Behaviour-neutral.
+3. `feat:` cache-only batch read of saved suggestions (step 2).
+4. `feat:` seed, candidate and source logic with tests (step 3).
+5. `feat:` rebuild the suggestions hook on those (step 4).
+6. `feat:` show the Suggested row in both homes, with reasons in the panel (step 5).
+7. `feat:` cap the results grid with Load more (step 6).
+8. `feat:` Jump to suggestions link (step 7).
 
 Every commit leaves `yarn tsc --noEmit`, `yarn lint` and `yarn test` clean.
 
@@ -405,6 +454,7 @@ Every commit leaves `yarn tsc --noEmit`, `yarn lint` and `yarn test` clean.
 - **Changing the few/many threshold** or the mode-settling logic in `app/page.tsx`.
 - **Capping the unscored-films group.**
 - **A Jump link in the few mode.**
+- **A visible reason on the card** (caption or chip). The reason is only in the panel.
 
 ## Open questions to verify while implementing
 
@@ -424,6 +474,12 @@ Every commit leaves `yarn tsc --noEmit`, `yarn lint` and `yarn test` clean.
 - **Few watched films.** With no watched films at all, seeds are the five newest
   added, so the row is based on "films you've added". Check the copy reads sensibly
   for a mix of one or two watched seeds and the rest unwatched.
+- **The reason panel is hover and focus only.** `PathFilmReasonPanel` is
+  `aria-hidden`, relies on CSS anchor positioning (it isn't shown where that's
+  unsupported) and has no touch equivalent, as on the film page. Here the reason is the
+  only explanation a card has, so check it in the browsers the app targets. Also
+  confirm anchor positioning still works with the grid card's `content-visibility: auto`;
+  if the panel doesn't appear, that rule is the likely cause.
 - **Seed churn.** Watching a film on a *different* page (the film page) changes the
   seeds on the next landing visit and may trigger a cold generation if none of the
   new seeds is saved. Expected, since it is at most one per load.
@@ -442,9 +498,11 @@ Unit tests are listed in steps 2 to 4. Manual:
 - Load more reveals 12 more each press and the footer disappears at the end.
   Changing a filter, the search text or the sort returns the grid to 12. Marking a
   film watched in the grid leaves the visible count alone and the film in place.
-- A suggestion recommended from two seeds shows the "Fits 2 of your films" chip and
-  sorts first. A single-seed caption says "watched" for a watched seed and "added"
-  for an unwatched one.
+- Cards show only poster, title and year. Hovering or tabbing to a card shows the
+  "Why this film" panel beside it, flipping to the left for the rightmost column. A
+  suggestion from two seeds sorts first and its panel reads "Fits 2 of your films: A
+  and B". A single-seed reason says "watched" for a watched seed and "added" for an
+  unwatched one. Moving between cards doesn't flicker the panel.
 - No suggestion is on the watchlist (watched or not), and none is a seed.
 - Clear browser storage, with the server cache empty for all seeds: the Suggested
   section shows only its loader, then the row appears once; the console shows one
