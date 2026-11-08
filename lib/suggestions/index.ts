@@ -24,6 +24,17 @@ export async function generateFilmSuggestions(movieId: string): Promise<FilmSugg
 	return result;
 }
 
+// Cache-only: a miss stays a miss rather than generating, so a caller can
+// check many films without starting an OpenAI call for each.
+export async function getSavedFilmSuggestions(movieIds: string[]): Promise<Record<string, FilmSuggestions>> {
+	const entries = await Promise.all(movieIds.map(async id => [id, await getCachedFilmPaths(id)] as const));
+	const saved: Record<string, FilmSuggestions> = {};
+	for (const [id, suggestions] of entries) {
+		if (suggestions) saved[id] = suggestions;
+	}
+	return saved;
+}
+
 // Kept separate from generateFilmSuggestions rather than folded into its
 // Promise.all — Lineage is fetched lazily on tab-open, not upfront
 // alongside Thematic, so it needs its own entry point and its own cache.

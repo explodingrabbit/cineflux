@@ -1,4 +1,5 @@
 import type { FilmSuggestions } from '@/app/api/film/[id]/paths/route';
+import type { SavedFilmPaths } from '@/app/api/film/cached-paths/route';
 import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
 import type { FilmPeople } from '@/app/api/film/[id]/people/route';
 import type { FilmRecommendations } from '@/app/api/film/[id]/recommendations/route';
@@ -28,6 +29,20 @@ export const fetchFilmPaths = async ([, filmId]: [string, string]): Promise<Film
 	const data: FilmSuggestions = await response.json();
 	writeCachedFilmPaths(filmId, data);
 	return data;
+};
+
+// Throws when the request fails, so the caller can tell "nothing saved"
+// apart from "couldn't find out".
+export const fetchSavedFilmPaths = async (filmIds: string[]): Promise<Record<string, FilmSuggestions>> => {
+	const response = await fetch(`/api/film/cached-paths?ids=${filmIds.join(',')}`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch saved film paths');
+	}
+	const { films }: SavedFilmPaths = await response.json();
+	for (const [filmId, data] of Object.entries(films)) {
+		writeCachedFilmPaths(filmId, data);
+	}
+	return films;
 };
 
 export const fetchFilmLineage = async ([, filmId]: [string, string]): Promise<FilmLineage> => {

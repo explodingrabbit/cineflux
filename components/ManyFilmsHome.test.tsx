@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SWRConfig } from 'swr';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import ManyFilmsHome from './ManyFilmsHome';
@@ -130,5 +131,114 @@ describe('ManyFilmsHome grid rendering', () => {
 		pickSlowBurnInDialog();
 
 		expect(screen.getAllByRole('button', { name: /^Film /, hidden: true })).toHaveLength(1);
+	});
+});
+
+const stubOneSuggestion = () => {
+	const pick = { title: 'Theme Pick', release_year: '1990', reason: '' };
+	vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+		const url = new URL(input, 'http://localhost');
+		if (url.pathname === '/api/film/cached-paths') {
+			const groups = [{ category: 'thematic', dimension: 'plot', title: 'Plot', explanation: '', films: [pick] }];
+			return new Response(JSON.stringify({ films: { [String(FILM_COUNT)]: { movie: 'Film', groups } } }));
+		}
+		if (url.pathname === '/api/film/search') {
+			const result = { adult: false, id: 900, title: pick.title, poster_path: '/pick.jpg', release_date: '1990-05-01', vote_average: 7, vote_count: 100 };
+			return new Response(JSON.stringify({ results: [result] }));
+		}
+		throw new Error('offline');
+	}));
+};
+
+describe('ManyFilmsHome Suggested row', () => {
+	it('shows the suggestions below the results grid', async () => {
+		stubOneSuggestion();
+
+		// A fresh SWR cache, so the earlier tests' empty, offline result for
+		// the same seeds isn't reused.
+		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
+
+		const suggestion = await waitFor(() => screen.getByRole('link', { name: 'Theme Pick' }));
+		const lastGridCard = screen.getAllByRole('button', { name: /^Film / }).at(-1)!;
+		expect(lastGridCard.compareDocumentPosition(suggestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(screen.getByRole('heading', { name: 'More like the films on your list' })).toBeTruthy();
+
+		const scrollIntoView = vi.fn();
+		document.getElementById('suggested')!.scrollIntoView = scrollIntoView;
+		fireEvent.click(screen.getByRole('button', { name: 'Jump to suggestions' }));
+		expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
+	});
+
+	it('keeps a suggestion marked watched out of the grid and the unwatched count', async () => {
+		stubOneSuggestion();
+		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
+		const markWatched = await waitFor(() => screen.getByRole('button', { name: 'Mark Theme Pick as watched' }));
+
+		act(() => {
+			fireEvent.click(markWatched);
+		});
+
+		expect(screen.getByRole('button', { name: 'Mark Theme Pick as unwatched' })).toBeTruthy();
+		// The grid holds exactly one page, so a thirteenth film would bring up Load more.
+		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+		expect(screen.getByText(`${FILM_COUNT} of ${FILM_COUNT} unwatched films`)).toBeTruthy();
+	});
+
+	it('offers no Jump link when there are no suggestions', async () => {
+		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
+
+		await waitFor(() => expect(screen.queryByText('Suggested')).toBeNull());
+		expect(screen.queryByRole('button', { name: 'Jump to suggestions' })).toBeNull();
+	});
+});
+
+describe('ManyFilmsHome results paging', () => {
+	const LONG_LIST = 30;
+
+	beforeEach(() => {
+		window.localStorage.setItem(
+			'cineflux:watchlist',
+			JSON.stringify(Array.from({ length: LONG_LIST }, (_, i) => entry(i + 1)))
+		);
+	});
+
+	const gridCards = () => screen.getAllByRole('button', { name: /^Film / });
+	const loadMore = () => act(() => {
+		fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+	});
+
+	it('shows twelve films at a time until every film is showing', () => {
+		render(<ManyFilmsHome />);
+		expect(gridCards()).toHaveLength(12);
+		expect(screen.getByText(`Showing 12 of ${LONG_LIST}`)).toBeTruthy();
+
+		loadMore();
+		expect(gridCards()).toHaveLength(24);
+
+		loadMore();
+		expect(gridCards()).toHaveLength(LONG_LIST);
+		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+	});
+
+	it('goes back to twelve when a filter changes', () => {
+		render(<ManyFilmsHome />);
+		loadMore();
+
+		act(() => {
+			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
+		});
+
+		expect(gridCards()).toHaveLength(12);
+	});
+
+	it('keeps the loaded films when one is marked watched', () => {
+		render(<ManyFilmsHome />);
+		loadMore();
+
+		act(() => {
+			fireEvent.click(gridCards()[20]);
+		});
+
+		expect(gridCards()).toHaveLength(24);
 	});
 });

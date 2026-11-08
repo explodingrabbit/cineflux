@@ -4,11 +4,15 @@ import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { isMoodFilterActive, type QueueSortMode, type WatchlistEntry, type WatchlistFilters, type WatchStatus } from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
+import LoadMoreFooter from './LoadMoreFooter';
 import StaleContent from './StaleContent';
 import UnscoredFilmsGroup from './UnscoredFilmsGroup';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
+
+// Divides evenly into the grid's 6, 4 and 2 columns.
+const RESULTS_PAGE_SIZE = 12;
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
@@ -58,6 +62,18 @@ export default memo(function WatchlistResultsSection({
 		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
 	);
 
+	// Reset during render, not in an effect, so a new search never paints a
+	// frame with the previous page count. Keyed to the inputs rather than to
+	// `queue`, which also changes when a film is marked watched or backfilled,
+	// and the grid mustn't collapse under the visitor then.
+	const [visibleCount, setVisibleCount] = useState(RESULTS_PAGE_SIZE);
+	const [pagedFor, setPagedFor] = useState({ filters: deferredFilters, search: debouncedSearchQuery, sortMode });
+	if (pagedFor.filters !== deferredFilters || pagedFor.search !== debouncedSearchQuery || pagedFor.sortMode !== sortMode) {
+		setPagedFor({ filters: deferredFilters, search: debouncedSearchQuery, sortMode });
+		setVisibleCount(RESULTS_PAGE_SIZE);
+	}
+	const visibleQueue = useMemo(() => queue.slice(0, visibleCount), [queue, visibleCount]);
+
 	const unscored = useMemo(
 		() => deriveSearchedSortedQueue(deferredUnscoredQueue, debouncedSearchQuery, sortMode),
 		[deferredUnscoredQueue, debouncedSearchQuery, sortMode]
@@ -81,9 +97,16 @@ export default memo(function WatchlistResultsSection({
 					<p className={styles.empty}>No films match. Try a different search or filter.</p>
 				) : (
 					<WatchlistGrid
-						entries={queue}
+						entries={visibleQueue}
 						filters={deferredFilters}
 						onStatusChange={onStatusChange}
+					/>
+				)}
+				{queue.length > visibleCount && (
+					<LoadMoreFooter
+						summary={`Showing ${visibleCount} of ${queue.length}`}
+						actionLabel="Load more"
+						onAction={() => setVisibleCount(count => count + RESULTS_PAGE_SIZE)}
 					/>
 				)}
 				{hasUnscored && (

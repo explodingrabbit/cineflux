@@ -1,7 +1,48 @@
 import LoadingIndicator from './LoadingIndicator';
 import PathSection from './PathSection';
-import type { SuggestionGroup } from '@/lib/suggestions/types';
+import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
+import { getDisplayKind, getEyebrowLabel, type SuggestionGroup } from '@/lib/suggestions/types';
 import styles from './PathsTabPanel.module.css';
+
+type SuggestionGroupSectionProps = {
+	group: SuggestionGroup;
+	currentFilmId: number;
+};
+
+function SuggestionGroupSection({ group, currentFilmId }: SuggestionGroupSectionProps) {
+	const { resolvedFilms: unorderedFilms, isLoading } = useResolvedPathFilms(group.films, currentFilmId);
+	// Display-only — chronological order is meaningful for Lineage (it's
+	// literally what the four categories are organized around) but not for
+	// Thematic, whose curation order is part of the model's output. Sorting
+	// here instead of at generation time means the cached data stays
+	// unaffected by this; re-sort logic can change without invalidating or
+	// regenerating anything.
+	const resolvedFilms = group.category === 'lineage'
+		? [...unorderedFilms].sort((a, b) => parseInt(a.release_year, 10) - parseInt(b.release_year, 10))
+		: unorderedFilms;
+
+	const eyebrow = getEyebrowLabel(group);
+	// Title is model-written per film for both Thematic and Lineage (and is
+	// the person's name for People), so it should always differ from the
+	// fixed eyebrow — this is a defensive fallback for the rare case the
+	// model echoes the category label back verbatim as its title, to avoid
+	// showing the same text twice stacked.
+	const showEyebrow = eyebrow.toLowerCase() !== group.title.toLowerCase();
+
+	// AI-suggested titles that don't resolve against TMDB search are dropped
+	// by useResolvedPathFilms. If that empties the whole group, the section
+	// renders nothing rather than a header/explanation over an empty strip.
+	return (
+		<PathSection
+			eyebrow={showEyebrow ? eyebrow : undefined}
+			title={group.title}
+			explanation={group.explanation}
+			films={resolvedFilms}
+			isLoading={isLoading}
+			category={getDisplayKind(group)}
+		/>
+	);
+}
 
 type PathsTabPanelProps = {
 	isLoading: boolean;
@@ -40,7 +81,7 @@ export default function PathsTabPanel({ isLoading, error, groups, currentFilmId,
 			{!isLoading && !error && groups && groups.length > 0 && (
 				<div className={styles.pathsContainer}>
 					{groups.map((group, index) => (
-						<PathSection key={index} path={group} currentFilmId={currentFilmId} />
+						<SuggestionGroupSection key={index} group={group} currentFilmId={currentFilmId} />
 					))}
 				</div>
 			)}

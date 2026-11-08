@@ -1,14 +1,16 @@
+/* The film strip bleeds into the page's side padding by this much. */
 .section {
-	display: flex;
-	flex-direction: column;
-	gap: 24px;
+	--gutter-width: 20px;
 	margin-top: 56px;
 	padding-top: 40px;
 	border-top: 1px solid var(--color-ink-700);
+	/* Clears the sticky header bar when the heading's Jump link scrolls here. */
+	scroll-margin-top: calc(var(--film-header-height, 3.5rem) + 1.5rem);
 }
 
 @media (max-width: 768px) {
 	.section {
+		--gutter-width: 16px;
 		margin-top: 40px;
 		padding-top: 32px;
 	}

@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
@@ -15,8 +14,6 @@ type FilmGridCardProps = {
 	year?: number | null;
 	runtime?: number;
 	tags?: FilmRowTag[];
-	// A line under the tags — e.g. a suggestion's reason.
-	caption?: ReactNode;
 	onClick?: () => void;
 	// For a card in the grid's first visible row. Skips lazy-loading and
 	// preloads the poster instead, since it's already
@@ -40,7 +37,6 @@ export default function FilmGridCard({
 	year,
 	runtime,
 	tags,
-	caption,
 	onClick,
 	priority,
 	status,
@@ -65,7 +61,6 @@ export default function FilmGridCard({
 			<span className={styles.title}>{title}</span>
 			{meta && <span className={styles.meta}>{meta}</span>}
 			<FilmRowTags tags={tags} className={styles.tags} />
-			{caption && <span className={styles.caption}>{caption}</span>}
 		</PosterCard>
 	);
 }

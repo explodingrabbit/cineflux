@@ -21,6 +21,10 @@
 	color: var(--color-ink-300);
 }
 
+.subtitleAside {
+	margin-inline-start: 12px;
+}
+
 @media (max-width: 768px) {
 	.title {
 		font-size: 2rem;

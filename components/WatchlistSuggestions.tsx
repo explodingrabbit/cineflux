@@ -1,71 +1,58 @@
-import { buildFilmPath } from '@/lib/film-routes';
+import { memo, useMemo } from 'react';
 import {
 	suggestionReason,
 	type SeedRef,
 	type WatchlistSuggestion,
 } from '@/lib/suggestions/watchlist-suggestions';
-import type { RecommendedFilm } from '@/lib/suggestions/types';
 import type { WatchStatus } from '@/lib/watchlist';
-import FilmGrid from './FilmGrid';
-import FilmGridCard from './FilmGridCard';
-import LoadingIndicator from './LoadingIndicator';
-import SectionHeader from './SectionHeader';
-import Tag from './Tag';
+import type { ResolvedPathFilm } from './PathFilmCard';
+import PathSection from './PathSection';
 import styles from './WatchlistSuggestions.module.css';
 
 type WatchlistSuggestionsProps = {
 	seeds: SeedRef[];
 	suggestions: WatchlistSuggestion[];
 	isLoading: boolean;
-	watchStatus: (filmId: number) => WatchStatus | undefined;
-	onStatusChange: (film: RecommendedFilm, next: WatchStatus | undefined) => void;
+	onStatusChange: (film: ResolvedPathFilm, next: WatchStatus | undefined) => void;
 };
 
-function SuggestionCaption({ suggestion }: { suggestion: WatchlistSuggestion }) {
-	const reason = suggestionReason(suggestion);
-	if (reason.kind === 'single') return <>Because you added {reason.title}</>;
-	return (
-		<span title={suggestion.seeds.map(seed => seed.title).join(', ')}>
-			<Tag size="sm">Fits {reason.count} of your films</Tag>
-		</span>
-	);
-}
-
-// The landing page's Suggested row.
+// The landing page's Suggested row, below the watchlist grid.
 // Shows a loader under its header while fetching, but renders nothing on
 // error or with no suggestions — the page is complete without it.
-export default function WatchlistSuggestions({ seeds, suggestions, isLoading, watchStatus, onStatusChange }: WatchlistSuggestionsProps) {
+function WatchlistSuggestions({ seeds, suggestions, isLoading, onStatusChange }: WatchlistSuggestionsProps) {
+	const films: ResolvedPathFilm[] = useMemo(() => suggestions.map(suggestion => ({
+		id: suggestion.film.id,
+		title: suggestion.film.title,
+		release_year: suggestion.film.release_year,
+		poster_path: suggestion.film.poster_path,
+		reason: suggestionReason(suggestion),
+	})), [suggestions]);
+
 	if (!isLoading && suggestions.length === 0) return null;
 
+	let explanation: string;
+	if (seeds.length === 1) {
+		explanation = `Based on ${seeds[0].title}`;
+	} else if (seeds.every(seed => seed.watched)) {
+		explanation = `Based on the ${seeds.length} films you've watched`;
+	} else {
+		explanation = `Based on ${seeds.length} films from your list`;
+	}
+
 	return (
-		<section className={styles.section} aria-labelledby="watchlist-suggestions-heading">
-			<SectionHeader
+		<section id="suggested" className={styles.section} aria-labelledby="watchlist-suggestions-heading">
+			<PathSection
 				eyebrow="Suggested"
 				title="More like the films on your list"
 				titleId="watchlist-suggestions-heading"
 				headingLevel={2}
-				subtitle={seeds.length === 1 ? `Based on ${seeds[0].title}` : `Based on the ${seeds.length} films you've added`}
+				explanation={explanation}
+				films={films}
+				isLoading={isLoading}
+				onStatusChange={onStatusChange}
 			/>
-			{isLoading ? (
-				<LoadingIndicator />
-			) : (
-				<FilmGrid>
-					{suggestions.map(suggestion => (
-						<li key={suggestion.film.id}>
-							<FilmGridCard
-								href={buildFilmPath(suggestion.film.id, suggestion.film.title)}
-								posterPath={suggestion.film.poster_path}
-								title={suggestion.film.title}
-								year={Number(suggestion.film.release_year)}
-								caption={<SuggestionCaption suggestion={suggestion} />}
-								status={watchStatus(suggestion.film.id)}
-								statusVariant="full"
-								onStatusChange={next => onStatusChange(suggestion.film, next)}
-							/>
-						</li>
-					))}
-				</FilmGrid>
-			)}
 		</section>
 	);
 }
+
+export default memo(WatchlistSuggestions);
