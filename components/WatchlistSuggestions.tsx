@@ -34,7 +34,7 @@ function WatchlistSuggestions({ seeds, suggestions, isLoading, onStatusChange }:
 	if (seeds.length === 1) {
 		explanation = `Based on ${seeds[0].title}`;
 	} else if (seeds.every(seed => seed.watched)) {
-		explanation = `Based on the ${seeds.length} films you've watched`;
+		explanation = `Based on the ${seeds.length} films you've recently watched`;
 	} else {
 		explanation = `Based on ${seeds.length} films from your list`;
 	}
