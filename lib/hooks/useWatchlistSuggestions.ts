@@ -107,8 +107,8 @@ const loadSuggestionPools = async (
 	}));
 };
 
-// The landing page's Suggested row: suggestions seeded from the films the
-// user has recently watched and a daily random sample of the unwatched ones,
+// The landing page's Suggested row: suggestions seeded from a daily random
+// sample of the films the user has watched and of those still unwatched,
 // and onStatusChange for the row's own cards, which passes each change on to
 // setWatchStatus. That must be the plain watchlist setter, not the grid's
 // just-watched one: a suggestion was never queued, so marking it watched
