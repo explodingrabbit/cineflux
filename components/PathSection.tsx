@@ -1,18 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDisplayKind, getEyebrowLabel, type SuggestionGroup } from '@/lib/suggestions/types';
-import { PathFilmCard, type HighlightedPathFilm } from './PathFilmCard';
+import { PathFilmCard } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
+import { usePathFilmHighlight } from '@/lib/hooks/usePathFilmHighlight';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
 import { watchlistEntryFromSuggestion } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './PathSection.module.css';
-
-const HIGHLIGHT_HIDE_DELAY_MS = 100;
 
 type PathSectionProps = {
 	path: SuggestionGroup;
@@ -31,24 +29,7 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 		? [...unorderedFilms].sort((a, b) => parseInt(a.release_year, 10) - parseInt(b.release_year, 10))
 		: unorderedFilms;
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const [highlighted, setHighlighted] = useState<HighlightedPathFilm | null>(null);
-	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	const handleHighlightChange = useCallback((next: HighlightedPathFilm | null) => {
-		if (hideTimeoutRef.current) {
-			clearTimeout(hideTimeoutRef.current);
-			hideTimeoutRef.current = null;
-		}
-		if (next) {
-			setHighlighted(next);
-		} else {
-			hideTimeoutRef.current = setTimeout(() => setHighlighted(null), HIGHLIGHT_HIDE_DELAY_MS);
-		}
-	}, []);
-
-	useEffect(() => () => {
-		if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-	}, []);
+	const { highlighted, onHighlightChange } = usePathFilmHighlight();
 
 	// AI-suggested titles that don't resolve against TMDB search are dropped
 	// by useResolvedPathFilms. If that empties the whole group, there's
@@ -85,7 +66,7 @@ const PathSection = ({ path, currentFilmId }: PathSectionProps) => {
 							film={film}
 							status={watchStatus(film.id)}
 							onStatusChange={next => setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film))}
-							onHighlightChange={handleHighlightChange}
+							onHighlightChange={onHighlightChange}
 						/>
 					))}
 				</HorizontalScrollRow>
