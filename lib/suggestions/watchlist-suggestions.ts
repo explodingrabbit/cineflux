@@ -21,17 +21,37 @@ export const FALLBACK_PER_SEED = 6;
 export const MAX_FALLBACK_SEEDS = 5;
 export const MAX_REASON_TITLES = 3;
 
-const byRecency = (key: 'watchedAt' | 'addedAt') => (a: WatchlistEntry, b: WatchlistEntry) =>
-	b[key]!.localeCompare(a[key]!) || a.filmId - b.filmId;
+const byMostRecentlyWatched = (a: WatchlistEntry, b: WatchlistEntry) =>
+	b.watchedAt!.localeCompare(a.watchedAt!) || a.filmId - b.filmId;
 
-// Watched films lead, so the most recently watched is the seed that may get
-// a generation. Unwatched films are capped so a long watchlist can't crowd
-// out the watched ones, and either kind takes up slots the other leaves
-// unused. Watched state only orders the seeds; it never filters what gets
-// suggested.
-export const pickSeeds = (watchlist: WatchlistEntry[], max: number = MAX_SEEDS): SeedRef[] => {
-	const watched = watchlist.filter(entry => entry.watchedAt).sort(byRecency('watchedAt'));
-	const unwatched = watchlist.filter(entry => !entry.watchedAt).sort(byRecency('addedAt'));
+export const localDayKey = (date: Date): string => (
+	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+);
+
+// 32-bit FNV-1a. Unlike a shuffle, ranking each film by a hash of the day and
+// its own id means adding or removing other films never reorders the rest.
+const hashString = (text: string): number => {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < text.length; i++) {
+		hash ^= text.charCodeAt(i);
+		hash = Math.imul(hash, 0x01000193);
+	}
+	return hash >>> 0;
+};
+
+// Watched films lead, newest first, so the most recently watched is the seed
+// that may get a generation. Unwatched films are a random sample that stays
+// the same all day (`day` is any string that changes daily), so a long
+// watchlist can't crowd out the watched films and an old addition can still
+// be picked. Either kind takes up slots the other leaves unused. Watched
+// state only orders the seeds; it never filters what gets suggested.
+export const pickSeeds = (watchlist: WatchlistEntry[], day: string, max: number = MAX_SEEDS): SeedRef[] => {
+	const watched = watchlist.filter(entry => entry.watchedAt).sort(byMostRecentlyWatched);
+	const unwatched = watchlist
+		.filter(entry => !entry.watchedAt)
+		.map(entry => ({ entry, rank: hashString(`${day}:${entry.filmId}`) }))
+		.sort((a, b) => a.rank - b.rank || a.entry.filmId - b.entry.filmId)
+		.map(({ entry }) => entry);
 	const unwatchedCount = Math.min(unwatched.length, Math.max(MAX_UNWATCHED_SEEDS, max - watched.length));
 	const watchedCount = Math.min(watched.length, max - unwatchedCount);
 	return [...watched.slice(0, watchedCount), ...unwatched.slice(0, unwatchedCount)]

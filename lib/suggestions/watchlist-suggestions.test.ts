@@ -5,6 +5,7 @@ import type { RecommendedFilm, SuggestionFilm, SuggestionGroup } from './types';
 import {
 	chooseSources,
 	isSameFilm,
+	localDayKey,
 	MAX_FALLBACK_SEEDS,
 	MAX_SEEDS,
 	MAX_SUGGESTIONS,
@@ -38,25 +39,42 @@ const film = (id: number, vote_average = 7, vote_count = 1000): RecommendedFilm 
 
 const seed = (filmId: number, watched = false): SeedRef => ({ filmId, title: `Film ${filmId}`, watched });
 
+describe('localDayKey', () => {
+	it('uses the local calendar date, zero-padded', () => {
+		expect(localDayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+		expect(localDayKey(new Date(2026, 10, 8, 0, 1))).toBe('2026-11-08');
+	});
+});
+
 describe('pickSeeds', () => {
-	it('takes watched films first, most recently watched first, then the newest added', () => {
+	const DAY = '2026-11-08';
+	const ids = (seeds: SeedRef[]) => seeds.map(s => s.filmId);
+	const sorted = (values: number[]) => [...values].sort((a, b) => a - b);
+
+	const watched = (count: number) => Array.from({ length: count }, (_, i) => (
+		entry(100 + i, '2026-01-01T00:00:00.000Z', { watchedAt: `2026-02-${String(30 - i).padStart(2, '0')}T00:00:00.000Z` })
+	));
+	const unwatched = (count: number) => Array.from({ length: count }, (_, i) => (
+		entry(200 + i, `2026-01-${String(30 - (i % 30)).padStart(2, '0')}T00:00:00.000Z`)
+	));
+
+	it('takes watched films first, most recently watched first, then the unwatched ones', () => {
 		const watchlist = [
 			entry(1, '2026-01-01T00:00:00.000Z'),
 			entry(2, '2026-01-06T00:00:00.000Z'),
 			entry(3, '2026-01-03T00:00:00.000Z', { watchedAt: '2026-02-01T00:00:00.000Z' }),
 			entry(4, '2026-01-04T00:00:00.000Z', { watchedAt: '2026-02-05T00:00:00.000Z' }),
 			entry(5, '2026-01-05T00:00:00.000Z'),
-			entry(6, '2026-01-02T00:00:00.000Z'),
 		];
 
-		expect(pickSeeds(watchlist)).toEqual([
+		const seeds = pickSeeds(watchlist, DAY);
+
+		expect(seeds.slice(0, 2)).toEqual([
 			{ filmId: 4, title: 'Film 4', watched: true },
 			{ filmId: 3, title: 'Film 3', watched: true },
-			{ filmId: 2, title: 'Film 2', watched: false },
-			{ filmId: 5, title: 'Film 5', watched: false },
-			{ filmId: 6, title: 'Film 6', watched: false },
-			{ filmId: 1, title: 'Film 1', watched: false },
 		]);
+		expect(sorted(ids(seeds.slice(2)))).toEqual([1, 2, 5]);
+		expect(seeds.slice(2).every(s => !s.watched)).toBe(true);
 	});
 
 	it('counts a watched-only film as watched', () => {
@@ -65,58 +83,85 @@ describe('pickSeeds', () => {
 			entry(2, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-01-01T00:00:00.000Z', watchedOnly: true }),
 		];
 
-		expect(pickSeeds(watchlist)).toEqual([
+		expect(pickSeeds(watchlist, DAY)).toEqual([
 			{ filmId: 2, title: 'Film 2', watched: true },
 			{ filmId: 1, title: 'Film 1', watched: false },
 		]);
 	});
 
-	it('breaks watchedAt and addedAt ties by filmId', () => {
+	it('breaks watchedAt ties by filmId', () => {
 		const watchlist = [
-			entry(4, '2026-01-01T00:00:00.000Z'),
-			entry(3, '2026-01-01T00:00:00.000Z'),
 			entry(2, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-02-01T00:00:00.000Z' }),
 			entry(1, '2026-01-01T00:00:00.000Z', { watchedAt: '2026-02-01T00:00:00.000Z' }),
 		];
 
-		expect(pickSeeds(watchlist).map(s => s.filmId)).toEqual([1, 2, 3, 4]);
+		expect(ids(pickSeeds(watchlist, DAY))).toEqual([1, 2]);
 	});
 
 	it('returns every film when there are fewer than the maximum', () => {
-		expect(pickSeeds([entry(1, '2026-01-01T00:00:00.000Z')])).toEqual([{ filmId: 1, title: 'Film 1', watched: false }]);
+		expect(pickSeeds([entry(1, '2026-01-01T00:00:00.000Z')], DAY)).toEqual([{ filmId: 1, title: 'Film 1', watched: false }]);
 	});
 
 	describe('with long lists', () => {
-		const watched = (count: number) => Array.from({ length: count }, (_, i) => (
-			entry(100 + i, '2026-01-01T00:00:00.000Z', { watchedAt: `2026-02-${String(30 - i).padStart(2, '0')}T00:00:00.000Z` })
-		));
-		const unwatched = (count: number) => Array.from({ length: count }, (_, i) => (
-			entry(200 + i, `2026-01-${String(30 - i).padStart(2, '0')}T00:00:00.000Z`)
-		));
-		const ids = (seeds: SeedRef[]) => seeds.map(s => s.filmId);
-
-		it('splits the slots between watched and added films, watched first', () => {
-			const seeds = pickSeeds([...unwatched(30), ...watched(30)]);
+		it('splits the slots between watched and unwatched films, watched first', () => {
+			const seeds = pickSeeds([...unwatched(30), ...watched(30)], DAY);
 
 			expect(seeds).toHaveLength(MAX_SEEDS);
 			expect(seeds.filter(s => s.watched)).toHaveLength(MAX_SEEDS - MAX_UNWATCHED_SEEDS);
 			expect(seeds.filter(s => !s.watched)).toHaveLength(MAX_UNWATCHED_SEEDS);
 			expect(seeds.slice(0, MAX_SEEDS - MAX_UNWATCHED_SEEDS).every(s => s.watched)).toBe(true);
+			expect(ids(seeds).slice(0, 3)).toEqual([100, 101, 102]);
 		});
 
-		it('gives slots the watched films leave unused to added films', () => {
-			const seeds = pickSeeds([...watched(2), ...unwatched(30)]);
+		it('gives slots the watched films leave unused to unwatched films', () => {
+			const seeds = pickSeeds([...watched(2), ...unwatched(30)], DAY);
 
 			expect(seeds).toHaveLength(MAX_SEEDS);
 			expect(seeds.filter(s => !s.watched)).toHaveLength(MAX_SEEDS - 2);
 		});
 
-		it('gives slots the added films leave unused to watched films', () => {
-			const seeds = pickSeeds([...watched(30), ...unwatched(3)]);
+		it('gives slots the unwatched films leave unused to watched films', () => {
+			const seeds = pickSeeds([...watched(30), ...unwatched(3)], DAY);
 
 			expect(seeds).toHaveLength(MAX_SEEDS);
 			expect(seeds.filter(s => !s.watched)).toHaveLength(3);
 			expect(ids(seeds).slice(0, 3)).toEqual([100, 101, 102]);
+		});
+	});
+
+	describe('the unwatched sample', () => {
+		const unwatchedIds = (seeds: SeedRef[]) => ids(seeds.filter(s => !s.watched));
+		const list = unwatched(40);
+
+		it('is the same all day, whatever order the list is in', () => {
+			const first = unwatchedIds(pickSeeds(list, DAY));
+
+			expect(unwatchedIds(pickSeeds([...list].reverse(), DAY))).toEqual(first);
+			expect(unwatchedIds(pickSeeds(list, DAY))).toEqual(first);
+		});
+
+		it('changes from one day to the next', () => {
+			expect(unwatchedIds(pickSeeds(list, '2026-11-09'))).not.toEqual(unwatchedIds(pickSeeds(list, DAY)));
+		});
+
+		it('reaches beyond the newest additions', () => {
+			const newest = list.slice(0, MAX_UNWATCHED_SEEDS).map(e => e.filmId);
+
+			expect(sorted(unwatchedIds(pickSeeds(list, DAY)))).not.toEqual(sorted(newest));
+		});
+
+		it('keeps its picks when a film that was not picked leaves the list', () => {
+			const picked = unwatchedIds(pickSeeds(list, DAY));
+			const notPicked = list.find(e => !picked.includes(e.filmId))!;
+
+			expect(unwatchedIds(pickSeeds(list.filter(e => e !== notPicked), DAY))).toEqual(picked);
+		});
+
+		it('only drops a picked film that leaves the list, keeping the rest in order', () => {
+			const picked = unwatchedIds(pickSeeds(list, DAY));
+			const remaining = unwatchedIds(pickSeeds(list.filter(e => e.filmId !== picked[0]), DAY));
+
+			expect(remaining.slice(0, picked.length - 1)).toEqual(picked.slice(1));
 		});
 	});
 });
