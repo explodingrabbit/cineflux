@@ -160,3 +160,54 @@ describe('ManyFilmsHome Suggested row', () => {
 		expect(screen.getByRole('heading', { name: 'More like the films on your list' })).toBeTruthy();
 	});
 });
+
+describe('ManyFilmsHome results paging', () => {
+	const LONG_LIST = 30;
+
+	beforeEach(() => {
+		window.localStorage.setItem(
+			'cineflux:watchlist',
+			JSON.stringify(Array.from({ length: LONG_LIST }, (_, i) => entry(i + 1)))
+		);
+	});
+
+	const gridCards = () => screen.getAllByRole('button', { name: /^Film / });
+	const loadMore = () => act(() => {
+		fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+	});
+
+	it('shows twelve films at a time until every film is showing', () => {
+		render(<ManyFilmsHome />);
+		expect(gridCards()).toHaveLength(12);
+		expect(screen.getByText(`Showing 12 of ${LONG_LIST}`)).toBeTruthy();
+
+		loadMore();
+		expect(gridCards()).toHaveLength(24);
+
+		loadMore();
+		expect(gridCards()).toHaveLength(LONG_LIST);
+		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+	});
+
+	it('goes back to twelve when a filter changes', () => {
+		render(<ManyFilmsHome />);
+		loadMore();
+
+		act(() => {
+			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
+		});
+
+		expect(gridCards()).toHaveLength(12);
+	});
+
+	it('keeps the loaded films when one is marked watched', () => {
+		render(<ManyFilmsHome />);
+		loadMore();
+
+		act(() => {
+			fireEvent.click(gridCards()[20]);
+		});
+
+		expect(gridCards()).toHaveLength(24);
+	});
+});
