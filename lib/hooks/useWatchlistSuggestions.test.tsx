@@ -99,6 +99,9 @@ const renderSuggestions = (list: WatchlistEntry[] = watchlist, watchedThisVisit:
 	);
 
 beforeEach(() => {
+	// Seeds are a daily random sample, so the date is pinned to keep their order fixed.
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date(2026, 10, 8, 12));
 	localStorage.clear();
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
@@ -108,6 +111,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 });
@@ -136,7 +140,7 @@ describe('useWatchlistSuggestions', () => {
 		expect(result.current.suggestions.map(s => s.film.title)).toContain('Theme of 2');
 	});
 
-	it('generates for the most recently watched seed only, and waits for it before showing anything', async () => {
+	it('generates for the first seed only, and waits for it before showing anything', async () => {
 		let finishGeneration!: () => void;
 		route({
 			paths: filmId => new Promise(resolve => {

@@ -21,17 +21,38 @@ export const FALLBACK_PER_SEED = 6;
 export const MAX_FALLBACK_SEEDS = 5;
 export const MAX_REASON_TITLES = 3;
 
-const byRecency = (key: 'watchedAt' | 'addedAt') => (a: WatchlistEntry, b: WatchlistEntry) =>
-	b[key]!.localeCompare(a[key]!) || a.filmId - b.filmId;
+export const localDayKey = (date: Date): string => (
+	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+);
 
-// Watched films lead, so the most recently watched is the seed that may get
-// a generation. Unwatched films are capped so a long watchlist can't crowd
-// out the watched ones, and either kind takes up slots the other leaves
-// unused. Watched state only orders the seeds; it never filters what gets
-// suggested.
-export const pickSeeds = (watchlist: WatchlistEntry[], max: number = MAX_SEEDS): SeedRef[] => {
-	const watched = watchlist.filter(entry => entry.watchedAt).sort(byRecency('watchedAt'));
-	const unwatched = watchlist.filter(entry => !entry.watchedAt).sort(byRecency('addedAt'));
+// 32-bit FNV-1a.
+const hashString = (text: string): number => {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < text.length; i++) {
+		hash ^= text.charCodeAt(i);
+		hash = Math.imul(hash, 0x01000193);
+	}
+	return hash >>> 0;
+};
+
+// Puts films in a random order that holds for the day (`day` is any string
+// that changes daily). Ranking each film by a hash of the day and its own id,
+// rather than shuffling the list, means other films coming and going never
+// reorder the rest.
+const inDailyOrder = (entries: WatchlistEntry[], day: string): WatchlistEntry[] => entries
+	.map(entry => ({ entry, rank: hashString(`${day}:${entry.filmId}`) }))
+	.sort((a, b) => a.rank - b.rank || a.entry.filmId - b.entry.filmId)
+	.map(({ entry }) => entry);
+
+// Watched films lead, so the seed that may get a generation is a watched film
+// whenever there is one. Within each kind the seeds are a random sample that
+// stays the same all day, so older films can seed the row too. Unwatched films
+// are capped so a long watchlist can't crowd out the watched ones, and either
+// kind takes up slots the other leaves unused. Watched state only orders the
+// seeds; it never filters what gets suggested.
+export const pickSeeds = (watchlist: WatchlistEntry[], day: string, max: number = MAX_SEEDS): SeedRef[] => {
+	const watched = inDailyOrder(watchlist.filter(entry => entry.watchedAt), day);
+	const unwatched = inDailyOrder(watchlist.filter(entry => !entry.watchedAt), day);
 	const unwatchedCount = Math.min(unwatched.length, Math.max(MAX_UNWATCHED_SEEDS, max - watched.length));
 	const watchedCount = Math.min(watched.length, max - unwatchedCount);
 	return [...watched.slice(0, watchedCount), ...unwatched.slice(0, unwatchedCount)]

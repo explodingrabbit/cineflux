@@ -9,6 +9,7 @@ import {
 	chooseSources,
 	FALLBACK_PER_SEED,
 	mergeSuggestions,
+	localDayKey,
 	pickSeeds,
 	resolvedToRecommended,
 	themeCandidates,
@@ -106,11 +107,12 @@ const loadSuggestionPools = async (
 	}));
 };
 
-// The landing page's Suggested row: suggestions seeded from the films the
-// user has recently watched and recently added, and onStatusChange for the row's own cards,
-// which passes each change on to setWatchStatus. That must be the plain
-// watchlist setter, not the grid's just-watched one: a suggestion was never
-// queued, so marking it watched mustn't hold it in the grid as unwatched.
+// The landing page's Suggested row: suggestions seeded from a daily random
+// sample of the films the user has watched and of those still unwatched,
+// and onStatusChange for the row's own cards, which passes each change on to
+// setWatchStatus. That must be the plain watchlist setter, not the grid's
+// just-watched one: a suggestion was never queued, so marking it watched
+// mustn't hold it in the grid as unwatched.
 // `enabled` lets this be mounted unconditionally; nothing is fetched while
 // it's false.
 export function useWatchlistSuggestions(
@@ -133,6 +135,9 @@ export function useWatchlistSuggestions(
 		return listedBefore.length > 0 ? listedBefore : watchlist;
 	}, [watchlist, addedFromSuggestions]);
 
+	// Fixed for the visit, so one that runs past midnight keeps its seeds.
+	const [day] = useState(() => localDayKey(new Date()));
+
 	// Films marked watched on this visit are picked as if still unwatched, so
 	// marking one keeps the seeds (and the SWR key) as they were: nothing
 	// refetches and no generation starts under the visitor.
@@ -142,7 +147,7 @@ export function useWatchlistSuggestions(
 		delete unwatched.watchedAt;
 		delete unwatched.watchedOnly;
 		return unwatched;
-	})), [seedSource, watchedThisVisitIds]);
+	}), day), [seedSource, watchedThisVisitIds, day]);
 
 	const { data: perSeed, isLoading } = useSWR<PerSeed>(
 		enabled && seeds.length > 0 ? ['watchlist-suggestions', ...seeds.map(s => s.filmId)] : null,
