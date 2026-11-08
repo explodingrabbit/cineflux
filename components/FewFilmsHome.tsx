@@ -20,7 +20,7 @@ export default function FewFilmsHome() {
 		() => watchlist.filter(entry => isQueued(entry, justWatchedIds)).sort(compareByQueueSort('added')),
 		[watchlist, justWatchedIds]
 	);
-	const suggestedRow = useWatchlistSuggestions(watchlist, true, changeStatus);
+	const suggestedRow = useWatchlistSuggestions(watchlist, true, changeStatus, watchedThisVisitIds);
 
 	return (
 		<>
