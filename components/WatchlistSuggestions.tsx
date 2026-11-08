@@ -32,7 +32,7 @@ function WatchlistSuggestions({ suggestions, isLoading, onStatusChange }: Watchl
 				title="More like the films on your list"
 				titleId="watchlist-suggestions-heading"
 				headingLevel={2}
-				explanation="Check again tomorrow for more suggestions."
+				explanation="Check again tomorrow for different suggestions."
 				films={films}
 				isLoading={isLoading}
 				onStatusChange={onStatusChange}
