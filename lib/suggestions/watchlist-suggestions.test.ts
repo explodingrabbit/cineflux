@@ -5,9 +5,13 @@ import type { RecommendedFilm, SuggestionFilm, SuggestionGroup } from './types';
 import {
 	chooseSources,
 	isSameFilm,
+	MAX_FALLBACK_SEEDS,
+	MAX_SEEDS,
+	MAX_UNWATCHED_SEEDS,
 	mergeSuggestions,
 	pickSeeds,
 	resolvedToRecommended,
+	RESOLVE_LIMIT,
 	suggestionReason,
 	themeCandidates,
 	type SeedRef,
@@ -34,7 +38,7 @@ const film = (id: number, vote_average = 7, vote_count = 1000): RecommendedFilm 
 const seed = (filmId: number, watched = false): SeedRef => ({ filmId, title: `Film ${filmId}`, watched });
 
 describe('pickSeeds', () => {
-	it('takes watched films first, most recently watched first, then fills in from the newest added', () => {
+	it('takes watched films first, most recently watched first, then the newest added', () => {
 		const watchlist = [
 			entry(1, '2026-01-01T00:00:00.000Z'),
 			entry(2, '2026-01-06T00:00:00.000Z'),
@@ -50,6 +54,7 @@ describe('pickSeeds', () => {
 			{ filmId: 2, title: 'Film 2', watched: false },
 			{ filmId: 5, title: 'Film 5', watched: false },
 			{ filmId: 6, title: 'Film 6', watched: false },
+			{ filmId: 1, title: 'Film 1', watched: false },
 		]);
 	});
 
@@ -76,8 +81,42 @@ describe('pickSeeds', () => {
 		expect(pickSeeds(watchlist).map(s => s.filmId)).toEqual([1, 2, 3, 4]);
 	});
 
-	it('returns every film when there are fewer than five', () => {
+	it('returns every film when there are fewer than the maximum', () => {
 		expect(pickSeeds([entry(1, '2026-01-01T00:00:00.000Z')])).toEqual([{ filmId: 1, title: 'Film 1', watched: false }]);
+	});
+
+	describe('with long lists', () => {
+		const watched = (count: number) => Array.from({ length: count }, (_, i) => (
+			entry(100 + i, '2026-01-01T00:00:00.000Z', { watchedAt: `2026-02-${String(30 - i).padStart(2, '0')}T00:00:00.000Z` })
+		));
+		const unwatched = (count: number) => Array.from({ length: count }, (_, i) => (
+			entry(200 + i, `2026-01-${String(30 - i).padStart(2, '0')}T00:00:00.000Z`)
+		));
+		const ids = (seeds: SeedRef[]) => seeds.map(s => s.filmId);
+
+		it('splits the slots between watched and added films, watched first', () => {
+			const seeds = pickSeeds([...unwatched(30), ...watched(30)]);
+
+			expect(seeds).toHaveLength(MAX_SEEDS);
+			expect(seeds.filter(s => s.watched)).toHaveLength(MAX_SEEDS - MAX_UNWATCHED_SEEDS);
+			expect(seeds.filter(s => !s.watched)).toHaveLength(MAX_UNWATCHED_SEEDS);
+			expect(seeds.slice(0, MAX_SEEDS - MAX_UNWATCHED_SEEDS).every(s => s.watched)).toBe(true);
+		});
+
+		it('gives slots the watched films leave unused to added films', () => {
+			const seeds = pickSeeds([...watched(2), ...unwatched(30)]);
+
+			expect(seeds).toHaveLength(MAX_SEEDS);
+			expect(seeds.filter(s => !s.watched)).toHaveLength(MAX_SEEDS - 2);
+		});
+
+		it('gives slots the added films leave unused to watched films', () => {
+			const seeds = pickSeeds([...watched(30), ...unwatched(3)]);
+
+			expect(seeds).toHaveLength(MAX_SEEDS);
+			expect(seeds.filter(s => !s.watched)).toHaveLength(3);
+			expect(ids(seeds).slice(0, 3)).toEqual([100, 101, 102]);
+		});
 	});
 });
 
@@ -134,10 +173,28 @@ describe('suggestionReason', () => {
 		expect(suggestionReason({ film: film(10), seeds: [seed(1)] })).toBe('Because you added Film 1');
 	});
 
-	it('counts and lists every seed, in seed order, for two or more', () => {
-		const list = new Intl.ListFormat('en-AU', { style: 'long', type: 'conjunction' }).format(['Film 2', 'Film 1', 'Film 3']);
+	const list = (titles: string[]) => new Intl.ListFormat('en-AU', { style: 'long', type: 'conjunction' }).format(titles);
 
-		expect(suggestionReason({ film: film(10), seeds: [seed(2), seed(1, true), seed(3)] })).toBe(`Fits 3 of your films: ${list}`);
+	it('counts and lists every seed, in seed order, for two or more', () => {
+		expect(suggestionReason({ film: film(10), seeds: [seed(2), seed(1, true), seed(3)] })).toBe(
+			`Fits 3 of your films: ${list(['Film 2', 'Film 1', 'Film 3'])}`
+		);
+	});
+
+	it('names every seed up to one past the title limit', () => {
+		const seeds = [seed(1), seed(2), seed(3), seed(4)];
+
+		expect(suggestionReason({ film: film(10), seeds })).toBe(
+			`Fits 4 of your films: ${list(['Film 1', 'Film 2', 'Film 3', 'Film 4'])}`
+		);
+	});
+
+	it('names the first three and counts the rest beyond that', () => {
+		const seeds = [seed(1), seed(2), seed(3), seed(4), seed(5), seed(6)];
+
+		expect(suggestionReason({ film: film(10), seeds })).toBe(
+			`Fits 6 of your films: ${list(['Film 1', 'Film 2', 'Film 3', '3 more'])}`
+		);
 	});
 });
 
@@ -195,16 +252,16 @@ describe('themeCandidates', () => {
 	});
 
 	it('sorts by position before seed order, so every seed is represented', () => {
-		const longList = (prefix: string) => Array.from({ length: 12 }, (_, i) => `${prefix}${i}`);
+		const longList = (prefix: string) => Array.from({ length: RESOLVE_LIMIT }, (_, i) => `${prefix}${i}`);
 
 		const result = themeCandidates([
 			{ seed: seed(1), groups: [group('plot', longList('A'))] },
 			{ seed: seed(2), groups: [group('plot', longList('B'))] },
 		], []);
 
-		expect(result).toHaveLength(12);
+		expect(result).toHaveLength(RESOLVE_LIMIT);
 		expect(result.slice(0, 4).map(c => c.title)).toEqual(['A0', 'B0', 'A1', 'B1']);
-		expect(result.filter(c => c.seeds[0].filmId === 2)).toHaveLength(6);
+		expect(result.filter(c => c.seeds[0].filmId === 2)).toHaveLength(RESOLVE_LIMIT / 2);
 	});
 
 	it('pre-filters films matching an exclusion by title and year', () => {
@@ -265,6 +322,14 @@ describe('chooseSources', () => {
 			coldSeed: null,
 			fallbackSeeds: seeds,
 		});
+	});
+
+	it('falls back for only the first few unsaved seeds', () => {
+		const many = Array.from({ length: MAX_SEEDS }, (_, i) => seed(i + 1));
+		const { coldSeed, fallbackSeeds } = chooseSources(many, new Set(), 'failed');
+
+		expect(coldSeed).toBeNull();
+		expect(fallbackSeeds).toEqual(many.slice(0, MAX_FALLBACK_SEEDS));
 	});
 
 	it('falls nothing back when every seed is saved', () => {

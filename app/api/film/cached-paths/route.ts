@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getSavedFilmSuggestions } from '@/lib/suggestions';
 import type { FilmSuggestions } from '@/lib/suggestions/types';
+import { MAX_SEEDS } from '@/lib/suggestions/watchlist-suggestions';
 
-const MAX_IDS = 10;
+const MAX_IDS = MAX_SEEDS;
 
 export type SavedFilmPaths = { films: Record<string, FilmSuggestions> };
 
