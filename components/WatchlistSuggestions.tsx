@@ -10,7 +10,6 @@ import FilmGrid from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
-import Tag from './Tag';
 import styles from './WatchlistSuggestions.module.css';
 
 type WatchlistSuggestionsProps = {
@@ -20,16 +19,6 @@ type WatchlistSuggestionsProps = {
 	watchStatus: (filmId: number) => WatchStatus | undefined;
 	onStatusChange: (film: RecommendedFilm, next: WatchStatus | undefined) => void;
 };
-
-function SuggestionCaption({ suggestion }: { suggestion: WatchlistSuggestion }) {
-	const reason = suggestionReason(suggestion);
-	if (reason.kind === 'single') return <>Because you added {reason.title}</>;
-	return (
-		<span title={suggestion.seeds.map(seed => seed.title).join(', ')}>
-			<Tag size="sm">Fits {reason.count} of your films</Tag>
-		</span>
-	);
-}
 
 // The landing page's Suggested row.
 // Shows a loader under its header while fetching, but renders nothing on
@@ -57,7 +46,7 @@ export default function WatchlistSuggestions({ seeds, suggestions, isLoading, wa
 								posterPath={suggestion.film.poster_path}
 								title={suggestion.film.title}
 								year={Number(suggestion.film.release_year)}
-								caption={<SuggestionCaption suggestion={suggestion} />}
+								caption={suggestionReason(suggestion)}
 								status={watchStatus(suggestion.film.id)}
 								statusVariant="full"
 								onStatusChange={next => onStatusChange(suggestion.film, next)}
