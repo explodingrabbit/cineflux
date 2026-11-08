@@ -176,5 +176,5 @@ export const suggestionReason = ({ seeds }: WatchlistSuggestion): string => {
 	const hidden = seeds.length > MAX_REASON_TITLES + 1 ? seeds.length - MAX_REASON_TITLES : 0;
 	const titles = seeds.slice(0, hidden ? MAX_REASON_TITLES : seeds.length).map(seed => seed.title);
 	if (hidden) titles.push(`${hidden} more`);
-	return `Fits ${seeds.length} of your films: ${seedTitleList.format(titles)}`;
+	return `Similar to ${seeds.length} of your films: ${seedTitleList.format(titles)}`;
 };

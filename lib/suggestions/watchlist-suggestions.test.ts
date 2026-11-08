@@ -178,7 +178,7 @@ describe('suggestionReason', () => {
 
 	it('counts and lists every seed, in seed order, for two or more', () => {
 		expect(suggestionReason({ film: film(10), seeds: [seed(2), seed(1, true), seed(3)] })).toBe(
-			`Fits 3 of your films: ${list(['Film 2', 'Film 1', 'Film 3'])}`
+			`Similar to 3 of your films: ${list(['Film 2', 'Film 1', 'Film 3'])}`
 		);
 	});
 
@@ -186,7 +186,7 @@ describe('suggestionReason', () => {
 		const seeds = [seed(1), seed(2), seed(3), seed(4)];
 
 		expect(suggestionReason({ film: film(10), seeds })).toBe(
-			`Fits 4 of your films: ${list(['Film 1', 'Film 2', 'Film 3', 'Film 4'])}`
+			`Similar to 4 of your films: ${list(['Film 1', 'Film 2', 'Film 3', 'Film 4'])}`
 		);
 	});
 
@@ -194,7 +194,7 @@ describe('suggestionReason', () => {
 		const seeds = [seed(1), seed(2), seed(3), seed(4), seed(5), seed(6)];
 
 		expect(suggestionReason({ film: film(10), seeds })).toBe(
-			`Fits 6 of your films: ${list(['Film 1', 'Film 2', 'Film 3', '3 more'])}`
+			`Similar to 6 of your films: ${list(['Film 1', 'Film 2', 'Film 3', '3 more'])}`
 		);
 	});
 });
