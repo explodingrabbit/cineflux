@@ -8,8 +8,8 @@ import { hasFewUnwatched } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './page.module.css';
 
-// 'few': too few unwatched films to be worth filtering — a plain grid plus a
-// Suggested row instead. 'many': the filters, search and sort.
+// 'few': too few unwatched films to be worth filtering — a plain grid instead.
+// 'many': the filters, search and sort. Both end with a Suggested row.
 type HomeMode = 'few' | 'many';
 
 // Both landing pages live at this one URL, dispatched here rather than split

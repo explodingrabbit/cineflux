@@ -11,7 +11,7 @@ import WatchlistHomeHeading from './WatchlistHomeHeading';
 import WatchlistSuggestions from './WatchlistSuggestions';
 
 // The landing page for a returning visitor with too few unwatched films to be
-// worth filtering: a plain grid, newest first, plus a Suggested row.
+// worth filtering: a plain grid, newest first, then a Suggested row.
 export default function FewFilmsHome() {
 	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
 	const { justWatchedIds, watchedThisVisitIds, changeStatus, changeEntryStatus } = useJustWatchedFilms(setWatchStatus);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { readCachedFilmPaths } from '@/lib/cache/browser';
 import { fetchFilmPaths, fetchFilmRecommendations, fetchSavedFilmPaths } from '@/lib/film-detail-fetchers';
@@ -158,7 +158,7 @@ export function useWatchlistSuggestions(
 		[perSeed, seedSource]
 	);
 
-	const onStatusChange = (film: RecommendedFilm, next: WatchStatus | undefined) => {
+	const onStatusChange = useCallback((film: RecommendedFilm, next: WatchStatus | undefined) => {
 		setAddedFromSuggestions(prev => {
 			if ((next !== undefined) === prev.has(film.id)) return prev;
 			const updated = new Set(prev);
@@ -167,7 +167,7 @@ export function useWatchlistSuggestions(
 			return updated;
 		});
 		changeStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
-	};
+	}, [changeStatus]);
 
 	return { seeds, suggestions, isLoading, onStatusChange };
 }

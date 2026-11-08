@@ -6,6 +6,7 @@ import { useIsMobile } from '@/lib/hooks/useMediaQuery';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
+import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import { useWatchlistFilterState } from '@/lib/hooks/useWatchlistFilterState';
 import { isMoodFilterActive } from '@/lib/watchlist';
 import { countQueued, deriveFilteredWatchlistQueue, deriveFilterOptionCounts } from '@/lib/watchlist/queue';
@@ -16,11 +17,13 @@ import WatchlistFiltersDialog from './WatchlistFiltersDialog';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
 import WatchlistMobileFilterBar from './WatchlistMobileFilterBar';
 import WatchlistResultsSection from './WatchlistResultsSection';
+import WatchlistSuggestions from './WatchlistSuggestions';
 
 // The landing page for a returning visitor with enough unwatched films to
-// filter: the mood bar and filters dialog, then the searchable, sortable grid.
+// filter: the mood bar and filters dialog, the searchable, sortable grid, then
+// a Suggested row.
 export default function ManyFilmsHome() {
-	const { watchlist, setWatchStatus } = useSyncedWatchlist();
+	const { watchlist, watchStatus, setWatchStatus } = useSyncedWatchlist();
 	const { filters, setFilters } = useWatchlistFilterState();
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -35,10 +38,12 @@ export default function ManyFilmsHome() {
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
-	const { justWatchedIds, watchedThisVisitIds, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
+	const { justWatchedIds, watchedThisVisitIds, changeStatus, changeEntryStatus, releaseJustWatched } = useJustWatchedFilms(setWatchStatus);
 	useEffect(() => {
 		releaseJustWatched();
 	}, [filters, releaseJustWatched]);
+
+	const suggestedRow = useWatchlistSuggestions(watchlist, true, changeStatus, watchedThisVisitIds);
 
 	const unwatchedCount = countQueued(watchlist, watchedThisVisitIds);
 	const optionCounts = useMemo(
@@ -104,6 +109,7 @@ export default function ManyFilmsHome() {
 				unscoredQueue={gridInputs.current.unscoredQueue}
 				onStatusChange={changeEntryStatus}
 			/>
+			<WatchlistSuggestions {...suggestedRow} watchStatus={watchStatus} />
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}

@@ -1,4 +1,6 @@
+import { memo, useId } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
+import { usePathFilmHighlight } from '@/lib/hooks/usePathFilmHighlight';
 import {
 	suggestionReason,
 	type SeedRef,
@@ -9,6 +11,8 @@ import type { WatchStatus } from '@/lib/watchlist';
 import FilmGrid from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import LoadingIndicator from './LoadingIndicator';
+import type { HighlightedPathFilm } from './PathFilmCard';
+import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import SectionHeader from './SectionHeader';
 import styles from './WatchlistSuggestions.module.css';
 
@@ -20,41 +24,84 @@ type WatchlistSuggestionsProps = {
 	onStatusChange: (film: RecommendedFilm, next: WatchStatus | undefined) => void;
 };
 
-// The landing page's Suggested row.
-// Shows a loader under its header while fetching, but renders nothing on
-// error or with no suggestions — the page is complete without it.
-export default function WatchlistSuggestions({ seeds, suggestions, isLoading, watchStatus, onStatusChange }: WatchlistSuggestionsProps) {
-	if (!isLoading && suggestions.length === 0) return null;
+type SuggestionItemProps = {
+	suggestion: WatchlistSuggestion;
+	status: WatchStatus | undefined;
+	onStatusChange: (film: RecommendedFilm, next: WatchStatus | undefined) => void;
+	onHighlightChange: (highlighted: HighlightedPathFilm | null) => void;
+};
+
+function SuggestionItem({ suggestion, status, onStatusChange, onHighlightChange }: SuggestionItemProps) {
+	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
+	const { film } = suggestion;
+
+	const handleActiveChange = (active: boolean) => {
+		if (active) onHighlightChange({ anchorName, reason: suggestionReason(suggestion) });
+		else onHighlightChange(null);
+	};
 
 	return (
-		<section className={styles.section} aria-labelledby="watchlist-suggestions-heading">
+		<li>
+			<FilmGridCard
+				href={buildFilmPath(film.id, film.title)}
+				posterPath={film.poster_path}
+				title={film.title}
+				year={Number(film.release_year)}
+				status={status}
+				statusVariant="full"
+				onStatusChange={next => onStatusChange(film, next)}
+				anchorName={anchorName}
+				onActiveChange={handleActiveChange}
+			/>
+		</li>
+	);
+}
+
+// The landing page's Suggested row, below the watchlist grid. Each card's
+// reason shows in the reason panel on hover or focus.
+// Shows a loader under its header while fetching, but renders nothing on
+// error or with no suggestions — the page is complete without it.
+function WatchlistSuggestions({ seeds, suggestions, isLoading, watchStatus, onStatusChange }: WatchlistSuggestionsProps) {
+	const { highlighted, onHighlightChange } = usePathFilmHighlight();
+
+	if (!isLoading && suggestions.length === 0) return null;
+
+	let subtitle: string;
+	if (seeds.length === 1) {
+		subtitle = `Based on ${seeds[0].title}`;
+	} else if (seeds.every(seed => seed.watched)) {
+		subtitle = `Based on the ${seeds.length} films you've watched`;
+	} else {
+		subtitle = `Based on ${seeds.length} films from your list`;
+	}
+
+	return (
+		<section id="suggested" className={styles.section} aria-labelledby="watchlist-suggestions-heading">
 			<SectionHeader
 				eyebrow="Suggested"
 				title="More like the films on your list"
 				titleId="watchlist-suggestions-heading"
 				headingLevel={2}
-				subtitle={seeds.length === 1 ? `Based on ${seeds[0].title}` : `Based on the ${seeds.length} films you've added`}
+				subtitle={subtitle}
 			/>
 			{isLoading ? (
 				<LoadingIndicator />
 			) : (
 				<FilmGrid>
 					{suggestions.map(suggestion => (
-						<li key={suggestion.film.id}>
-							<FilmGridCard
-								href={buildFilmPath(suggestion.film.id, suggestion.film.title)}
-								posterPath={suggestion.film.poster_path}
-								title={suggestion.film.title}
-								year={Number(suggestion.film.release_year)}
-								caption={suggestionReason(suggestion)}
-								status={watchStatus(suggestion.film.id)}
-								statusVariant="full"
-								onStatusChange={next => onStatusChange(suggestion.film, next)}
-							/>
-						</li>
+						<SuggestionItem
+							key={suggestion.film.id}
+							suggestion={suggestion}
+							status={watchStatus(suggestion.film.id)}
+							onStatusChange={onStatusChange}
+							onHighlightChange={onHighlightChange}
+						/>
 					))}
 				</FilmGrid>
 			)}
+			<PathFilmReasonPanel highlighted={highlighted} />
 		</section>
 	);
 }
+
+export default memo(WatchlistSuggestions);

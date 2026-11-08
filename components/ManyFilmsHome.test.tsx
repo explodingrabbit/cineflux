@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SWRConfig } from 'swr';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import ManyFilmsHome from './ManyFilmsHome';
@@ -130,5 +131,32 @@ describe('ManyFilmsHome grid rendering', () => {
 		pickSlowBurnInDialog();
 
 		expect(screen.getAllByRole('button', { name: /^Film /, hidden: true })).toHaveLength(1);
+	});
+});
+
+describe('ManyFilmsHome Suggested row', () => {
+	it('shows the suggestions below the results grid', async () => {
+		const pick = { title: 'Theme Pick', release_year: '1990', reason: '' };
+		vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+			const url = new URL(input, 'http://localhost');
+			if (url.pathname === '/api/film/cached-paths') {
+				const groups = [{ category: 'thematic', dimension: 'plot', title: 'Plot', explanation: '', films: [pick] }];
+				return new Response(JSON.stringify({ films: { [String(FILM_COUNT)]: { movie: 'Film', groups } } }));
+			}
+			if (url.pathname === '/api/film/search') {
+				const result = { adult: false, id: 900, title: pick.title, poster_path: '/pick.jpg', release_date: '1990-05-01', vote_average: 7, vote_count: 100 };
+				return new Response(JSON.stringify({ results: [result] }));
+			}
+			throw new Error('offline');
+		}));
+
+		// A fresh SWR cache, so the earlier tests' empty, offline result for
+		// the same seeds isn't reused.
+		render(<SWRConfig value={{ provider: () => new Map() }}><ManyFilmsHome /></SWRConfig>);
+
+		const suggestion = await waitFor(() => screen.getByRole('button', { name: 'Theme Pick' }));
+		const lastGridCard = screen.getAllByRole('button', { name: /^Film / }).at(-1)!;
+		expect(lastGridCard.compareDocumentPosition(suggestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(screen.getByRole('heading', { name: 'More like the films on your list' })).toBeTruthy();
 	});
 });

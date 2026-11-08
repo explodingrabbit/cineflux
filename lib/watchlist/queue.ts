@@ -33,7 +33,7 @@ export const countQueued = (watchlist: WatchlistEntry[], justWatchedIds: Set<num
 	watchlist.filter(entry => isQueued(entry, justWatchedIds)).length;
 
 // Up to this many unwatched films, the landing page drops its filters for a
-// plain grid plus suggestions. The filters only ever narrow the unwatched
+// plain grid. The filters only ever narrow the unwatched
 // films, so a long list that's mostly watched has as little to filter as a
 // short one. The mode holds for the rest of a visit, so marking films
 // watched (or adding suggestions) can't flip it mid-visit. A guess.
