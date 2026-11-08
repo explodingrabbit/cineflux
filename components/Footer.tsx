@@ -22,7 +22,10 @@ export default function Footer() {
 						<span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
 					</div>
 					<span>Where-to-watch data provided by JustWatch.</span>
-					<span className={styles.byline}>Designed and built by Ben Cotton.</span>
+					<span className={styles.byline}>
+						Designed and built by{' '}
+						<a href="https://bencotton.net" target="_blank" rel="noopener noreferrer" className={styles.bylineLink}>Ben Cotton</a>.
+					</span>
 				</div>
 			</div>
 		</footer>

@@ -73,6 +73,20 @@
 	margin-left: auto;
 }
 
+.bylineLink {
+	color: var(--color-ink-300);
+}
+
+.bylineLink:hover {
+	color: var(--color-ink-100);
+}
+
+.bylineLink:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 3px;
+	border-radius: var(--radius-xs);
+}
+
 @media (max-width: 768px) {
 	/* The bottom padding leaves room for the landing page's fixed mobile
 	   filter bar, so it never covers the links. */
