@@ -17,7 +17,7 @@ type PathSectionProps = {
 	title: string;
 	titleId?: string;
 	headingLevel?: 2 | 3;
-	explanation: string;
+	explanation?: string;
 	films: ResolvedPathFilm[];
 	isLoading: boolean;
 	// Set as data-category on the section.
@@ -68,7 +68,7 @@ const PathSection = ({
 
 	return (
 		<div className={styles.path} data-category={category}>
-			<div className={styles.pathHeader}>
+			<div className={explanation ? styles.pathHeader : styles.pathHeaderBare}>
 				<SectionHeader
 					eyebrow={eyebrow}
 					title={title}
@@ -77,7 +77,7 @@ const PathSection = ({
 					titleAside={isLoading ? undefined : `${films.length} ${films.length === 1 ? 'film' : 'films'}`}
 				/>
 			</div>
-			<p className={styles.pathExplanation}>{explanation}</p>
+			{explanation && <p className={styles.pathExplanation}>{explanation}</p>}
 			{isLoading ? (
 				<LoadingIndicator />
 			) : (
