@@ -7,6 +7,7 @@ import {
 	isSameFilm,
 	MAX_FALLBACK_SEEDS,
 	MAX_SEEDS,
+	MAX_SUGGESTIONS,
 	MAX_UNWATCHED_SEEDS,
 	mergeSuggestions,
 	pickSeeds,
@@ -157,9 +158,9 @@ describe('mergeSuggestions', () => {
 	});
 
 	it('respects the limit', () => {
-		const films = Array.from({ length: 10 }, (_, i) => film(100 + i));
+		const films = Array.from({ length: MAX_SUGGESTIONS + 4 }, (_, i) => film(100 + i));
 
-		expect(mergeSuggestions([{ seed: seed(1), films }], new Set())).toHaveLength(6);
+		expect(mergeSuggestions([{ seed: seed(1), films }], new Set())).toHaveLength(MAX_SUGGESTIONS);
 		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), 3)).toHaveLength(3);
 	});
 });
