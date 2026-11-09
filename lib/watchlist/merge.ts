@@ -2,6 +2,13 @@ import type { WatchlistEntry } from '@/lib/watchlist';
 
 const OPTIONAL_TIMESTAMPS = ['watchedAt', 'lastAddedAt', 'removedAt'] as const;
 
+export const withoutWatched = (entry: WatchlistEntry): WatchlistEntry => {
+	const unwatched = { ...entry };
+	delete unwatched.watchedAt;
+	delete unwatched.watchedOnly;
+	return unwatched;
+};
+
 export const isValidEntry = (entry: unknown): entry is WatchlistEntry => {
 	if (!entry || typeof entry !== 'object') return false;
 	const e = entry as Record<string, unknown>;
@@ -128,11 +135,10 @@ export const resolveEntryWrite = (existing: WatchlistEntry | null, incoming: Wat
 	const incomingSurvives = !merged.removedAt || latestAdd(incoming) > merged.removedAt;
 	if (!isLive(merged) || !incomingSurvives) return merged;
 
-	delete merged.watchedAt;
-	delete merged.watchedOnly;
+	const written = withoutWatched(merged);
 	if (incoming.watchedAt && (!merged.removedAt || incoming.watchedAt > merged.removedAt)) {
-		merged.watchedAt = incoming.watchedAt;
-		if (incoming.watchedOnly) merged.watchedOnly = true;
+		written.watchedAt = incoming.watchedAt;
+		if (incoming.watchedOnly) written.watchedOnly = true;
 	}
-	return merged;
+	return written;
 };

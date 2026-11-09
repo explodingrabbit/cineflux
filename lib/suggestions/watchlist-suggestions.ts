@@ -1,6 +1,7 @@
 import type { TmdbSearchResult } from '@/lib/film-search-match';
 import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 import type { WatchlistEntry } from '@/lib/watchlist';
+import { inDailyOrder } from './daily-order';
 import { isEligibleTmdbFilm, weightedRating } from './tmdb-ranking';
 import type { RecommendedFilm, SuggestionGroup } from './types';
 
@@ -21,29 +22,6 @@ export const FALLBACK_PER_SEED = 6;
 export const MAX_FALLBACK_SEEDS = 5;
 export const MAX_REASON_TITLES = 3;
 
-export const localDayKey = (date: Date): string => (
-	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-);
-
-// 32-bit FNV-1a.
-const hashString = (text: string): number => {
-	let hash = 0x811c9dc5;
-	for (let i = 0; i < text.length; i++) {
-		hash ^= text.charCodeAt(i);
-		hash = Math.imul(hash, 0x01000193);
-	}
-	return hash >>> 0;
-};
-
-// Puts films in a random order that holds for the day (`day` is any string
-// that changes daily). Ranking each film by a hash of the day and its own id,
-// rather than shuffling the list, means other films coming and going never
-// reorder the rest.
-const inDailyOrder = (entries: WatchlistEntry[], day: string): WatchlistEntry[] => entries
-	.map(entry => ({ entry, rank: hashString(`${day}:${entry.filmId}`) }))
-	.sort((a, b) => a.rank - b.rank || a.entry.filmId - b.entry.filmId)
-	.map(({ entry }) => entry);
-
 // Watched films lead, so the seed that may get a generation is a watched film
 // whenever there is one. Within each kind the seeds are a random sample that
 // stays the same all day, so older films can seed the row too. Unwatched films
@@ -51,8 +29,9 @@ const inDailyOrder = (entries: WatchlistEntry[], day: string): WatchlistEntry[] 
 // kind takes up slots the other leaves unused. Watched state only orders the
 // seeds; it never filters what gets suggested.
 export const pickSeeds = (watchlist: WatchlistEntry[], day: string, max: number = MAX_SEEDS): SeedRef[] => {
-	const watched = inDailyOrder(watchlist.filter(entry => entry.watchedAt), day);
-	const unwatched = inDailyOrder(watchlist.filter(entry => !entry.watchedAt), day);
+	const filmKey = (entry: WatchlistEntry) => String(entry.filmId);
+	const watched = inDailyOrder(watchlist.filter(entry => entry.watchedAt), day, filmKey);
+	const unwatched = inDailyOrder(watchlist.filter(entry => !entry.watchedAt), day, filmKey);
 	const unwatchedCount = Math.min(unwatched.length, Math.max(MAX_UNWATCHED_SEEDS, max - watched.length));
 	const watchedCount = Math.min(watched.length, max - unwatchedCount);
 	return [...watched.slice(0, watchedCount), ...unwatched.slice(0, unwatchedCount)]
@@ -81,9 +60,9 @@ export type ThemeCandidate = {
 
 // Ranks AI-suggested titles before any are looked up, so only the best
 // `limit` cost a search. A title suggested for more seeds ranks first. Ties
-// fall to a random order that holds for the day (`day` is any string that
-// changes daily), so the AI's own ordering doesn't decide which titles make
-// the cut and the row varies from day to day.
+// fall to a random order that holds for the day, so the AI's own ordering
+// doesn't decide which titles make the cut and the row varies from day to
+// day.
 export const themeCandidates = (
 	perSeed: { seed: SeedRef; groups: SuggestionGroup[] }[],
 	exclude: { title: string; year: number | null }[],
@@ -109,15 +88,12 @@ export const themeCandidates = (
 		}
 	}
 
-	return [...byKey.entries()]
-		.map(([key, candidate]) => ({ key, candidate, rank: hashString(`${day}:${key}`) }))
-		.sort((a, b) => (
-			b.candidate.seeds.length - a.candidate.seeds.length
-			|| a.rank - b.rank
-			|| a.key.localeCompare(b.key)
-		))
+	// The sort is stable, so candidates suggested for as many seeds keep their
+	// daily order.
+	return inDailyOrder([...byKey.entries()], day, ([key]) => key)
+		.sort(([, a], [, b]) => b.seeds.length - a.seeds.length)
 		.slice(0, limit)
-		.map(({ candidate }) => candidate);
+		.map(([, candidate]) => candidate);
 };
 
 // `savedIds` are seeds with thematic suggestions in the browser or the
@@ -128,13 +104,12 @@ export const chooseSources = (
 	seeds: SeedRef[],
 	savedIds: ReadonlySet<number>,
 	savedLookup: 'ok' | 'failed'
-): { themeSeeds: SeedRef[]; coldSeed: SeedRef | null; fallbackSeeds: SeedRef[] } => {
-	const themeSeeds = seeds.filter(seed => savedIds.has(seed.filmId));
-	const coldSeed = savedLookup === 'ok' && themeSeeds.length === 0 ? seeds[0] ?? null : null;
+): { coldSeed: SeedRef | null; fallbackSeeds: SeedRef[] } => {
+	const coldSeed = savedLookup === 'ok' && !seeds.some(seed => savedIds.has(seed.filmId)) ? seeds[0] ?? null : null;
 	const fallbackSeeds = seeds
 		.filter(seed => !savedIds.has(seed.filmId) && seed !== coldSeed)
 		.slice(0, MAX_FALLBACK_SEEDS);
-	return { themeSeeds, coldSeed, fallbackSeeds };
+	return { coldSeed, fallbackSeeds };
 };
 
 // Seed exclusion happens by id in mergeSuggestions, so no seed id is passed

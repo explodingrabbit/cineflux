@@ -4,18 +4,19 @@ import type { ResolvedPathFilm } from '@/components/PathFilmCard';
 import { readCachedFilmPaths } from '@/lib/cache/browser';
 import { fetchFilmPaths, fetchFilmRecommendations, fetchSavedFilmPaths } from '@/lib/film-detail-fetchers';
 import { findTmdbMatch } from '@/lib/film-search-match';
+import { localDayKey } from '@/lib/suggestions/daily-order';
 import type { FilmSuggestions, RecommendedFilm } from '@/lib/suggestions/types';
 import {
 	chooseSources,
 	FALLBACK_PER_SEED,
 	mergeSuggestions,
-	localDayKey,
 	pickSeeds,
 	resolvedToRecommended,
 	themeCandidates,
 	type SeedRef,
 	type WatchlistSuggestion,
 } from '@/lib/suggestions/watchlist-suggestions';
+import { withoutWatched } from '@/lib/watchlist/merge';
 import { watchlistEntryFromSuggestion, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import type { SetWatchStatus } from './useJustWatchedFilms';
 
@@ -63,7 +64,7 @@ const loadSuggestionPools = async (
 	day: string
 ): Promise<PerSeed> => {
 	const { saved, savedLookup } = await findSavedSuggestions(seeds);
-	const { themeSeeds, coldSeed, fallbackSeeds } = chooseSources(seeds, new Set(saved.keys()), savedLookup);
+	const { coldSeed, fallbackSeeds } = chooseSources(seeds, new Set(saved.keys()), savedLookup);
 
 	console.info(
 		`[film-suggestions] watchlist suggestions: ${saved.size} of ${seeds.length} seeds saved, `
@@ -85,7 +86,8 @@ const loadSuggestionPools = async (
 	}
 
 	const candidates = themeCandidates(
-		[...themeSeeds, ...(coldSeed && themed.has(coldSeed.filmId) ? [coldSeed] : [])]
+		seeds
+			.filter(seed => themed.has(seed.filmId))
 			.map(seed => ({ seed, groups: themed.get(seed.filmId)!.groups })),
 		exclude,
 		day
@@ -145,10 +147,7 @@ export function useWatchlistSuggestions(
 	// refetches and no generation starts under the visitor.
 	const seeds = useMemo(() => pickSeeds(seedSource.map(entry => {
 		if (!watchedThisVisitIds.has(entry.filmId)) return entry;
-		const unwatched = { ...entry };
-		delete unwatched.watchedAt;
-		delete unwatched.watchedOnly;
-		return unwatched;
+		return withoutWatched(entry);
 	}), day), [seedSource, watchedThisVisitIds, day]);
 
 	const { data: perSeed, isLoading } = useSWR<PerSeed>(

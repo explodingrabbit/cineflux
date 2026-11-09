@@ -5,7 +5,6 @@ import type { RecommendedFilm, SuggestionFilm, SuggestionGroup } from './types';
 import {
 	chooseSources,
 	isSameFilm,
-	localDayKey,
 	MAX_FALLBACK_SEEDS,
 	MAX_SEEDS,
 	MAX_SUGGESTIONS,
@@ -38,13 +37,6 @@ const film = (id: number, vote_average = 7, vote_count = 1000): RecommendedFilm 
 });
 
 const seed = (filmId: number, watched = false): SeedRef => ({ filmId, title: `Film ${filmId}`, watched });
-
-describe('localDayKey', () => {
-	it('uses the local calendar date, zero-padded', () => {
-		expect(localDayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-		expect(localDayKey(new Date(2026, 10, 8, 0, 1))).toBe('2026-11-08');
-	});
-});
 
 describe('pickSeeds', () => {
 	const DAY = '2026-11-08';
@@ -354,7 +346,6 @@ describe('chooseSources', () => {
 
 	it('uses no cold seed when some seeds are saved', () => {
 		expect(chooseSources(seeds, new Set([2]), 'ok')).toEqual({
-			themeSeeds: [seed(2)],
 			coldSeed: null,
 			fallbackSeeds: [seed(1), seed(3)],
 		});
@@ -362,7 +353,6 @@ describe('chooseSources', () => {
 
 	it('generates for the first seed only when none is saved', () => {
 		expect(chooseSources(seeds, new Set(), 'ok')).toEqual({
-			themeSeeds: [],
 			coldSeed: seed(1),
 			fallbackSeeds: [seed(2), seed(3)],
 		});
@@ -370,7 +360,6 @@ describe('chooseSources', () => {
 
 	it('never generates when the saved lookup failed', () => {
 		expect(chooseSources(seeds, new Set(), 'failed')).toEqual({
-			themeSeeds: [],
 			coldSeed: null,
 			fallbackSeeds: seeds,
 		});
@@ -386,7 +375,6 @@ describe('chooseSources', () => {
 
 	it('falls nothing back when every seed is saved', () => {
 		expect(chooseSources(seeds, new Set([1, 2, 3]), 'ok')).toEqual({
-			themeSeeds: seeds,
 			coldSeed: null,
 			fallbackSeeds: [],
 		});
