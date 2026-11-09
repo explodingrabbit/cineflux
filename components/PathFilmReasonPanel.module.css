@@ -24,9 +24,14 @@
 	transition: opacity 0.12s ease;
 }
 
+/* Hover-capable pointers only: there's no touch equivalent, and a tap's
+   emulated mouse events would flash the panel open just before the card's
+   link navigates. */
 @supports (anchor-name: --a) {
-	.panel {
-		display: block;
+	@media (hover: hover) and (pointer: fine) {
+		.panel {
+			display: block;
+		}
 	}
 }
 
