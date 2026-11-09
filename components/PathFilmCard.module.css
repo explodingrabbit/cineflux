@@ -7,9 +7,14 @@
 	anchor-name: var(--card-anchor);
 }
 
-.pathFilmCard:hover,
 .pathFilmCard:has(:focus-visible) {
 	transform: translateY(-3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.pathFilmCard:hover {
+		transform: translateY(-3px);
+	}
 }
 
 .pathFilmPoster {
