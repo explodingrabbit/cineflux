@@ -89,20 +89,24 @@ export type FilmData = {
 	credits: Credits;
 };
 
+export const fetchFilmDetails = async (filmId: string): Promise<FilmDetails> => {
+	const response = await fetch(`/api/film/${filmId}`);
+	if (!response.ok) {
+		throw new Error('Failed to fetch film details');
+	}
+	return response.json();
+};
+
 export const fetchFilmData = async ([, filmId]: [string, string]): Promise<FilmData> => {
-	const [filmResponse, creditsResponse] = await Promise.all([
-		fetch(`/api/film/${filmId}`),
+	const [film, creditsResponse] = await Promise.all([
+		fetchFilmDetails(filmId),
 		fetch(`/api/film/${filmId}/credits`)
 	]);
 
-	if (!filmResponse.ok) {
-		throw new Error('Failed to fetch film details');
-	}
 	if (!creditsResponse.ok) {
 		throw new Error('Failed to fetch film credits');
 	}
 
-	const film: FilmDetails = await filmResponse.json();
 	const credits: Credits = await creditsResponse.json();
 	return { film, credits };
 };
