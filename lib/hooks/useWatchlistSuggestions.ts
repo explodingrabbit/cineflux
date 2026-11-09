@@ -16,6 +16,7 @@ import {
 	type SeedRef,
 	type WatchlistSuggestion,
 } from '@/lib/suggestions/watchlist-suggestions';
+import { withoutWatched } from '@/lib/watchlist/merge';
 import { watchlistEntryFromSuggestion, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import type { SetWatchStatus } from './useJustWatchedFilms';
 
@@ -145,10 +146,7 @@ export function useWatchlistSuggestions(
 	// refetches and no generation starts under the visitor.
 	const seeds = useMemo(() => pickSeeds(seedSource.map(entry => {
 		if (!watchedThisVisitIds.has(entry.filmId)) return entry;
-		const unwatched = { ...entry };
-		delete unwatched.watchedAt;
-		delete unwatched.watchedOnly;
-		return unwatched;
+		return withoutWatched(entry);
 	}), day), [seedSource, watchedThisVisitIds, day]);
 
 	const { data: perSeed, isLoading } = useSWR<PerSeed>(

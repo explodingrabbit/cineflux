@@ -3,7 +3,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { FilmTone } from '@/lib/tone';
 import { createPersistedStore } from '@/lib/createStore';
-import { isLive, latestAdd, mergeWatchlistRecords, timestampAfter } from './merge';
+import { isLive, latestAdd, mergeWatchlistRecords, timestampAfter, withoutWatched } from './merge';
 import type { WatchlistProvider } from './providers';
 
 export * from './mood';
@@ -210,13 +210,9 @@ export const addToWatchlist = (entry: WatchlistEntry): WatchlistEntry => {
 	if (current && isLive(current)) return current;
 
 	const added: WatchlistEntry = current
-		? { ...current, ...entry, addedAt: timestampAfter(entry.addedAt, current.removedAt!), removedAt: current.removedAt }
+		? withoutWatched({ ...current, ...entry, addedAt: timestampAfter(entry.addedAt, current.removedAt!), removedAt: current.removedAt })
 		: entry;
-	if (current) {
-		delete added.watchedAt;
-		delete added.watchedOnly;
-		delete added.lastAddedAt;
-	}
+	if (current) delete added.lastAddedAt;
 	setStore(prev => (current ? prev.map(e => (e.filmId === entry.filmId ? added : e)) : [...prev, added]));
 	return added;
 };
@@ -261,9 +257,7 @@ export const markUnwatched = (filmId: number): WatchlistEntry | null => {
 	const current = getSnapshot().find(e => e.filmId === filmId);
 	if (!current) return null;
 
-	const updated: WatchlistEntry = { ...current };
-	delete updated.watchedAt;
-	delete updated.watchedOnly;
+	const updated = withoutWatched(current);
 	updateFilm(filmId, () => updated);
 	return updated;
 };
