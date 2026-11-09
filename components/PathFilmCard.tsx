@@ -12,7 +12,7 @@ export type ResolvedPathFilm = PathFilm & { id: number };
 // Without a reason, the card raises no reason panel.
 export type PathCardFilm = Omit<ResolvedPathFilm, 'reason'> & { reason?: string };
 
-export type HighlightedPathFilm = { anchorName: string; reason: string };
+export type HighlightedPathFilm = { anchorName: string; reason: string; filmId: number };
 
 type PathFilmCardProps = {
 	film: PathCardFilm;
@@ -32,7 +32,7 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
 
 	const highlight = () => {
-		if (film.reason) onHighlightChange({ anchorName, reason: film.reason });
+		if (film.reason) onHighlightChange({ anchorName, reason: film.reason, filmId: film.id });
 	};
 	const unhighlight = () => {
 		if (film.reason) onHighlightChange(null);
