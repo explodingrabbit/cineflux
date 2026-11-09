@@ -4,12 +4,12 @@ import type { ResolvedPathFilm } from '@/components/PathFilmCard';
 import { readCachedFilmPaths } from '@/lib/cache/browser';
 import { fetchFilmPaths, fetchFilmRecommendations, fetchSavedFilmPaths } from '@/lib/film-detail-fetchers';
 import { findTmdbMatch } from '@/lib/film-search-match';
+import { localDayKey } from '@/lib/suggestions/daily-order';
 import type { FilmSuggestions, RecommendedFilm } from '@/lib/suggestions/types';
 import {
 	chooseSources,
 	FALLBACK_PER_SEED,
 	mergeSuggestions,
-	localDayKey,
 	pickSeeds,
 	resolvedToRecommended,
 	themeCandidates,

@@ -5,7 +5,6 @@ import type { RecommendedFilm, SuggestionFilm, SuggestionGroup } from './types';
 import {
 	chooseSources,
 	isSameFilm,
-	localDayKey,
 	MAX_FALLBACK_SEEDS,
 	MAX_SEEDS,
 	MAX_SUGGESTIONS,
@@ -38,13 +37,6 @@ const film = (id: number, vote_average = 7, vote_count = 1000): RecommendedFilm 
 });
 
 const seed = (filmId: number, watched = false): SeedRef => ({ filmId, title: `Film ${filmId}`, watched });
-
-describe('localDayKey', () => {
-	it('uses the local calendar date, zero-padded', () => {
-		expect(localDayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-		expect(localDayKey(new Date(2026, 10, 8, 0, 1))).toBe('2026-11-08');
-	});
-});
 
 describe('pickSeeds', () => {
 	const DAY = '2026-11-08';
