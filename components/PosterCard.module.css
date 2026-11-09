@@ -24,10 +24,18 @@
 /* Keyboard focus only — a
    clicked control keeps focus after the pointer leaves, which would
    otherwise leave the card highlighted. */
-.card:hover,
 .card:has(:focus-visible) {
 	background: var(--color-ink-800);
 	border-color: var(--color-ink-700);
+}
+
+/* Only where hover is real: on a touchscreen a tap leaves :hover stuck on the
+   card until the next tap elsewhere. */
+@media (hover: hover) and (pointer: fine) {
+	.card:hover {
+		background: var(--color-ink-800);
+		border-color: var(--color-ink-700);
+	}
 }
 
 /* Covers the whole card (painted on top of the content, since it comes
