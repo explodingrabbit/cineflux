@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vitest/config';
+import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -28,6 +28,9 @@ export default defineConfig({
 	test: {
 		environment: 'jsdom',
 		setupFiles: ['./vitest.setup.ts'],
+		// Agent worktrees under .claude/ are full copies of the repo, and their
+		// tests fail when collected from here.
+		exclude: [...configDefaults.exclude, '.claude/**'],
 	},
 	resolve: {
 		alias: {
