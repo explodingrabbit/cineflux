@@ -1,0 +1,60 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
+import { PathFilmReasonPanel } from './PathFilmReasonPanel';
+
+vi.mock('@/lib/hooks/useFilmPanelMeta', () => ({ useFilmPanelMeta: vi.fn() }));
+
+const HIGHLIGHTED = { anchorName: '--pfr-a', reason: 'Directed · Shares Crime and Drama with Heat', filmId: 7 };
+const META = { rating: 7.2, voteCount: 1400, runtime: 123, genres: ['Crime', 'Drama'] };
+
+beforeEach(() => {
+	vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: null, isLoading: false });
+});
+
+afterEach(() => {
+	cleanup();
+	vi.resetAllMocks();
+});
+
+describe('PathFilmReasonPanel', () => {
+	it('shows the highlighted film\'s reason and looks up that film\'s details', () => {
+		render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+
+		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
+		expect(useFilmPanelMeta).toHaveBeenLastCalledWith(7);
+	});
+
+	it('looks up nothing while no film is highlighted', () => {
+		render(<PathFilmReasonPanel highlighted={null} />);
+
+		expect(useFilmPanelMeta).toHaveBeenLastCalledWith(null);
+	});
+
+	it('shows a spinner in place of the details while they load', () => {
+		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: null, isLoading: true });
+		const { container } = render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+
+		expect(container.querySelector('[data-meta="loading"]')).not.toBeNull();
+		expect(container.querySelector('[data-meta="ready"]')).toBeNull();
+		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
+	});
+
+	it('shows the details under the reason once they arrive', () => {
+		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
+		const { container } = render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+
+		expect(container.querySelector('[data-meta="ready"]')).not.toBeNull();
+		expect(container.querySelector('[data-meta="loading"]')).toBeNull();
+		expect(screen.getByText('7.2')).toBeTruthy();
+		expect(screen.getByText('2h 3m')).toBeTruthy();
+		expect(screen.getByText('Crime')).toBeTruthy();
+	});
+
+	it('shows the reason alone when there are no details to show', () => {
+		const { container } = render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+
+		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
+		expect(container.querySelector('[data-meta]')).toBeNull();
+	});
+});

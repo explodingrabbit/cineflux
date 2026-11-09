@@ -10,7 +10,7 @@
 	margin: 0.5rem;
 
 	max-width: 260px;
-	padding: 0.625rem 0.75rem;
+	overflow: hidden;
 	background: var(--color-ink-800);
 	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-sm);
@@ -37,6 +37,25 @@
 
 .panelVisible {
 	opacity: 1;
+}
+
+.reason {
+	padding: 0.625rem 0.75rem;
+}
+
+/* Full-bleed band under the reason, a shade darker so the film's facts read
+   as separate from why it was suggested. */
+.meta {
+	padding: 0.625rem 0.75rem;
+	background: var(--color-ink-850);
+}
+
+/* About a loaded band's height, so the panel doesn't jump when the details
+   arrive. */
+.metaLoading {
+	display: flex;
+	align-items: center;
+	min-height: 4.5rem;
 }
 
 .panelLabel {
