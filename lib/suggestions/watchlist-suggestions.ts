@@ -104,13 +104,12 @@ export const chooseSources = (
 	seeds: SeedRef[],
 	savedIds: ReadonlySet<number>,
 	savedLookup: 'ok' | 'failed'
-): { themeSeeds: SeedRef[]; coldSeed: SeedRef | null; fallbackSeeds: SeedRef[] } => {
-	const themeSeeds = seeds.filter(seed => savedIds.has(seed.filmId));
-	const coldSeed = savedLookup === 'ok' && themeSeeds.length === 0 ? seeds[0] ?? null : null;
+): { coldSeed: SeedRef | null; fallbackSeeds: SeedRef[] } => {
+	const coldSeed = savedLookup === 'ok' && !seeds.some(seed => savedIds.has(seed.filmId)) ? seeds[0] ?? null : null;
 	const fallbackSeeds = seeds
 		.filter(seed => !savedIds.has(seed.filmId) && seed !== coldSeed)
 		.slice(0, MAX_FALLBACK_SEEDS);
-	return { themeSeeds, coldSeed, fallbackSeeds };
+	return { coldSeed, fallbackSeeds };
 };
 
 // Seed exclusion happens by id in mergeSuggestions, so no seed id is passed

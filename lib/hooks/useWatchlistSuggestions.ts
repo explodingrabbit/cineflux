@@ -64,7 +64,7 @@ const loadSuggestionPools = async (
 	day: string
 ): Promise<PerSeed> => {
 	const { saved, savedLookup } = await findSavedSuggestions(seeds);
-	const { themeSeeds, coldSeed, fallbackSeeds } = chooseSources(seeds, new Set(saved.keys()), savedLookup);
+	const { coldSeed, fallbackSeeds } = chooseSources(seeds, new Set(saved.keys()), savedLookup);
 
 	console.info(
 		`[film-suggestions] watchlist suggestions: ${saved.size} of ${seeds.length} seeds saved, `
@@ -86,7 +86,8 @@ const loadSuggestionPools = async (
 	}
 
 	const candidates = themeCandidates(
-		[...themeSeeds, ...(coldSeed && themed.has(coldSeed.filmId) ? [coldSeed] : [])]
+		seeds
+			.filter(seed => themed.has(seed.filmId))
 			.map(seed => ({ seed, groups: themed.get(seed.filmId)!.groups })),
 		exclude,
 		day

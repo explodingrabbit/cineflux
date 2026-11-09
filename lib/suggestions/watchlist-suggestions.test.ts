@@ -346,7 +346,6 @@ describe('chooseSources', () => {
 
 	it('uses no cold seed when some seeds are saved', () => {
 		expect(chooseSources(seeds, new Set([2]), 'ok')).toEqual({
-			themeSeeds: [seed(2)],
 			coldSeed: null,
 			fallbackSeeds: [seed(1), seed(3)],
 		});
@@ -354,7 +353,6 @@ describe('chooseSources', () => {
 
 	it('generates for the first seed only when none is saved', () => {
 		expect(chooseSources(seeds, new Set(), 'ok')).toEqual({
-			themeSeeds: [],
 			coldSeed: seed(1),
 			fallbackSeeds: [seed(2), seed(3)],
 		});
@@ -362,7 +360,6 @@ describe('chooseSources', () => {
 
 	it('never generates when the saved lookup failed', () => {
 		expect(chooseSources(seeds, new Set(), 'failed')).toEqual({
-			themeSeeds: [],
 			coldSeed: null,
 			fallbackSeeds: seeds,
 		});
@@ -378,7 +375,6 @@ describe('chooseSources', () => {
 
 	it('falls nothing back when every seed is saved', () => {
 		expect(chooseSources(seeds, new Set([1, 2, 3]), 'ok')).toEqual({
-			themeSeeds: seeds,
 			coldSeed: null,
 			fallbackSeeds: [],
 		});
