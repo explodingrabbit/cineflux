@@ -13,12 +13,15 @@ export type WatchlistSuggestion = { film: RecommendedFilm; seeds: SeedRef[] };
 
 export const MAX_SEEDS = 20;
 export const MAX_UNWATCHED_SEEDS = 8;
-export const MAX_SUGGESTIONS = 10;
+export const MAX_SUGGESTIONS = 20;
 export const RESOLVE_LIMIT = 20;
 export const FALLBACK_PER_SEED = 6;
 // Each TMDB fallback is a request, unlike a saved seed's cache read, so only
 // this many unsaved seeds get one.
 export const MAX_FALLBACK_SEEDS = 5;
+// TMDB recommendations are popularity-driven and carry no thematic link, so
+// they get a few places in the row at most.
+export const MAX_FALLBACK_SUGGESTIONS = 5;
 export const MAX_REASON_TITLES = 3;
 
 export const localDayKey = (date: Date): string => (
@@ -153,37 +156,57 @@ export const resolvedToRecommended = (match: TmdbSearchResult, today: Date = new
 	};
 };
 
+export type SeedPool = {
+	seed: SeedRef;
+	films: RecommendedFilm[];
+	// True for TMDB recommendations; absent means thematic suggestions.
+	fallback?: boolean;
+};
+
 // Films recommended by more of the user's films come first, then by
 // weighted rating, then by first appearance — every tie is resolved, so the
-// order is stable between renders and visits for the same inputs.
+// order is stable between renders and visits for the same inputs. A film that
+// only TMDB recommends counts against `maxFallback`; one a thematic pool also
+// suggests does not.
 export const mergeSuggestions = (
-	perSeed: { seed: SeedRef; films: RecommendedFilm[] }[],
+	perSeed: SeedPool[],
 	excludeIds: Set<number>,
-	limit: number = MAX_SUGGESTIONS
+	limit: number = MAX_SUGGESTIONS,
+	maxFallback: number = MAX_FALLBACK_SUGGESTIONS
 ): WatchlistSuggestion[] => {
-	const byId = new Map<number, WatchlistSuggestion & { firstIndex: number }>();
+	const byId = new Map<number, WatchlistSuggestion & { firstIndex: number; fallbackOnly: boolean }>();
 	let nextIndex = 0;
 
-	for (const { seed, films } of perSeed) {
+	for (const { seed, films, fallback = false } of perSeed) {
 		for (const film of films) {
 			if (excludeIds.has(film.id)) continue;
 			const existing = byId.get(film.id);
 			if (existing) {
 				if (!existing.seeds.some(s => s.filmId === seed.filmId)) existing.seeds.push(seed);
+				if (!fallback) existing.fallbackOnly = false;
 			} else {
-				byId.set(film.id, { film, seeds: [seed], firstIndex: nextIndex++ });
+				byId.set(film.id, { film, seeds: [seed], firstIndex: nextIndex++, fallbackOnly: fallback });
 			}
 		}
 	}
 
-	return [...byId.values()]
-		.sort((a, b) => (
-			b.seeds.length - a.seeds.length
-			|| weightedRating(b.film.vote_average, b.film.vote_count) - weightedRating(a.film.vote_average, a.film.vote_count)
-			|| a.firstIndex - b.firstIndex
-		))
-		.slice(0, limit)
-		.map(({ film, seeds }) => ({ film, seeds }));
+	const ranked = [...byId.values()].sort((a, b) => (
+		b.seeds.length - a.seeds.length
+		|| weightedRating(b.film.vote_average, b.film.vote_count) - weightedRating(a.film.vote_average, a.film.vote_count)
+		|| a.firstIndex - b.firstIndex
+	));
+
+	const picked: WatchlistSuggestion[] = [];
+	let fallbackCount = 0;
+	for (const { film, seeds, fallbackOnly } of ranked) {
+		if (picked.length >= limit) break;
+		if (fallbackOnly) {
+			if (fallbackCount >= maxFallback) continue;
+			fallbackCount++;
+		}
+		picked.push({ film, seeds });
+	}
+	return picked;
 };
 
 const seedTitleList = new Intl.ListFormat('en-AU', { style: 'long', type: 'conjunction' });

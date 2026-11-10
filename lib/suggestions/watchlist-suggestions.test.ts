@@ -10,6 +10,7 @@ import {
 	MAX_SEEDS,
 	MAX_SUGGESTIONS,
 	MAX_UNWATCHED_SEEDS,
+	MAX_FALLBACK_SUGGESTIONS,
 	mergeSuggestions,
 	pickSeeds,
 	resolvedToRecommended,
@@ -197,6 +198,46 @@ describe('mergeSuggestions', () => {
 
 		expect(mergeSuggestions([{ seed: seed(1), films }], new Set())).toHaveLength(MAX_SUGGESTIONS);
 		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), 3)).toHaveLength(3);
+	});
+
+	describe('TMDB fallback cap', () => {
+		const fallbackFilms = Array.from({ length: MAX_FALLBACK_SUGGESTIONS + 3 }, (_, i) => film(100 + i));
+
+		it('limits films only TMDB recommends, keeping the best ranked', () => {
+			const result = mergeSuggestions([{ seed: seed(1), films: fallbackFilms, fallback: true }], new Set());
+
+			expect(result).toHaveLength(MAX_FALLBACK_SUGGESTIONS);
+			expect(result.map(s => s.film.id)).toEqual(fallbackFilms.slice(0, MAX_FALLBACK_SUGGESTIONS).map(f => f.id));
+		});
+
+		it('lets thematic films fill the row beyond the fallback cap', () => {
+			const themed = Array.from({ length: 4 }, (_, i) => film(200 + i));
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: themed },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set(), 6, 2);
+
+			expect(result.map(s => s.film.id)).toEqual([200, 201, 202, 203, 100, 101]);
+		});
+
+		it('skips fallback films over the cap rather than stopping at them', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [film(1, 9, 5000), film(2, 9, 4000), film(3, 9, 3000)], fallback: true },
+				{ seed: seed(2), films: [film(4, 5, 100)] },
+			], new Set(), 10, 1);
+
+			expect(result.map(s => s.film.id)).toEqual([1, 4]);
+		});
+
+		it('does not count a film a thematic pool also suggests', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [film(10), film(11)], fallback: true },
+				{ seed: seed(2), films: [film(11)] },
+			], new Set(), 10, 0);
+
+			expect(result.map(s => s.film.id)).toEqual([11]);
+			expect(result[0].seeds).toEqual([seed(1), seed(2)]);
+		});
 	});
 });
 
