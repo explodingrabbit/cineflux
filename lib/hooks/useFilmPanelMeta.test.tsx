@@ -30,11 +30,23 @@ const details = (overrides: Record<string, unknown> = {}) => ({
 	vote_count: 1400,
 	runtime: 123,
 	genres: [{ id: 80, name: 'Crime' }, { id: 18, name: 'Drama' }],
+	tagline: 'One last score',
 	...overrides,
 });
 
-const respondWith = (body: unknown, status = 200) => {
-	fetchMock.mockImplementation(async () => new Response(JSON.stringify(body), { status }));
+const credits = (directors: string[] = ['Michael Mann']) => ({
+	cast: [],
+	crew: [...directors.map(name => ({ job: 'Director', name })), { job: 'Writer', name: 'Someone Else' }],
+});
+
+type Responses = { filmStatus?: number; credits?: unknown; creditsStatus?: number };
+
+const respondWith = (film: unknown, { filmStatus = 200, credits: creditsBody = credits(), creditsStatus = 200 }: Responses = {}) => {
+	fetchMock.mockImplementation(async (url: string) =>
+		url.endsWith('/credits')
+			? new Response(JSON.stringify(creditsBody), { status: creditsStatus })
+			: new Response(JSON.stringify(film), { status: filmStatus })
+	);
 };
 
 // Longer than the hover delay, for asserting that nothing was fetched.
@@ -71,8 +83,16 @@ describe('useFilmPanelMeta', () => {
 
 		await waitFor(() => expect(result.current.meta).not.toBeNull());
 		expect(fetchMock).toHaveBeenCalledWith('/api/film/42');
+		expect(fetchMock).toHaveBeenCalledWith('/api/film/42/credits');
 		expect(result.current).toEqual({
-			meta: { rating: 7.2, voteCount: 1400, runtime: 123, genres: ['Crime', 'Drama'] },
+			meta: {
+				rating: 7.2,
+				voteCount: 1400,
+				runtime: 123,
+				genres: ['Crime', 'Drama'],
+				credit: 'Directed by Michael Mann',
+				tagline: 'One last score',
+			},
 			isLoading: false,
 		});
 	});
@@ -96,11 +116,33 @@ describe('useFilmPanelMeta', () => {
 
 		await waitFor(() => expect(result.current.meta).not.toBeNull());
 
-		expect(result.current.meta).toEqual({ rating: null, voteCount: 0, runtime: null, genres: ['Crime'] });
+		expect(result.current.meta).toMatchObject({ rating: null, voteCount: 0, runtime: null, genres: ['Crime'] });
+	});
+
+	it('names every director, and leaves out a blank tagline', async () => {
+		respondWith(details({ tagline: '' }), { credits: credits(['Joel Coen', 'Ethan Coen']) });
+		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
+
+		await waitFor(() => expect(result.current.meta).not.toBeNull());
+
+		expect(result.current.meta?.credit).toBe('Directed by Joel Coen, Ethan Coen');
+		expect(result.current.meta?.tagline).toBeNull();
+	});
+
+	it('keeps the rest of the details when only the credits fail', async () => {
+		respondWith(details(), { creditsStatus: 500 });
+		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
+
+		await waitFor(() => expect(result.current.meta).not.toBeNull());
+
+		expect(result.current.meta?.credit).toBeNull();
+		expect(result.current.meta?.runtime).toBe(123);
 	});
 
 	it('returns no meta when TMDB has nothing to show', async () => {
-		respondWith(details({ vote_average: 0, vote_count: 0, runtime: 0, genres: [] }));
+		respondWith(details({ vote_average: 0, vote_count: 0, runtime: 0, genres: [], tagline: '' }), {
+			credits: { cast: [], crew: [] },
+		});
 		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
 
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -110,7 +152,7 @@ describe('useFilmPanelMeta', () => {
 	});
 
 	it('stops loading and shows nothing when the fetch fails', async () => {
-		respondWith({}, 500);
+		respondWith({}, { filmStatus: 500 });
 		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
 
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -133,6 +175,6 @@ describe('useFilmPanelMeta', () => {
 		expect(result.current.meta?.runtime).toBe(123);
 
 		await act(pastHoverDelay);
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 });

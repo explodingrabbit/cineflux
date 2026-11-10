@@ -1,7 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
-import { fetchFilmDetails } from '@/lib/film-detail-fetchers';
+import { directedByLine, fetchFilmCredits, fetchFilmDetails } from '@/lib/film-detail-fetchers';
 import { useDebouncedValue } from './useDebouncedValue';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -14,6 +14,10 @@ export type FilmPanelMeta = {
 	// Minutes. Null when TMDB has no runtime, which it reports as 0.
 	runtime: number | null;
 	genres: string[];
+	// "Directed by A, B". Null when TMDB lists no director.
+	credit: string | null;
+	// Null when TMDB has none, which it reports as an empty string.
+	tagline: string | null;
 };
 
 // How long a film must stay hovered before its details are fetched, so
@@ -23,19 +27,28 @@ const HOVER_INTENT_MS = 150;
 const metaKey = (filmId: string) => ['film-panel-meta', filmId] as const;
 
 // Null rather than an empty meta when there's nothing to show, so the panel
-// leaves the metadata block out entirely.
+// leaves the details block out entirely.
 const fetchFilmPanelMeta = async ([, filmId]: readonly [string, string]): Promise<FilmPanelMeta | null> => {
-	const film = await fetchFilmDetails(filmId);
+	// The credits only supply the director line, so a failed credits request
+	// drops that line rather than the whole preview.
+	const [film, credit] = await Promise.all([
+		fetchFilmDetails(filmId),
+		fetchFilmCredits(filmId).then(directedByLine, () => null),
+	]);
 	const meta: FilmPanelMeta = {
 		rating: film.vote_count > 0 ? film.vote_average : null,
 		voteCount: film.vote_count,
 		runtime: film.runtime > 0 ? film.runtime : null,
 		genres: film.genres.map(genre => genre.name),
+		credit,
+		tagline: film.tagline || null,
 	};
-	return meta.rating === null && meta.runtime === null && meta.genres.length === 0 ? null : meta;
+	const isEmpty =
+		meta.rating === null && meta.runtime === null && meta.genres.length === 0 && !meta.credit && !meta.tagline;
+	return isEmpty ? null : meta;
 };
 
-// Rating, runtime and genres for the film whose reason panel is showing,
+// Rating, runtime, genres, director and tagline for the film whose reason panel is showing,
 // fetched on demand once the pointer has rested on it. Nothing is fetched
 // without a hover-capable pointer, since the panel never shows otherwise.
 // `isLoading` is true from the moment a film is highlighted until its

@@ -6,7 +6,7 @@ import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 vi.mock('@/lib/hooks/useFilmPanelMeta', () => ({ useFilmPanelMeta: vi.fn() }));
 
 const HIGHLIGHTED = { anchorName: '--pfr-a', reason: 'Directed · Shares Crime and Drama with Heat', filmId: 7 };
-const META = { rating: 7.2, voteCount: 1400, runtime: 123, genres: ['Crime', 'Drama'] };
+const META = { rating: 7.2, voteCount: 1400, runtime: 123, genres: ['Crime', 'Drama'], credit: null, tagline: null };
 
 beforeEach(() => {
 	vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: null, isLoading: false });
