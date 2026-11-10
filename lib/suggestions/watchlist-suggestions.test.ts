@@ -9,6 +9,8 @@ import {
 	MAX_SEEDS,
 	MAX_SUGGESTIONS,
 	MAX_UNWATCHED_SEEDS,
+	MAX_FALLBACK_SUGGESTIONS,
+	MIN_THEMED_FOR_FALLBACK_CAP,
 	mergeSuggestions,
 	pickSeeds,
 	resolvedToRecommended,
@@ -189,6 +191,76 @@ describe('mergeSuggestions', () => {
 
 		expect(mergeSuggestions([{ seed: seed(1), films }], new Set())).toHaveLength(MAX_SUGGESTIONS);
 		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), 3)).toHaveLength(3);
+	});
+
+	describe('TMDB fallback cap', () => {
+		const fallbackFilms = Array.from({ length: MAX_FALLBACK_SUGGESTIONS + 3 }, (_, i) => film(100 + i));
+		const themedFilms = (count: number) => Array.from({ length: count }, (_, i) => film(200 + i));
+		const themedIds = (count: number) => themedFilms(count).map(f => f.id);
+
+		it('limits films only TMDB recommends once enough thematic films are available', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP) },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set());
+
+			expect(result.map(s => s.film.id)).toEqual([
+				...themedIds(MIN_THEMED_FOR_FALLBACK_CAP),
+				...fallbackFilms.slice(0, MAX_FALLBACK_SUGGESTIONS).map(f => f.id),
+			]);
+		});
+
+		it('lifts the cap below the thematic minimum', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP - 1) },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set());
+
+			expect(result).toHaveLength(MIN_THEMED_FOR_FALLBACK_CAP - 1 + fallbackFilms.length);
+		});
+
+		it('lifts the cap with no thematic films, still honouring the row limit', () => {
+			const many = Array.from({ length: MAX_SUGGESTIONS + 5 }, (_, i) => film(100 + i));
+
+			expect(mergeSuggestions([{ seed: seed(1), films: many, fallback: true }], new Set())).toHaveLength(MAX_SUGGESTIONS);
+		});
+
+		it('counts thematic films after exclusions', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP) },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set([200]));
+
+			expect(result).toHaveLength(MIN_THEMED_FOR_FALLBACK_CAP - 1 + fallbackFilms.length);
+		});
+
+		it('lets thematic films fill the row beyond the fallback cap', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: themedFilms(4) },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set(), 6, 2, 4);
+
+			expect(result.map(s => s.film.id)).toEqual([...themedIds(4), 100, 101]);
+		});
+
+		it('skips fallback films over the cap rather than stopping at them', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [film(1, 9, 5000), film(2, 9, 4000), film(3, 9, 3000)], fallback: true },
+				{ seed: seed(2), films: [film(4, 5, 100)] },
+			], new Set(), 10, 1, 1);
+
+			expect(result.map(s => s.film.id)).toEqual([1, 4]);
+		});
+
+		it('does not count a film a thematic pool also suggests', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [film(10), film(11)], fallback: true },
+				{ seed: seed(2), films: [film(11)] },
+			], new Set(), 10, 0, 1);
+
+			expect(result.map(s => s.film.id)).toEqual([11]);
+			expect(result[0].seeds).toEqual([seed(1), seed(2)]);
+		});
 	});
 });
 

@@ -13,6 +13,7 @@ import {
 	pickSeeds,
 	resolvedToRecommended,
 	themeCandidates,
+	type SeedPool,
 	type SeedRef,
 	type WatchlistSuggestion,
 } from '@/lib/suggestions/watchlist-suggestions';
@@ -20,7 +21,7 @@ import { withoutWatched } from '@/lib/watchlist/merge';
 import { watchlistEntryFromSuggestion, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import type { SetWatchStatus } from './useJustWatchedFilms';
 
-type PerSeed = { seed: SeedRef; films: RecommendedFilm[] }[];
+type PerSeed = SeedPool[];
 
 const fetchFallbackFilms = async (seed: SeedRef): Promise<RecommendedFilm[]> => {
 	const { films } = await fetchFilmRecommendations(['film-recommendations', String(seed.filmId)]);
@@ -103,7 +104,7 @@ const loadSuggestionPools = async (
 
 	return Promise.all(seeds.map(async seed => {
 		const fallback = fallbackFilms.get(seed.filmId);
-		if (fallback) return { seed, films: await fallback };
+		if (fallback) return { seed, films: await fallback, fallback: true };
 		const films = resolved
 			.filter(({ seeds: candidateSeeds }) => candidateSeeds.some(s => s.filmId === seed.filmId))
 			.map(({ film }) => film);
