@@ -20,7 +20,15 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 	const style = highlighted
 		? ({ '--active-anchor': highlighted.anchorName } as AnchorPanelStyle)
 		: undefined;
-	const hasDetails = isLoading || meta !== null;
+	const title = highlighted?.title;
+	const hasDetails = Boolean(title) || isLoading || meta !== null;
+
+	let detailsState: 'loading' | 'ready' | undefined;
+	if (isLoading) {
+		detailsState = 'loading';
+	} else if (meta) {
+		detailsState = 'ready';
+	}
 
 	return (
 		<div
@@ -28,15 +36,22 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 			style={style}
 			aria-hidden="true"
 		>
-			{isLoading && (
-				<div className={`${styles.details} ${styles.detailsLoading}`} data-meta="loading">
-					<Spinner />
-				</div>
-			)}
-			{meta && (
-				<div className={styles.details} data-meta="ready">
-					<FilmIdentity credit={meta.credit} tagline={meta.tagline} headingAs="h4" size="sm" />
-					<FilmMetaSummary {...meta} size="sm" />
+			{hasDetails && (
+				<div className={styles.details} data-meta={detailsState}>
+					<FilmIdentity
+						title={title}
+						year={highlighted?.year}
+						credit={meta?.credit}
+						tagline={meta?.tagline}
+						headingAs="h4"
+						size="sm"
+					/>
+					{isLoading && (
+						<div className={styles.detailsLoading}>
+							<Spinner />
+						</div>
+					)}
+					{meta && <FilmMetaSummary {...meta} size="sm" />}
 				</div>
 			)}
 			<div className={`${styles.reason} ${hasDetails ? styles.reasonBand : ''}`}>

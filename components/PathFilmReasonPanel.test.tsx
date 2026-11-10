@@ -69,4 +69,42 @@ describe('PathFilmReasonPanel', () => {
 		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
 		expect(container.querySelector('[data-meta]')).toBeNull();
 	});
+
+	describe('when the panel carries the title and year', () => {
+		const WITH_TITLE = { ...HIGHLIGHTED, title: 'Thief', year: '1981' };
+
+		it('shows the title and year straight away, with a spinner under them while the details load', () => {
+			vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: null, isLoading: true });
+			const { container } = render(<PathFilmReasonPanel highlighted={WITH_TITLE} />);
+
+			expect(screen.getByRole('heading', { level: 4, hidden: true }).textContent).toBe('Thief1981');
+			expect(container.querySelector('[data-meta="loading"]')).not.toBeNull();
+		});
+
+		it('puts the title above the director, the details and the reason', () => {
+			vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
+			render(<PathFilmReasonPanel highlighted={WITH_TITLE} />);
+
+			const precedes = (a: HTMLElement, b: HTMLElement) =>
+				Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+			const heading = screen.getByRole('heading', { level: 4, hidden: true });
+
+			expect(precedes(heading, screen.getByText('Directed by Michael Mann'))).toBe(true);
+			expect(precedes(heading, screen.getByText(HIGHLIGHTED.reason))).toBe(true);
+		});
+
+		it('keeps the title and the reason when there are no details', () => {
+			render(<PathFilmReasonPanel highlighted={WITH_TITLE} />);
+
+			expect(screen.getByRole('heading', { level: 4, hidden: true }).textContent).toBe('Thief1981');
+			expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
+		});
+	});
+
+	it('shows no title when the highlight carries none', () => {
+		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
+		render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+
+		expect(screen.queryByRole('heading', { hidden: true })).toBeNull();
+	});
 });

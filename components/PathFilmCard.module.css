@@ -35,6 +35,22 @@
 	overflow-wrap: break-word;
 }
 
+/* Wherever the reason panel can show, it carries the title and year, so they
+   leave the screen but stay in the page for find-in-page and screen readers. */
+@supports (anchor-name: --a) {
+	@media (hover: hover) and (pointer: fine) {
+		.posterOnly .pathFilmInfo {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: -1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+			white-space: nowrap;
+		}
+	}
+}
+
 .pathFilmYear {
 	font-size: 0.75rem;
 	color: var(--color-ink-500);
