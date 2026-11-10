@@ -1,8 +1,10 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 import type { FilmLineageResponse } from '@/app/api/film/[id]/lineage/route';
+import PathSection from '@/components/PathSection';
 import PathsTabPanel from '@/components/PathsTabPanel';
 import { sortSuggestionGroups } from '@/lib/suggestions/types';
 import { fetchFilmLineage } from '@/lib/film-detail-fetchers';
@@ -27,6 +29,20 @@ export default function FilmLineagePage() {
 		? (lineageFetchError instanceof Error ? lineageFetchError.message : 'Unable to load film lineage right now.')
 		: null;
 
+	let seriesSection: ReactNode = null;
+	let seriesFilmIds: number[] = [];
+	if (lineage?.series) {
+		seriesSection = (
+			<PathSection
+				eyebrow="More from this series"
+				films={lineage.series.films}
+				isLoading={false}
+				category="series"
+			/>
+		);
+		seriesFilmIds = lineage.series.films.map(film => film.id);
+	}
+
 	return (
 		<PathsTabPanel
 			isLoading={lineageLoading}
@@ -34,6 +50,8 @@ export default function FilmLineagePage() {
 			groups={lineage?.groups ? sortSuggestionGroups(lineage.groups) : undefined}
 			currentFilmId={Number(filmId)}
 			loadingMessage="Tracing this film's lineage..."
+			leadingSection={seriesSection}
+			excludedFilmIds={seriesFilmIds}
 		/>
 	);
 }

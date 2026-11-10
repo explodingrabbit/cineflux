@@ -25,7 +25,8 @@ const resolveFilm = async (film: PathFilm): Promise<PathFilm> => {
 const resolveFilms = async ([, , films]: [string, string, PathFilm[]]): Promise<PathFilm[]> =>
 	Promise.all(films.map(resolveFilm));
 
-export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number) => {
+// `excludedFilmIds` are films already shown elsewhere on the page.
+export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number, excludedFilmIds: number[] = []) => {
 	const key = films.map(f => `${f.title}|${f.release_year}|${f.id ?? ''}`).join(',');
 
 	const { data, isLoading } = useSWR(
@@ -53,6 +54,13 @@ export const useResolvedPathFilms = (films: PathFilm[], currentFilmId?: number) 
 		if (currentFilmId != null && film.id === currentFilmId) {
 			console.info(
 				`[film-suggestions] filtered "${film.title}" (id ${film.id}) — same as the film currently being viewed`
+			);
+			return false;
+		}
+
+		if (excludedFilmIds.includes(film.id)) {
+			console.info(
+				`[film-suggestions] filtered "${film.title}" (id ${film.id}) — already shown elsewhere on the page`
 			);
 			return false;
 		}
