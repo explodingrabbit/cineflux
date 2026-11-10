@@ -42,6 +42,6 @@
 
 @media (max-width: 768px) {
 	.pathFilmCard {
-		width: clamp(140px, 33vw, 216px);
+		width: clamp(150px, 35vw, 216px);
 	}
 }
