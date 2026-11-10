@@ -11,6 +11,9 @@ import type { RecommendedFilm, SuggestionGroup } from './types';
 
 export type SeedRef = { filmId: number; title: string; watched: boolean };
 export type WatchlistSuggestion = { film: RecommendedFilm; seeds: SeedRef[] };
+// The day's computed row, kept so a refresh shows the same films. `day` is a
+// local date key.
+export type SavedSuggestionRow = { day: string; seeds: SeedRef[]; suggestions: WatchlistSuggestion[] };
 
 export const MAX_SEEDS = 20;
 export const MAX_UNWATCHED_SEEDS = 8;

@@ -186,3 +186,7 @@ export type FilmRecommendations = { filmId: number; films: RecommendedFilm[] };
 // FILM_PEOPLE_CACHE_VERSION, there's no prompt behind this one; unlike it,
 // entries also expire after 30 days, since this is plain TMDB data.
 export const FILM_RECOMMENDATIONS_CACHE_VERSION = 1;
+
+// Stored shape of the landing page's saved daily Suggested row. Bump when that
+// shape changes; the row is only kept for a day, so a bump costs one recompute.
+export const WATCHLIST_SUGGESTIONS_CACHE_VERSION = 1;

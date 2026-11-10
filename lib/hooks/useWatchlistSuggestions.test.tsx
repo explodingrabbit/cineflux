@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { SWRConfig } from 'swr';
-import { writeCachedFilmPaths, readCachedFilmPaths } from '@/lib/cache/browser';
+import { readCachedFilmPaths, readSavedSuggestionRow, writeCachedFilmPaths } from '@/lib/cache/browser';
 import type { FilmSuggestions, RecommendedFilm } from '@/lib/suggestions/types';
-import type { WatchlistEntry } from '@/lib/watchlist';
+import type { WatchlistEntry, WatchStatus } from '@/lib/watchlist';
+import { localDayKey } from '@/lib/suggestions/daily-order';
 import { useWatchlistSuggestions } from './useWatchlistSuggestions';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -233,5 +234,123 @@ describe('useWatchlistSuggestions', () => {
 
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 		expect(result.current.suggestions).toEqual([]);
+	});
+});
+
+describe('the saved daily row', () => {
+	const DAY = localDayKey(new Date(2026, 10, 8));
+	const savedPaths = () => {
+		for (const { filmId } of watchlist) writeCachedFilmPaths(String(filmId), themed(filmId));
+		route();
+	};
+
+	it('is saved once computed, with its seeds', async () => {
+		savedPaths();
+
+		const { result } = renderSuggestions();
+
+		await waitFor(() => expect(result.current.suggestions).toHaveLength(3));
+		expect(readSavedSuggestionRow(DAY)).toEqual({
+			day: DAY,
+			seeds: result.current.seeds,
+			suggestions: result.current.suggestions,
+		});
+	});
+
+	it('is shown again on the next visit without fetching anything', async () => {
+		savedPaths();
+		const first = renderSuggestions();
+		await waitFor(() => expect(first.result.current.suggestions).toHaveLength(3));
+		const shown = first.result.current.suggestions;
+		first.unmount();
+		fetchMock.mockClear();
+
+		const second = renderSuggestions();
+
+		expect(second.result.current.suggestions).toEqual(shown);
+		expect(second.result.current.isLoading).toBe(false);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('drops films now on the watchlist and does not top the row up', async () => {
+		savedPaths();
+		const first = renderSuggestions();
+		await waitFor(() => expect(first.result.current.suggestions).toHaveLength(3));
+		const [added, ...rest] = first.result.current.suggestions;
+		first.unmount();
+		fetchMock.mockClear();
+
+		const second = renderSuggestions([...watchlist, entry(added.film.id, { title: added.film.title })]);
+
+		expect(second.result.current.suggestions.map(s => s.film.id)).toEqual(rest.map(s => s.film.id));
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('is recomputed when a film it was seeded from has left the list', async () => {
+		savedPaths();
+		const first = renderSuggestions();
+		await waitFor(() => expect(first.result.current.suggestions).toHaveLength(3));
+		const [removedSeed] = first.result.current.seeds;
+		first.unmount();
+
+		const second = renderSuggestions(watchlist.filter(e => e.filmId !== removedSeed.filmId));
+
+		await waitFor(() => expect(second.result.current.isLoading).toBe(false));
+		expect(second.result.current.seeds.map(s => s.filmId)).not.toContain(removedSeed.filmId);
+		expect(readSavedSuggestionRow(DAY)?.seeds.map(s => s.filmId)).not.toContain(removedSeed.filmId);
+	});
+
+	it('is not used on another day', async () => {
+		savedPaths();
+		const first = renderSuggestions();
+		await waitFor(() => expect(first.result.current.suggestions).toHaveLength(3));
+		first.unmount();
+		vi.setSystemTime(new Date(2026, 10, 9, 12));
+		const nextDay = localDayKey(new Date(2026, 10, 9));
+		expect(readSavedSuggestionRow(nextDay)).toBeNull();
+
+		const second = renderSuggestions();
+
+		await waitFor(() => expect(readSavedSuggestionRow(nextDay)).not.toBeNull());
+		expect(second.result.current.seeds.length).toBeGreaterThan(0);
+	});
+
+	it('is not saved when it is empty', async () => {
+		route({ failAll: true });
+
+		const { result } = renderSuggestions();
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+		expect(readSavedSuggestionRow(DAY)).toBeNull();
+	});
+
+	it('is ignored when a stored row is unusable', async () => {
+		localStorage.setItem('cineflux:watchlist-suggestions', '{not json');
+		savedPaths();
+
+		const { result } = renderSuggestions();
+
+		await waitFor(() => expect(result.current.suggestions).toHaveLength(3));
+	});
+
+	it('keeps an added suggestion in its slot for the rest of the visit', async () => {
+		savedPaths();
+		const first = renderSuggestions();
+		await waitFor(() => expect(first.result.current.suggestions).toHaveLength(3));
+		first.unmount();
+		const second = renderSuggestions();
+		const shown = second.result.current.suggestions;
+		const added = shown[0].film;
+
+		act(() => second.result.current.onStatusChange(
+			{ id: added.id, title: added.title, release_year: added.release_year, poster_path: added.poster_path, reason: '' },
+			'toWatch' satisfies WatchStatus
+		));
+		second.rerender({
+			list: [...watchlist, entry(added.id, { title: added.title })],
+			watchedThisVisit: new Set(),
+		});
+
+		expect(second.result.current.suggestions).toEqual(shown);
 	});
 });
