@@ -13,7 +13,7 @@ export type WatchlistSuggestion = { film: RecommendedFilm; seeds: SeedRef[] };
 
 export const MAX_SEEDS = 20;
 export const MAX_UNWATCHED_SEEDS = 8;
-export const MAX_SUGGESTIONS = 20;
+export const MAX_SUGGESTIONS = 18;
 export const RESOLVE_LIMIT = 20;
 export const FALLBACK_PER_SEED = 6;
 // Each TMDB fallback is a request, unlike a saved seed's cache read, so only
