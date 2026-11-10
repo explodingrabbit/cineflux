@@ -3,16 +3,19 @@ import {
 	FILM_LINEAGE_CACHE_VERSION,
 	FILM_PEOPLE_CACHE_VERSION,
 	FILM_RECOMMENDATIONS_CACHE_VERSION,
+	WATCHLIST_SUGGESTIONS_CACHE_VERSION,
 	type FilmSuggestions,
 	type FilmLineage,
 	type FilmPeople,
 	type FilmRecommendations,
 } from '@/lib/suggestions/types';
+import type { SavedSuggestionRow } from '@/lib/suggestions/watchlist-suggestions';
 
 const KEY_PREFIX = 'cineflux:film-paths';
 const LINEAGE_KEY_PREFIX = 'cineflux:film-lineage';
 const PEOPLE_KEY_PREFIX = 'cineflux:film-people';
 const RECOMMENDATIONS_KEY_PREFIX = 'cineflux:film-recommendations';
+const SUGGESTION_ROW_KEY = 'cineflux:watchlist-suggestions';
 
 type CachedEntry = { version: number; data: FilmSuggestions };
 
@@ -114,6 +117,35 @@ export function writeCachedFilmRecommendations(filmId: string, data: FilmRecomme
 		window.localStorage.setItem(
 			`${RECOMMENDATIONS_KEY_PREFIX}:${filmId}`,
 			JSON.stringify({ version: FILM_RECOMMENDATIONS_CACHE_VERSION, fetchedAt: now, data } satisfies CachedRecommendationsEntry)
+		);
+	} catch {
+		// quota exceeded / private mode — caching is best-effort, ignore
+	}
+}
+
+type CachedSuggestionRowEntry = { version: number; row: SavedSuggestionRow };
+
+// One row per browser, and only the given day's: a row from any other day is
+// a miss.
+export function readSavedSuggestionRow(day: string): SavedSuggestionRow | null {
+	try {
+		const raw = window.localStorage.getItem(SUGGESTION_ROW_KEY);
+		if (!raw) return null;
+		const parsed: CachedSuggestionRowEntry = JSON.parse(raw);
+		if (parsed.version !== WATCHLIST_SUGGESTIONS_CACHE_VERSION) return null;
+		const { row } = parsed;
+		if (row.day !== day || !Array.isArray(row.seeds) || !Array.isArray(row.suggestions)) return null;
+		return row;
+	} catch {
+		return null;
+	}
+}
+
+export function writeSavedSuggestionRow(row: SavedSuggestionRow): void {
+	try {
+		window.localStorage.setItem(
+			SUGGESTION_ROW_KEY,
+			JSON.stringify({ version: WATCHLIST_SUGGESTIONS_CACHE_VERSION, row } satisfies CachedSuggestionRowEntry)
 		);
 	} catch {
 		// quota exceeded / private mode — caching is best-effort, ignore

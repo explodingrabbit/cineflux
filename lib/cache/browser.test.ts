@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FILM_RECOMMENDATIONS_CACHE_VERSION } from '@/lib/suggestions/types';
-import { readCachedFilmRecommendations, writeCachedFilmRecommendations } from './browser';
+import { FILM_RECOMMENDATIONS_CACHE_VERSION, WATCHLIST_SUGGESTIONS_CACHE_VERSION } from '@/lib/suggestions/types';
+import type { SavedSuggestionRow } from '@/lib/suggestions/watchlist-suggestions';
+import {
+	readCachedFilmRecommendations,
+	readSavedSuggestionRow,
+	writeCachedFilmRecommendations,
+	writeSavedSuggestionRow,
+} from './browser';
 
 const KEY = 'cineflux:film-recommendations:42';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,5 +48,51 @@ describe('film recommendations browser cache', () => {
 		});
 
 		expect(() => writeCachedFilmRecommendations('42', data)).not.toThrow();
+	});
+});
+
+describe('saved suggestion row browser cache', () => {
+	const KEY = 'cineflux:watchlist-suggestions';
+	const row: SavedSuggestionRow = {
+		day: '2026-11-08',
+		seeds: [{ filmId: 1, title: 'Film 1', watched: true }],
+		suggestions: [{
+			film: { id: 10, title: 'Rec 10', release_year: '2000', poster_path: '/p.jpg', vote_average: 7, vote_count: 100 },
+			seeds: [{ filmId: 1, title: 'Film 1', watched: true }],
+		}],
+	};
+
+	it('round-trips the row for its own day', () => {
+		writeSavedSuggestionRow(row);
+
+		expect(readSavedSuggestionRow('2026-11-08')).toEqual(row);
+	});
+
+	it('treats another day as a miss', () => {
+		writeSavedSuggestionRow(row);
+
+		expect(readSavedSuggestionRow('2026-11-09')).toBeNull();
+	});
+
+	it('treats a version mismatch as a miss', () => {
+		window.localStorage.setItem(KEY, JSON.stringify({ version: WATCHLIST_SUGGESTIONS_CACHE_VERSION + 1, row }));
+
+		expect(readSavedSuggestionRow('2026-11-08')).toBeNull();
+	});
+
+	it('treats malformed or misshapen data as a miss', () => {
+		window.localStorage.setItem(KEY, '{not json');
+		expect(readSavedSuggestionRow('2026-11-08')).toBeNull();
+
+		window.localStorage.setItem(KEY, JSON.stringify({ version: WATCHLIST_SUGGESTIONS_CACHE_VERSION, row: { day: '2026-11-08' } }));
+		expect(readSavedSuggestionRow('2026-11-08')).toBeNull();
+	});
+
+	it("doesn't throw when the write fails", () => {
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('quota exceeded');
+		});
+
+		expect(() => writeSavedSuggestionRow(row)).not.toThrow();
 	});
 });

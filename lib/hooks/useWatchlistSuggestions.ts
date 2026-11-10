@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import type { ResolvedPathFilm } from '@/components/PathFilmCard';
-import { readCachedFilmPaths } from '@/lib/cache/browser';
+import { readCachedFilmPaths, readSavedSuggestionRow, writeSavedSuggestionRow } from '@/lib/cache/browser';
 import { fetchFilmPaths, fetchFilmRecommendations, fetchSavedFilmPaths } from '@/lib/film-detail-fetchers';
 import { findTmdbMatch } from '@/lib/film-search-match';
 import type { FilmSuggestions, RecommendedFilm } from '@/lib/suggestions/types';
@@ -109,8 +109,8 @@ const loadSuggestionPools = async (
 };
 
 // The landing page's Suggested row: suggestions seeded from a daily random
-// sample of the films the user has watched and of those still unwatched,
-// and onStatusChange for the row's own cards, which passes each change on to
+// sample of the films the user has watched and of those still unwatched, saved
+// for the rest of the day, and onStatusChange for the row's own cards, which passes each change on to
 // setWatchStatus. That must be the plain watchlist setter, not the grid's
 // just-watched one: a suggestion was never queued, so marking it watched
 // mustn't hold it in the grid as unwatched.
@@ -139,19 +139,30 @@ export function useWatchlistSuggestions(
 	// Fixed for the visit, so one that runs past midnight keeps its seeds.
 	const [day] = useState(() => localDayKey(new Date()));
 
+	// The day's saved row, used only if every film it was seeded from is still
+	// on the list. Decided once on mount, so the row can't change under the
+	// visitor, and a refresh shows the same films rather than new ones.
+	const [savedRow] = useState(() => {
+		const row = readSavedSuggestionRow(day);
+		const listed = new Set(watchlist.map(entry => entry.filmId));
+		return row && row.seeds.every(seed => listed.has(seed.filmId)) ? row : null;
+	});
+	const restoredRow = enabled ? savedRow : null;
+
 	// Films marked watched on this visit are picked as if still unwatched, so
 	// marking one keeps the seeds (and the SWR key) as they were: nothing
 	// refetches and no generation starts under the visitor.
-	const seeds = useMemo(() => pickSeeds(seedSource.map(entry => {
+	const pickedSeeds = useMemo(() => pickSeeds(seedSource.map(entry => {
 		if (!watchedThisVisitIds.has(entry.filmId)) return entry;
 		const unwatched = { ...entry };
 		delete unwatched.watchedAt;
 		delete unwatched.watchedOnly;
 		return unwatched;
 	}), day), [seedSource, watchedThisVisitIds, day]);
+	const seeds = restoredRow ? restoredRow.seeds : pickedSeeds;
 
 	const { data: perSeed, isLoading } = useSWR<PerSeed>(
-		enabled && seeds.length > 0 ? ['watchlist-suggestions', ...seeds.map(s => s.filmId)] : null,
+		enabled && !restoredRow && seeds.length > 0 ? ['watchlist-suggestions', ...seeds.map(s => s.filmId)] : null,
 		() => loadSuggestionPools(seeds, seedSource.map(({ title, year }) => ({ title, year }))),
 		{
 			revalidateOnFocus: false,
@@ -162,11 +173,25 @@ export function useWatchlistSuggestions(
 	// Exclusions are applied here by id, over the live watchlist (less films
 	// added from the row, see above) — so adding/removing a film elsewhere
 	// re-filters without refetching. The fetcher's title match only saves
-	// lookups. Only a change to the seed set itself refetches.
-	const suggestions: WatchlistSuggestion[] = useMemo(
-		() => (perSeed ? mergeSuggestions(perSeed, new Set(seedSource.map(e => e.filmId))) : []),
-		[perSeed, seedSource]
-	);
+	// lookups. Only a change to the seed set itself refetches. A saved row is
+	// only ever filtered this way, never topped up.
+	const suggestions: WatchlistSuggestion[] = useMemo(() => {
+		const exclude = new Set(seedSource.map(e => e.filmId));
+		if (restoredRow) return restoredRow.suggestions.filter(({ film }) => !exclude.has(film.id));
+		return perSeed ? mergeSuggestions(perSeed, exclude) : [];
+	}, [perSeed, seedSource, restoredRow]);
+
+	// Saved once per seed set, when its row is first computed. Saving on every
+	// change would write rows topped up after the visitor added films. An
+	// empty row isn't saved, so the next visit tries again.
+	const savedSeedKey = useRef<string | null>(null);
+	useEffect(() => {
+		if (!perSeed) return;
+		const seedKey = seeds.map(seed => seed.filmId).join(',');
+		if (savedSeedKey.current === seedKey) return;
+		savedSeedKey.current = seedKey;
+		if (suggestions.length > 0) writeSavedSuggestionRow({ day, seeds, suggestions });
+	}, [perSeed, day, seeds, suggestions]);
 
 	const onStatusChange = useCallback((film: ResolvedPathFilm, next: WatchStatus | undefined) => {
 		setAddedFromSuggestions(prev => {
