@@ -17,7 +17,7 @@ import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistPanel.module.css';
 import { useAuth } from '@/lib/cognito/client';
 import {
-	QUEUE_SORT_OPTIONS,
+	QUEUE_SORT_OPTIONS_WITHOUT_BEST,
 	compareByQueueSort,
 	formatRelativeDate,
 	formatRuntime,
@@ -29,10 +29,9 @@ import {
 } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
-// "Best match" ranks by mood/genre match strength — this panel doesn't
-// filter by either (see the "What to watch?" link below instead), so there's
-// nothing for it to rank against here.
-const SORT_OPTIONS = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
+// This panel doesn't filter by mood or genre, so "Best match" has nothing to
+// rank against here.
+const SORT_OPTIONS = QUEUE_SORT_OPTIONS_WITHOUT_BEST;
 
 // In the Watched chip the 'added' sort orders by, and rows show, the watched
 // date instead, so its label has to say so: rows carry no date prefix.

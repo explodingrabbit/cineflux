@@ -29,6 +29,9 @@ export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
 	{ id: 'runtimeAsc', label: 'Runtime, shortest' },
 ];
 
+// For a list with no mood or genre match to rank by.
+export const QUEUE_SORT_OPTIONS_WITHOUT_BEST = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
+
 const titleSortKey = (entry: WatchlistEntry): string => entry.title.replace(/^The /i, '');
 const compareByTitle = (a: WatchlistEntry, b: WatchlistEntry): number => titleSortKey(a).localeCompare(titleSortKey(b));
 
