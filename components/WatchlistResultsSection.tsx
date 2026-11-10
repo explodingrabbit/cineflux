@@ -2,7 +2,16 @@
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { isMoodFilterActive, type QueueSortMode, type WatchlistEntry, type WatchlistFilters, type WatchStatus } from '@/lib/watchlist';
+import {
+	isMatchRankingActive,
+	isMoodFilterActive,
+	QUEUE_SORT_OPTIONS,
+	QUEUE_SORT_OPTIONS_WITHOUT_BEST,
+	type QueueSortMode,
+	type WatchlistEntry,
+	type WatchlistFilters,
+	type WatchStatus,
+} from '@/lib/watchlist';
 import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
 import LoadMoreFooter from './LoadMoreFooter';
 import StaleContent from './StaleContent';
@@ -38,7 +47,7 @@ export default memo(function WatchlistResultsSection({
 	unscoredQueue,
 	onStatusChange,
 }: WatchlistResultsSectionProps) {
-	const [sortMode, setSortMode] = useState<QueueSortMode>('best');
+	const [chosenSort, setChosenSort] = useState<QueueSortMode | null>(null);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
@@ -56,6 +65,13 @@ export default memo(function WatchlistResultsSection({
 	const isStale = deferredQueueBeforeSearch !== queueBeforeSearch
 		|| deferredUnscoredQueue !== unscoredQueue
 		|| deferredFilters !== filters;
+
+	// Best match is the default and is only offered while a filter can rank, so
+	// without one the grid falls back to recently added. A sort the visitor
+	// picked stays through filter changes, apart from best match itself.
+	const canRankByMatch = isMatchRankingActive(deferredFilters);
+	const wantedSort = chosenSort ?? 'best';
+	const sortMode: QueueSortMode = wantedSort === 'best' && !canRankByMatch ? 'added' : wantedSort;
 
 	const queue = useMemo(
 		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, debouncedSearchQuery, sortMode),
@@ -90,7 +106,8 @@ export default memo(function WatchlistResultsSection({
 				matchCount={queue.length}
 				totalCount={watchlist.length}
 				sortMode={sortMode}
-				onSortChange={setSortMode}
+				onSortChange={setChosenSort}
+				sortOptions={canRankByMatch ? QUEUE_SORT_OPTIONS : QUEUE_SORT_OPTIONS_WITHOUT_BEST}
 			/>
 			<StaleContent isStale={isStale}>
 				{queue.length === 0 ? (
@@ -105,8 +122,10 @@ export default memo(function WatchlistResultsSection({
 				{queue.length > visibleCount && (
 					<LoadMoreFooter
 						summary={`Showing ${visibleCount} of ${queue.length}`}
-						actionLabel="Load more"
-						onAction={() => setVisibleCount(count => count + RESULTS_PAGE_SIZE)}
+						actionLabel="Show all"
+						// Infinity rather than queue.length, so films that join the queue
+						// afterwards show too instead of bringing the button back.
+						onAction={() => setVisibleCount(Infinity)}
 					/>
 				)}
 				{hasUnscored && (

@@ -179,8 +179,8 @@ describe('ManyFilmsHome Suggested row', () => {
 		});
 
 		expect(screen.getByRole('button', { name: 'Mark Theme Pick as unwatched' })).toBeTruthy();
-		// The grid holds exactly one page, so an eleventh film would bring up Load more.
-		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+		// The grid holds exactly one page, so an eleventh film would bring up Show all.
+		expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
 		expect(screen.getByText(`${FILM_COUNT} of ${FILM_COUNT} unwatched films`)).toBeTruthy();
 	});
 
@@ -203,26 +203,23 @@ describe('ManyFilmsHome results paging', () => {
 	});
 
 	const gridCards = () => screen.getAllByRole('button', { name: /^Film / });
-	const loadMore = () => act(() => {
-		fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+	const showAll = () => act(() => {
+		fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
 	});
 
-	it('shows ten films at a time until every film is showing', () => {
+	it('shows ten films, then every film at once', () => {
 		render(<ManyFilmsHome />);
 		expect(gridCards()).toHaveLength(10);
 		expect(screen.getByText(`Showing 10 of ${LONG_LIST}`)).toBeTruthy();
 
-		loadMore();
-		expect(gridCards()).toHaveLength(20);
-
-		loadMore();
+		showAll();
 		expect(gridCards()).toHaveLength(LONG_LIST);
-		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
 	});
 
 	it('goes back to ten when a filter changes', () => {
 		render(<ManyFilmsHome />);
-		loadMore();
+		showAll();
 
 		act(() => {
 			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
@@ -231,14 +228,77 @@ describe('ManyFilmsHome results paging', () => {
 		expect(gridCards()).toHaveLength(10);
 	});
 
-	it('keeps the loaded films when one is marked watched', () => {
+	it('keeps every film showing when one is marked watched', () => {
 		render(<ManyFilmsHome />);
-		loadMore();
+		showAll();
 
 		act(() => {
 			fireEvent.click(gridCards()[15]);
 		});
 
-		expect(gridCards()).toHaveLength(20);
+		expect(gridCards()).toHaveLength(LONG_LIST);
+	});
+});
+
+describe('ManyFilmsHome sorting', () => {
+	const sortTrigger = (name: string) => screen.getByRole('button', { name });
+	const openSortMenu = (name: string) => act(() => {
+		fireEvent.click(sortTrigger(name));
+	});
+	const pickFastPaced = () => act(() => {
+		fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
+	});
+
+	it('lists the newest additions first while no filter is set', () => {
+		render(<ManyFilmsHome />);
+
+		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe(`Film ${FILM_COUNT}`);
+		expect(sortTrigger('Recently added')).toBeTruthy();
+	});
+
+	it('can list the oldest additions first', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'First added' }));
+		});
+
+		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe('Film 1');
+	});
+
+	it('offers best match only once a mood is picked, and switches to it', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		expect(screen.queryByRole('menuitemradio', { name: 'Best match' })).toBeNull();
+		openSortMenu('Recently added');
+
+		pickFastPaced();
+
+		openSortMenu('Best match');
+		expect(screen.getByRole('menuitemradio', { name: 'Best match' })).toBeTruthy();
+	});
+
+	it('keeps a sort the visitor picked when a filter is set', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Title A–Z' }));
+		});
+		pickFastPaced();
+
+		expect(sortTrigger('Title A–Z')).toBeTruthy();
+	});
+
+	it('goes back to recently added when the last filter is cleared', () => {
+		render(<ManyFilmsHome />);
+
+		pickFastPaced();
+		expect(sortTrigger('Best match')).toBeTruthy();
+
+		pickFastPaced();
+		expect(sortTrigger('Recently added')).toBeTruthy();
 	});
 });

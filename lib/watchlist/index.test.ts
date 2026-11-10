@@ -533,6 +533,13 @@ describe('search & sort', () => {
 			expect(compareByQueueSort('added')(older, newer)).toBeGreaterThan(0);
 		});
 
+		it('"addedAsc" sorts the earlier added entry first', () => {
+			const older = entry(1, { addedAt: '2026-01-01T00:00:00.000Z' });
+			const newer = entry(2, { addedAt: '2026-01-05T00:00:00.000Z' });
+			expect(compareByQueueSort('addedAsc')(older, newer)).toBeLessThan(0);
+			expect(compareByQueueSort('addedAsc')(newer, older)).toBeGreaterThan(0);
+		});
+
 		it('"title" sorts alphabetically, ignoring a leading "The "', () => {
 			const theEvilDead = entry(1, { title: 'The Evil Dead' });
 			const alien = entry(2, { title: 'Alien' });

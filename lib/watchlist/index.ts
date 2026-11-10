@@ -17,11 +17,12 @@ export const matchesSearchQuery = (entry: WatchlistEntry, query: string): boolea
 	return entry.title.toLowerCase().includes(needle) || String(entry.year ?? '').includes(needle);
 };
 
-export type QueueSortMode = 'best' | 'added' | 'title' | 'yearDesc' | 'yearAsc' | 'runtimeDesc' | 'runtimeAsc';
+export type QueueSortMode = 'best' | 'added' | 'addedAsc' | 'title' | 'yearDesc' | 'yearAsc' | 'runtimeDesc' | 'runtimeAsc';
 
 export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
 	{ id: 'best', label: 'Best match' },
 	{ id: 'added', label: 'Recently added' },
+	{ id: 'addedAsc', label: 'First added' },
 	{ id: 'title', label: 'Title A–Z' },
 	{ id: 'yearDesc', label: 'Year, newest' },
 	{ id: 'yearAsc', label: 'Year, oldest' },
@@ -29,12 +30,16 @@ export const QUEUE_SORT_OPTIONS: Array<{ id: QueueSortMode; label: string }> = [
 	{ id: 'runtimeAsc', label: 'Runtime, shortest' },
 ];
 
+// For a list with no mood or genre match to rank by.
+export const QUEUE_SORT_OPTIONS_WITHOUT_BEST = QUEUE_SORT_OPTIONS.filter(option => option.id !== 'best');
+
 const titleSortKey = (entry: WatchlistEntry): string => entry.title.replace(/^The /i, '');
 const compareByTitle = (a: WatchlistEntry, b: WatchlistEntry): number => titleSortKey(a).localeCompare(titleSortKey(b));
 
 export const compareByQueueSort = (mode: Exclude<QueueSortMode, 'best'>) => (a: WatchlistEntry, b: WatchlistEntry): number => {
 	switch (mode) {
 		case 'added': return b.addedAt.localeCompare(a.addedAt);
+		case 'addedAsc': return a.addedAt.localeCompare(b.addedAt);
 		case 'title': return compareByTitle(a, b);
 		case 'yearDesc': return (b.year ?? -Infinity) - (a.year ?? -Infinity) || compareByTitle(a, b);
 		case 'yearAsc': return (a.year ?? Infinity) - (b.year ?? Infinity) || compareByTitle(a, b);
