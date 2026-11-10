@@ -73,6 +73,11 @@ export const FILTER_FACETS: FilterFacet[] = [MOOD_FACET, GENRE_FACET, PROVIDER_F
 export const isAnyFilterActive = (filters: WatchlistFilters): boolean =>
 	FILTER_FACETS.some(facet => facet.isActive(filters));
 
+// Whether an active filter orders films by how well they match, as opposed to
+// only passing or failing them. A pass/fail filter alone leaves every result tied.
+export const isMatchRankingActive = (filters: WatchlistFilters): boolean =>
+	FILTER_FACETS.some(facet => facet.rank !== undefined && facet.isActive(filters));
+
 export const matchesFilters = (entry: WatchlistEntry, filters: WatchlistFilters): boolean =>
 	FILTER_FACETS.every(facet => facet.matches(entry, filters));
 

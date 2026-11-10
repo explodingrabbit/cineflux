@@ -242,3 +242,55 @@ describe('ManyFilmsHome results paging', () => {
 		expect(gridCards()).toHaveLength(20);
 	});
 });
+
+describe('ManyFilmsHome sorting', () => {
+	const sortTrigger = (name: string) => screen.getByRole('button', { name });
+	const openSortMenu = (name: string) => act(() => {
+		fireEvent.click(sortTrigger(name));
+	});
+	const pickFastPaced = () => act(() => {
+		fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
+	});
+
+	it('lists the newest additions first while no filter is set', () => {
+		render(<ManyFilmsHome />);
+
+		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe(`Film ${FILM_COUNT}`);
+		expect(sortTrigger('Recently added')).toBeTruthy();
+	});
+
+	it('offers best match only once a mood is picked, and switches to it', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		expect(screen.queryByRole('menuitemradio', { name: 'Best match' })).toBeNull();
+		openSortMenu('Recently added');
+
+		pickFastPaced();
+
+		openSortMenu('Best match');
+		expect(screen.getByRole('menuitemradio', { name: 'Best match' })).toBeTruthy();
+	});
+
+	it('keeps a sort the visitor picked when a filter is set', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Title A–Z' }));
+		});
+		pickFastPaced();
+
+		expect(sortTrigger('Title A–Z')).toBeTruthy();
+	});
+
+	it('goes back to recently added when the last filter is cleared', () => {
+		render(<ManyFilmsHome />);
+
+		pickFastPaced();
+		expect(sortTrigger('Best match')).toBeTruthy();
+
+		pickFastPaced();
+		expect(sortTrigger('Recently added')).toBeTruthy();
+	});
+});
