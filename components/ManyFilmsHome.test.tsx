@@ -19,7 +19,7 @@ vi.mock('./FilmGridCard', () => ({
 	},
 }));
 
-const FILM_COUNT = 12;
+const FILM_COUNT = 10;
 // The one film leaning slow, so the Slow burn pole has something to pick.
 const SLOW_FILM_ID = FILM_COUNT;
 
@@ -179,7 +179,7 @@ describe('ManyFilmsHome Suggested row', () => {
 		});
 
 		expect(screen.getByRole('button', { name: 'Mark Theme Pick as unwatched' })).toBeTruthy();
-		// The grid holds exactly one page, so a thirteenth film would bring up Load more.
+		// The grid holds exactly one page, so an eleventh film would bring up Load more.
 		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
 		expect(screen.getByText(`${FILM_COUNT} of ${FILM_COUNT} unwatched films`)).toBeTruthy();
 	});
@@ -207,20 +207,20 @@ describe('ManyFilmsHome results paging', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
 	});
 
-	it('shows twelve films at a time until every film is showing', () => {
+	it('shows ten films at a time until every film is showing', () => {
 		render(<ManyFilmsHome />);
-		expect(gridCards()).toHaveLength(12);
-		expect(screen.getByText(`Showing 12 of ${LONG_LIST}`)).toBeTruthy();
+		expect(gridCards()).toHaveLength(10);
+		expect(screen.getByText(`Showing 10 of ${LONG_LIST}`)).toBeTruthy();
 
 		loadMore();
-		expect(gridCards()).toHaveLength(24);
+		expect(gridCards()).toHaveLength(20);
 
 		loadMore();
 		expect(gridCards()).toHaveLength(LONG_LIST);
 		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
 	});
 
-	it('goes back to twelve when a filter changes', () => {
+	it('goes back to ten when a filter changes', () => {
 		render(<ManyFilmsHome />);
 		loadMore();
 
@@ -228,7 +228,7 @@ describe('ManyFilmsHome results paging', () => {
 			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
 		});
 
-		expect(gridCards()).toHaveLength(12);
+		expect(gridCards()).toHaveLength(10);
 	});
 
 	it('keeps the loaded films when one is marked watched', () => {
@@ -236,9 +236,9 @@ describe('ManyFilmsHome results paging', () => {
 		loadMore();
 
 		act(() => {
-			fireEvent.click(gridCards()[20]);
+			fireEvent.click(gridCards()[15]);
 		});
 
-		expect(gridCards()).toHaveLength(24);
+		expect(gridCards()).toHaveLength(20);
 	});
 });
