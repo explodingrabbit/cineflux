@@ -12,7 +12,7 @@ import WatchlistSearchSortBar from './WatchlistSearchSortBar';
 import styles from './WatchlistResultsSection.module.css';
 
 // Divides evenly into the grid's 6, 4 and 2 columns.
-const RESULTS_PAGE_SIZE = 12;
+const RESULTS_PAGE_SIZE = 10;
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
