@@ -46,25 +46,27 @@ export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions): voi
 	}
 }
 
-type CachedLineageEntry = { version: number; data: FilmLineageResponse };
+// Holds the film's TMDB series beside the AI groups, so it expires too.
+type CachedLineageEntry = { version: number; fetchedAt: number; data: FilmLineageResponse };
 
-export function readCachedFilmLineage(filmId: string): FilmLineageResponse | null {
+export function readCachedFilmLineage(filmId: string, now: number = Date.now()): FilmLineageResponse | null {
 	try {
 		const raw = window.localStorage.getItem(`${LINEAGE_KEY_PREFIX}:${filmId}`);
 		if (!raw) return null;
 		const parsed: CachedLineageEntry = JSON.parse(raw);
 		if (parsed.version !== FILM_LINEAGE_CACHE_VERSION) return null;
+		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
 		return parsed.data;
 	} catch {
 		return null;
 	}
 }
 
-export function writeCachedFilmLineage(filmId: string, data: FilmLineageResponse): void {
+export function writeCachedFilmLineage(filmId: string, data: FilmLineageResponse, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
 			`${LINEAGE_KEY_PREFIX}:${filmId}`,
-			JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, data } satisfies CachedLineageEntry)
+			JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, fetchedAt: now, data } satisfies CachedLineageEntry)
 		);
 	} catch {
 		// quota exceeded / private mode — caching is best-effort, ignore
