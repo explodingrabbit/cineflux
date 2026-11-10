@@ -204,10 +204,29 @@ describe('mergeSuggestions', () => {
 		const fallbackFilms = Array.from({ length: MAX_FALLBACK_SUGGESTIONS + 3 }, (_, i) => film(100 + i));
 
 		it('limits films only TMDB recommends, keeping the best ranked', () => {
-			const result = mergeSuggestions([{ seed: seed(1), films: fallbackFilms, fallback: true }], new Set());
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [film(200)] },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set());
 
-			expect(result).toHaveLength(MAX_FALLBACK_SUGGESTIONS);
-			expect(result.map(s => s.film.id)).toEqual(fallbackFilms.slice(0, MAX_FALLBACK_SUGGESTIONS).map(f => f.id));
+			expect(result.map(s => s.film.id)).toEqual(
+				[200, ...fallbackFilms.slice(0, MAX_FALLBACK_SUGGESTIONS).map(f => f.id)]
+			);
+		});
+
+		it('lifts the cap when no thematic film is left', () => {
+			const many = Array.from({ length: MAX_SUGGESTIONS + 5 }, (_, i) => film(100 + i));
+
+			expect(mergeSuggestions([{ seed: seed(1), films: many, fallback: true }], new Set())).toHaveLength(MAX_SUGGESTIONS);
+		});
+
+		it('lifts the cap when every thematic film is excluded', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [film(200)] },
+				{ seed: seed(2), films: fallbackFilms, fallback: true },
+			], new Set([200]));
+
+			expect(result).toHaveLength(fallbackFilms.length);
 		});
 
 		it('lets thematic films fill the row beyond the fallback cap', () => {

@@ -167,7 +167,8 @@ export type SeedPool = {
 // weighted rating, then by first appearance — every tie is resolved, so the
 // order is stable between renders and visits for the same inputs. A film that
 // only TMDB recommends counts against `maxFallback`; one a thematic pool also
-// suggests does not.
+// suggests does not. With no thematic films at all the cap is lifted, since
+// the row would otherwise be nearly empty.
 export const mergeSuggestions = (
 	perSeed: SeedPool[],
 	excludeIds: Set<number>,
@@ -196,12 +197,13 @@ export const mergeSuggestions = (
 		|| a.firstIndex - b.firstIndex
 	));
 
+	const fallbackAllowed = ranked.some(entry => !entry.fallbackOnly) ? maxFallback : Infinity;
 	const picked: WatchlistSuggestion[] = [];
 	let fallbackCount = 0;
 	for (const { film, seeds, fallbackOnly } of ranked) {
 		if (picked.length >= limit) break;
 		if (fallbackOnly) {
-			if (fallbackCount >= maxFallback) continue;
+			if (fallbackCount >= fallbackAllowed) continue;
 			fallbackCount++;
 		}
 		picked.push({ film, seeds });
