@@ -28,16 +28,15 @@
 }
 
 .pathFilmTitle {
-	font-size: 1rem;
-	font-weight: 700;
+	font-size: 0.875rem;
+	font-weight: 600;
 	color: var(--color-ink-100);
 	margin: 0;
-	line-height: 1.25;
 	overflow-wrap: break-word;
 }
 
 .pathFilmYear {
-	font-size: 0.875rem;
+	font-size: 0.75rem;
 	color: var(--color-ink-500);
 }
 
