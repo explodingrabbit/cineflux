@@ -122,8 +122,10 @@ export default memo(function WatchlistResultsSection({
 				{queue.length > visibleCount && (
 					<LoadMoreFooter
 						summary={`Showing ${visibleCount} of ${queue.length}`}
-						actionLabel="Load more"
-						onAction={() => setVisibleCount(count => count + RESULTS_PAGE_SIZE)}
+						actionLabel="Show all"
+						// Infinity rather than queue.length, so films that join the queue
+						// afterwards show too instead of bringing the button back.
+						onAction={() => setVisibleCount(Infinity)}
 					/>
 				)}
 				{hasUnscored && (
