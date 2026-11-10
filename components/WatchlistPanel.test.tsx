@@ -190,6 +190,26 @@ describe('WatchlistPanel', () => {
 			expect(rows()[0].textContent).toContain('Alien');
 		});
 
+		it('orders Watched by the earliest watched date first under "First watched"', () => {
+			vi.setSystemTime(new Date('2026-02-10T00:00:00.000Z'));
+			mockWatchlist([
+				{ ...entry(1, 'Alien'), watchedAt: '2026-02-09T00:00:00.000Z' },
+				{ ...entry(2, 'Brazil'), watchedAt: '2026-02-07T00:00:00.000Z' },
+			]);
+			render(<WatchlistPanel />);
+			act(() => openWatchlistPanel());
+			showWatched();
+
+			fireEvent.click(screen.getByRole('button', { name: 'Recently watched', hidden: true }));
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'First watched', hidden: true }));
+
+			expect(rows().map(row => row.textContent)).toEqual([
+				expect.stringContaining('3d ago'),
+				expect.stringContaining('Yesterday'),
+			]);
+			expect(rows()[0].textContent).toContain('Brazil');
+		});
+
 		it('are tabs controlling the results, moved between with the arrow keys', () => {
 			render(<WatchlistPanel />);
 			act(() => openWatchlistPanel());

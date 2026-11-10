@@ -33,11 +33,18 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 // rank against here.
 const SORT_OPTIONS = QUEUE_SORT_OPTIONS_WITHOUT_BEST;
 
-// In the Watched chip the 'added' sort orders by, and rows show, the watched
-// date instead, so its label has to say so: rows carry no date prefix.
-const WATCHED_SORT_OPTIONS = SORT_OPTIONS.map(option =>
-	option.id === 'added' ? { ...option, label: 'Recently watched' } : option,
-);
+// In the Watched chip the 'added' sorts order by, and rows show, the watched
+// date instead, so their labels have to say so: rows carry no date prefix.
+const WATCHED_SORT_LABELS: Partial<Record<QueueSortMode, string>> = {
+	added: 'Recently watched',
+	addedAsc: 'First watched',
+};
+const WATCHED_SORT_OPTIONS = SORT_OPTIONS.map(option => {
+	const label = WATCHED_SORT_LABELS[option.id];
+	return label ? { ...option, label } : option;
+});
+
+const isDateSort = (mode: QueueSortMode) => mode === 'added' || mode === 'addedAsc';
 
 type PanelView = 'unwatched' | 'watched';
 
@@ -114,6 +121,8 @@ export default function WatchlistPanel() {
 	let compareEntries: (a: WatchlistEntry, b: WatchlistEntry) => number;
 	if (sortMode === 'added') {
 		compareEntries = (a, b) => dateInView(b, view).localeCompare(dateInView(a, view));
+	} else if (sortMode === 'addedAsc') {
+		compareEntries = (a, b) => dateInView(a, view).localeCompare(dateInView(b, view));
 	} else {
 		// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
 		// nothing can ever set it — but the state itself is typed as the full
@@ -173,7 +182,7 @@ export default function WatchlistPanel() {
 					status={isWatched ? 'watched' : undefined}
 					highlightQuery={debouncedSearchQuery}
 					meta={
-						sortMode === 'added'
+						isDateSort(sortMode)
 							? formatRelativeDate(dateInView(entry, view))
 							: sortMode === 'runtimeDesc' || sortMode === 'runtimeAsc'
 								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)

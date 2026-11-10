@@ -256,6 +256,17 @@ describe('ManyFilmsHome sorting', () => {
 		expect(sortTrigger('Recently added')).toBeTruthy();
 	});
 
+	it('can list the oldest additions first', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'First added' }));
+		});
+
+		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe('Film 1');
+	});
+
 	it('offers best match only once a mood is picked, and switches to it', () => {
 		render(<ManyFilmsHome />);
 
