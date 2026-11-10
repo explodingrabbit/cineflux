@@ -5,7 +5,7 @@ import { SWRConfig } from 'swr';
 import { readCachedFilmPaths, readSavedSuggestionRow, writeCachedFilmPaths } from '@/lib/cache/browser';
 import type { FilmSuggestions, RecommendedFilm } from '@/lib/suggestions/types';
 import type { WatchlistEntry, WatchStatus } from '@/lib/watchlist';
-import { localDayKey } from '@/lib/suggestions/watchlist-suggestions';
+import { localDayKey } from '@/lib/suggestions/daily-order';
 import { useWatchlistSuggestions } from './useWatchlistSuggestions';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
