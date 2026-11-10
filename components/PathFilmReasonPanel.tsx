@@ -40,7 +40,7 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 			)}
 			{meta && (
 				<div className={styles.meta} data-meta="ready">
-					<FilmMetaSummary {...meta} />
+					<FilmMetaSummary {...meta} size="sm" />
 				</div>
 			)}
 		</div>

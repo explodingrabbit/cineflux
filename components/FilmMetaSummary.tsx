@@ -4,38 +4,39 @@ import Tag from './Tag';
 import styles from './FilmMetaSummary.module.css';
 
 type FilmMetaSummaryProps = {
-	// Null leaves the rating out.
+	// Null leaves the rating and its vote count out.
 	rating: number | null;
 	voteCount: number;
 	// Minutes. Null leaves the runtime out.
 	runtime: number | null;
 	genres: string[];
+	size?: 'md' | 'sm';
 };
 
-const voteCountFormat = new Intl.NumberFormat('en-AU', { notation: 'compact', maximumFractionDigits: 1 });
+// A film's runtime, rating with its vote count, and genres: runtime, rating
+// and votes on one row with the genre tags underneath.
+export default function FilmMetaSummary({ rating, voteCount, runtime, genres, size = 'md' }: FilmMetaSummaryProps) {
+	const isSmall = size === 'sm';
 
-const formatVotes = (count: number) => `${voteCountFormat.format(count)} ${count === 1 ? 'vote' : 'votes'}`;
-
-// A film's rating and vote count, runtime and genres: rating on the left of
-// the top row and runtime on the right, with the genre tags underneath.
-export default function FilmMetaSummary({ rating, voteCount, runtime, genres }: FilmMetaSummaryProps) {
 	return (
-		<div className={styles.summary}>
+		<div className={`${styles.summary} ${isSmall ? styles.sm : ''}`}>
 			{(rating !== null || runtime !== null) && (
 				<div className={styles.topRow}>
-					{rating !== null && (
-						<span className={styles.rating}>
-							<StarIcon size={16} weight="fill" className={styles.star} aria-hidden="true" />
-							<span className={styles.ratingValue}>{rating.toFixed(1)}</span>
-							<span className={styles.votes}>{formatVotes(voteCount)}</span>
-						</span>
-					)}
 					{runtime !== null && <span className={styles.runtime}>{formatRuntime(runtime)}</span>}
+					{rating !== null && (
+						<>
+							<span className={styles.ratingValue}>
+								<StarIcon weight="fill" aria-hidden="true" />
+								{rating.toFixed(1)}
+							</span>
+							<span className={styles.votes}>({voteCount.toLocaleString()})</span>
+						</>
+					)}
 				</div>
 			)}
 			{genres.length > 0 && (
 				<div className={styles.genres}>
-					{genres.map(genre => <Tag key={genre} size="sm">{genre}</Tag>)}
+					{genres.map(genre => <Tag key={genre} size={isSmall ? 'sm' : 'md'}>{genre}</Tag>)}
 				</div>
 			)}
 		</div>
