@@ -335,6 +335,7 @@ const filmDetails = (overrides: Partial<FilmDetails> = {}): FilmDetails => ({
 	tagline: '',
 	imdb_id: null,
 	wikidata_id: null,
+	belongs_to_collection: null,
 	...overrides,
 });
 

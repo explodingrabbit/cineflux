@@ -32,6 +32,35 @@ export type SuggestionFilm = {
 // reaches a group.
 export type PersonPoolFilm = SuggestionFilm & { genre_ids: number[] };
 
+// A film in a cached TMDB collection. The full release date is kept so films
+// from the same year still sort in release order.
+export type CollectionFilm = {
+	id: number;
+	title: string;
+	// Absent when TMDB has no date for it.
+	release_date: string | null;
+	poster_path: string | null;
+};
+
+export type FilmCollection = {
+	name: string;
+	films: CollectionFilm[];
+};
+
+export type SeriesFilm = {
+	id: number;
+	title: string;
+	// Empty when TMDB has no date for it.
+	release_year: string;
+	poster_path: string | null;
+};
+
+// The other films in the viewed film's TMDB collection, in release order.
+export type FilmSeries = {
+	name: string;
+	films: SeriesFilm[];
+};
+
 type BaseGroup = {
 	title: string;
 	explanation: string;
