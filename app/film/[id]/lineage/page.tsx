@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
-import type { FilmLineage } from '@/app/api/film/[id]/lineage/route';
+import type { FilmLineageResponse } from '@/app/api/film/[id]/lineage/route';
 import PathsTabPanel from '@/components/PathsTabPanel';
 import { sortSuggestionGroups } from '@/lib/suggestions/types';
 import { fetchFilmLineage } from '@/lib/film-detail-fetchers';
@@ -14,7 +14,7 @@ export default function FilmLineagePage() {
 
 	// The OpenAI call behind /lineage only fires once this route is actually
 	// visited, since that's when this component mounts.
-	const { data: lineage, error: lineageFetchError, isLoading: lineageLoading } = useSWR<FilmLineage>(
+	const { data: lineage, error: lineageFetchError, isLoading: lineageLoading } = useSWR<FilmLineageResponse>(
 		filmId ? ['film-lineage', filmId] : null,
 		fetchFilmLineage,
 		{

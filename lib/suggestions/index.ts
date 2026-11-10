@@ -5,8 +5,9 @@ import { generateThematicGroups } from './generators/thematic';
 import { generateLineageGroups } from './generators/lineage';
 import { generatePeopleGroups } from './generators/people';
 import { curateRecommendations } from './recommendations';
+import { getFilmSeries } from './series';
 import { getCachedFilmPaths, putCachedFilmPaths, getCachedFilmLineage, putCachedFilmLineage } from '@/lib/cache/dynamodb';
-import type { FilmSuggestions, FilmLineage, FilmPeople, FilmRecommendations } from './types';
+import type { FilmSuggestions, FilmLineage, FilmLineageResponse, FilmPeople, FilmRecommendations } from './types';
 
 export async function generateFilmSuggestions(movieId: string): Promise<FilmSuggestions> {
 	const cached = await getCachedFilmPaths(movieId);
@@ -48,6 +49,25 @@ export async function generateFilmLineage(movieId: string): Promise<FilmLineage>
 
 	await putCachedFilmLineage(movieId, result);
 	return result;
+}
+
+// One round trip for the Lineage tab. A series failure only drops the
+// series; a lineage failure rejects, as it would on its own.
+export async function generateFilmLineageWithSeries(movieId: string): Promise<FilmLineageResponse> {
+	const [lineage, series] = await Promise.allSettled([
+		generateFilmLineage(movieId),
+		getFilmSeries(movieId),
+	]);
+
+	if (lineage.status === 'rejected') throw lineage.reason;
+
+	if (series.status === 'rejected') {
+		console.error(`[film-suggestions] series lookup for ${movieId} failed, omitting the group`, series.reason);
+		return lineage.value;
+	}
+	if (!series.value) return lineage.value;
+
+	return { ...lineage.value, series: series.value };
 }
 
 // No film-level cache read/write here, unlike the two above — People has no

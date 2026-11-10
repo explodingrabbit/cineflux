@@ -167,6 +167,11 @@ export type FilmLineage = {
 	groups: SuggestionGroup[]; // always category: 'lineage' here
 };
 
+// What the Lineage tab receives. The series is TMDB data with its own TTL,
+// so it never goes into the AI lineage cache; absent when the film has no
+// series or the lookup failed.
+export type FilmLineageResponse = FilmLineage & { series?: FilmSeries };
+
 export type FilmPeople = {
 	movie: string;
 	groups: SuggestionGroup[]; // always category: 'people' here

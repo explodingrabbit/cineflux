@@ -5,7 +5,7 @@ import {
 	FILM_RECOMMENDATIONS_CACHE_VERSION,
 	WATCHLIST_SUGGESTIONS_CACHE_VERSION,
 	type FilmSuggestions,
-	type FilmLineage,
+	type FilmLineageResponse,
 	type FilmPeople,
 	type FilmRecommendations,
 } from '@/lib/suggestions/types';
@@ -42,9 +42,9 @@ export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions): voi
 	}
 }
 
-type CachedLineageEntry = { version: number; data: FilmLineage };
+type CachedLineageEntry = { version: number; data: FilmLineageResponse };
 
-export function readCachedFilmLineage(filmId: string): FilmLineage | null {
+export function readCachedFilmLineage(filmId: string): FilmLineageResponse | null {
 	try {
 		const raw = window.localStorage.getItem(`${LINEAGE_KEY_PREFIX}:${filmId}`);
 		if (!raw) return null;
@@ -56,7 +56,7 @@ export function readCachedFilmLineage(filmId: string): FilmLineage | null {
 	}
 }
 
-export function writeCachedFilmLineage(filmId: string, data: FilmLineage): void {
+export function writeCachedFilmLineage(filmId: string, data: FilmLineageResponse): void {
 	try {
 		window.localStorage.setItem(
 			`${LINEAGE_KEY_PREFIX}:${filmId}`,
