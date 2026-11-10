@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
+import FilmIdentity from './FilmIdentity';
 import FilmMetaSummary from './FilmMetaSummary';
 import type { HighlightedPathFilm } from './PathFilmCard';
 import Spinner from './Spinner';
@@ -19,6 +20,7 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 	const style = highlighted
 		? ({ '--active-anchor': highlighted.anchorName } as AnchorPanelStyle)
 		: undefined;
+	const hasDetails = isLoading || meta !== null;
 
 	return (
 		<div
@@ -26,23 +28,24 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 			style={style}
 			aria-hidden="true"
 		>
-			<div className={styles.reason}>
+			{isLoading && (
+				<div className={`${styles.details} ${styles.detailsLoading}`} data-meta="loading">
+					<Spinner />
+				</div>
+			)}
+			{meta && (
+				<div className={styles.details} data-meta="ready">
+					<FilmIdentity credit={meta.credit} tagline={meta.tagline} headingAs="h4" size="sm" />
+					<FilmMetaSummary {...meta} size="sm" />
+				</div>
+			)}
+			<div className={`${styles.reason} ${hasDetails ? styles.reasonBand : ''}`}>
 				<p className={styles.panelLabel}>
 					<InfoIcon size={16} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
 					Why this film
 				</p>
 				<p className={styles.panelReason}>{highlighted?.reason}</p>
 			</div>
-			{isLoading && (
-				<div className={`${styles.meta} ${styles.metaLoading}`} data-meta="loading">
-					<Spinner />
-				</div>
-			)}
-			{meta && (
-				<div className={styles.meta} data-meta="ready">
-					<FilmMetaSummary {...meta} size="sm" />
-				</div>
-			)}
 		</div>
 	);
 };

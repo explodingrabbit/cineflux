@@ -57,4 +57,10 @@ describe('FilmMetaSummary', () => {
 		expect(container.querySelectorAll('div').length).toBe(2);
 		expect(screen.getByText('Drama')).toBeTruthy();
 	});
+
+	it('renders nothing when there is nothing to show', () => {
+		const { container } = render(<FilmMetaSummary rating={null} voteCount={0} runtime={null} genres={[]} />);
+
+		expect(container.firstChild).toBeNull();
+	});
 });

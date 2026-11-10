@@ -14,9 +14,11 @@ type FilmMetaSummaryProps = {
 };
 
 // A film's runtime, rating with its vote count, and genres: runtime, rating
-// and votes on one row with the genre tags underneath.
+// and votes on one row with the genre tags underneath. Renders nothing when
+// it has none of them.
 export default function FilmMetaSummary({ rating, voteCount, runtime, genres, size = 'md' }: FilmMetaSummaryProps) {
 	const isSmall = size === 'sm';
+	if (rating === null && runtime === null && genres.length === 0) return null;
 
 	return (
 		<div className={`${styles.summary} ${isSmall ? styles.sm : ''}`}>
