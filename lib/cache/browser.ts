@@ -17,6 +17,10 @@ const PEOPLE_KEY_PREFIX = 'cineflux:film-people';
 const RECOMMENDATIONS_KEY_PREFIX = 'cineflux:film-recommendations';
 const SUGGESTION_ROW_KEY = 'cineflux:watchlist-suggestions';
 
+// AI output alone is kept until its version changes, but any entry holding
+// plain TMDB data must also expire: TMDB's terms cap how long it may be kept.
+const TMDB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 type CachedEntry = { version: number; data: FilmSuggestions };
 
 export function readCachedFilmPaths(filmId: string): FilmSuggestions | null {
@@ -92,11 +96,6 @@ export function writeCachedFilmPeople(filmId: string, data: FilmPeople): void {
 	}
 }
 
-// Unlike the caches above (AI output keyed by prompt version, kept until
-// the version changes), this is plain TMDB data, so it also expires — same
-// 30-day TTL TMDB's terms drive for the person cache.
-const RECOMMENDATIONS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
 type CachedRecommendationsEntry = { version: number; fetchedAt: number; data: FilmRecommendations };
 
 export function readCachedFilmRecommendations(filmId: string, now: number = Date.now()): FilmRecommendations | null {
@@ -105,7 +104,7 @@ export function readCachedFilmRecommendations(filmId: string, now: number = Date
 		if (!raw) return null;
 		const parsed: CachedRecommendationsEntry = JSON.parse(raw);
 		if (parsed.version !== FILM_RECOMMENDATIONS_CACHE_VERSION) return null;
-		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > RECOMMENDATIONS_TTL_MS) return null;
+		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
 		return parsed.data;
 	} catch {
 		return null;
