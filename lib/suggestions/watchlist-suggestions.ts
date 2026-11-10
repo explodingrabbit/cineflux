@@ -22,6 +22,9 @@ export const MAX_FALLBACK_SEEDS = 5;
 // TMDB recommendations are popularity-driven and carry no thematic link, so
 // they get a few places in the row at most.
 export const MAX_FALLBACK_SUGGESTIONS = 5;
+// Below this many thematic films the fallback cap is lifted, so a thin
+// thematic result doesn't leave the row nearly empty.
+export const MIN_THEMED_FOR_FALLBACK_CAP = 5;
 export const MAX_REASON_TITLES = 3;
 
 export const localDayKey = (date: Date): string => (
@@ -167,13 +170,14 @@ export type SeedPool = {
 // weighted rating, then by first appearance — every tie is resolved, so the
 // order is stable between renders and visits for the same inputs. A film that
 // only TMDB recommends counts against `maxFallback`; one a thematic pool also
-// suggests does not. With no thematic films at all the cap is lifted, since
-// the row would otherwise be nearly empty.
+// suggests does not. The cap only applies once `minThemed` thematic films are
+// available.
 export const mergeSuggestions = (
 	perSeed: SeedPool[],
 	excludeIds: Set<number>,
 	limit: number = MAX_SUGGESTIONS,
-	maxFallback: number = MAX_FALLBACK_SUGGESTIONS
+	maxFallback: number = MAX_FALLBACK_SUGGESTIONS,
+	minThemed: number = MIN_THEMED_FOR_FALLBACK_CAP
 ): WatchlistSuggestion[] => {
 	const byId = new Map<number, WatchlistSuggestion & { firstIndex: number; fallbackOnly: boolean }>();
 	let nextIndex = 0;
@@ -197,7 +201,8 @@ export const mergeSuggestions = (
 		|| a.firstIndex - b.firstIndex
 	));
 
-	const fallbackAllowed = ranked.some(entry => !entry.fallbackOnly) ? maxFallback : Infinity;
+	const themedCount = ranked.filter(entry => !entry.fallbackOnly).length;
+	const fallbackAllowed = themedCount >= minThemed ? maxFallback : Infinity;
 	const picked: WatchlistSuggestion[] = [];
 	let fallbackCount = 0;
 	for (const { film, seeds, fallbackOnly } of ranked) {
