@@ -121,34 +121,6 @@
 	gap: 0.75rem;
 }
 
-.title {
-	font-size: 1.875rem;
-	font-weight: 700;
-	margin: 0;
-	line-height: 1.15;
-	letter-spacing: -0.015em;
-}
-
-.titleYear {
-	margin-left: 0.5rem;
-	font-size: 1.1rem;
-	font-weight: 400;
-	color: var(--color-ink-500);
-}
-
-.director {
-	font-size: 0.95rem;
-	color: var(--color-ink-300);
-	margin: 0;
-}
-
-.tagline {
-	font-size: 1rem;
-	font-style: italic;
-	color: var(--color-ink-500);
-	margin: 0;
-}
-
 .metaInfo {
 	display: flex;
 	flex-direction: column;
@@ -254,10 +226,6 @@
 		min-width: 0;
 		gap: 0.4rem;
 	}
-
-	.title {
-		font-size: 1.35rem;
-	}
 }
 
 @media (max-width: 480px) {
@@ -271,18 +239,6 @@
 
 	.posterContainer {
 		width: 80px;
-	}
-
-	.title {
-		font-size: 1.15rem;
-	}
-
-	.titleYear {
-		font-size: 0.9rem;
-	}
-
-	.tagline {
-		font-size: 0.85rem;
 	}
 }
 

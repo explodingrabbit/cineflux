@@ -11,9 +11,10 @@ import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
 import WatchStatusControls from '@/components/WatchStatusControls';
+import FilmIdentity from '@/components/FilmIdentity';
 import FilmMetaSummary from '@/components/FilmMetaSummary';
 import MoodTag from '@/components/MoodTag';
-import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
+import { directedByLine, fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
@@ -79,7 +80,7 @@ function useFilmDetails(filmId: string) {
 
 	return {
 		film: filmData?.film ?? null,
-		directors: filmData?.credits.crew.filter(member => member.job === 'Director') ?? [],
+		directedBy: filmData ? directedByLine(filmData.credits) : null,
 		isLoading,
 		error,
 		region,
@@ -111,7 +112,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		activeTab = 'people';
 	}
 
-	const { film, directors, isLoading, error, region, watchProviders, tone } = useFilmDetails(filmId);
+	const { film, directedBy, isLoading, error, region, watchProviders, tone } = useFilmDetails(filmId);
 
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
@@ -214,24 +215,12 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								/>
 
 								<div className={styles.filmInfo}>
-									<h1 className={styles.title}>
-										{film.title}
-										{film.release_date && (
-											<span className={styles.titleYear}>
-												{new Date(film.release_date).getFullYear()}
-											</span>
-										)}
-									</h1>
-
-									{directors.length > 0 && (
-										<p className={styles.director}>
-											Directed by {directors.map(d => d.name).join(', ')}
-										</p>
-									)}
-
-									{film.tagline && (
-										<p className={styles.tagline}>{film.tagline}</p>
-									)}
+									<FilmIdentity
+										title={film.title}
+										year={film.release_date ? new Date(film.release_date).getFullYear() : null}
+										credit={directedBy}
+										tagline={film.tagline}
+									/>
 
 									<div className={styles.metaInfo}>
 										<FilmMetaSummary

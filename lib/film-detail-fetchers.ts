@@ -111,6 +111,12 @@ export const fetchFilmData = async ([, filmId]: [string, string]): Promise<FilmD
 	return { film, credits };
 };
 
+// "Directed by A, B", or null when TMDB lists no director.
+export const directedByLine = (credits: Credits): string | null => {
+	const names = credits.crew.filter(member => member.job === 'Director').map(member => member.name);
+	return names.length > 0 ? `Directed by ${names.join(', ')}` : null;
+};
+
 export const fetchWatchProviders = async (
 	[, filmId, region]: [string, string, string]
 ): Promise<WatchProviders | null> => {
