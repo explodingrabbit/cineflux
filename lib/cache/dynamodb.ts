@@ -16,9 +16,9 @@ const LINEAGE_TABLE = tableName("FilmLineageCache");
 const TONE_TABLE = tableName("FilmToneCache");
 const PERSON_FILMOGRAPHY_TABLE = tableName("PersonFilmographyCache");
 
-// Checked application-side (no DynamoDB TTL config) — 30 days matches the
-// TMDB-terms-driven TTL used elsewhere in this project.
-const PERSON_FILMOGRAPHY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// Checked application-side (no DynamoDB TTL config) for every cache of plain
+// TMDB data — TMDB's terms cap how long it may be kept.
+const TMDB_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Tone has no browser-side cache to keep in step with, so its version lives
 // here. Bump whenever the prompt, JSON schema, or model changes meaningfully.
@@ -95,7 +95,7 @@ export async function getCachedPersonFilmography(personId: number, rolesKey: str
 		if (!Item || Item.promptVersion !== PERSON_FILMOGRAPHY_CACHE_VERSION) return null;
 
 		const fetchedAt = typeof Item.fetchedAt === 'string' ? new Date(Item.fetchedAt).getTime() : NaN;
-		if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > PERSON_FILMOGRAPHY_MAX_AGE_MS) return null;
+		if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > TMDB_MAX_AGE_MS) return null;
 
 		return Item.films as PersonPoolFilm[];
 	} catch (error) {
