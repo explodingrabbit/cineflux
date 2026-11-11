@@ -19,6 +19,7 @@ const collection: FilmCollection = {
 	films: [
 		{ id: 3, title: 'Mad Max Beyond Thunderdome', release_date: '1985-06-29', poster_path: '/c.jpg' },
 		{ id: 9, title: 'Untitled Mad Max', release_date: null, poster_path: null },
+		{ id: 4, title: 'Mad Max: The Wasteland', release_date: '2099-01-01', poster_path: null },
 		{ id: 1, title: 'Mad Max', release_date: '1979-04-12', poster_path: '/a.jpg' },
 		{ id: 2, title: 'Mad Max 2', release_date: '1981-12-24', poster_path: '/b.jpg' },
 	],
@@ -33,15 +34,30 @@ beforeEach(() => {
 });
 
 describe('seriesForFilm', () => {
-	it('lists the other films in release order, undated last', () => {
+	it('lists the other released films in release order', () => {
 		expect(seriesForFilm(collection, 2)).toEqual({
 			name: 'Mad Max Collection',
 			films: [
 				{ id: 1, title: 'Mad Max', release_year: '1979', poster_path: '/a.jpg' },
 				{ id: 3, title: 'Mad Max Beyond Thunderdome', release_year: '1985', poster_path: '/c.jpg' },
-				{ id: 9, title: 'Untitled Mad Max', release_year: '', poster_path: null },
 			],
 		});
+	});
+
+	it('counts a film released today', () => {
+		const ids = seriesForFilm(collection, 2, new Date('2099-01-01T12:00:00Z'))?.films.map(f => f.id);
+		expect(ids).toEqual([1, 3, 4]);
+	});
+
+	it('is null when every other film is unreleased', () => {
+		const unmade: FilmCollection = {
+			name: 'Unmade',
+			films: [
+				{ id: 5, title: 'Only', release_date: '2000-01-01', poster_path: null },
+				{ id: 6, title: 'Sequel', release_date: null, poster_path: null },
+			],
+		};
+		expect(seriesForFilm(unmade, 5)).toBeNull();
 	});
 
 	it('orders films from the same year by full date', () => {
@@ -85,7 +101,7 @@ describe('getFilmSeries', () => {
 		expect(mockedGetCached).toHaveBeenCalledWith(8945);
 		expect(mockedGetCollectionDetails).not.toHaveBeenCalled();
 		expect(mockedPutCached).not.toHaveBeenCalled();
-		expect(series?.films.map(f => f.id)).toEqual([2, 3, 9]);
+		expect(series?.films.map(f => f.id)).toEqual([2, 3]);
 	});
 
 	it('fetches and caches the whole collection, viewed film included, on a miss', async () => {
@@ -96,7 +112,8 @@ describe('getFilmSeries', () => {
 			name: 'Mad Max Collection',
 			parts: [
 				{ id: 1, title: 'Mad Max', release_date: '1979-04-12', poster_path: '/a.jpg' },
-				{ id: 2, title: 'Mad Max 2', release_date: '', poster_path: undefined },
+				{ id: 2, title: 'Mad Max 2', release_date: '1981-12-24', poster_path: undefined },
+				{ id: 9, title: 'Untitled Mad Max', release_date: '', poster_path: undefined },
 			],
 		});
 
@@ -106,12 +123,13 @@ describe('getFilmSeries', () => {
 			name: 'Mad Max Collection',
 			films: [
 				{ id: 1, title: 'Mad Max', release_date: '1979-04-12', poster_path: '/a.jpg' },
-				{ id: 2, title: 'Mad Max 2', release_date: null, poster_path: null },
+				{ id: 2, title: 'Mad Max 2', release_date: '1981-12-24', poster_path: null },
+				{ id: 9, title: 'Untitled Mad Max', release_date: null, poster_path: null },
 			],
 		});
 		expect(series).toEqual({
 			name: 'Mad Max Collection',
-			films: [{ id: 2, title: 'Mad Max 2', release_year: '', poster_path: null }],
+			films: [{ id: 2, title: 'Mad Max 2', release_year: '1981', poster_path: null }],
 		});
 	});
 

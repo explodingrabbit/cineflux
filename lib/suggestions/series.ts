@@ -2,6 +2,7 @@ import 'server-only';
 import { getFilmDetails } from '@/lib/tmdb/film';
 import { getCollectionDetails, type CollectionDetails } from '@/lib/tmdb/collection';
 import { getCachedFilmCollection, putCachedFilmCollection } from '@/lib/cache/dynamodb';
+import { isReleased } from './tmdb-ranking';
 import type { CollectionFilm, FilmCollection, FilmSeries } from './types';
 
 function toFilmCollection(details: CollectionDetails): FilmCollection {
@@ -16,23 +17,26 @@ function toFilmCollection(details: CollectionDetails): FilmCollection {
 	};
 }
 
+type ReleasedCollectionFilm = CollectionFilm & { release_date: string };
+
 // Strict `<` so films sharing a date keep TMDB's order.
-function byReleaseDate(a: CollectionFilm, b: CollectionFilm): number {
+function byReleaseDate(a: ReleasedCollectionFilm, b: ReleasedCollectionFilm): number {
 	if (a.release_date === b.release_date) return 0;
-	if (a.release_date === null) return 1;
-	if (b.release_date === null) return -1;
 	return a.release_date < b.release_date ? -1 : 1;
 }
 
-// Null when the collection holds no film besides the one being viewed.
-export function seriesForFilm(collection: FilmCollection, filmId: number): FilmSeries | null {
+// Collections list announced and abandoned films too, so only those released
+// by `today` count. Null when no other film in the collection does.
+export function seriesForFilm(collection: FilmCollection, filmId: number, today = new Date()): FilmSeries | null {
+	const todayStr = today.toISOString().slice(0, 10);
+
 	const films = collection.films
-		.filter(film => film.id !== filmId)
+		.filter((film): film is ReleasedCollectionFilm => film.id !== filmId && isReleased(film.release_date, todayStr))
 		.sort(byReleaseDate)
 		.map(film => ({
 			id: film.id,
 			title: film.title,
-			release_year: film.release_date?.slice(0, 4) ?? '',
+			release_year: film.release_date.slice(0, 4),
 			poster_path: film.poster_path,
 		}));
 
