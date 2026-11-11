@@ -31,8 +31,12 @@ export type TmdbFilmEligibilityFields = {
 	adult: boolean;
 };
 
-// Whether a TMDB movie-list entry is worth suggesting at all. `today` is a
-// YYYY-MM-DD string, compared lexically against release_date.
+// `today` is a YYYY-MM-DD string, compared lexically against release_date.
+export const isReleased = (releaseDate: string | null | undefined, today: string): boolean =>
+	!!releaseDate && releaseDate <= today;
+
+// Whether a TMDB movie-list entry is worth suggesting at all. `today` is as
+// for isReleased.
 export const isEligibleTmdbFilm = (film: TmdbFilmEligibilityFields, seedFilmId: number, today: string): boolean => {
 	if (film.id === seedFilmId) return false;
 	if (film.adult) return false;
@@ -42,7 +46,7 @@ export const isEligibleTmdbFilm = (film: TmdbFilmEligibilityFields, seedFilmId: 
 	if (!film.poster_path) return false;
 	// Unreleased films exist in TMDB with zero votes, which would
 	// otherwise sort oddly via the weighted rating.
-	if (!film.release_date || film.release_date > today) return false;
+	if (!isReleased(film.release_date, today)) return false;
 	if (film.genre_ids?.includes(TV_MOVIE_GENRE_ID)) return false;
 	return true;
 };
