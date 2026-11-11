@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FILM_RECOMMENDATIONS_CACHE_VERSION, WATCHLIST_SUGGESTIONS_CACHE_VERSION } from '@/lib/suggestions/types';
+import {
+	FILM_LINEAGE_CACHE_VERSION,
+	FILM_RECOMMENDATIONS_CACHE_VERSION,
+	WATCHLIST_SUGGESTIONS_CACHE_VERSION,
+	type FilmLineageResponse,
+} from '@/lib/suggestions/types';
 import type { SavedSuggestionRow } from '@/lib/suggestions/watchlist-suggestions';
 import {
+	readCachedFilmLineage,
 	readCachedFilmRecommendations,
 	readSavedSuggestionRow,
+	writeCachedFilmLineage,
 	writeCachedFilmRecommendations,
 	writeSavedSuggestionRow,
 } from './browser';
@@ -48,6 +55,32 @@ describe('film recommendations browser cache', () => {
 		});
 
 		expect(() => writeCachedFilmRecommendations('42', data)).not.toThrow();
+	});
+});
+
+describe('film lineage browser cache', () => {
+	const lineage: FilmLineageResponse = {
+		movie: 'Mad Max 2',
+		groups: [],
+		series: { name: 'Mad Max Collection', films: [{ id: 1, title: 'Mad Max', release_year: '1979', poster_path: null }] },
+	};
+
+	it('round-trips a fresh entry, series included', () => {
+		writeCachedFilmLineage('42', lineage, 1000);
+
+		expect(readCachedFilmLineage('42', 1000 + DAY_MS)).toEqual(lineage);
+	});
+
+	it('treats an entry older than 30 days as a miss', () => {
+		writeCachedFilmLineage('42', lineage, 1000);
+
+		expect(readCachedFilmLineage('42', 1000 + 31 * DAY_MS)).toBeNull();
+	});
+
+	it('treats an entry with no fetch time as a miss', () => {
+		window.localStorage.setItem('cineflux:film-lineage:42', JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, data: lineage }));
+
+		expect(readCachedFilmLineage('42')).toBeNull();
 	});
 });
 

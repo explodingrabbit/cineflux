@@ -5,7 +5,7 @@ import {
 	FILM_RECOMMENDATIONS_CACHE_VERSION,
 	WATCHLIST_SUGGESTIONS_CACHE_VERSION,
 	type FilmSuggestions,
-	type FilmLineage,
+	type FilmLineageResponse,
 	type FilmPeople,
 	type FilmRecommendations,
 } from '@/lib/suggestions/types';
@@ -16,6 +16,10 @@ const LINEAGE_KEY_PREFIX = 'cineflux:film-lineage';
 const PEOPLE_KEY_PREFIX = 'cineflux:film-people';
 const RECOMMENDATIONS_KEY_PREFIX = 'cineflux:film-recommendations';
 const SUGGESTION_ROW_KEY = 'cineflux:watchlist-suggestions';
+
+// AI output alone is kept until its version changes, but any entry holding
+// plain TMDB data must also expire: TMDB's terms cap how long it may be kept.
+const TMDB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 type CachedEntry = { version: number; data: FilmSuggestions };
 
@@ -42,25 +46,27 @@ export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions): voi
 	}
 }
 
-type CachedLineageEntry = { version: number; data: FilmLineage };
+// Holds the film's TMDB series beside the AI groups, so it expires too.
+type CachedLineageEntry = { version: number; fetchedAt: number; data: FilmLineageResponse };
 
-export function readCachedFilmLineage(filmId: string): FilmLineage | null {
+export function readCachedFilmLineage(filmId: string, now: number = Date.now()): FilmLineageResponse | null {
 	try {
 		const raw = window.localStorage.getItem(`${LINEAGE_KEY_PREFIX}:${filmId}`);
 		if (!raw) return null;
 		const parsed: CachedLineageEntry = JSON.parse(raw);
 		if (parsed.version !== FILM_LINEAGE_CACHE_VERSION) return null;
+		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
 		return parsed.data;
 	} catch {
 		return null;
 	}
 }
 
-export function writeCachedFilmLineage(filmId: string, data: FilmLineage): void {
+export function writeCachedFilmLineage(filmId: string, data: FilmLineageResponse, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
 			`${LINEAGE_KEY_PREFIX}:${filmId}`,
-			JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, data } satisfies CachedLineageEntry)
+			JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, fetchedAt: now, data } satisfies CachedLineageEntry)
 		);
 	} catch {
 		// quota exceeded / private mode — caching is best-effort, ignore
@@ -92,11 +98,6 @@ export function writeCachedFilmPeople(filmId: string, data: FilmPeople): void {
 	}
 }
 
-// Unlike the caches above (AI output keyed by prompt version, kept until
-// the version changes), this is plain TMDB data, so it also expires — same
-// 30-day TTL TMDB's terms drive for the person cache.
-const RECOMMENDATIONS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
 type CachedRecommendationsEntry = { version: number; fetchedAt: number; data: FilmRecommendations };
 
 export function readCachedFilmRecommendations(filmId: string, now: number = Date.now()): FilmRecommendations | null {
@@ -105,7 +106,7 @@ export function readCachedFilmRecommendations(filmId: string, now: number = Date
 		if (!raw) return null;
 		const parsed: CachedRecommendationsEntry = JSON.parse(raw);
 		if (parsed.version !== FILM_RECOMMENDATIONS_CACHE_VERSION) return null;
-		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > RECOMMENDATIONS_TTL_MS) return null;
+		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
 		return parsed.data;
 	} catch {
 		return null;

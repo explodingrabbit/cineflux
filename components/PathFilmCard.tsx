@@ -9,10 +9,13 @@ export type PathFilm = SuggestionFilm;
 
 export type ResolvedPathFilm = PathFilm & { id: number };
 
+// Without a reason, the card raises no reason panel.
+export type PathCardFilm = Omit<ResolvedPathFilm, 'reason'> & { reason?: string };
+
 export type HighlightedPathFilm = { anchorName: string; reason: string };
 
 type PathFilmCardProps = {
-	film: ResolvedPathFilm;
+	film: PathCardFilm;
 	status: WatchStatus | undefined;
 	onStatusChange: (next: WatchStatus | undefined) => void;
 	onHighlightChange: (highlighted: HighlightedPathFilm | null) => void;
@@ -28,6 +31,13 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
 
+	const highlight = () => {
+		if (film.reason) onHighlightChange({ anchorName, reason: film.reason });
+	};
+	const unhighlight = () => {
+		if (film.reason) onHighlightChange(null);
+	};
+
 	return (
 		<PosterCard
 			href={buildFilmPath(film.id, film.title)}
@@ -38,10 +48,10 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 			onStatusChange={onStatusChange}
 			className={styles.pathFilmCard}
 			style={cardStyle}
-			onMouseEnter={() => onHighlightChange({ anchorName, reason: film.reason })}
-			onMouseLeave={() => onHighlightChange(null)}
-			onFocus={() => onHighlightChange({ anchorName, reason: film.reason })}
-			onBlur={() => onHighlightChange(null)}
+			onMouseEnter={highlight}
+			onMouseLeave={unhighlight}
+			onFocus={highlight}
+			onBlur={unhighlight}
 		>
 			<div className={styles.pathFilmInfo}>
 				<h4 className={styles.pathFilmTitle}>{film.title}</h4>

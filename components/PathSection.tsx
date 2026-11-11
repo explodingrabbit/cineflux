@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PathFilmCard, type HighlightedPathFilm, type ResolvedPathFilm } from './PathFilmCard';
+import { PathFilmCard, type HighlightedPathFilm, type PathCardFilm } from './PathFilmCard';
 import { PathFilmReasonPanel } from './PathFilmReasonPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
@@ -12,23 +12,24 @@ import styles from './PathSection.module.css';
 
 const HIGHLIGHT_HIDE_DELAY_MS = 100;
 
-type PathSectionProps = {
+type PathSectionProps<Film extends PathCardFilm> = {
 	eyebrow?: string;
-	title: string;
+	// Without one, the eyebrow serves as the heading.
+	title?: string;
 	titleId?: string;
 	headingLevel?: 2 | 3;
 	explanation?: string;
-	films: ResolvedPathFilm[];
+	films: Film[];
 	isLoading: boolean;
 	// Set as data-category on the section.
 	category?: string;
 	// Defaults to setting the film's status on the watchlist.
-	onStatusChange?: (film: ResolvedPathFilm, next: WatchStatus | undefined) => void;
+	onStatusChange?: (film: Film, next: WatchStatus | undefined) => void;
 };
 
-// A titled, explained strip of film cards, each with a reason shown in the
-// reason panel on hover or focus.
-const PathSection = ({
+// A titled, explained strip of film cards. A film with a reason shows it in
+// the reason panel on hover or focus.
+const PathSection = <Film extends PathCardFilm>({
 	eyebrow,
 	title,
 	titleId,
@@ -38,7 +39,7 @@ const PathSection = ({
 	isLoading,
 	category,
 	onStatusChange,
-}: PathSectionProps) => {
+}: PathSectionProps<Film>) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
 	const [highlighted, setHighlighted] = useState<HighlightedPathFilm | null>(null);
 	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,10 +62,12 @@ const PathSection = ({
 
 	if (!isLoading && films.length === 0) return null;
 
-	const changeStatus = (film: ResolvedPathFilm, next: WatchStatus | undefined) => {
+	const changeStatus = (film: Film, next: WatchStatus | undefined) => {
 		if (onStatusChange) onStatusChange(film, next);
 		else setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
 	};
+
+	const hasReasons = films.some(film => film.reason);
 
 	return (
 		<div className={styles.path} data-category={category}>
@@ -93,7 +96,7 @@ const PathSection = ({
 					))}
 				</HorizontalScrollRow>
 			)}
-			<PathFilmReasonPanel highlighted={highlighted} />
+			{hasReasons && <PathFilmReasonPanel highlighted={highlighted} />}
 		</div>
 	);
 };

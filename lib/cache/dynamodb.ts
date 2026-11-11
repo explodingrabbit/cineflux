@@ -8,6 +8,7 @@ import {
 	type FilmSuggestions,
 	type FilmLineage,
 	type PersonPoolFilm,
+	type FilmCollection,
 } from "@/lib/suggestions/types";
 import type { FilmTone } from "@/lib/tone";
 
@@ -15,14 +16,18 @@ const TABLE = tableName("FilmPathsCache");
 const LINEAGE_TABLE = tableName("FilmLineageCache");
 const TONE_TABLE = tableName("FilmToneCache");
 const PERSON_FILMOGRAPHY_TABLE = tableName("PersonFilmographyCache");
+const COLLECTION_TABLE = tableName("FilmCollectionCache");
 
-// Checked application-side (no DynamoDB TTL config) — 30 days matches the
-// TMDB-terms-driven TTL used elsewhere in this project.
-const PERSON_FILMOGRAPHY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// Checked application-side (no DynamoDB TTL config) for every cache of plain
+// TMDB data — TMDB's terms cap how long it may be kept.
+const TMDB_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Tone has no browser-side cache to keep in step with, so its version lives
 // here. Bump whenever the prompt, JSON schema, or model changes meaningfully.
 const FILM_TONE_CACHE_VERSION = 1;
+
+// Bump whenever the stored collection shape changes.
+const FILM_COLLECTION_CACHE_VERSION = 1;
 
 export async function getCachedFilmPaths(filmId: string): Promise<FilmSuggestions | null> {
 	try {
@@ -95,7 +100,7 @@ export async function getCachedPersonFilmography(personId: number, rolesKey: str
 		if (!Item || Item.promptVersion !== PERSON_FILMOGRAPHY_CACHE_VERSION) return null;
 
 		const fetchedAt = typeof Item.fetchedAt === 'string' ? new Date(Item.fetchedAt).getTime() : NaN;
-		if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > PERSON_FILMOGRAPHY_MAX_AGE_MS) return null;
+		if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > TMDB_MAX_AGE_MS) return null;
 
 		return Item.films as PersonPoolFilm[];
 	} catch (error) {
@@ -121,6 +126,42 @@ export async function putCachedPersonFilmography(personId: number, rolesKey: str
 		}));
 	} catch (error) {
 		console.warn("putCachedPersonFilmography failed, skipping cache write", error);
+	}
+}
+
+// Keyed by collection, not by film, so every film in a series shares one
+// entry. Holds the whole collection, viewed film included.
+export async function getCachedFilmCollection(collectionId: number): Promise<FilmCollection | null> {
+	try {
+		const { Item } = await ddb.send(new GetCommand({
+			TableName: COLLECTION_TABLE,
+			Key: { collectionId: String(collectionId) },
+		}));
+		if (!Item || Item.promptVersion !== FILM_COLLECTION_CACHE_VERSION) return null;
+
+		const fetchedAt = typeof Item.fetchedAt === 'string' ? new Date(Item.fetchedAt).getTime() : NaN;
+		if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > TMDB_MAX_AGE_MS) return null;
+
+		return Item.collection as FilmCollection;
+	} catch (error) {
+		console.warn("getCachedFilmCollection failed, falling back to a cache miss", error);
+		return null;
+	}
+}
+
+export async function putCachedFilmCollection(collectionId: number, collection: FilmCollection): Promise<void> {
+	try {
+		await ddb.send(new PutCommand({
+			TableName: COLLECTION_TABLE,
+			Item: {
+				collectionId: String(collectionId),
+				promptVersion: FILM_COLLECTION_CACHE_VERSION,
+				fetchedAt: new Date().toISOString(),
+				collection,
+			},
+		}));
+	} catch (error) {
+		console.warn("putCachedFilmCollection failed, skipping cache write", error);
 	}
 }
 

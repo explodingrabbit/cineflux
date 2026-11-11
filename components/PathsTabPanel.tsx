@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LoadingIndicator from './LoadingIndicator';
 import PathSection from './PathSection';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
@@ -7,10 +8,11 @@ import styles from './PathsTabPanel.module.css';
 type SuggestionGroupSectionProps = {
 	group: SuggestionGroup;
 	currentFilmId: number;
+	excludedFilmIds?: number[];
 };
 
-function SuggestionGroupSection({ group, currentFilmId }: SuggestionGroupSectionProps) {
-	const { resolvedFilms: unorderedFilms, isLoading } = useResolvedPathFilms(group.films, currentFilmId);
+function SuggestionGroupSection({ group, currentFilmId, excludedFilmIds }: SuggestionGroupSectionProps) {
+	const { resolvedFilms: unorderedFilms, isLoading } = useResolvedPathFilms(group.films, currentFilmId, excludedFilmIds);
 	// Display-only — chronological order is meaningful for Lineage (it's
 	// literally what the four categories are organized around) but not for
 	// Thematic, whose curation order is part of the model's output. Sorting
@@ -55,9 +57,22 @@ type PathsTabPanelProps = {
 	// Without this, a film whose people/lineage/etc. turned up nothing
 	// renders a blank tab with no explanation.
 	emptyMessage?: string;
+	// Rendered above the groups once they've loaded.
+	leadingSection?: ReactNode;
+	// Films already shown in the leading section, kept out of the groups.
+	excludedFilmIds?: number[];
 };
 
-export default function PathsTabPanel({ isLoading, error, groups, currentFilmId, loadingMessage, emptyMessage }: PathsTabPanelProps) {
+export default function PathsTabPanel({
+	isLoading,
+	error,
+	groups,
+	currentFilmId,
+	loadingMessage,
+	emptyMessage,
+	leadingSection,
+	excludedFilmIds,
+}: PathsTabPanelProps) {
 	return (
 		<>
 			{isLoading && (
@@ -80,8 +95,14 @@ export default function PathsTabPanel({ isLoading, error, groups, currentFilmId,
 
 			{!isLoading && !error && groups && groups.length > 0 && (
 				<div className={styles.pathsContainer}>
+					{leadingSection}
 					{groups.map((group, index) => (
-						<SuggestionGroupSection key={index} group={group} currentFilmId={currentFilmId} />
+						<SuggestionGroupSection
+							key={index}
+							group={group}
+							currentFilmId={currentFilmId}
+							excludedFilmIds={excludedFilmIds}
+						/>
 					))}
 				</div>
 			)}

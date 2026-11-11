@@ -28,6 +28,13 @@ export type FilmDetails = {
 	tagline: string;
 	imdb_id: string | null;
 	wikidata_id: string | null;
+	// The film's series or franchise; null when it belongs to none.
+	belongs_to_collection: {
+		id: number;
+		name: string;
+		poster_path: string | null;
+		backdrop_path: string | null;
+	} | null;
 }
 
 export type WatchProvider = {
