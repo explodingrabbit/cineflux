@@ -197,8 +197,80 @@ describe('mergeSuggestions', () => {
 	it('respects the limit', () => {
 		const films = Array.from({ length: MAX_SUGGESTIONS + 4 }, (_, i) => film(100 + i));
 
-		expect(mergeSuggestions([{ seed: seed(1), films }], new Set())).toHaveLength(MAX_SUGGESTIONS);
-		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), { limit: 3 })).toHaveLength(3);
+		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), { maxPerSeed: Infinity })).toHaveLength(MAX_SUGGESTIONS);
+		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), { limit: 3, maxPerSeed: Infinity })).toHaveLength(3);
+	});
+
+	describe('per-seed limit', () => {
+		const films = (start: number, count: number) => Array.from({ length: count }, (_, i) => film(start + i, 9 - i * 0.1, 5000));
+		const ids = (result: { film: RecommendedFilm }[]) => result.map(s => s.film.id);
+
+		it('limits the films one seed accounts for alone, keeping the best ranked', () => {
+			const result = mergeSuggestions([{ seed: seed(1), films: films(100, 8) }], new Set(), { maxPerSeed: 3 });
+
+			expect(ids(result)).toEqual([100, 101, 102]);
+		});
+
+		it('applies to each seed separately', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: films(100, 5) },
+				{ seed: seed(2), films: films(200, 5) },
+			], new Set(), { maxPerSeed: 2, minThemed: 0 });
+
+			expect(ids(result).sort()).toEqual([100, 101, 200, 201]);
+		});
+
+		it('never cuts a film that several seeds share', () => {
+			const shared = film(300, 5, 100);
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [...films(100, 4), shared] },
+				{ seed: seed(2), films: [shared] },
+			], new Set(), { maxPerSeed: 2 });
+
+			expect(ids(result)).toContain(300);
+			expect(result.find(s => s.film.id === 300)?.seeds).toEqual([seed(1), seed(2)]);
+			expect(ids(result)).toHaveLength(3);
+		});
+
+		it('does not count a film another seed shares against its own seed', () => {
+			const shared = film(300, 5, 100);
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: [shared, ...films(100, 2)] },
+				{ seed: seed(2), films: [shared] },
+			], new Set(), { maxPerSeed: 2 });
+
+			expect(ids(result)).toEqual(expect.arrayContaining([300, 100, 101]));
+		});
+
+		it('limits TMDB fallback films per seed too', () => {
+			const result = mergeSuggestions(
+				[{ seed: seed(1), films: films(100, 6), fallback: true }],
+				new Set(),
+				{ maxPerSeed: 4 }
+			);
+
+			expect(result).toHaveLength(4);
+		});
+
+		it('lifts the fallback cap when the limit leaves too few thematic films', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: films(100, 10) },
+				{ seed: seed(2), films: films(200, 4), fallback: true },
+				{ seed: seed(3), films: films(300, 4), fallback: true },
+			], new Set(), { maxPerSeed: 4, maxFallback: 2, minThemed: 5 });
+
+			expect(result).toHaveLength(12);
+		});
+
+		it('keeps the fallback cap when enough thematic films survive the limit', () => {
+			const result = mergeSuggestions([
+				{ seed: seed(1), films: films(100, 4) },
+				{ seed: seed(2), films: films(200, 4) },
+				{ seed: seed(3), films: films(300, 4), fallback: true },
+			], new Set(), { maxPerSeed: 4, maxFallback: 2, minThemed: 5 });
+
+			expect(result).toHaveLength(10);
+		});
 	});
 
 	describe('TMDB fallback cap', () => {
@@ -210,7 +282,7 @@ describe('mergeSuggestions', () => {
 			const result = mergeSuggestions([
 				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
-			], new Set());
+			], new Set(), { maxPerSeed: Infinity });
 
 			expect(result.map(s => s.film.id)).toEqual([
 				...themedIds(MIN_THEMED_FOR_FALLBACK_CAP),
@@ -222,7 +294,7 @@ describe('mergeSuggestions', () => {
 			const result = mergeSuggestions([
 				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP - 1) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
-			], new Set());
+			], new Set(), { maxPerSeed: Infinity });
 
 			expect(result).toHaveLength(MIN_THEMED_FOR_FALLBACK_CAP - 1 + fallbackFilms.length);
 		});
@@ -230,14 +302,16 @@ describe('mergeSuggestions', () => {
 		it('lifts the cap with no thematic films, still honouring the row limit', () => {
 			const many = Array.from({ length: MAX_SUGGESTIONS + 5 }, (_, i) => film(100 + i));
 
-			expect(mergeSuggestions([{ seed: seed(1), films: many, fallback: true }], new Set())).toHaveLength(MAX_SUGGESTIONS);
+			expect(
+				mergeSuggestions([{ seed: seed(1), films: many, fallback: true }], new Set(), { maxPerSeed: Infinity })
+			).toHaveLength(MAX_SUGGESTIONS);
 		});
 
 		it('counts thematic films after exclusions', () => {
 			const result = mergeSuggestions([
 				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
-			], new Set([200]));
+			], new Set([200]), { maxPerSeed: Infinity });
 
 			expect(result).toHaveLength(MIN_THEMED_FOR_FALLBACK_CAP - 1 + fallbackFilms.length);
 		});

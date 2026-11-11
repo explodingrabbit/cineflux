@@ -28,6 +28,10 @@ export const MAX_FALLBACK_SUGGESTIONS = 5;
 // Below this many thematic films the fallback cap is lifted, so a thin
 // thematic result doesn't leave the row nearly empty.
 export const MIN_THEMED_FOR_FALLBACK_CAP = 5;
+// No one film of the user's can account for more than this many suggestions
+// on its own, so a single seed with a long list can't take over the row. A
+// suggestion that several of their films share is never cut.
+export const MAX_SOLO_SUGGESTIONS_PER_SEED = 4;
 export const MAX_REASON_TITLES = 3;
 
 export const localDayKey = (date: Date): string => (
@@ -169,18 +173,19 @@ export type SeedPool = {
 	fallback?: boolean;
 };
 
+export type MergeLimits = {
+	limit?: number;
+	maxFallback?: number;
+	minThemed?: number;
+	maxPerSeed?: number;
+};
+
 // Films recommended by more of the user's films come first, then by
 // weighted rating, then by first appearance — every tie is resolved, so the
 // order is stable between renders and visits for the same inputs. A film that
 // only TMDB recommends counts against `maxFallback`; one a thematic pool also
 // suggests does not. The cap only applies once `minThemed` thematic films are
-// available.
-export type MergeLimits = {
-	limit?: number;
-	maxFallback?: number;
-	minThemed?: number;
-};
-
+// available, counted after each seed's own limit is applied.
 export const mergeSuggestions = (
 	perSeed: SeedPool[],
 	excludeIds: Set<number>,
@@ -188,6 +193,7 @@ export const mergeSuggestions = (
 		limit = MAX_SUGGESTIONS,
 		maxFallback = MAX_FALLBACK_SUGGESTIONS,
 		minThemed = MIN_THEMED_FOR_FALLBACK_CAP,
+		maxPerSeed = MAX_SOLO_SUGGESTIONS_PER_SEED,
 	}: MergeLimits = {}
 ): WatchlistSuggestion[] => {
 	const byId = new Map<number, WatchlistSuggestion & { firstIndex: number; fallbackOnly: boolean }>();
@@ -212,11 +218,19 @@ export const mergeSuggestions = (
 		|| a.firstIndex - b.firstIndex
 	));
 
-	const themedCount = ranked.filter(entry => !entry.fallbackOnly).length;
+	const soloCounts = new Map<number, number>();
+	const withinSeedLimit = ranked.filter(({ seeds }) => {
+		if (seeds.length > 1) return true;
+		const count = (soloCounts.get(seeds[0].filmId) ?? 0) + 1;
+		soloCounts.set(seeds[0].filmId, count);
+		return count <= maxPerSeed;
+	});
+
+	const themedCount = withinSeedLimit.filter(entry => !entry.fallbackOnly).length;
 	const fallbackAllowed = themedCount >= minThemed ? maxFallback : Infinity;
 	const picked: WatchlistSuggestion[] = [];
 	let fallbackCount = 0;
-	for (const { film, seeds, fallbackOnly } of ranked) {
+	for (const { film, seeds, fallbackOnly } of withinSeedLimit) {
 		if (picked.length >= limit) break;
 		if (fallbackOnly) {
 			if (fallbackCount >= fallbackAllowed) continue;
