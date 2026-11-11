@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import type { TmdbSearchResult } from '@/lib/film-search-match';
+import { inDailyOrder } from './daily-order';
 import type { RecommendedFilm, SuggestionFilm, SuggestionGroup } from './types';
 import {
 	chooseSources,
@@ -17,6 +18,8 @@ import {
 	RESOLVE_LIMIT,
 	suggestionReason,
 	themeCandidates,
+	type MergeLimits,
+	type SeedPool,
 	type SeedRef,
 } from './watchlist-suggestions';
 
@@ -151,70 +154,116 @@ describe('pickSeeds', () => {
 });
 
 describe('mergeSuggestions', () => {
-	it('ranks a film recommended by more seeds first, even with a lower rating', () => {
-		const result = mergeSuggestions([
-			{ seed: seed(1), films: [film(10, 9, 5000), film(20, 5, 100)] },
-			{ seed: seed(2), films: [film(20, 5, 100)] },
-		], new Set());
+	const DAY = '2026-11-08';
+	const merge = (perSeed: SeedPool[], exclude: Set<number> = new Set(), limits: MergeLimits = {}) =>
+		mergeSuggestions(perSeed, exclude, DAY, limits);
+	const ids = (result: { film: RecommendedFilm }[]) => result.map(s => s.film.id);
+	const sorted = (values: number[]) => [...values].sort((a, b) => a - b);
+	const films = (start: number, count: number) => Array.from({ length: count }, (_, i) => film(start + i, 9 - i * 0.1, 5000));
 
-		expect(result.map(s => s.film.id)).toEqual([20, 10]);
+	it('ranks a film recommended by more seeds first', () => {
+		const result = merge([
+			{ seed: seed(1), films: [film(10), film(20)] },
+			{ seed: seed(2), films: [film(20)] },
+		]);
+
+		expect(ids(result)).toEqual([20, 10]);
 		expect(result[0].seeds).toEqual([seed(1), seed(2)]);
 	});
 
-	it('ranks equal seed counts by weighted rating', () => {
-		const result = mergeSuggestions([
-			{ seed: seed(1), films: [film(10, 9, 5), film(20, 7.8, 5000)] },
-		], new Set());
+	describe('daily order', () => {
+		const pool = [{ seed: seed(1), films: films(100, 10) }];
+		const days = Array.from({ length: 20 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 
-		expect(result.map(s => s.film.id)).toEqual([20, 10]);
+		it('orders equal seed counts the same way every time on the same day', () => {
+			const reversed = [{ seed: seed(1), films: [...pool[0].films].reverse() }];
+
+			expect(ids(merge(pool, new Set(), { maxPerSeed: Infinity }))).toEqual(
+				ids(merge(reversed, new Set(), { maxPerSeed: Infinity }))
+			);
+		});
+
+		it('orders them differently on other days', () => {
+			const orders = new Set(days.map(day => ids(mergeSuggestions(pool, new Set(), day, { maxPerSeed: Infinity })).join()));
+
+			expect(orders.size).toBeGreaterThan(1);
+		});
+
+		it('does not favour the better rated film', () => {
+			const better = film(1, 9, 5000);
+			const worse = film(2, 7, 1000);
+			const firstOnEachDay = days.map(day => ids(mergeSuggestions(
+				[{ seed: seed(1), films: [better, worse] }], new Set(), day, { maxPerSeed: Infinity }
+			))[0]);
+
+			expect(new Set(firstOnEachDay)).toEqual(new Set([1, 2]));
+		});
+
+		it('keeps the remaining films in the same order when others drop out', () => {
+			const all = ids(merge(pool, new Set(), { maxPerSeed: Infinity }));
+			const without = ids(merge(pool, new Set([all[2], all[5]]), { maxPerSeed: Infinity }));
+
+			expect(without).toEqual(all.filter(id => id !== all[2] && id !== all[5]));
+		});
 	});
 
-	it('falls back to first-seen order on a full tie', () => {
-		const result = mergeSuggestions([
-			{ seed: seed(1), films: [film(30)] },
-			{ seed: seed(2), films: [film(10)] },
-		], new Set());
+	describe('quality floor', () => {
+		it('leaves out films below the floor, however many seeds recommend them', () => {
+			const result = merge([
+				{ seed: seed(1), films: [film(10, 5, 5000), film(11)] },
+				{ seed: seed(2), films: [film(10, 5, 5000)] },
+			]);
 
-		expect(result.map(s => s.film.id)).toEqual([30, 10]);
+			expect(ids(result)).toEqual([11]);
+		});
+
+		it('weighs a handful of votes towards the average, so a high rating on few votes falls below it', () => {
+			expect(ids(merge([{ seed: seed(1), films: [film(10, 9.5, 5), film(11)] }]))).toEqual([11]);
+		});
+
+		it('keeps a film exactly on the floor', () => {
+			const target = film(10, 7, 1000);
+			const rating = (1000 / 1300) * 7 + (300 / 1300) * 6.4;
+
+			expect(ids(merge([{ seed: seed(1), films: [target] }], new Set(), { minRating: rating }))).toEqual([10]);
+			expect(ids(merge([{ seed: seed(1), films: [target] }], new Set(), { minRating: rating + 0.01 }))).toEqual([]);
+		});
 	});
 
 	it('excludes ids already on the watchlist', () => {
-		const result = mergeSuggestions([
-			{ seed: seed(1), films: [film(2), film(10), film(3)] },
-		], new Set([1, 2, 3]));
+		const result = merge([{ seed: seed(1), films: [film(2), film(10), film(3)] }], new Set([1, 2, 3]));
 
-		expect(result.map(s => s.film.id)).toEqual([10]);
+		expect(ids(result)).toEqual([10]);
 	});
 
 	it('respects the limit', () => {
-		const films = Array.from({ length: MAX_SUGGESTIONS + 4 }, (_, i) => film(100 + i));
+		const many = Array.from({ length: MAX_SUGGESTIONS + 4 }, (_, i) => film(100 + i));
 
-		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), { maxPerSeed: Infinity })).toHaveLength(MAX_SUGGESTIONS);
-		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), { limit: 3, maxPerSeed: Infinity })).toHaveLength(3);
+		expect(merge([{ seed: seed(1), films: many }], new Set(), { maxPerSeed: Infinity })).toHaveLength(MAX_SUGGESTIONS);
+		expect(merge([{ seed: seed(1), films: many }], new Set(), { limit: 3, maxPerSeed: Infinity })).toHaveLength(3);
 	});
 
 	describe('per-seed limit', () => {
-		const films = (start: number, count: number) => Array.from({ length: count }, (_, i) => film(start + i, 9 - i * 0.1, 5000));
-		const ids = (result: { film: RecommendedFilm }[]) => result.map(s => s.film.id);
+		it('limits the films one seed accounts for alone, keeping the first in the day\'s order', () => {
+			const pool = films(100, 8);
+			const result = merge([{ seed: seed(1), films: pool }], new Set(), { maxPerSeed: 3 });
 
-		it('limits the films one seed accounts for alone, keeping the best ranked', () => {
-			const result = mergeSuggestions([{ seed: seed(1), films: films(100, 8) }], new Set(), { maxPerSeed: 3 });
-
-			expect(ids(result)).toEqual([100, 101, 102]);
+			expect(ids(result)).toEqual(inDailyOrder(pool, DAY, f => String(f.id)).slice(0, 3).map(f => f.id));
 		});
 
 		it('applies to each seed separately', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: films(100, 5) },
 				{ seed: seed(2), films: films(200, 5) },
 			], new Set(), { maxPerSeed: 2, minThemed: 0 });
 
-			expect(ids(result).sort()).toEqual([100, 101, 200, 201]);
+			expect(result.filter(s => s.film.id < 200)).toHaveLength(2);
+			expect(result.filter(s => s.film.id >= 200)).toHaveLength(2);
 		});
 
 		it('never cuts a film that several seeds share', () => {
-			const shared = film(300, 5, 100);
-			const result = mergeSuggestions([
+			const shared = film(300);
+			const result = merge([
 				{ seed: seed(1), films: [...films(100, 4), shared] },
 				{ seed: seed(2), films: [shared] },
 			], new Set(), { maxPerSeed: 2 });
@@ -225,27 +274,23 @@ describe('mergeSuggestions', () => {
 		});
 
 		it('does not count a film another seed shares against its own seed', () => {
-			const shared = film(300, 5, 100);
-			const result = mergeSuggestions([
+			const shared = film(300);
+			const result = merge([
 				{ seed: seed(1), films: [shared, ...films(100, 2)] },
 				{ seed: seed(2), films: [shared] },
 			], new Set(), { maxPerSeed: 2 });
 
-			expect(ids(result)).toEqual(expect.arrayContaining([300, 100, 101]));
+			expect(sorted(ids(result))).toEqual([100, 101, 300]);
 		});
 
 		it('limits TMDB fallback films per seed too', () => {
-			const result = mergeSuggestions(
-				[{ seed: seed(1), films: films(100, 6), fallback: true }],
-				new Set(),
-				{ maxPerSeed: 4 }
-			);
+			const result = merge([{ seed: seed(1), films: films(100, 6), fallback: true }], new Set(), { maxPerSeed: 4 });
 
 			expect(result).toHaveLength(4);
 		});
 
 		it('lifts the fallback cap when the limit leaves too few thematic films', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: films(100, 10) },
 				{ seed: seed(2), films: films(200, 4), fallback: true },
 				{ seed: seed(3), films: films(300, 4), fallback: true },
@@ -255,7 +300,7 @@ describe('mergeSuggestions', () => {
 		});
 
 		it('keeps the fallback cap when enough thematic films survive the limit', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: films(100, 4) },
 				{ seed: seed(2), films: films(200, 4) },
 				{ seed: seed(3), films: films(300, 4), fallback: true },
@@ -271,19 +316,17 @@ describe('mergeSuggestions', () => {
 		const themedIds = (count: number) => themedFilms(count).map(f => f.id);
 
 		it('limits films only TMDB recommends once enough thematic films are available', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
 			], new Set(), { maxPerSeed: Infinity });
 
-			expect(result.map(s => s.film.id)).toEqual([
-				...themedIds(MIN_THEMED_FOR_FALLBACK_CAP),
-				...fallbackFilms.slice(0, MAX_FALLBACK_SUGGESTIONS).map(f => f.id),
-			]);
+			expect(sorted(ids(result).filter(id => id >= 200))).toEqual(themedIds(MIN_THEMED_FOR_FALLBACK_CAP));
+			expect(ids(result).filter(id => id < 200)).toHaveLength(MAX_FALLBACK_SUGGESTIONS);
 		});
 
 		it('lifts the cap below the thematic minimum', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP - 1) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
 			], new Set(), { maxPerSeed: Infinity });
@@ -295,12 +338,12 @@ describe('mergeSuggestions', () => {
 			const many = Array.from({ length: MAX_SUGGESTIONS + 5 }, (_, i) => film(100 + i));
 
 			expect(
-				mergeSuggestions([{ seed: seed(1), films: many, fallback: true }], new Set(), { maxPerSeed: Infinity })
+				merge([{ seed: seed(1), films: many, fallback: true }], new Set(), { maxPerSeed: Infinity })
 			).toHaveLength(MAX_SUGGESTIONS);
 		});
 
 		it('counts thematic films after exclusions', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: themedFilms(MIN_THEMED_FOR_FALLBACK_CAP) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
 			], new Set([200]), { maxPerSeed: Infinity });
@@ -308,31 +351,33 @@ describe('mergeSuggestions', () => {
 			expect(result).toHaveLength(MIN_THEMED_FOR_FALLBACK_CAP - 1 + fallbackFilms.length);
 		});
 
-		it('lets thematic films fill the row beyond the fallback cap', () => {
-			const result = mergeSuggestions([
+		it('keeps every thematic film past the fallback cap', () => {
+			const result = merge([
 				{ seed: seed(1), films: themedFilms(4) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
-			], new Set(), { limit: 6, maxFallback: 2, minThemed: 4 });
+			], new Set(), { maxFallback: 2, minThemed: 4 });
 
-			expect(result.map(s => s.film.id)).toEqual([...themedIds(4), 100, 101]);
+			expect(result.filter(s => s.film.id >= 200)).toHaveLength(4);
+			expect(result.filter(s => s.film.id < 200)).toHaveLength(2);
 		});
 
 		it('skips fallback films over the cap rather than stopping at them', () => {
-			const result = mergeSuggestions([
-				{ seed: seed(1), films: [film(1, 9, 5000), film(2, 9, 4000), film(3, 9, 3000)], fallback: true },
-				{ seed: seed(2), films: [film(4, 5, 100)] },
+			const result = merge([
+				{ seed: seed(1), films: [film(1), film(2), film(3)], fallback: true },
+				{ seed: seed(2), films: [film(4)] },
 			], new Set(), { maxFallback: 1, minThemed: 1 });
 
-			expect(result.map(s => s.film.id)).toEqual([1, 4]);
+			expect(result).toHaveLength(2);
+			expect(ids(result)).toContain(4);
 		});
 
 		it('does not count a film a thematic pool also suggests', () => {
-			const result = mergeSuggestions([
+			const result = merge([
 				{ seed: seed(1), films: [film(10), film(11)], fallback: true },
 				{ seed: seed(2), films: [film(11)] },
 			], new Set(), { maxFallback: 0, minThemed: 1 });
 
-			expect(result.map(s => s.film.id)).toEqual([11]);
+			expect(ids(result)).toEqual([11]);
 			expect(result[0].seeds).toEqual([seed(1), seed(2)]);
 		});
 	});
