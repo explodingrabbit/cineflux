@@ -11,6 +11,7 @@ import {
 	MAX_SUGGESTIONS,
 	MAX_UNWATCHED_SEEDS,
 	MAX_FALLBACK_SUGGESTIONS,
+	MAX_WELL_KNOWN_SUGGESTIONS,
 	MIN_THEMED_FOR_FALLBACK_CAP,
 	mergeSuggestions,
 	pickSeeds,
@@ -21,6 +22,7 @@ import {
 	type MergeLimits,
 	type SeedPool,
 	type SeedRef,
+	WELL_KNOWN_MIN_VOTES,
 } from './watchlist-suggestions';
 
 const entry = (filmId: number, addedAt: string, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
@@ -227,6 +229,52 @@ describe('mergeSuggestions', () => {
 
 			expect(ids(merge([{ seed: seed(1), films: [target] }], new Set(), { minRating: rating }))).toEqual([10]);
 			expect(ids(merge([{ seed: seed(1), films: [target] }], new Set(), { minRating: rating + 0.01 }))).toEqual([]);
+		});
+	});
+
+	describe('well-known cap', () => {
+		const wellKnown = (start: number, count: number) => Array.from({ length: count }, (_, i) => film(start + i, 8, WELL_KNOWN_MIN_VOTES + 1000));
+		const lesser = (start: number, count: number) => Array.from({ length: count }, (_, i) => film(start + i, 7, 2000));
+		const isWellKnown = (id: number) => id < 200;
+
+		it('keeps at most the cap of well-known films, and every other film', () => {
+			const result = merge([{ seed: seed(1), films: [...wellKnown(100, 9), ...lesser(300, 6)] }], new Set(), { maxPerSeed: Infinity });
+
+			expect(ids(result).filter(isWellKnown)).toHaveLength(MAX_WELL_KNOWN_SUGGESTIONS);
+			expect(ids(result).filter(id => id >= 300)).toHaveLength(6);
+		});
+
+		it('leaves the row short rather than topping it up with more well-known films', () => {
+			const result = merge([{ seed: seed(1), films: wellKnown(100, 9) }], new Set(), { maxPerSeed: Infinity });
+
+			expect(result).toHaveLength(MAX_WELL_KNOWN_SUGGESTIONS);
+		});
+
+		it('treats a film on the vote threshold as not well known', () => {
+			const onThreshold = Array.from({ length: 4 }, (_, i) => film(400 + i, 8, WELL_KNOWN_MIN_VOTES));
+			const result = merge([{ seed: seed(1), films: onThreshold }], new Set(), { maxWellKnown: 0, maxPerSeed: Infinity });
+
+			expect(result).toHaveLength(4);
+		});
+
+		it('counts a film several seeds share', () => {
+			const [shared] = wellKnown(100, 1);
+			const result = merge([
+				{ seed: seed(1), films: [shared, ...wellKnown(101, 3)] },
+				{ seed: seed(2), films: [shared] },
+			], new Set(), { maxWellKnown: 2, maxPerSeed: Infinity });
+
+			expect(result).toHaveLength(2);
+			expect(ids(result)).toContain(100);
+		});
+
+		it('does not use up a seed\'s places on well-known films that are cut', () => {
+			const result = merge([
+				{ seed: seed(1), films: [...wellKnown(100, 3), ...lesser(300, 4)] },
+			], new Set(), { maxWellKnown: 0, maxPerSeed: 3 });
+
+			expect(result).toHaveLength(3);
+			expect(ids(result).every(id => id >= 300)).toBe(true);
 		});
 	});
 

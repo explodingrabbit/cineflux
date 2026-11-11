@@ -37,6 +37,11 @@ export const MAX_SOLO_SUGGESTIONS_PER_SEED = 4;
 // are picked in a daily random order rather than best rated first, so the
 // row isn't made up of the most acclaimed (and so best known) films.
 export const MIN_SUGGESTION_RATING = 6.5;
+// A film with more TMDB votes than this is treated as well known. Only so
+// many of them fit in the row, which leaves room for films the user is less
+// likely to have heard of.
+export const WELL_KNOWN_MIN_VOTES = 10_000;
+export const MAX_WELL_KNOWN_SUGGESTIONS = 5;
 export const MAX_REASON_TITLES = 3;
 
 // Watched films lead, so the seed that may get a generation is a watched film
@@ -156,14 +161,17 @@ export type MergeLimits = {
 	minThemed?: number;
 	maxPerSeed?: number;
 	minRating?: number;
+	maxWellKnown?: number;
 };
 
 // Films below `minRating` (weighted) are left out. The rest are ranked by how
 // many of the user's films recommend them, then in a random order that holds
-// for the day, so the order is stable between renders and visits. A film that
-// only TMDB recommends counts against `maxFallback`; one a thematic pool also
-// suggests does not. The cap only applies once `minThemed` thematic films are
-// available, counted after each seed's own limit is applied.
+// for the day, so the order is stable between renders and visits. At most
+// `maxWellKnown` well-known films are kept, and the row is left shorter
+// rather than topped up with more. A film that only TMDB recommends counts
+// against `maxFallback`; one a thematic pool also suggests does not. That cap
+// only applies once `minThemed` thematic films are available, counted after
+// each seed's own limit is applied.
 export const mergeSuggestions = (
 	perSeed: SeedPool[],
 	excludeIds: Set<number>,
@@ -174,6 +182,7 @@ export const mergeSuggestions = (
 		minThemed = MIN_THEMED_FOR_FALLBACK_CAP,
 		maxPerSeed = MAX_SOLO_SUGGESTIONS_PER_SEED,
 		minRating = MIN_SUGGESTION_RATING,
+		maxWellKnown = MAX_WELL_KNOWN_SUGGESTIONS,
 	}: MergeLimits = {}
 ): WatchlistSuggestion[] => {
 	const byId = new Map<number, WatchlistSuggestion & { fallbackOnly: boolean }>();
@@ -198,8 +207,17 @@ export const mergeSuggestions = (
 	const ranked = inDailyOrder(aboveFloor, day, ({ film }) => String(film.id))
 		.sort((a, b) => b.seeds.length - a.seeds.length);
 
+	// Before the per-seed limit, so a well-known film that is cut doesn't use
+	// up one of its seed's places.
+	let wellKnownCount = 0;
+	const withinWellKnownLimit = ranked.filter(({ film }) => {
+		if (film.vote_count <= WELL_KNOWN_MIN_VOTES) return true;
+		wellKnownCount++;
+		return wellKnownCount <= maxWellKnown;
+	});
+
 	const soloCounts = new Map<number, number>();
-	const withinSeedLimit = ranked.filter(({ seeds }) => {
+	const withinSeedLimit = withinWellKnownLimit.filter(({ seeds }) => {
 		if (seeds.length > 1) return true;
 		const count = (soloCounts.get(seeds[0].filmId) ?? 0) + 1;
 		soloCounts.set(seeds[0].filmId, count);
