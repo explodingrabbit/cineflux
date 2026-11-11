@@ -179,8 +179,8 @@ export function useWatchlistSuggestions(
 	const suggestions: WatchlistSuggestion[] = useMemo(() => {
 		const exclude = new Set(seedSource.map(e => e.filmId));
 		if (restoredRow) return restoredRow.suggestions.filter(({ film }) => !exclude.has(film.id));
-		return perSeed ? mergeSuggestions(perSeed, exclude) : [];
-	}, [perSeed, seedSource, restoredRow]);
+		return perSeed ? mergeSuggestions(perSeed, exclude, day) : [];
+	}, [perSeed, seedSource, restoredRow, day]);
 
 	// Saved once per seed set, when its row is first computed. Saving on every
 	// change would write rows topped up after the visitor added films. An
