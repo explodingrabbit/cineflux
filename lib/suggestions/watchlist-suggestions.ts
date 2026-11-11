@@ -175,12 +175,20 @@ export type SeedPool = {
 // only TMDB recommends counts against `maxFallback`; one a thematic pool also
 // suggests does not. The cap only applies once `minThemed` thematic films are
 // available.
+export type MergeLimits = {
+	limit?: number;
+	maxFallback?: number;
+	minThemed?: number;
+};
+
 export const mergeSuggestions = (
 	perSeed: SeedPool[],
 	excludeIds: Set<number>,
-	limit: number = MAX_SUGGESTIONS,
-	maxFallback: number = MAX_FALLBACK_SUGGESTIONS,
-	minThemed: number = MIN_THEMED_FOR_FALLBACK_CAP
+	{
+		limit = MAX_SUGGESTIONS,
+		maxFallback = MAX_FALLBACK_SUGGESTIONS,
+		minThemed = MIN_THEMED_FOR_FALLBACK_CAP,
+	}: MergeLimits = {}
 ): WatchlistSuggestion[] => {
 	const byId = new Map<number, WatchlistSuggestion & { firstIndex: number; fallbackOnly: boolean }>();
 	let nextIndex = 0;

@@ -198,7 +198,7 @@ describe('mergeSuggestions', () => {
 		const films = Array.from({ length: MAX_SUGGESTIONS + 4 }, (_, i) => film(100 + i));
 
 		expect(mergeSuggestions([{ seed: seed(1), films }], new Set())).toHaveLength(MAX_SUGGESTIONS);
-		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), 3)).toHaveLength(3);
+		expect(mergeSuggestions([{ seed: seed(1), films }], new Set(), { limit: 3 })).toHaveLength(3);
 	});
 
 	describe('TMDB fallback cap', () => {
@@ -246,7 +246,7 @@ describe('mergeSuggestions', () => {
 			const result = mergeSuggestions([
 				{ seed: seed(1), films: themedFilms(4) },
 				{ seed: seed(2), films: fallbackFilms, fallback: true },
-			], new Set(), 6, 2, 4);
+			], new Set(), { limit: 6, maxFallback: 2, minThemed: 4 });
 
 			expect(result.map(s => s.film.id)).toEqual([...themedIds(4), 100, 101]);
 		});
@@ -255,7 +255,7 @@ describe('mergeSuggestions', () => {
 			const result = mergeSuggestions([
 				{ seed: seed(1), films: [film(1, 9, 5000), film(2, 9, 4000), film(3, 9, 3000)], fallback: true },
 				{ seed: seed(2), films: [film(4, 5, 100)] },
-			], new Set(), 10, 1, 1);
+			], new Set(), { maxFallback: 1, minThemed: 1 });
 
 			expect(result.map(s => s.film.id)).toEqual([1, 4]);
 		});
@@ -264,7 +264,7 @@ describe('mergeSuggestions', () => {
 			const result = mergeSuggestions([
 				{ seed: seed(1), films: [film(10), film(11)], fallback: true },
 				{ seed: seed(2), films: [film(11)] },
-			], new Set(), 10, 0, 1);
+			], new Set(), { maxFallback: 0, minThemed: 1 });
 
 			expect(result.map(s => s.film.id)).toEqual([11]);
 			expect(result[0].seeds).toEqual([seed(1), seed(2)]);
