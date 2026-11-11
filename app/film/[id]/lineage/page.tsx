@@ -35,6 +35,7 @@ export default function FilmLineagePage() {
 		seriesSection = (
 			<PathSection
 				eyebrow="More from this series"
+				title={lineage.series.name}
 				films={lineage.series.films}
 				isLoading={false}
 				category="series"
