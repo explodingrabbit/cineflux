@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import { BookmarkSimpleIcon, EyeIcon } from '@phosphor-icons/react';
+import { BookmarkSimpleIcon, EyeIcon, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
@@ -11,7 +11,7 @@ import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
 import WatchStatusControls from '@/components/WatchStatusControls';
-import FilmMetaSummary from '@/components/FilmMetaSummary';
+import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
@@ -21,6 +21,7 @@ import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import {
 	flattenWatchProviders,
+	formatRuntime,
 	isWatchedStatus,
 	statusAfterBookmark,
 	statusAfterEye,
@@ -235,12 +236,28 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									)}
 
 									<div className={styles.metaInfo}>
-										<FilmMetaSummary
-											rating={film.vote_average}
-											voteCount={film.vote_count}
-											runtime={film.runtime > 0 ? film.runtime : null}
-											genres={film.genres?.map(genre => genre.name) ?? []}
-										/>
+										<div className={styles.rating}>
+											{film.runtime > 0 && (
+												<span className={styles.runtime}>
+													{formatRuntime(film.runtime)}
+												</span>
+											)}
+											<span className={styles.ratingValue}>
+												<StarIcon weight="fill" aria-hidden="true" />
+												{film.vote_average.toFixed(1)}
+											</span>
+											<span className={styles.ratingCount}>
+												({film.vote_count.toLocaleString()})
+											</span>
+										</div>
+
+										{film.genres && film.genres.length > 0 && (
+											<div className={styles.genres}>
+												{film.genres.map(genre => (
+													<Tag key={genre.id}>{genre.name}</Tag>
+												))}
+											</div>
+										)}
 
 										{tone && (
 											<div className={styles.tone}>
