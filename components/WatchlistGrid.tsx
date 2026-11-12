@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
+import { useHoverPanelFilm, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
 import {
 	NO_FILTERS,
 	watchStatusOf,
@@ -11,6 +12,7 @@ import {
 } from '@/lib/watchlist';
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
+import { FilmHoverPanel } from './FilmHoverPanel';
 import { matchedRowTags } from './FilmRow';
 
 type WatchlistGridProps = {
@@ -23,25 +25,36 @@ type WatchlistGridProps = {
 };
 
 // Memoised as well as its items: re-running the map alone, for items that
-// then all bail out, is a noticeable cost on a large list.
+// then all bail out, is a noticeable cost on a large list. For the same
+// reason the items are memoised apart from the hover panel's film, which
+// changes with every card hovered.
 export default memo(function WatchlistGrid({
 	entries,
 	filters = NO_FILTERS,
 	onStatusChange,
 }: WatchlistGridProps) {
+	const { highlighted, onHighlightChange } = useHoverPanelFilm();
+
+	const items = useMemo(
+		() => entries.map((entry, index) => (
+			<WatchlistGridItem
+				key={entry.filmId}
+				entry={entry}
+				moodFilter={filters.mood}
+				genreFilter={filters.genre}
+				priority={index < FILM_GRID_PRIORITY_COUNT}
+				onStatusChange={onStatusChange}
+				onHighlightChange={onHighlightChange}
+			/>
+		)),
+		[entries, filters.mood, filters.genre, onStatusChange, onHighlightChange]
+	);
+
 	return (
-		<FilmGrid>
-			{entries.map((entry, index) => (
-				<WatchlistGridItem
-					key={entry.filmId}
-					entry={entry}
-					moodFilter={filters.mood}
-					genreFilter={filters.genre}
-					priority={index < FILM_GRID_PRIORITY_COUNT}
-					onStatusChange={onStatusChange}
-				/>
-			))}
-		</FilmGrid>
+		<>
+			<FilmGrid>{items}</FilmGrid>
+			<FilmHoverPanel highlighted={highlighted} />
+		</>
 	);
 });
 
@@ -51,6 +64,7 @@ type WatchlistGridItemProps = {
 	genreFilter: GenreFilter;
 	priority: boolean;
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+	onHighlightChange: HoverPanelChangeHandler;
 };
 
 // Memoised so a change to one entry, or a re-render of the page around the
@@ -62,16 +76,19 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 	genreFilter,
 	priority,
 	onStatusChange,
+	onHighlightChange,
 }: WatchlistGridItemProps) {
 	const tags = useMemo(() => matchedRowTags(entry, moodFilter, genreFilter), [entry, moodFilter, genreFilter]);
 	const handleStatusChange = useCallback(
 		(next: WatchStatus | undefined) => onStatusChange(entry, next),
 		[entry, onStatusChange]
 	);
+	const hoverPanelTrigger = useHoverPanelTrigger(entry.filmId, undefined, onHighlightChange);
 
 	return (
 		<li>
 			<FilmGridCard
+				{...hoverPanelTrigger}
 				href={buildFilmPath(entry.filmId, entry.title)}
 				posterPath={entry.posterPath}
 				title={entry.title}
