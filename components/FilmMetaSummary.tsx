@@ -10,16 +10,13 @@ type FilmMetaSummaryProps = {
 	// Minutes. Null leaves the runtime out.
 	runtime: number | null;
 	genres: string[];
-	size?: 'md' | 'sm';
 };
 
 // A film's runtime, rating with its vote count, and genres: runtime, rating
 // and votes on one row with the genre tags underneath.
-export default function FilmMetaSummary({ rating, voteCount, runtime, genres, size = 'md' }: FilmMetaSummaryProps) {
-	const isSmall = size === 'sm';
-
+export default function FilmMetaSummary({ rating, voteCount, runtime, genres }: FilmMetaSummaryProps) {
 	return (
-		<div className={`${styles.summary} ${isSmall ? styles.sm : ''}`}>
+		<div className={styles.summary}>
 			{(rating !== null || runtime !== null) && (
 				<div className={styles.topRow}>
 					{runtime !== null && <span className={styles.runtime}>{formatRuntime(runtime)}</span>}
@@ -36,7 +33,7 @@ export default function FilmMetaSummary({ rating, voteCount, runtime, genres, si
 			)}
 			{genres.length > 0 && (
 				<div className={styles.genres}>
-					{genres.map(genre => <Tag key={genre} size={isSmall ? 'sm' : 'md'}>{genre}</Tag>)}
+					{genres.map(genre => <Tag key={genre}>{genre}</Tag>)}
 				</div>
 			)}
 		</div>

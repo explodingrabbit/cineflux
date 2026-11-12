@@ -38,29 +38,3 @@
 	flex-wrap: wrap;
 	gap: 0.5rem;
 }
-
-.sm {
-	gap: 0.5rem;
-}
-
-.sm .topRow {
-	gap: 0.375rem;
-	font-size: 0.8rem;
-}
-
-.sm .runtime {
-	padding-right: 0.375rem;
-}
-
-.sm .ratingValue {
-	gap: 0.25rem;
-	font-size: 0.9375rem;
-}
-
-.sm .votes {
-	font-size: 0.75rem;
-}
-
-.sm .genres {
-	gap: 0.375rem;
-}
