@@ -31,8 +31,8 @@ type PathSectionProps<Film extends PathCardFilm> = {
 	onStatusChange?: (film: Film, next: WatchStatus | undefined) => void;
 };
 
-// A titled, explained strip of film cards. A film with a reason shows it in
-// the reason panel on hover or focus.
+// A titled, explained strip of film cards. Hovering or focusing a film opens
+// its hover panel, which gives the film's reason when it has one.
 const PathSection = <Film extends PathCardFilm>({
 	eyebrow,
 	title,
