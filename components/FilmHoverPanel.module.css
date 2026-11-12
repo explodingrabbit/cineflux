@@ -24,7 +24,7 @@
 	transition: opacity 0.12s ease;
 
 	/* The most lines of synopsis shown. */
-	--overview-lines: 4;
+	--overview-lines: 3;
 }
 
 /* Hover-capable pointers only: there's no touch equivalent, and a tap's
