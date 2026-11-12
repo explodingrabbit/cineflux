@@ -9,7 +9,7 @@ export type PathFilm = SuggestionFilm;
 
 export type ResolvedPathFilm = PathFilm & { id: number };
 
-// Without a reason, the card raises no reason panel.
+// Without a reason, the card raises no hover panel.
 export type PathCardFilm = Omit<ResolvedPathFilm, 'reason'> & { reason?: string };
 
 export type HighlightedPathFilm = { anchorName: string; reason: string; filmId: number };
@@ -25,7 +25,7 @@ type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
 
 // A PosterCard with the film's title and year under the poster. Hover and
 // focus handlers sit on the card itself (focus events bubble in React), so
-// the reason panel shows for the card's link and its watch-status controls
+// the hover panel shows for the card's link and its watch-status controls
 // alike.
 export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }: PathFilmCardProps) => {
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;

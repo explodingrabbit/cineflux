@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PathFilmCard, type HighlightedPathFilm, type PathCardFilm } from './PathFilmCard';
-import { PathFilmReasonPanel } from './PathFilmReasonPanel';
+import { FilmHoverPanel } from './FilmHoverPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
@@ -96,7 +96,7 @@ const PathSection = <Film extends PathCardFilm>({
 					))}
 				</HorizontalScrollRow>
 			)}
-			{hasReasons && <PathFilmReasonPanel highlighted={highlighted} />}
+			{hasReasons && <FilmHoverPanel highlighted={highlighted} />}
 		</div>
 	);
 };

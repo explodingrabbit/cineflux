@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
-import { PathFilmReasonPanel } from './PathFilmReasonPanel';
+import { FilmHoverPanel } from './FilmHoverPanel';
 
 vi.mock('@/lib/hooks/useFilmPanelMeta', () => ({ useFilmPanelMeta: vi.fn() }));
 
@@ -17,23 +17,23 @@ afterEach(() => {
 	vi.resetAllMocks();
 });
 
-describe('PathFilmReasonPanel', () => {
+describe('FilmHoverPanel', () => {
 	it('shows the highlighted film\'s reason and looks up that film\'s details', () => {
-		render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+		render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
 
 		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
 		expect(useFilmPanelMeta).toHaveBeenLastCalledWith(7);
 	});
 
 	it('looks up nothing while no film is highlighted', () => {
-		render(<PathFilmReasonPanel highlighted={null} />);
+		render(<FilmHoverPanel highlighted={null} />);
 
 		expect(useFilmPanelMeta).toHaveBeenLastCalledWith(null);
 	});
 
 	it('shows a spinner in place of the details while they load', () => {
 		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: null, isLoading: true });
-		const { container } = render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+		const { container } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
 
 		expect(container.querySelector('[data-meta="loading"]')).not.toBeNull();
 		expect(container.querySelector('[data-meta="ready"]')).toBeNull();
@@ -42,7 +42,7 @@ describe('PathFilmReasonPanel', () => {
 
 	it('shows the details under the reason once they arrive', () => {
 		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
-		const { container } = render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+		const { container } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
 
 		expect(container.querySelector('[data-meta="ready"]')).not.toBeNull();
 		expect(container.querySelector('[data-meta="loading"]')).toBeNull();
@@ -52,7 +52,7 @@ describe('PathFilmReasonPanel', () => {
 	});
 
 	it('shows the reason alone when there are no details to show', () => {
-		const { container } = render(<PathFilmReasonPanel highlighted={HIGHLIGHTED} />);
+		const { container } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
 
 		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
 		expect(container.querySelector('[data-meta]')).toBeNull();

@@ -6,15 +6,15 @@ import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
 import FilmMetaSummary from './FilmMetaSummary';
 import type { HighlightedPathFilm } from './PathFilmCard';
 import Spinner from './Spinner';
-import styles from './PathFilmReasonPanel.module.css';
+import styles from './FilmHoverPanel.module.css';
 
-type PathFilmReasonPanelProps = {
+type FilmHoverPanelProps = {
 	highlighted: HighlightedPathFilm | null;
 };
 
 type AnchorPanelStyle = CSSProperties & { '--active-anchor'?: string };
 
-export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) => {
+export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 	const { meta, isLoading } = useFilmPanelMeta(highlighted?.filmId ?? null);
 	const style = highlighted
 		? ({ '--active-anchor': highlighted.anchorName } as AnchorPanelStyle)
@@ -47,4 +47,4 @@ export const PathFilmReasonPanel = ({ highlighted }: PathFilmReasonPanelProps) =
 	);
 };
 
-export default PathFilmReasonPanel;
+export default FilmHoverPanel;
