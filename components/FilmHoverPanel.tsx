@@ -3,13 +3,13 @@
 import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
-import type { HighlightedPathFilm } from './PathFilmCard';
+import type { HoverPanelFilm } from '@/lib/hooks/useFilmHoverPanel';
 //import Spinner from './Spinner';
 import Tag from './Tag';
 import styles from './FilmHoverPanel.module.css';
 
 type FilmHoverPanelProps = {
-	highlighted: HighlightedPathFilm | null;
+	highlighted: HoverPanelFilm | null;
 };
 
 type AnchorPanelStyle = CSSProperties & { '--active-anchor'?: string };

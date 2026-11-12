@@ -4,7 +4,6 @@
 	transition: all 0.2s ease;
 	flex-shrink: 0;
 	width: 216px;
-	anchor-name: var(--card-anchor);
 }
 
 .pathFilmCard:has(:focus-visible) {

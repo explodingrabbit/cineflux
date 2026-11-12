@@ -1,5 +1,6 @@
 'use client';
 
+import type { HTMLAttributes } from 'react';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
@@ -7,7 +8,7 @@ import PosterCard from './PosterCard';
 import type { WatchStatusControlsVariant } from './WatchStatusControls';
 import styles from './FilmGridCard.module.css';
 
-type FilmGridCardProps = {
+type FilmGridCardProps = Pick<HTMLAttributes<HTMLDivElement>, 'style' | 'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'> & {
 	href: string;
 	posterPath: string | null;
 	title: string;
@@ -42,11 +43,13 @@ export default function FilmGridCard({
 	status,
 	statusVariant,
 	onStatusChange,
+	...cardProps
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
 
 	return (
 		<PosterCard
+			{...cardProps}
 			href={href}
 			title={title}
 			posterPath={posterPath}
