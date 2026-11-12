@@ -9,10 +9,10 @@ export type PathFilm = SuggestionFilm;
 
 export type ResolvedPathFilm = PathFilm & { id: number };
 
-// Without a reason, the card raises no hover panel.
+// Without a reason, the hover panel shows the film's details alone.
 export type PathCardFilm = Omit<ResolvedPathFilm, 'reason'> & { reason?: string };
 
-export type HighlightedPathFilm = { anchorName: string; reason: string; filmId: number };
+export type HighlightedPathFilm = { anchorName: string; reason?: string; filmId: number };
 
 type PathFilmCardProps = {
 	film: PathCardFilm;
@@ -31,12 +31,8 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
 	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
 
-	const highlight = () => {
-		if (film.reason) onHighlightChange({ anchorName, reason: film.reason, filmId: film.id });
-	};
-	const unhighlight = () => {
-		if (film.reason) onHighlightChange(null);
-	};
+	const highlight = () => onHighlightChange({ anchorName, reason: film.reason, filmId: film.id });
+	const unhighlight = () => onHighlightChange(null);
 
 	return (
 		<PosterCard

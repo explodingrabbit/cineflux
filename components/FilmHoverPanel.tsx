@@ -19,21 +19,27 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 	const style = highlighted
 		? ({ '--active-anchor': highlighted.anchorName } as AnchorPanelStyle)
 		: undefined;
+	const reason = highlighted?.reason;
+	// A film with no reason has nothing to show until its details arrive, so
+	// the panel holds back rather than opening on a spinner alone.
+	const isShown = highlighted !== null && Boolean(reason || meta);
 
 	return (
 		<div
-			className={`${styles.panel} ${highlighted ? styles.panelVisible : ''}`}
+			className={`${styles.panel} ${isShown ? styles.panelVisible : ''}`}
 			style={style}
 			aria-hidden="true"
 		>
-			<div className={styles.reason}>
-				<p className={styles.panelLabel}>
-					<InfoIcon size={16} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
-					Why this film
-				</p>
-				<p className={styles.panelReason}>{highlighted?.reason}</p>
-			</div>
-			{isLoading && (
+			{reason && (
+				<div className={styles.reason}>
+					<p className={styles.panelLabel}>
+						<InfoIcon size={16} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
+						Why this film
+					</p>
+					<p className={styles.panelReason}>{reason}</p>
+				</div>
+			)}
+			{isLoading && reason && (
 				<div className={`${styles.facts} ${styles.factsLoading}`} data-meta="loading">
 					<Spinner />
 				</div>

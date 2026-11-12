@@ -67,8 +67,6 @@ const PathSection = <Film extends PathCardFilm>({
 		else setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
 	};
 
-	const hasReasons = films.some(film => film.reason);
-
 	return (
 		<div className={styles.path} data-category={category}>
 			<div className={explanation ? styles.pathHeader : styles.pathHeaderBare}>
@@ -96,7 +94,7 @@ const PathSection = <Film extends PathCardFilm>({
 					))}
 				</HorizontalScrollRow>
 			)}
-			{hasReasons && <FilmHoverPanel highlighted={highlighted} />}
+			<FilmHoverPanel highlighted={highlighted} />
 		</div>
 	);
 };
