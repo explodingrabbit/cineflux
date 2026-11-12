@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PathFilmCard, type HighlightedPathFilm, type PathCardFilm } from './PathFilmCard';
-import { PathFilmReasonPanel } from './PathFilmReasonPanel';
+import { FilmHoverPanel } from './FilmHoverPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
@@ -11,6 +11,8 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './PathSection.module.css';
 
 const HIGHLIGHT_HIDE_DELAY_MS = 100;
+
+type SectionStyle = CSSProperties & { '--section-accent'?: string };
 
 type PathSectionProps<Film extends PathCardFilm> = {
 	eyebrow?: string;
@@ -23,12 +25,14 @@ type PathSectionProps<Film extends PathCardFilm> = {
 	isLoading: boolean;
 	// Set as data-category on the section.
 	category?: string;
+	// Any CSS colour. Tints the reason in the section's hover panel.
+	accentColor?: string;
 	// Defaults to setting the film's status on the watchlist.
 	onStatusChange?: (film: Film, next: WatchStatus | undefined) => void;
 };
 
-// A titled, explained strip of film cards. A film with a reason shows it in
-// the reason panel on hover or focus.
+// A titled, explained strip of film cards. Hovering or focusing a film opens
+// its hover panel, which gives the film's reason when it has one.
 const PathSection = <Film extends PathCardFilm>({
 	eyebrow,
 	title,
@@ -38,6 +42,7 @@ const PathSection = <Film extends PathCardFilm>({
 	films,
 	isLoading,
 	category,
+	accentColor,
 	onStatusChange,
 }: PathSectionProps<Film>) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
@@ -67,10 +72,10 @@ const PathSection = <Film extends PathCardFilm>({
 		else setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
 	};
 
-	const hasReasons = films.some(film => film.reason);
+	const sectionStyle = accentColor ? ({ '--section-accent': accentColor } as SectionStyle) : undefined;
 
 	return (
-		<div className={styles.path} data-category={category}>
+		<div className={styles.path} data-category={category} style={sectionStyle}>
 			<div className={explanation ? styles.pathHeader : styles.pathHeaderBare}>
 				<SectionHeader
 					eyebrow={eyebrow}
@@ -96,7 +101,7 @@ const PathSection = <Film extends PathCardFilm>({
 					))}
 				</HorizontalScrollRow>
 			)}
-			{hasReasons && <PathFilmReasonPanel highlighted={highlighted} />}
+			<FilmHoverPanel highlighted={highlighted} />
 		</div>
 	);
 };
