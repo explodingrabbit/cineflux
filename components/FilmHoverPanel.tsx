@@ -42,6 +42,12 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 			)}
 			{isLoading && reason && (
 				<div className={`${styles.facts} ${styles.factsLoading}`} data-meta="loading">
+					<div className={styles.factsSizer}>
+						<div className={styles.genres}>
+							<Tag size="sm" variant="muted">&nbsp;</Tag>
+						</div>
+						<p className={`${styles.overview} ${styles.overviewSizer}`} />
+					</div>
 					<Spinner />
 				</div>
 			)}
