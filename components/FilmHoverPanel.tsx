@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
 import type { HighlightedPathFilm } from './PathFilmCard';
-import Spinner from './Spinner';
+//import Spinner from './Spinner';
 import Tag from './Tag';
 import styles from './FilmHoverPanel.module.css';
 
@@ -48,7 +48,7 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 						</div>
 						<p className={`${styles.overview} ${styles.overviewSizer}`} />
 					</div>
-					<Spinner />
+					{/* <Spinner /> */}
 				</div>
 			)}
 			{meta && (
