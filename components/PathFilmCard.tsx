@@ -1,7 +1,7 @@
-import { useId, type CSSProperties } from 'react';
 import type { SuggestionFilm } from '@/lib/suggestions/types';
 import { buildFilmPath } from '@/lib/film-routes';
 import type { WatchStatus } from '@/lib/watchlist';
+import { useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
 import PosterCard from './PosterCard';
 import styles from './PathFilmCard.module.css';
 
@@ -12,27 +12,16 @@ export type ResolvedPathFilm = PathFilm & { id: number };
 // Without a reason, the hover panel shows the film's details alone.
 export type PathCardFilm = Omit<ResolvedPathFilm, 'reason'> & { reason?: string };
 
-export type HighlightedPathFilm = { anchorName: string; reason?: string; filmId: number };
-
 type PathFilmCardProps = {
 	film: PathCardFilm;
 	status: WatchStatus | undefined;
 	onStatusChange: (next: WatchStatus | undefined) => void;
-	onHighlightChange: (highlighted: HighlightedPathFilm | null) => void;
+	onHighlightChange: HoverPanelChangeHandler;
 }
 
-type AnchorCardStyle = CSSProperties & { '--card-anchor'?: string };
-
-// A PosterCard with the film's title and year under the poster. Hover and
-// focus handlers sit on the card itself (focus events bubble in React), so
-// the hover panel shows for the card's link and its watch-status controls
-// alike.
+// A PosterCard with the film's title and year under the poster.
 export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }: PathFilmCardProps) => {
-	const anchorName = `--pfr-${useId().replace(/:/g, '')}`;
-	const cardStyle = { '--card-anchor': anchorName } as AnchorCardStyle;
-
-	const highlight = () => onHighlightChange({ anchorName, reason: film.reason, filmId: film.id });
-	const unhighlight = () => onHighlightChange(null);
+	const hoverPanelTrigger = useHoverPanelTrigger(film.id, film.reason, onHighlightChange);
 
 	return (
 		<PosterCard
@@ -43,11 +32,7 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 			status={status}
 			onStatusChange={onStatusChange}
 			className={styles.pathFilmCard}
-			style={cardStyle}
-			onMouseEnter={highlight}
-			onMouseLeave={unhighlight}
-			onFocus={highlight}
-			onBlur={unhighlight}
+			{...hoverPanelTrigger}
 		>
 			<div className={styles.pathFilmInfo}>
 				<h4 className={styles.pathFilmTitle}>{film.title}</h4>

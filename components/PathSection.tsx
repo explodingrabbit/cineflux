@@ -1,16 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { PathFilmCard, type HighlightedPathFilm, type PathCardFilm } from './PathFilmCard';
+import type { CSSProperties } from 'react';
+import { PathFilmCard, type PathCardFilm } from './PathFilmCard';
 import { FilmHoverPanel } from './FilmHoverPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
 import { watchlistEntryFromSuggestion, type WatchStatus } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+import { useHoverPanelFilm } from '@/lib/hooks/useFilmHoverPanel';
 import styles from './PathSection.module.css';
-
-const HIGHLIGHT_HIDE_DELAY_MS = 100;
 
 type SectionStyle = CSSProperties & { '--section-accent'?: string };
 
@@ -46,24 +45,7 @@ const PathSection = <Film extends PathCardFilm>({
 	onStatusChange,
 }: PathSectionProps<Film>) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const [highlighted, setHighlighted] = useState<HighlightedPathFilm | null>(null);
-	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	const handleHighlightChange = useCallback((next: HighlightedPathFilm | null) => {
-		if (hideTimeoutRef.current) {
-			clearTimeout(hideTimeoutRef.current);
-			hideTimeoutRef.current = null;
-		}
-		if (next) {
-			setHighlighted(next);
-		} else {
-			hideTimeoutRef.current = setTimeout(() => setHighlighted(null), HIGHLIGHT_HIDE_DELAY_MS);
-		}
-	}, []);
-
-	useEffect(() => () => {
-		if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-	}, []);
+	const { highlighted, onHighlightChange } = useHoverPanelFilm();
 
 	if (!isLoading && films.length === 0) return null;
 
@@ -96,7 +78,7 @@ const PathSection = <Film extends PathCardFilm>({
 							film={film}
 							status={watchStatus(film.id)}
 							onStatusChange={next => changeStatus(film, next)}
-							onHighlightChange={handleHighlightChange}
+							onHighlightChange={onHighlightChange}
 						/>
 					))}
 				</HorizontalScrollRow>
