@@ -26,10 +26,8 @@ const stubPointer = (hoverCapable: boolean) => {
 };
 
 const details = (overrides: Record<string, unknown> = {}) => ({
-	vote_average: 7.2,
-	vote_count: 1400,
-	runtime: 123,
 	genres: [{ id: 80, name: 'Crime' }, { id: 18, name: 'Drama' }],
+	overview: 'A safecracker takes one last job.',
 	...overrides,
 });
 
@@ -72,7 +70,7 @@ describe('useFilmPanelMeta', () => {
 		await waitFor(() => expect(result.current.meta).not.toBeNull());
 		expect(fetchMock).toHaveBeenCalledWith('/api/film/42');
 		expect(result.current).toEqual({
-			meta: { rating: 7.2, voteCount: 1400, runtime: 123, genres: ['Crime', 'Drama'] },
+			meta: { genres: ['Crime', 'Drama'], overview: 'A safecracker takes one last job.' },
 			isLoading: false,
 		});
 	});
@@ -90,17 +88,26 @@ describe('useFilmPanelMeta', () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
-	it("leaves out the rating and runtime TMDB has no real value for", async () => {
-		respondWith(details({ vote_average: 0, vote_count: 0, runtime: 0, genres: [{ id: 80, name: 'Crime' }] }));
+	it('leaves out a synopsis TMDB has only blank text for', async () => {
+		respondWith(details({ overview: '   ' }));
 		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
 
 		await waitFor(() => expect(result.current.meta).not.toBeNull());
 
-		expect(result.current.meta).toEqual({ rating: null, voteCount: 0, runtime: null, genres: ['Crime'] });
+		expect(result.current.meta).toEqual({ genres: ['Crime', 'Drama'], overview: null });
+	});
+
+	it('keeps the synopsis when the film has no genres', async () => {
+		respondWith(details({ genres: [] }));
+		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
+
+		await waitFor(() => expect(result.current.meta).not.toBeNull());
+
+		expect(result.current.meta).toEqual({ genres: [], overview: 'A safecracker takes one last job.' });
 	});
 
 	it('returns no meta when TMDB has nothing to show', async () => {
-		respondWith(details({ vote_average: 0, vote_count: 0, runtime: 0, genres: [] }));
+		respondWith(details({ genres: [], overview: '' }));
 		const { result } = renderHook(() => useFilmPanelMeta(42), { wrapper });
 
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -130,7 +137,7 @@ describe('useFilmPanelMeta', () => {
 		rerender({ id: 42 });
 
 		expect(result.current.isLoading).toBe(false);
-		expect(result.current.meta?.runtime).toBe(123);
+		expect(result.current.meta?.genres).toEqual(['Crime', 'Drama']);
 
 		await act(pastHoverDelay);
 		expect(fetchMock).toHaveBeenCalledTimes(1);

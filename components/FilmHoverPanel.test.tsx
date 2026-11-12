@@ -6,7 +6,7 @@ import { FilmHoverPanel } from './FilmHoverPanel';
 vi.mock('@/lib/hooks/useFilmPanelMeta', () => ({ useFilmPanelMeta: vi.fn() }));
 
 const HIGHLIGHTED = { anchorName: '--pfr-a', reason: 'Directed · Shares Crime and Drama with Heat', filmId: 7 };
-const META = { rating: 7.2, voteCount: 1400, runtime: 123, genres: ['Crime', 'Drama'] };
+const META = { genres: ['Crime', 'Drama'], overview: 'A safecracker takes one last job.' };
 
 beforeEach(() => {
 	vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: null, isLoading: false });
@@ -40,15 +40,34 @@ describe('FilmHoverPanel', () => {
 		expect(screen.getByText(HIGHLIGHTED.reason)).toBeTruthy();
 	});
 
-	it('shows the details under the reason once they arrive', () => {
+	it('shows the genres and synopsis under the reason once they arrive', () => {
 		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
 		const { container } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
 
 		expect(container.querySelector('[data-meta="ready"]')).not.toBeNull();
 		expect(container.querySelector('[data-meta="loading"]')).toBeNull();
-		expect(screen.getByText('7.2')).toBeTruthy();
-		expect(screen.getByText('2h 3m')).toBeTruthy();
 		expect(screen.getByText('Crime')).toBeTruthy();
+		expect(screen.getByText('Drama')).toBeTruthy();
+		expect(screen.getByText(META.overview)).toBeTruthy();
+
+		const follows = (a: HTMLElement, b: HTMLElement) =>
+			Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(follows(screen.getByText(HIGHLIGHTED.reason), screen.getByText('Crime'))).toBe(true);
+		expect(follows(screen.getByText('Crime'), screen.getByText(META.overview))).toBe(true);
+	});
+
+	it('shows only the part TMDB has', () => {
+		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: { genres: [], overview: META.overview }, isLoading: false });
+		const { rerender } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
+
+		expect(screen.getByText(META.overview)).toBeTruthy();
+		expect(screen.queryByText('Crime')).toBeNull();
+
+		vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: { genres: ['Crime'], overview: null }, isLoading: false });
+		rerender(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
+
+		expect(screen.getByText('Crime')).toBeTruthy();
+		expect(screen.queryByText(META.overview)).toBeNull();
 	});
 
 	it('shows the reason alone when there are no details to show', () => {

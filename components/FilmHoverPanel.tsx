@@ -3,9 +3,9 @@
 import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
-import FilmMetaSummary from './FilmMetaSummary';
 import type { HighlightedPathFilm } from './PathFilmCard';
 import Spinner from './Spinner';
+import Tag from './Tag';
 import styles from './FilmHoverPanel.module.css';
 
 type FilmHoverPanelProps = {
@@ -34,13 +34,18 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 				<p className={styles.panelReason}>{highlighted?.reason}</p>
 			</div>
 			{isLoading && (
-				<div className={`${styles.meta} ${styles.metaLoading}`} data-meta="loading">
+				<div className={`${styles.facts} ${styles.factsLoading}`} data-meta="loading">
 					<Spinner />
 				</div>
 			)}
 			{meta && (
-				<div className={styles.meta} data-meta="ready">
-					<FilmMetaSummary {...meta} size="sm" />
+				<div className={styles.facts} data-meta="ready">
+					{meta.genres.length > 0 && (
+						<div className={styles.genres}>
+							{meta.genres.map(genre => <Tag key={genre} size="sm" variant="muted">{genre}</Tag>)}
+						</div>
+					)}
+					{meta.overview && <p className={styles.overview}>{meta.overview}</p>}
 				</div>
 			)}
 		</div>
