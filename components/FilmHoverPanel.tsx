@@ -33,7 +33,7 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 			{reason && (
 				<div className={styles.reason}>
 					<p className={styles.panelLabel}>
-						<InfoIcon size={16} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
+						<InfoIcon size={16} weight="bold" aria-hidden="true" />
 						Why this film
 					</p>
 					<p className={styles.panelReason}>{reason}</p>

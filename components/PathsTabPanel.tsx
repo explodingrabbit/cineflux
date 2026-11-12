@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import LoadingIndicator from './LoadingIndicator';
 import PathSection from './PathSection';
 import { useResolvedPathFilms } from '@/lib/hooks/useResolvedPathFilms';
+import { MODE_COLORS } from '@/lib/suggestions/mode-colors';
 import { getDisplayKind, getEyebrowLabel, type SuggestionGroup } from '@/lib/suggestions/types';
 import styles from './PathsTabPanel.module.css';
 
@@ -42,6 +43,7 @@ function SuggestionGroupSection({ group, currentFilmId, excludedFilmIds }: Sugge
 			films={resolvedFilms}
 			isLoading={isLoading}
 			category={getDisplayKind(group)}
+			accentColor={MODE_COLORS[group.category]}
 		/>
 	);
 }

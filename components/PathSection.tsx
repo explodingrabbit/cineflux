@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PathFilmCard, type HighlightedPathFilm, type PathCardFilm } from './PathFilmCard';
 import { FilmHoverPanel } from './FilmHoverPanel';
 import HorizontalScrollRow from './HorizontalScrollRow';
@@ -11,6 +11,8 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './PathSection.module.css';
 
 const HIGHLIGHT_HIDE_DELAY_MS = 100;
+
+type SectionStyle = CSSProperties & { '--section-accent'?: string };
 
 type PathSectionProps<Film extends PathCardFilm> = {
 	eyebrow?: string;
@@ -23,6 +25,8 @@ type PathSectionProps<Film extends PathCardFilm> = {
 	isLoading: boolean;
 	// Set as data-category on the section.
 	category?: string;
+	// Any CSS colour. Tints the reason in the section's hover panel.
+	accentColor?: string;
 	// Defaults to setting the film's status on the watchlist.
 	onStatusChange?: (film: Film, next: WatchStatus | undefined) => void;
 };
@@ -38,6 +42,7 @@ const PathSection = <Film extends PathCardFilm>({
 	films,
 	isLoading,
 	category,
+	accentColor,
 	onStatusChange,
 }: PathSectionProps<Film>) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
@@ -67,8 +72,10 @@ const PathSection = <Film extends PathCardFilm>({
 		else setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
 	};
 
+	const sectionStyle = accentColor ? ({ '--section-accent': accentColor } as SectionStyle) : undefined;
+
 	return (
-		<div className={styles.path} data-category={category}>
+		<div className={styles.path} data-category={category} style={sectionStyle}>
 			<div className={explanation ? styles.pathHeader : styles.pathHeaderBare}>
 				<SectionHeader
 					eyebrow={eyebrow}
