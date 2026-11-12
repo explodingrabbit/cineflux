@@ -23,10 +23,11 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 	// A film with no reason has nothing to show until its details arrive, so
 	// the panel holds back rather than opening on a spinner alone.
 	const isShown = highlighted !== null && Boolean(reason || meta);
+	const isDeferred = highlighted !== null && !reason;
 
 	return (
 		<div
-			className={`${styles.panel} ${isShown ? styles.panelVisible : ''}`}
+			className={`${styles.panel} ${isShown ? styles.panelVisible : ''} ${isDeferred ? styles.panelDeferred : ''}`}
 			style={style}
 			aria-hidden="true"
 		>
@@ -45,7 +46,7 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 				</div>
 			)}
 			{meta && (
-				<div className={styles.facts} data-meta="ready">
+				<div className={`${styles.facts} ${reason ? styles.factsFadeIn : ''}`} data-meta="ready">
 					{meta.genres.length > 0 && (
 						<div className={styles.genres}>
 							{meta.genres.map(genre => <Tag key={genre} size="sm" variant="muted">{genre}</Tag>)}

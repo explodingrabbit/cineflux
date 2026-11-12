@@ -118,4 +118,28 @@ describe('FilmHoverPanel', () => {
 
 		expect(container.firstElementChild?.className.includes('panelVisible')).toBe(false);
 	});
+
+	describe('fading in', () => {
+		it('fades the details in under a reason, where they replace a spinner', () => {
+			vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
+			const { container } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
+
+			expect(container.querySelector('[data-meta="ready"]')?.className).toContain('factsFadeIn');
+			expect(container.firstElementChild?.className).not.toContain('panelDeferred');
+		});
+
+		it('fades the whole panel in slowly instead when the film has no reason', () => {
+			vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
+			const { container } = render(<FilmHoverPanel highlighted={{ anchorName: '--pfr-a', filmId: 7 }} />);
+
+			expect(container.querySelector('[data-meta="ready"]')?.className).not.toContain('factsFadeIn');
+			expect(container.firstElementChild?.className).toContain('panelDeferred');
+		});
+
+		it('fades out at the normal speed once the film is no longer highlighted', () => {
+			const { container } = render(<FilmHoverPanel highlighted={null} />);
+
+			expect(container.firstElementChild?.className).not.toContain('panelDeferred');
+		});
+	});
 });
