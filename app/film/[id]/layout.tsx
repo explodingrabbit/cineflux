@@ -27,6 +27,7 @@ import {
 	type WatchlistEntry,
 	type WatchStatus,
 } from '@/lib/watchlist';
+import { MODE_COLORS } from '@/lib/suggestions/mode-colors';
 import { describeFilmTone, type FilmTone } from '@/lib/tone';
 import { MOOD_AXIS_ICONS } from '@/lib/tone/icons';
 
@@ -290,9 +291,9 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								value={activeTab}
 								onChange={(tab) => router.replace(buildFilmPath(film.id, film.title, TAB_ROUTE_SEGMENT[tab]), { scroll: false })}
 								options={[
-									{ value: 'thematic', label: 'by theme', activeColor: 'var(--color-mode-theme)' },
-									{ value: 'lineage', label: 'by lineage', activeColor: 'var(--color-mode-lineage)' },
-									{ value: 'people', label: 'by people', activeColor: 'var(--color-mode-people)' },
+									{ value: 'thematic', label: 'by theme', activeColor: MODE_COLORS.thematic },
+									{ value: 'lineage', label: 'by lineage', activeColor: MODE_COLORS.lineage },
+									{ value: 'people', label: 'by people', activeColor: MODE_COLORS.people },
 								]}
 							/>
 						</div>
