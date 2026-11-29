@@ -13,6 +13,7 @@ import FilmPoster from '@/components/FilmPoster';
 import WatchStatusControls from '@/components/WatchStatusControls';
 import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
+import Synopsis from '@/components/Synopsis';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
@@ -161,6 +162,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	}
 
 	const currentFilmId = film.id;
+	const tagline = film.tagline.trim() || null;
+	const synopsis = film.overview.trim() || null;
 	const status = watchStatus(currentFilmId);
 	const isQueued = status === 'toWatch';
 	const isWatched = isWatchedStatus(status);
@@ -230,8 +233,10 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										</p>
 									)}
 
-									{film.tagline && (
-										<p className={styles.tagline}>{film.tagline}</p>
+									{(tagline || synopsis) && (
+										<div className={styles.about}>
+											<Synopsis key={film.id} lead={tagline} text={synopsis} />
+										</div>
 									)}
 
 									<div className={styles.metaInfo}>
