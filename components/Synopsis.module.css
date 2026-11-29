@@ -1,0 +1,106 @@
+.synopsis {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.lead {
+	margin: 0;
+	font-size: 0.78rem;
+	line-height: 1.4;
+	color: var(--color-ink-500);
+}
+
+.body {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.125rem;
+}
+
+.text {
+	margin: 0;
+	font-size: 0.85rem;
+	line-height: 1.5;
+	color: var(--color-ink-300);
+}
+
+/* A lead takes up about a line of its own, so the text gives one back and
+   the block stays roughly the same height with or without one. */
+.clamped,
+.clampedWithLead {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
+}
+
+.clampedWithLead {
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.toggle {
+	padding: 2px 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--color-ink-100);
+	cursor: pointer;
+	text-decoration: underline;
+	text-decoration-color: var(--color-ink-600);
+	text-underline-offset: 3px;
+}
+
+.ellipsis {
+	display: none;
+}
+
+@media (max-width: 768px) {
+	.lead {
+		display: none;
+	}
+
+	.expanded .lead {
+		display: block;
+	}
+
+	.text {
+		font-size: 0.875rem;
+	}
+
+	.clamped {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	/* Sits over the end of the clamped second line, its panel-coloured
+	   background covering the text it overlaps. */
+	.more {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		padding: 0 0 0 0.375rem;
+		/* The text's own line height, so it lines up with the line it covers. */
+		line-height: 1.3125rem;
+		background: var(--color-ink-850);
+	}
+
+	/* Pads the hit area to 44px tall without changing how it looks. */
+	.more::after {
+		content: '';
+		position: absolute;
+		inset: -0.75rem -0.5rem;
+	}
+
+	/* An inline-block isn't underlined by its parent's text-decoration. */
+	.ellipsis {
+		display: inline-block;
+		margin-right: 0.25rem;
+		color: var(--color-ink-500);
+	}
+}

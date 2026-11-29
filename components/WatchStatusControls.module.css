@@ -44,6 +44,18 @@
 	opacity: 0;
 }
 
+/* Out-ranks the reveal above. visibility, unlike opacity, also takes the
+   buttons out of the tab order. */
+.controls.badgeOnly .badge {
+	opacity: 1;
+}
+
+.controls.badgeOnly .buttons {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
 /* WatchStatusBadge's own chip, as a button. Its look comes from exactly one
    of the classes below, never layered over another, so none of them need
    to out-rank the badge's own colors they compose. */

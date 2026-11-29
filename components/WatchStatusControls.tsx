@@ -18,6 +18,9 @@ type WatchStatusControlsProps = {
 	// The film's title, for the buttons' labels.
 	title: string;
 	onChange: (next: WatchStatus | undefined) => void;
+	// Shows just the status badge and never gives way to the buttons — for a
+	// poster shrunk too small to fit them.
+	badgeOnly?: boolean;
 };
 
 // `tooltip` is the short form shown on hover; `label` names the film too,
@@ -38,7 +41,7 @@ const ACTIONS = {
 // button per action: the eye (on a film not yet on the watchlist it saves the
 // film as already watched) and, for 'full', the bookmark. The bookmark is
 // filled only while the film is queued; on a watched film it queues it again.
-export default function WatchStatusControls({ status, variant, title, onChange }: WatchStatusControlsProps) {
+export default function WatchStatusControls({ status, variant, title, onChange, badgeOnly }: WatchStatusControlsProps) {
 	const isQueued = status === 'toWatch';
 	const isWatched = isWatchedStatus(status);
 	const badgeStatus = variant === 'full' || isWatched ? status : undefined;
@@ -56,7 +59,7 @@ export default function WatchStatusControls({ status, variant, title, onChange }
 	return (
 		// Spans, not divs: on the film page these sit inside the poster's own
 		// <span> wrapper.
-		<span className={styles.controls}>
+		<span className={`${styles.controls} ${badgeOnly ? styles.badgeOnly : ''}`}>
 			{badgeStatus && <WatchStatusBadge status={badgeStatus} className={styles.badge} />}
 			<span className={styles.buttons}>
 				<button
