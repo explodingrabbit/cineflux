@@ -6,7 +6,7 @@ import styles from './CondensingPosterHeader.module.css';
 // The condensed bar: CONDENSED_INSET above and below a CONDENSED_POSTER_HEIGHT
 // poster.
 const CONDENSED_INSET = 12;
-const CONDENSED_POSTER_HEIGHT = 60;
+const CONDENSED_POSTER_HEIGHT = 69;
 const CONDENSED_HEIGHT = CONDENSED_INSET * 2 + CONDENSED_POSTER_HEIGHT;
 // Scroll past full condense over which the small title and the bar's edge
 // fade in: roughly how long the full-size title takes to pass under the bar.

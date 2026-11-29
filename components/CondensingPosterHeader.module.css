@@ -48,14 +48,14 @@
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
-/* Beside the condensed poster: 12px right of its 40px width, centred on its
-   60px height. */
+/* Beside the condensed poster: 12px right of its 46px width, centred on its
+   69px height. */
 .smallTitle {
 	position: absolute;
 	top: 12px;
-	left: 52px;
+	left: 58px;
 	right: 0;
-	height: 60px;
+	height: 69px;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;

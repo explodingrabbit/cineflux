@@ -97,9 +97,9 @@
 }
 
 /* Focus moving through the sidebar must clear the global header and the
-   84px pinned poster bar beneath it. */
+   93px pinned poster bar beneath it. */
 .detailColumnInner :is(a, button) {
-	scroll-margin-top: calc(var(--film-header-height, 0px) + 84px + 0.75rem);
+	scroll-margin-top: calc(var(--film-header-height, 0px) + 93px + 0.75rem);
 }
 
 /* Wraps the poster and everything under it, which becomes a grid on phone
@@ -112,13 +112,13 @@
 
 /* Scrolls with the page until its bottom reaches the bottom of the
    viewport, then sticks there, so its last links stay in reach however long
-   the suggestions run. A body short enough to fit under the 84px pinned
+   the suggestions run. A body short enough to fit under the 93px pinned
    poster bar sticks under it instead, with only its title tucked beneath
    the bar, which shows the title itself by then. */
 .sidebarBody {
 	position: sticky;
 	top: min(
-		calc(var(--film-header-height, 0px) + 84px + 0.75rem - var(--sidebar-body-title-tuck, 0px)),
+		calc(var(--film-header-height, 0px) + 93px + 0.75rem - var(--sidebar-body-title-tuck, 0px)),
 		calc(100vh - var(--sidebar-body-height, 0px) - 1.5rem)
 	);
 	display: flex;
