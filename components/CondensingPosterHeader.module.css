@@ -1,0 +1,121 @@
+/* --condense-* are written from scroll position: the bar's height, how far it
+   pulls the following content back up (its height plus the container's gap),
+   the insets above and below the poster, the shrink's progress (0–1) and the
+   small title's fade (0–1). --condensing-header-top is where it pins; the
+   bleeds extend its background past its own box to the edges of the surface
+   it sits on. */
+.bar {
+	position: sticky;
+	top: var(--condensing-header-top, 0px);
+	z-index: 1;
+	display: flex;
+	align-items: flex-start;
+	height: var(--condense-height);
+	margin-block-end: calc(var(--condense-pull) * -1);
+	padding-block-start: var(--condense-top-inset);
+}
+
+.bar::before,
+.bar::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	top: 0;
+	bottom: 0;
+	left: calc(var(--condensing-header-bleed-start, 0px) * -1);
+	right: calc(var(--condensing-header-bleed-end, 0px) * -1);
+	pointer-events: none;
+}
+
+/* Covers whatever scrolls underneath. Matches the surface, so until the edge
+   below fades in the poster just looks like it's shrinking in place. */
+.bar::before {
+	background: var(--color-ink-850);
+}
+
+.bar::after {
+	border-bottom: 1px solid var(--color-ink-700);
+	box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.45);
+	opacity: var(--condense-fade, 0);
+}
+
+.poster {
+	flex-shrink: 0;
+	height: calc(var(--condense-height) - var(--condense-top-inset) - var(--condense-bottom-inset));
+	aspect-ratio: 2 / 3;
+	overflow: hidden;
+	border-radius: calc(12px - 8px * var(--condense-progress, 0));
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* Beside the condensed poster: 12px right of its 40px width, centred on its
+   60px height. */
+.smallTitle {
+	position: absolute;
+	top: 12px;
+	left: 52px;
+	right: 0;
+	height: 60px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	min-width: 0;
+	opacity: var(--condense-fade, 0);
+	transform: translateY(calc((1 - var(--condense-fade, 0)) * 6px));
+	pointer-events: none;
+}
+
+.smallTitleText {
+	overflow: hidden;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	color: var(--color-ink-100);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.smallTitleMeta {
+	font-size: 0.78rem;
+	color: var(--color-ink-500);
+}
+
+/* Reserves the poster at full size: the bar's resting top inset plus a 2:3
+   box the container's full width. */
+.spacer {
+	box-sizing: content-box;
+	width: 100%;
+	aspect-ratio: 2 / 3;
+	padding-block-start: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.smallTitle {
+		transform: none;
+	}
+}
+
+@media (max-width: 768px) {
+	.bar {
+		position: static;
+		display: block;
+		height: auto;
+		margin: 0;
+		padding: 0;
+	}
+
+	.bar::before,
+	.bar::after,
+	.smallTitle,
+	.spacer {
+		display: none;
+	}
+
+	.poster {
+		width: 100%;
+		height: auto;
+		border-radius: 0.75rem;
+	}
+}

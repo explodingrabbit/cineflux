@@ -43,11 +43,15 @@
 
 .detailColumn {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	width: 300px;
 	flex-shrink: 0;
 	padding: 1.5rem;
 	padding-inline-end: 3rem;
-	padding-block-start: calc(1.5rem + var(--film-header-height));
+	/* The poster header supplies the usual 1.5rem itself, as an inset that
+	   shrinks once it's pinned. */
+	padding-block-start: var(--film-header-height);
 	padding-block-end: 3rem;
 }
 
@@ -73,9 +77,18 @@
 }
 
 .detailColumnInner {
+	/* Fills the column, which stretches to the suggestions' height, so the
+	   pinned poster bar stays pinned for as long as the column lasts rather
+	   than only as long as the sidebar's own content. */
+	flex: 1;
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
+	--condensing-header-top: var(--film-header-height, 0px);
+	/* Out to the column's background, which runs off the screen's left edge
+	   and stops just inside the column's right border. */
+	--condensing-header-bleed-start: calc(1.5rem + 9999px);
+	--condensing-header-bleed-end: calc(3rem - 1px);
 	/* Without this, the browser's scroll-anchoring can silently re-adjust
 	   scroll position to compensate for this element's height changing
 	   between films (director line present/absent, tagline length, etc.),
@@ -83,15 +96,18 @@
 	overflow-anchor: none;
 }
 
-/* Wraps just the poster + title/meta block. Split out from
-   .detailColumnInner so the where-to-watch section
-   (its other children) can stay full-width on mobile instead of being
-   squeezed into whatever's left beside the poster once this switches to
-   a row. */
+/* Focus moving through the sidebar must clear the global header and the
+   84px pinned poster bar beneath it. */
+.detailColumnInner :is(a, button) {
+	scroll-margin-top: calc(var(--film-header-height, 0px) + 84px + 0.75rem);
+}
+
+/* Wraps just the poster + title/meta block, which becomes a grid on phone
+   widths. On desktop it adds no box of its own: the pinned poster bar is
+   sticky within its parent's box, which has to be the full-height
+   .detailColumnInner. */
 .posterRow {
-	display: flex;
-	flex-direction: column;
-	gap: 1rem;
+	display: contents;
 }
 
 .watchActions {
@@ -100,9 +116,6 @@
 
 .posterContainer {
 	width: 100%;
-	align-self: flex-start;
-	border-radius: 0.75rem;
-	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
 .filmInfo {
@@ -225,6 +238,7 @@
 	}
 
 	.detailColumn {
+		display: block;
 		width: 100%;
 		padding-block: 1rem;
     	padding-inline: 0;
@@ -288,7 +302,11 @@
 		gap: 0.5rem;
 	}
 
-	.posterContainer {
+	.detailColumnInner :is(a, button) {
+		scroll-margin-top: 0;
+	}
+
+	.posterHeader {
 		grid-area: poster;
 		align-self: center;
 	}

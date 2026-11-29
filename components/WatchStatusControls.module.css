@@ -10,6 +10,13 @@
 	position: absolute;
 	top: var(--poster-controls-offset, 0px);
 	right: var(--poster-controls-offset, 0px);
+	transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+/* visibility, unlike opacity, also takes the buttons out of the tab order. */
+.hidden {
+	opacity: 0;
+	visibility: hidden;
 }
 
 .badge,

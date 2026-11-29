@@ -10,6 +10,7 @@ import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmLinks from '@/components/FilmLinks';
 import Button from '@/components/Button';
 import FilmPoster from '@/components/FilmPoster';
+import CondensingPosterHeader from '@/components/CondensingPosterHeader';
 import WatchStatusControls from '@/components/WatchStatusControls';
 import Tag from '@/components/Tag';
 import MoodTag from '@/components/MoodTag';
@@ -119,8 +120,9 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
 	// "scroll new page into view" heuristic isn't reliable here — with the
-	// sticky header bar still visible after navigating, it can conclude the
-	// top of the "new" page is already in view and skip resetting scroll. Do it ourselves for forward
+	// sticky header bar and the sidebar's pinned poster bar both still
+	// visible after navigating, it can conclude the top of the "new" page is
+	// already in view and skip resetting scroll. Do it ourselves for forward
 	// navigations, but not for back/forward (popstate), which the browser
 	// already restores correctly on its own. Keyed on filmId only (not the
 	// tab segment) so switching between /theme and /lineage for the same
@@ -162,6 +164,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	}
 
 	const currentFilmId = film.id;
+	const year = film.release_date ? new Date(film.release_date).getFullYear() : null;
 	const tagline = film.tagline.trim() || null;
 	const synopsis = film.overview.trim() || null;
 	const status = watchStatus(currentFilmId);
@@ -171,7 +174,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	const buildEntry = (): WatchlistEntry => ({
 		filmId: currentFilmId,
 		title: film.title,
-		year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+		year,
 		posterPath: film.poster_path,
 		addedAt: new Date().toISOString(),
 		genres: film.genres.map(genre => genre.name),
@@ -199,31 +202,37 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 					<div className={styles.detailColumn}>
 						<div className={styles.detailColumnInner}>
 							<div className={styles.posterRow}>
-								<FilmPoster
-									posterPath={film.poster_path}
-									alt={film.title}
-									width={300}
-									height={450}
-									posterSize={500}
-									dimmed={isWatched}
-									className={styles.posterContainer}
-									overlay={
-										<WatchStatusControls
-											status={status}
-											variant="full"
-											title={film.title}
-											onChange={changeStatus}
+								<CondensingPosterHeader
+									className={styles.posterHeader}
+									title={film.title}
+									meta={year}
+									renderPoster={({ thumbnail }) => (
+										<FilmPoster
+											posterPath={film.poster_path}
+											alt={film.title}
+											width={300}
+											height={450}
+											posterSize={500}
+											dimmed={isWatched}
+											className={styles.posterContainer}
+											overlay={
+												<WatchStatusControls
+													status={status}
+													variant="full"
+													title={film.title}
+													onChange={changeStatus}
+													hidden={thumbnail}
+												/>
+											}
 										/>
-									}
+									)}
 								/>
 
 								<div className={styles.filmInfo}>
 									<h1 className={styles.title}>
 										{film.title}
-										{film.release_date && (
-											<span className={styles.titleYear}>
-												{new Date(film.release_date).getFullYear()}
-											</span>
+										{year && (
+											<span className={styles.titleYear}>{year}</span>
 										)}
 									</h1>
 
