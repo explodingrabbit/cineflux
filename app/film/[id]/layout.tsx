@@ -92,6 +92,25 @@ function useFilmDetails(filmId: string) {
 	};
 }
 
+// The sidebar body's sticky offset depends on its height and on how far its
+// title runs before the content under it, both of which change with the
+// film, the synopsis toggle and the window size.
+function trackSidebarBody(body: HTMLDivElement | null) {
+	if (!body) return;
+	const measure = () => {
+		const afterTitle = body.querySelector('h1')?.nextElementSibling;
+		let titleTuck = 0;
+		if (afterTitle) {
+			titleTuck = afterTitle.getBoundingClientRect().top - body.getBoundingClientRect().top;
+		}
+		body.style.setProperty('--sidebar-body-height', `${body.offsetHeight}px`);
+		body.style.setProperty('--sidebar-body-title-tuck', `${titleTuck}px`);
+	};
+	const observer = new ResizeObserver(measure);
+	observer.observe(body);
+	return () => observer.disconnect();
+}
+
 // Stands in for the whole page while the film loads or can't be shown.
 function FilmPageStatus({ isError = false, children }: { isError?: boolean; children: ReactNode }) {
 	return (
@@ -228,91 +247,93 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 									)}
 								/>
 
-								<div className={styles.filmInfo}>
-									<h1 className={styles.title}>
-										{film.title}
-										{year && (
-											<span className={styles.titleYear}>{year}</span>
-										)}
-									</h1>
-
-									{directors.length > 0 && (
-										<p className={styles.director}>
-											Directed by {directors.map(d => d.name).join(', ')}
-										</p>
-									)}
-
-									{(tagline || synopsis) && (
-										<div className={styles.about}>
-											<Synopsis key={film.id} lead={tagline} text={synopsis} />
-										</div>
-									)}
-
-									<div className={styles.metaInfo}>
-										<div className={styles.rating}>
-											{film.runtime > 0 && (
-												<span className={styles.runtime}>
-													{formatRuntime(film.runtime)}
-												</span>
+								<div ref={trackSidebarBody} className={styles.sidebarBody}>
+									<div className={styles.filmInfo}>
+										<h1 className={styles.title}>
+											{film.title}
+											{year && (
+												<span className={styles.titleYear}>{year}</span>
 											)}
-											<span className={styles.ratingValue}>
-												<StarIcon weight="fill" aria-hidden="true" />
-												{film.vote_average.toFixed(1)}
-											</span>
-											<span className={styles.ratingCount}>
-												({film.vote_count.toLocaleString()})
-											</span>
+										</h1>
+
+										{directors.length > 0 && (
+											<p className={styles.director}>
+												Directed by {directors.map(d => d.name).join(', ')}
+											</p>
+										)}
+
+										{(tagline || synopsis) && (
+											<div className={styles.about}>
+												<Synopsis key={film.id} lead={tagline} text={synopsis} />
+											</div>
+										)}
+
+										<div className={styles.metaInfo}>
+											<div className={styles.rating}>
+												{film.runtime > 0 && (
+													<span className={styles.runtime}>
+														{formatRuntime(film.runtime)}
+													</span>
+												)}
+												<span className={styles.ratingValue}>
+													<StarIcon weight="fill" aria-hidden="true" />
+													{film.vote_average.toFixed(1)}
+												</span>
+												<span className={styles.ratingCount}>
+													({film.vote_count.toLocaleString()})
+												</span>
+											</div>
+
+											{film.genres && film.genres.length > 0 && (
+												<div className={styles.genres}>
+													{film.genres.map(genre => (
+														<Tag key={genre.id} size="sm">{genre.name}</Tag>
+													))}
+												</div>
+											)}
+
+											{tone && (
+												<div className={styles.tone}>
+													{describeFilmTone(tone).map(tag => (
+														<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" />
+													))}
+												</div>
+											)}
 										</div>
-
-										{film.genres && film.genres.length > 0 && (
-											<div className={styles.genres}>
-												{film.genres.map(genre => (
-													<Tag key={genre.id} size="sm">{genre.name}</Tag>
-												))}
-											</div>
-										)}
-
-										{tone && (
-											<div className={styles.tone}>
-												{describeFilmTone(tone).map(tag => (
-													<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" />
-												))}
-											</div>
-										)}
 									</div>
+
+									<div className={styles.watchActions}>
+										<Button
+											icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
+											isActive={isQueued}
+											size="slim"
+											fullWidth
+											compactOnMobile
+											onClick={() => changeStatus(statusAfterBookmark(status))}
+										>
+											{isQueued ? 'On your watchlist' : 'Add to watchlist'}
+										</Button>
+
+										<Button
+											icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+											isActive={isWatched}
+											size="slim"
+											fullWidth
+											compactOnMobile
+											onClick={() => changeStatus(statusAfterEye(status))}
+										>
+											{isWatched ? 'Watched' : 'Mark as watched'}
+										</Button>
+									</div>
+
+									<FilmLinks
+										providers={watchProviders ?? null}
+										imdbId={film.imdb_id}
+										wikidataId={film.wikidata_id}
+										tmdbId={film.id}
+									/>
 								</div>
 							</div>
-
-							<div className={styles.watchActions}>
-								<Button
-									icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
-									isActive={isQueued}
-									size="slim"
-									fullWidth
-									compactOnMobile
-									onClick={() => changeStatus(statusAfterBookmark(status))}
-								>
-									{isQueued ? 'On your watchlist' : 'Add to watchlist'}
-								</Button>
-
-								<Button
-									icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
-									isActive={isWatched}
-									size="slim"
-									fullWidth
-									compactOnMobile
-									onClick={() => changeStatus(statusAfterEye(status))}
-								>
-									{isWatched ? 'Watched' : 'Mark as watched'}
-								</Button>
-							</div>
-
-							<FilmLinks
-								providers={watchProviders ?? null}
-								imdbId={film.imdb_id}
-								wikidataId={film.wikidata_id}
-								tmdbId={film.id}
-							/>
 						</div>
 					</div>
 
