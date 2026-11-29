@@ -118,9 +118,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// This page's dynamic segment persists as the same component instance across
 	// /film/[id] navigations (only re-rendering with new params). Next's own
 	// "scroll new page into view" heuristic isn't reliable here — with the
-	// sticky header bar and the sticky .detailColumn both still visible
-	// after navigating, it can conclude the top of the "new" page is already
-	// in view and skip resetting scroll. Do it ourselves for forward
+	// sticky header bar still visible after navigating, it can conclude the
+	// top of the "new" page is already in view and skip resetting scroll. Do it ourselves for forward
 	// navigations, but not for back/forward (popstate), which the browser
 	// already restores correctly on its own. Keyed on filmId only (not the
 	// tab segment) so switching between /theme and /lineage for the same
@@ -254,7 +253,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										{film.genres && film.genres.length > 0 && (
 											<div className={styles.genres}>
 												{film.genres.map(genre => (
-													<Tag key={genre.id}>{genre.name}</Tag>
+													<Tag key={genre.id} size="sm">{genre.name}</Tag>
 												))}
 											</div>
 										)}
@@ -274,6 +273,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								<Button
 									icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
 									isActive={isQueued}
+									size="slim"
 									fullWidth
 									compactOnMobile
 									onClick={() => changeStatus(statusAfterBookmark(status))}
@@ -284,6 +284,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 								<Button
 									icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
 									isActive={isWatched}
+									size="slim"
 									fullWidth
 									compactOnMobile
 									onClick={() => changeStatus(statusAfterEye(status))}
