@@ -240,7 +240,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 													variant="full"
 													title={film.title}
 													onChange={changeStatus}
-													hidden={thumbnail}
+													badgeOnly={thumbnail}
 												/>
 											}
 										/>
