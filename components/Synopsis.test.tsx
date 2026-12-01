@@ -41,6 +41,17 @@ describe('Synopsis', () => {
 		expect(screen.getByRole('button', { name: /More/ })).toBeTruthy();
 	});
 
+	it('toggles from a click anywhere on the text', () => {
+		fakeClamp(true);
+		render(<Synopsis lead="A place for dreams." text={TEXT} />);
+
+		fireEvent.click(screen.getByText(TEXT));
+		expect(screen.getByRole('button', { name: 'Less' })).toBeTruthy();
+
+		fireEvent.click(screen.getByText('A place for dreams.'));
+		expect(screen.getByRole('button', { name: /More/ })).toBeTruthy();
+	});
+
 	it('shows just the lead when there is no text', () => {
 		fakeClamp(true);
 		render(<Synopsis lead="A place for dreams." text={null} />);

@@ -4,6 +4,10 @@
 	gap: 0.5rem;
 }
 
+.toggleable {
+	cursor: pointer;
+}
+
 .lead {
 	margin: 0;
 	font-size: 0.78rem;
@@ -56,8 +60,23 @@
 	text-underline-offset: 3px;
 }
 
+/* Sits over the end of the clamped last line, its panel-coloured background
+   covering the text it overlaps. */
+.more {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	padding: 0 0 0 0.375rem;
+	/* The text's own line height, so it lines up with the line it covers. */
+	line-height: 1.275rem;
+	background: var(--color-ink-850);
+}
+
+/* An inline-block isn't underlined by its parent's text-decoration. */
 .ellipsis {
-	display: none;
+	display: inline-block;
+	margin-right: 0.25rem;
+	color: var(--color-ink-500);
 }
 
 @media (max-width: 768px) {
@@ -78,16 +97,8 @@
 		line-clamp: 2;
 	}
 
-	/* Sits over the end of the clamped second line, its panel-coloured
-	   background covering the text it overlaps. */
 	.more {
-		position: absolute;
-		right: 0;
-		bottom: 0;
-		padding: 0 0 0 0.375rem;
-		/* The text's own line height, so it lines up with the line it covers. */
 		line-height: 1.3125rem;
-		background: var(--color-ink-850);
 	}
 
 	/* Pads the hit area to 44px tall without changing how it looks. */
@@ -95,12 +106,5 @@
 		content: '';
 		position: absolute;
 		inset: -0.75rem -0.5rem;
-	}
-
-	/* An inline-block isn't underlined by its parent's text-decoration. */
-	.ellipsis {
-		display: inline-block;
-		margin-right: 0.25rem;
-		color: var(--color-ink-500);
 	}
 }
