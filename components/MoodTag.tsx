@@ -9,13 +9,14 @@ type MoodTagProps = {
 	// half/full fill of the icon.
 	strength: number;
 	variant?: 'filled' | 'muted';
+	size?: 'md' | 'sm';
 };
 
-export default function MoodTag({ label, icon, strength, variant }: MoodTagProps) {
+export default function MoodTag({ label, icon, strength, variant, size = 'sm' }: MoodTagProps) {
 	return (
 		<Tag
 			variant={variant}
-			size="sm"
+			size={size}
 			icon={<SplitFillIcon icon={icon} fill={strength >= 2 ? 'full' : 'half'} size={12} />}
 		>
 			{label}
