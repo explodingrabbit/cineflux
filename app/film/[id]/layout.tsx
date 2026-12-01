@@ -289,7 +289,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 													{film.genres.length > 0 && (
 														<div className={styles.genres}>
 															{film.genres.map(genre => (
-																<Tag key={genre.id}>{genre.name}</Tag>
+																<Tag key={genre.id} compactOnMobile>{genre.name}</Tag>
 															))}
 														</div>
 													)}
@@ -297,7 +297,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 													{tone && (
 														<div className={styles.tone}>
 															{describeFilmTone(tone).map(tag => (
-																<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" size="md" />
+																<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" size="md" compactOnMobile />
 															))}
 														</div>
 													)}
