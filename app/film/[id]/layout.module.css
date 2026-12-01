@@ -165,14 +165,14 @@
 }
 
 .about {
-	margin-top: var(--space-3);
+	margin-top: var(--space-5);
 }
 
 .metaInfo {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-2);
-	margin-top: var(--space-4);
+	gap: var(--space-5);
+	margin-top: var(--space-5);
 }
 
 .rating {
@@ -201,6 +201,12 @@
 .ratingCount {
 	font-size: var(--text-sm);
 	color: var(--color-ink-500);
+}
+
+.tags {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
 }
 
 .genres {
@@ -318,6 +324,7 @@
 
 	.metaInfo {
 		grid-area: meta;
+		gap: var(--space-2);
 		margin-top: var(--space-1-5);
 	}
 
