@@ -10,13 +10,15 @@ type MoodTagProps = {
 	strength: number;
 	variant?: 'filled' | 'muted';
 	size?: 'md' | 'sm';
+	compactOnMobile?: boolean;
 };
 
-export default function MoodTag({ label, icon, strength, variant, size = 'sm' }: MoodTagProps) {
+export default function MoodTag({ label, icon, strength, variant, size = 'sm', compactOnMobile = false }: MoodTagProps) {
 	return (
 		<Tag
 			variant={variant}
 			size={size}
+			compactOnMobile={compactOnMobile}
 			icon={<SplitFillIcon icon={icon} fill={strength >= 2 ? 'full' : 'half'} size={12} />}
 		>
 			{label}
