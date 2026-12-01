@@ -306,7 +306,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										<Button
 											icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
 											isActive={isQueued}
-											size="slim"
 											fullWidth
 											compactOnMobile
 											onClick={() => changeStatus(statusAfterBookmark(status))}
@@ -317,7 +316,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										<Button
 											icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
 											isActive={isWatched}
-											size="slim"
 											fullWidth
 											compactOnMobile
 											onClick={() => changeStatus(statusAfterEye(status))}
