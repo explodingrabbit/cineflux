@@ -2,8 +2,8 @@
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 0.75rem;
-	margin-top: 1.5rem;
+	gap: var(--space-3);
+	margin-top: var(--space-6);
 }
 
 .actions {

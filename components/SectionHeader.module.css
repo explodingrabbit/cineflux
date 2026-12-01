@@ -1,7 +1,7 @@
 .header {
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
+	gap: var(--space-1);
 }
 
 .eyebrow {
@@ -11,7 +11,7 @@
 .titleRow {
 	display: flex;
 	align-items: baseline;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .title {

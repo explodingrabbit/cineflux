@@ -1,7 +1,7 @@
 .section {
-	margin-top: 0.5rem;
+	margin-top: var(--space-2);
 	border-top: 1px solid var(--color-ink-700);
-	padding-top: 0.5rem;
+	padding-top: var(--space-2);
 }
 
 .section:first-child {
@@ -13,7 +13,7 @@
 .summary {
 	composes: eyebrowLabel from global;
 	cursor: pointer;
-	padding: 0.25rem;
+	padding: var(--space-1);
 	list-style: revert;
 }
 
@@ -25,5 +25,5 @@
 	list-style: none;
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
+	gap: var(--space-1);
 }

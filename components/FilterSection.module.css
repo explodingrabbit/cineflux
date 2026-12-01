@@ -1,9 +1,9 @@
 .section {
 	display: flex;
 	flex-direction: column;
-	gap: 0.75rem;
-	margin-top: 1.25rem;
-	padding-top: 1.25rem;
+	gap: var(--space-3);
+	margin-top: var(--space-5);
+	padding-top: var(--space-5);
 	border-top: 1px solid var(--color-ink-700);
 	/* Lets a panel's own children (e.g. the mood toggle grid) query this
 	   section's actual available width via @container — this section is
@@ -23,7 +23,7 @@
 .heading {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
+	gap: var(--space-3);
 }
 
 .headingText {

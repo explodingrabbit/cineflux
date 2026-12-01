@@ -20,8 +20,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	gap: 0.5rem;
-	padding-inline: 12px;
+	gap: var(--space-2);
+	padding-inline: var(--space-3);
 	background: hsla(from var(--color-ink-900) h s l / .6);
     backdrop-filter: blur(6px);
 	/* Above the history tiles (z-index: 1) so it's never covered while

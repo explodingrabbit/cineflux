@@ -1,6 +1,6 @@
 .tabs {
 	display: inline-flex;
-	gap: 2px;
+	gap: var(--space-0-5);
 	padding: 3px;
 	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-full);
@@ -10,7 +10,7 @@
 .tab {
 	border: none;
 	border-radius: var(--radius-full);
-	padding: 0.45rem 1rem;
+	padding: 0.45rem var(--space-4);
 	font-family: inherit;
 	font-size: var(--text-base);
 	font-weight: 700;

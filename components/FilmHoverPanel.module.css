@@ -7,7 +7,7 @@
 	/* Uniform margin, not a logical inline-start margin: flip-inline swaps
 	   which physical side wins, and a logical margin would keep pushing
 	   toward the box's own start edge regardless of which side that is. */
-	margin: 0.5rem;
+	margin: var(--space-2);
 
 	max-width: 260px;
 	overflow: hidden;
@@ -52,7 +52,7 @@
 /* The section's accent washes the reason, so the panel matches the tab it is
    in. Sections with no accent get a neutral wash. */
 .reason {
-	padding: 0.625rem 0.75rem;
+	padding: 0.625rem var(--space-3);
 	background: color-mix(in oklch, var(--section-accent, var(--color-ink-500)) 16%, var(--color-ink-800));
 }
 
@@ -68,7 +68,7 @@
 }
 
 .facts {
-	padding: 0.75rem;
+	padding: var(--space-3);
 }
 
 /* Holds the loaded facts' space while the spinner shows, so the panel
@@ -110,7 +110,7 @@
 .genres {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.375rem;
+	gap: var(--space-1-5);
 }
 
 .overviewSizer {
@@ -133,7 +133,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.3rem;
-	margin: 0 0 0.25rem;
+	margin: 0 0 var(--space-1);
 }
 
 .panelReason {

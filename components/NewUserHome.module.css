@@ -4,16 +4,16 @@
 .layout {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
-	column-gap: 40px;
+	column-gap: var(--space-10);
 	align-items: start;
 }
 
 .popularRow {
-	margin-top: 1.5rem;
+	margin-top: var(--space-6);
 }
 
 .howItWorks {
-	padding-left: 40px;
+	padding-left: var(--space-10);
 	border-left: 1px solid var(--color-ink-700);
 }
 
@@ -27,8 +27,8 @@
 	}
 
 	.howItWorks {
-		margin-top: 2.5rem;
-		padding-top: 2rem;
+		margin-top: var(--space-10);
+		padding-top: var(--space-8);
 		padding-left: 0;
 		border-left: none;
 		border-top: 1px solid var(--color-ink-700);

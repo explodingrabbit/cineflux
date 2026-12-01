@@ -5,7 +5,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 0.3rem;
-	padding: 0.2rem 0.75rem;
+	padding: 0.2rem var(--space-3);
 	background: var(--color-ink-800);
 	border: 1px solid transparent;
 	border-radius: var(--radius-full);

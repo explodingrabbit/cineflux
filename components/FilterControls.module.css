@@ -4,7 +4,7 @@
 .pill {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	height: 2.75rem;
 	padding: 0 1.125rem 0 0.875rem;
 	border-radius: var(--radius-full);
@@ -26,7 +26,7 @@
 .pillRow {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	min-width: 0;
 }
 
@@ -44,8 +44,8 @@
 		   mobile horizontal padding) so the scrollable row reaches them too,
 		   then re-adds that 16px as padding inside the scrolling box itself
 		   so the pills keep the same visual inset as the rest of the page. */
-		margin-inline: -1rem;
-		padding-inline: 1rem;
+		margin-inline: calc(var(--space-4) * -1);
+		padding-inline: var(--space-4);
 
 		/* Edge fade hinting more pills to scroll to — data-at-start/
 		   data-at-end come from the scroll row wrapping this, which also

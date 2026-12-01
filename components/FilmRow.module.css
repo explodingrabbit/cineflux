@@ -1,8 +1,8 @@
 .row {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
-	padding: 0.5rem;
+	gap: var(--space-3);
+	padding: var(--space-2);
 	border-radius: var(--radius-sm);
 	text-decoration: none;
 	color: var(--color-ink-100);
@@ -22,7 +22,7 @@
 .titleGroup {
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
+	gap: var(--space-1);
 	flex: 1;
 	min-width: 0;
 }
@@ -63,15 +63,15 @@
 .tags {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.25rem;
-	margin-top: 0.25rem;
+	gap: var(--space-1);
+	margin-top: var(--space-1);
 }
 
 .providers {
 	display: flex;
 	align-items: center;
-	gap: 0.25rem;
-	margin-top: 0.25rem;
+	gap: var(--space-1);
+	margin-top: var(--space-1);
 }
 
 .providerIcon {
