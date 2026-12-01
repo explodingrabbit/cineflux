@@ -159,7 +159,7 @@
 }
 
 .director {
-	font-size: var(--text-sm);
+	font-size: var(--text-base);
 	color: var(--color-ink-300);
 	margin: var(--space-1) 0 0;
 }
@@ -180,7 +180,7 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: var(--space-2);
-	font-size: var(--text-sm);
+	font-size: var(--text-base);
 }
 
 .runtime {
@@ -199,7 +199,7 @@
 }
 
 .ratingCount {
-	font-size: var(--text-xs);
+	font-size: var(--text-sm);
 	color: var(--color-ink-500);
 }
 
