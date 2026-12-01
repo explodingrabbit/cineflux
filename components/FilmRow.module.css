@@ -30,7 +30,7 @@
 .titleRow {
 	display: flex;
 	align-items: baseline;
-	gap: 0.4rem;
+	gap: var(--space-1-5);
 	min-width: 0;
 }
 

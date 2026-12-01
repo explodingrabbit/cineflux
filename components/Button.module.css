@@ -69,7 +69,7 @@
 }
 
 .sm {
-	padding: var(--space-2) 14px;
+	padding: var(--space-2) var(--space-3);
 	font-size: var(--text-sm);
 	flex-shrink: 0;
 	white-space: nowrap;
@@ -83,7 +83,7 @@
 @media (max-width: 768px) {
 	.compactOnMobile {
 		gap: var(--space-1-5);
-		padding: 0.625rem var(--space-2);
+		padding: var(--space-2);
 		font-size: var(--text-sm);
 		text-align: center;
 	}

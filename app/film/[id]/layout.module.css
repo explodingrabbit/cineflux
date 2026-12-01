@@ -152,7 +152,7 @@
 }
 
 .titleYear {
-	margin-left: 0.4rem;
+	margin-left: var(--space-1-5);
 	font-size: var(--text-md);
 	font-weight: 400;
 	color: var(--color-ink-500);
@@ -192,7 +192,7 @@
 .ratingValue {
 	display: flex;
 	align-items: center;
-	gap: 0.3rem;
+	gap: var(--space-1);
 	font-weight: 800;
 	letter-spacing: -0.01em;
 	color: var(--color-ink-100);
@@ -313,12 +313,12 @@
 
 	.director {
 		grid-area: director;
-		margin-top: 0.4rem;
+		margin-top: var(--space-1-5);
 	}
 
 	.metaInfo {
 		grid-area: meta;
-		margin-top: 0.4rem;
+		margin-top: var(--space-1-5);
 	}
 
 	.about {

@@ -155,7 +155,7 @@
 .status {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: var(--space-1-5);
 	color: var(--color-ink-500);
 	padding: var(--space-2) var(--space-1);
 }

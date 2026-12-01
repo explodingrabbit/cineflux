@@ -25,7 +25,7 @@
 .strip {
 	/* Out by a poster card's padding + border, so the posters themselves
 	   line up with the search's edges and only their hover frames overhang. */
-	margin-inline: calc((0.5rem + 1px) * -1);
+	margin-inline: calc((var(--space-2) + 1px) * -1);
 	overflow-x: auto;
 	scrollbar-width: none;
 	-webkit-overflow-scrolling: touch;
@@ -78,7 +78,7 @@
    transparent 1px border, so nothing shifts when the real cards arrive. */
 .placeholder {
 	flex: 0 0 var(--card-width);
-	padding: calc(0.5rem + 1px);
+	padding: calc(var(--space-2) + 1px);
 
 	&::before {
 		content: '';

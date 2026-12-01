@@ -9,7 +9,7 @@
 .actions {
 	display: flex;
 	align-items: center;
-	gap: 14px;
+	gap: var(--space-3);
 	margin-left: auto;
 }
 

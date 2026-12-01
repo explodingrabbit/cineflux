@@ -52,7 +52,7 @@
 /* The section's accent washes the reason, so the panel matches the tab it is
    in. Sections with no accent get a neutral wash. */
 .reason {
-	padding: 0.625rem var(--space-3);
+	padding: var(--space-2) var(--space-3);
 	background: color-mix(in oklch, var(--section-accent, var(--color-ink-500)) 16%, var(--color-ink-800));
 }
 
@@ -64,7 +64,7 @@
 .factsSizer {
 	display: flex;
 	flex-direction: column;
-	gap: 0.625rem;
+	gap: var(--space-2);
 }
 
 .facts {
@@ -132,7 +132,7 @@
 	composes: eyebrowLabel from global;
 	display: flex;
 	align-items: center;
-	gap: 0.3rem;
+	gap: var(--space-1);
 	margin: 0 0 var(--space-1);
 }
 
