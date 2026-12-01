@@ -7,7 +7,7 @@
 	color: var(--color-accent);
 	font-family: inherit;
 	font-weight: 600;
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 	text-decoration: underline;
 	cursor: pointer;
 	padding: 0;

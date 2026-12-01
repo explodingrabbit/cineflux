@@ -7,7 +7,7 @@
 }
 
 .pathExplanation {
-	font-size: 0.9rem;
+	font-size: var(--text-base);
 	color: var(--color-ink-300);
 	margin-bottom: 1.25rem;
 	line-height: 1.5;

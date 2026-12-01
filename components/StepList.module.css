@@ -57,14 +57,14 @@
 }
 
 .title {
-	font-size: 1.0625rem;
+	font-size: var(--text-lg);
 	font-weight: 600;
 	line-height: 1.25;
 	color: var(--color-ink-100);
 }
 
 .body {
-	font-size: 0.875rem;
+	font-size: var(--text-base);
 	line-height: 1.5;
 	color: var(--color-ink-300);
 }

@@ -15,7 +15,7 @@
 	border: 1px solid var(--color-ink-700);
 	border-radius: var(--radius-sm);
 	color: var(--color-ink-300);
-	font-size: 0.85rem;
+	font-size: var(--text-sm);
 	line-height: 1.4;
 	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
 	z-index: 20;
@@ -119,7 +119,7 @@
 
 .overview {
 	margin: 0;
-	font-size: 0.8rem;
+	font-size: var(--text-xs);
 	line-height: 1.45;
 	display: -webkit-box;
 	-webkit-box-orient: vertical;

@@ -27,7 +27,7 @@
 
 .pathsError {
 	color: var(--color-destructive-text);
-	font-size: 1rem;
+	font-size: var(--text-md);
 	text-align: center;
 }
 

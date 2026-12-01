@@ -5,7 +5,7 @@
 	background: transparent;
 	color: var(--color-ink-500);
 	font-family: inherit;
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 	font-weight: 600;
 	cursor: pointer;
 }

@@ -103,7 +103,7 @@
 .footerText {
 	flex: 1;
 	margin: 0;
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 	line-height: 1.45;
 	color: var(--color-ink-500);
 	text-wrap: pretty;
@@ -121,7 +121,7 @@
 .footerConfirmText {
 	flex: 1;
 	margin: 0;
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 	line-height: 1.45;
 	color: var(--color-ink-300);
 	text-wrap: pretty;
