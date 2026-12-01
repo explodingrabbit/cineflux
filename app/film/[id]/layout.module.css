@@ -288,14 +288,13 @@
 
 	/* The synopsis runs full width under the poster rather than in the
 	   narrow column beside it, so the film info's children are placed into
-	   this grid directly. The empty 1fr rows above and below centre the info
-	   against the poster. */
+	   this grid directly. The empty 1fr row keeps the info at the poster's
+	   top when the poster is the taller of the two. */
 	.posterRow {
 		display: grid;
 		grid-template-columns: 96px minmax(0, 1fr);
-		grid-template-rows: 1fr auto auto auto 1fr auto;
+		grid-template-rows: auto auto auto 1fr auto;
 		grid-template-areas:
-			"poster ."
 			"poster title"
 			"poster director"
 			"poster meta"
@@ -348,7 +347,7 @@
 
 	.posterHeader {
 		grid-area: poster;
-		align-self: center;
+		align-self: start;
 	}
 
 	.title {
