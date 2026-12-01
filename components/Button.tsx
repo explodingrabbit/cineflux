@@ -13,8 +13,7 @@ type ButtonProps = {
 	// on/off state.
 	commit?: boolean;
 	fullWidth?: boolean;
-	// 'slim' is 36px tall, rising to 44px on phone widths for touch.
-	size?: 'md' | 'sm' | 'slim';
+	size?: 'md' | 'sm';
 	// Icon above the label instead of beside it — for buttons identified as
 	// much by their icon as their text (e.g. tone poles).
 	stacked?: boolean;
@@ -38,7 +37,7 @@ export default function Button({
 	return (
 		<button
 			type={type}
-			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${size === 'slim' ? styles.slim : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compactOnMobile ? styles.compactOnMobile : ''}`}
+			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compactOnMobile ? styles.compactOnMobile : ''}`}
 			aria-pressed={isActive !== undefined ? isActive : undefined}
 			{...rest}
 		>

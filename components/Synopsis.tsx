@@ -31,16 +31,26 @@ export default function Synopsis({ lead, text }: SynopsisProps) {
 		return () => observer.disconnect();
 	}, [expanded, text]);
 
+	// The whole block toggles, with the button as its keyboard and screen
+	// reader control: the button's own click bubbles up to the block's handler.
+	// A click that ends a text selection is left alone.
+	const toggleable = expanded || clamped;
+	const handleClick = () => {
+		if (!toggleable) return;
+		if (window.getSelection()?.toString()) return;
+		setExpanded(!expanded);
+	};
+
 	let toggle = null;
 	if (expanded) {
 		toggle = (
-			<button type="button" className={styles.toggle} aria-expanded="true" aria-controls={textId} onClick={() => setExpanded(false)}>
+			<button type="button" className={styles.toggle} aria-expanded="true" aria-controls={textId}>
 				Less
 			</button>
 		);
 	} else if (clamped) {
 		toggle = (
-			<button type="button" className={`${styles.toggle} ${styles.more}`} aria-expanded="false" aria-controls={textId} onClick={() => setExpanded(true)}>
+			<button type="button" className={`${styles.toggle} ${styles.more}`} aria-expanded="false" aria-controls={textId}>
 				<span className={styles.ellipsis} aria-hidden="true">…</span>
 				More
 			</button>
@@ -55,7 +65,7 @@ export default function Synopsis({ lead, text }: SynopsisProps) {
 	}
 
 	return (
-		<div className={`${styles.synopsis} ${expanded ? styles.expanded : ''}`}>
+		<div className={`${styles.synopsis} ${expanded ? styles.expanded : ''} ${toggleable ? styles.toggleable : ''}`} onClick={handleClick}>
 			{lead && <p className={styles.lead}>{lead}</p>}
 			{text && (
 				<div className={styles.body}>
