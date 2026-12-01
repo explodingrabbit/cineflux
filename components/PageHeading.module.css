@@ -17,7 +17,7 @@
 }
 
 .subtitle {
-	font-size: 1.2rem;
+	font-size: var(--text-lg);
 	color: var(--color-ink-300);
 }
 
@@ -27,7 +27,7 @@
 
 @media (max-width: 768px) {
 	.title {
-		font-size: 2rem;
+		font-size: var(--text-2xl);
 	}
 
 	.title, .subtitle {

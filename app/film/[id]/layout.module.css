@@ -144,7 +144,7 @@
 }
 
 .title {
-	font-size: 1.5rem;
+	font-size: var(--text-xl);
 	font-weight: 700;
 	margin: 0;
 	line-height: 1.2;
@@ -153,13 +153,13 @@
 
 .titleYear {
 	margin-left: 0.4rem;
-	font-size: 0.95rem;
+	font-size: var(--text-md);
 	font-weight: 400;
 	color: var(--color-ink-500);
 }
 
 .director {
-	font-size: 0.85rem;
+	font-size: var(--text-sm);
 	color: var(--color-ink-300);
 	margin: 0.25rem 0 0;
 }
@@ -180,7 +180,7 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 0.5rem;
-	font-size: var(--text-base);
+	font-size: var(--text-sm);
 }
 
 .runtime {
@@ -193,14 +193,13 @@
 	display: flex;
 	align-items: center;
 	gap: 0.3rem;
-	font-size: 0.95rem;
 	font-weight: 800;
 	letter-spacing: -0.01em;
 	color: var(--color-ink-100);
 }
 
 .ratingCount {
-	font-size: var(--text-sm);
+	font-size: var(--text-xs);
 	color: var(--color-ink-500);
 }
 
@@ -228,7 +227,7 @@
 }
 
 .error p {
-	font-size: 1.25rem;
+	font-size: var(--text-lg);
 	color: var(--color-destructive-text);
 	margin: 0 0 1rem 0;
 }
@@ -343,7 +342,7 @@
 	}
 
 	.title {
-		font-size: 1.35rem;
+		font-size: var(--text-xl);
 	}
 }
 
@@ -354,11 +353,11 @@
 	}
 
 	.title {
-		font-size: 1.15rem;
+		font-size: var(--text-lg);
 	}
 
 	.titleYear {
-		font-size: 0.9rem;
+		font-size: var(--text-base);
 	}
 }
 

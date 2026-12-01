@@ -40,7 +40,7 @@
 	background: transparent;
 	color: inherit;
 	font-family: inherit;
-	font-size: 0.9375rem;
+	font-size: var(--text-base);
 	font-weight: 500;
 	cursor: pointer;
 }
@@ -54,7 +54,7 @@
 }
 
 .pillFilledLabel {
-	font-size: 0.625rem;
+	font-size: var(--text-2xs);
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;

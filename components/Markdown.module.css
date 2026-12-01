@@ -22,11 +22,11 @@
 }
 
 .content h2 {
-	font-size: 1.35rem;
+	font-size: var(--text-xl);
 }
 
 .content h3 {
-	font-size: 1.1rem;
+	font-size: var(--text-lg);
 }
 
 .content p {

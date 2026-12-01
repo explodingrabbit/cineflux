@@ -138,7 +138,7 @@ a {
    Modules' `composes: eyebrowLabel from global;` so they stay visually
    consistent without duplicating the rule per component. */
 .eyebrowLabel {
-  font-size: 0.7rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

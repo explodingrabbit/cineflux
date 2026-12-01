@@ -20,7 +20,7 @@
 /* Same small uppercase label as the film page's Free/Stream/Rent or Buy
    sidebar groups. */
 .groupLabel {
-	font-size: 0.7rem;
+	font-size: var(--text-2xs);
 	font-weight: 700;
 	letter-spacing: 0.09em;
 	text-transform: uppercase;
