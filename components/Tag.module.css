@@ -26,5 +26,5 @@
 
 .sm {
 	padding: 0.15rem 0.55rem;
-	font-size: 0.6875rem;
+	font-size: var(--text-2xs);
 }

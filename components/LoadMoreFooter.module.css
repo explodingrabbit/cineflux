@@ -8,6 +8,6 @@
 
 .summary {
 	margin: 0;
-	font-size: 0.875rem;
+	font-size: var(--text-base);
 	color: var(--color-ink-500);
 }

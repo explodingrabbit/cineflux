@@ -180,7 +180,7 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 0.5rem;
-	font-size: 0.875rem;
+	font-size: var(--text-base);
 }
 
 .runtime {
@@ -200,7 +200,7 @@
 }
 
 .ratingCount {
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 	color: var(--color-ink-500);
 }
 
@@ -372,7 +372,7 @@
 
 .pathsLeadIn {
 	margin: 0;
-	font-size: 1.125rem;
+	font-size: var(--text-lg);
 	font-weight: 400;
 	text-transform: uppercase;
 	letter-spacing: -0.01em;

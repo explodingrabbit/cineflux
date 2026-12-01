@@ -39,6 +39,18 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-full: 999px;
+
+  /* The only font sizes in use: pick the nearest step rather than adding
+     an in-between value. */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-display: 2.75rem;
 }
 
 html {

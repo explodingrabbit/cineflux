@@ -1,6 +1,6 @@
 .helper {
 	margin: 0;
-	font-size: 0.8125rem;
+	font-size: var(--text-sm);
 	line-height: 1.4;
 	color: var(--color-ink-500);
 }

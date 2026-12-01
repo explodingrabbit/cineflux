@@ -9,7 +9,7 @@
 }
 
 .loadingIndicator p {
-	font-size: 1rem;
+	font-size: var(--text-md);
 	margin: 0;
 }
 

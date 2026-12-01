@@ -14,7 +14,7 @@
 	background: var(--color-control-bg);
 	color: var(--color-ink-100);
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--text-base);
 	font-weight: 500;
 	white-space: nowrap;
 	cursor: pointer;
@@ -53,7 +53,7 @@
 	background: none;
 	color: var(--color-ink-100);
 	font-family: inherit;
-	font-size: 0.875rem;
+	font-size: var(--text-base);
 	text-align: left;
 	cursor: pointer;
 }
