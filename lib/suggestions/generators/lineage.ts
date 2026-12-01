@@ -83,9 +83,10 @@ the derivation plainly since it's the most documentable category.
 For each of the four categories, once you've decided which films belong in
 it, also write:
 - A short, evocative title for the category as it applies to this specific
-  film — 1 short phrase, not a restatement of the category's nature (not
-  "Direct Influences" or "What It's Based On" — name what's actually
-  distinctive about this film's connections in that category).
+  film — 1 short phrase in sentence case, not a restatement of the
+  category's nature (not "Direct influences" or "What it's based on" — name
+  what's actually distinctive about this film's connections in that
+  category).
 - One sentence of at most 20 words saying how those films connect to the
   starting film. Don't restate the title or open with "Films that…". Write
   it like a caption, not a blurb. Match its confidence to the category:

@@ -42,7 +42,8 @@ because plot and mood are already covered; check whether one of the other
 axes genuinely applies before settling for a short list.
 
 For each category:
-- Give the grouping a short, evocative title (don't just restate the axis name).
+- Give the grouping a short, evocative title in sentence case (don't just
+  restate the axis name).
 - Set "dimension" to the axis it's built on.
 - Write one sentence of at most 15 words saying what the films share with the
   starting film. Don't restate the title or open with "Films that…" or
