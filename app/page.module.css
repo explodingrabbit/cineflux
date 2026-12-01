@@ -1,7 +1,7 @@
 .page {
 	display: flex;
 	flex-direction: column;
-	padding: 40px 20px;
+	padding: var(--space-10) var(--space-5);
 }
 
 .main {
@@ -12,6 +12,6 @@
 
 @media (max-width: 768px) {
 	.page {
-		padding: 20px 16px;
+		padding: var(--space-5) var(--space-4);
 	}
 }

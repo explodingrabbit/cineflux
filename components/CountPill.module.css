@@ -1,5 +1,5 @@
 .pill {
-	padding: 0.05rem 0.4rem;
+	padding: 0.05rem var(--space-1-5);
 	border-radius: var(--radius-full);
 	background: var(--color-ink-800);
 	color: var(--color-ink-500);

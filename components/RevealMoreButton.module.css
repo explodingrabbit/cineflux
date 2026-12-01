@@ -1,5 +1,5 @@
 .moreChip {
-	padding: 8px 14px;
+	padding: var(--space-2) var(--space-3);
 	border: 1px dashed var(--color-ink-700);
 	border-radius: var(--radius-sm);
 	background: transparent;

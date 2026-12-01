@@ -1,6 +1,6 @@
 /* On top of the poster card's own base styles. */
 .pathFilmCard {
-	gap: 12px;
+	gap: var(--space-3);
 	transition: all 0.2s ease;
 	flex-shrink: 0;
 	width: 216px;
@@ -23,7 +23,7 @@
 .pathFilmInfo {
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .pathFilmTitle {

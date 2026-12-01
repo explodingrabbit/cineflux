@@ -8,13 +8,13 @@
 .groups {
 	display: flex;
 	flex-direction: column;
-	gap: 0.75rem;
+	gap: var(--space-3);
 }
 
 .group {
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 /* Same small uppercase label as the film page's Free/Stream/Rent or Buy
@@ -30,7 +30,7 @@
 .grid {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 /* Picks are still shown (and still toggleable) while the filter itself is

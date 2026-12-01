@@ -28,7 +28,7 @@
 	width: var(--logo-zone-width);
 	display: flex;
 	align-items: center;
-	padding: 0 1rem;
+	padding: 0 var(--space-4);
 	pointer-events: none;
 	z-index: 0;
 }
@@ -52,7 +52,7 @@
 	   cross-browser quirk), which silently capped how far the last item
 	   could ever be scrolled. .historySpacerLeft/Right below are real flex
 	   children instead, so their width always counts. */
-	padding: 0.5rem 0;
+	padding: var(--space-2) 0;
 	/* Fixed so the strip's height never changes based on whether there's
 	   film history to show (see .logoZone above) — matches this strip's
 	   own auto-height when populated: 69px thumbnail + 0.5rem top/bottom padding. */
@@ -114,7 +114,7 @@
 .historyItemsRow {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	/* Without this, the row (unlike its non-shrinking .historyItem children
 	   and sibling spacers) defaults to flex-shrink: 1 — the outer flex
 	   algorithm can then give it a used width smaller than its content
@@ -122,7 +122,7 @@
 	   scrollWidth undercounts the real content, capping how far it can
 	   ever scroll. */
 	flex: 0 0 auto;
-	padding: 0.25rem 0.5rem;
+	padding: var(--space-1) var(--space-2);
 	border-radius: 8px;
 	/* One continuous backdrop behind the whole row, not per-tile — a
 	   per-item background left the flex gaps between tiles unoccluded,
@@ -136,7 +136,7 @@
 	display: flex;
 	align-items: center;
 	flex-shrink: 0;
-	padding: 0.25rem 0.5rem;
+	padding: var(--space-1) var(--space-2);
 	border-radius: var(--radius-xs);
 	border: 1px solid transparent;
 	text-decoration: none;

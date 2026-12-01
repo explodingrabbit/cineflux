@@ -1,7 +1,7 @@
 .footer {
 	margin-top: auto;
 	border-top: 1px solid var(--color-ink-700);
-	padding: 32px 20px;
+	padding: var(--space-8) var(--space-5);
 }
 
 /* Same column as the landing page's own content, so
@@ -11,14 +11,14 @@
 	margin: 0 auto;
 	display: flex;
 	flex-direction: column;
-	gap: 24px;
+	gap: var(--space-6);
 }
 
 .topRow {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 24px;
+	gap: var(--space-6);
 }
 
 .logo {
@@ -30,7 +30,7 @@
 .nav {
 	display: flex;
 	align-items: center;
-	gap: 28px;
+	gap: var(--space-6);
 	font-size: var(--text-sm);
 	font-weight: 500;
 }
@@ -53,7 +53,7 @@
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 12px 32px;
+	gap: var(--space-3) var(--space-8);
 	font-size: var(--text-xs);
 	line-height: 1.5;
 	color: var(--color-ink-500);
@@ -62,7 +62,7 @@
 .tmdb {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: var(--space-3);
 }
 
 .tmdbLogo {
@@ -91,22 +91,22 @@
 	/* The bottom padding leaves room for the landing page's fixed mobile
 	   filter bar, so it never covers the links. */
 	.footer {
-		padding: 24px 16px calc(88px + env(safe-area-inset-bottom, 0px));
+		padding: var(--space-6) var(--space-4) calc(88px + env(safe-area-inset-bottom, 0px));
 	}
 
 	.inner {
-		gap: 8px;
+		gap: var(--space-2);
 	}
 
 	.topRow {
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 8px;
+		gap: var(--space-2);
 	}
 
 	.nav {
 		flex-wrap: wrap;
-		gap: 0 20px;
+		gap: 0 var(--space-5);
 	}
 
 	.navLink {
@@ -119,8 +119,8 @@
 		flex-direction: column;
 		align-items: flex-start;
 		flex-wrap: nowrap;
-		gap: 10px;
-		margin-top: 8px;
+		gap: var(--space-2);
+		margin-top: var(--space-2);
 	}
 
 	.tmdb {

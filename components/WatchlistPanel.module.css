@@ -2,12 +2,12 @@
    straight to the richer filtering UI on the landing page instead of
    hosting one of its own. */
 .whatToWatch {
-	margin-right: 0.5rem;
+	margin-right: var(--space-2);
 	white-space: nowrap;
 }
 
 .chips {
-	margin-bottom: 0.75rem;
+	margin-bottom: var(--space-3);
 }
 
 /* Bleeds edge-to-edge to cancel the dialog panel's own 1rem padding, same
@@ -18,8 +18,8 @@
    styling lives with that component, since a caller without a dialog to
    bleed against doesn't want this wrapper. */
 .toolbarWrapper {
-	margin: 0 -1rem;
-	padding: 0.75rem 1rem;
+	margin: 0 calc(var(--space-4) * -1);
+	padding: var(--space-3) var(--space-4);
 	border-top: 1px solid var(--color-ink-700);
 	border-bottom: 1px solid var(--color-ink-700);
 	background: var(--color-ink-900);
@@ -27,7 +27,7 @@
 
 .empty {
 	color: var(--color-ink-500);
-	padding: 0.5rem 0.25rem;
+	padding: var(--space-2) var(--space-1);
 }
 
 .showAllButton {
@@ -49,9 +49,9 @@
 	   four sides, then re-adds the top/bottom as padding inside the
 	   scrolling box itself, so the box stays flush against .toolbarWrapper/
 	   .footer's borders while its content keeps the breathing room. */
-	margin: 0 -1rem;
-	padding-inline: 0.5rem;
-	padding-block: 0.75rem 1rem;
+	margin: 0 calc(var(--space-4) * -1);
+	padding-inline: var(--space-2);
+	padding-block: var(--space-3) var(--space-4);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 
@@ -86,15 +86,15 @@
 	list-style: none;
 	display: flex;
 	flex-direction: column;
-	gap: 0.25rem;
+	gap: var(--space-1);
 }
 
 .footer {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
-	margin: 0 -1rem -1rem;
-	padding: 0.75rem 1rem;
+	gap: var(--space-3);
+	margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
+	padding: var(--space-3) var(--space-4);
 	border-top: 1px solid var(--color-ink-700);
 	background: var(--color-ink-900);
 	border-radius: 0 0 var(--radius-md) var(--radius-md);
