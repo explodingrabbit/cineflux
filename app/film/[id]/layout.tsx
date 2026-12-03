@@ -94,9 +94,13 @@ function useFilmDetails(filmId: string) {
 
 // The sidebar body's sticky offset depends on its height and on how far its
 // title runs before the content under it, both of which change with the
-// film, the synopsis toggle and the window size.
+// film, the synopsis toggle and the window size. Whether the whole sidebar
+// fits in the viewport also depends on the global header's height.
 function trackSidebarBody(body: HTMLDivElement | null) {
-	if (!body) return;
+	const spacer = body?.previousElementSibling;
+	const inner = body?.closest<HTMLElement>(`.${styles.detailColumnInner}`);
+	if (!body || !spacer || !inner) return;
+	const root = document.documentElement;
 	const measure = () => {
 		const afterTitle = body.querySelector('h1')?.nextElementSibling;
 		let titleTuck = 0;
@@ -105,10 +109,26 @@ function trackSidebarBody(body: HTMLDivElement | null) {
 		}
 		body.style.setProperty('--sidebar-body-height', `${body.offsetHeight}px`);
 		body.style.setProperty('--sidebar-body-title-tuck', `${titleTuck}px`);
+
+		const rootStyle = getComputedStyle(root);
+		const headerHeight = parseFloat(rootStyle.getPropertyValue('--film-header-height')) || 0;
+		const remPx = parseFloat(rootStyle.fontSize);
+		const bottomMargin = parseFloat(rootStyle.getPropertyValue('--space-6')) * remPx;
+		const gap = parseFloat(getComputedStyle(inner).rowGap) || 0;
+		const height = (spacer as HTMLElement).offsetHeight + gap + body.offsetHeight;
+		inner.toggleAttribute('data-fits', headerHeight + height + bottomMargin <= window.innerHeight);
 	};
-	const observer = new ResizeObserver(measure);
-	observer.observe(body);
-	return () => observer.disconnect();
+	const resizeObserver = new ResizeObserver(measure);
+	resizeObserver.observe(body);
+	resizeObserver.observe(spacer);
+	const headerObserver = new MutationObserver(measure);
+	headerObserver.observe(root, { attributes: true, attributeFilter: ['style'] });
+	window.addEventListener('resize', measure);
+	return () => {
+		resizeObserver.disconnect();
+		headerObserver.disconnect();
+		window.removeEventListener('resize', measure);
+	};
 }
 
 // Stands in for the whole page while the film loads or can't be shown.
