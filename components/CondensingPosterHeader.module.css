@@ -59,10 +59,30 @@
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	gap: var(--space-0-5);
 	min-width: 0;
 	opacity: var(--condense-fade, 0);
 	transform: translateY(calc((1 - var(--condense-fade, 0)) * 6px));
 	pointer-events: none;
+}
+
+/* Two lines of title and the meta line fit the poster's 69px height. */
+.smallTitleText {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	font-size: var(--text-md);
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	color: var(--color-ink-100);
+}
+
+.smallTitleMeta {
+	font-size: var(--text-sm);
+	color: var(--color-ink-500);
 }
 
 /* Reserves the poster at full size: the bar's resting top inset plus a 2:3
