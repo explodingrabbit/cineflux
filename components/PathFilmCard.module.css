@@ -20,25 +20,6 @@
 	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
 }
 
-.pathFilmInfo {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
-}
-
-.pathFilmTitle {
-	font-size: var(--text-base);
-	font-weight: 600;
-	color: var(--color-ink-100);
-	margin: 0;
-	overflow-wrap: break-word;
-}
-
-.pathFilmYear {
-	font-size: var(--text-xs);
-	color: var(--color-ink-500);
-}
-
 @media (max-width: 768px) {
 	.pathFilmCard {
 		width: clamp(150px, 35vw, 216px);

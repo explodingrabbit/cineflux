@@ -1,10 +1,10 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { InfoIcon } from '@phosphor-icons/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
 import type { HoverPanelFilm } from '@/lib/hooks/useFilmHoverPanel';
 //import Spinner from './Spinner';
+import HoverPanelFrame from './HoverPanelFrame';
 import Tag from './Tag';
 import styles from './FilmHoverPanel.module.css';
 
@@ -12,13 +12,8 @@ type FilmHoverPanelProps = {
 	highlighted: HoverPanelFilm | null;
 };
 
-type AnchorPanelStyle = CSSProperties & { '--active-anchor'?: string };
-
 export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 	const { meta, isLoading } = useFilmPanelMeta(highlighted?.filmId ?? null);
-	const style = highlighted
-		? ({ '--active-anchor': highlighted.anchorName } as AnchorPanelStyle)
-		: undefined;
 	const reason = highlighted?.reason;
 	// A film with no reason has nothing to show until its details arrive, so
 	// the panel holds back rather than opening on a spinner alone.
@@ -26,10 +21,10 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 	const isDeferred = highlighted !== null && !reason;
 
 	return (
-		<div
-			className={`${styles.panel} ${isShown ? styles.panelVisible : ''} ${isDeferred ? styles.panelDeferred : ''}`}
-			style={style}
-			aria-hidden="true"
+		<HoverPanelFrame
+			anchorName={highlighted?.anchorName ?? null}
+			visible={isShown}
+			className={`${styles.panel} ${isDeferred ? styles.panelDeferred : ''}`}
 		>
 			{reason && (
 				<div className={styles.reason}>
@@ -61,7 +56,7 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 					{meta.overview && <p className={styles.overview}>{meta.overview}</p>}
 				</div>
 			)}
-		</div>
+		</HoverPanelFrame>
 	);
 };
 

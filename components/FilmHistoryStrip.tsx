@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type Ref } from 'react';
 import Link from 'next/link';
 import type { FilmHistoryEntry } from '@/lib/hooks/useFilmHistory';
 import { buildFilmPath } from '@/lib/film-routes';
+import { useHoverPanelFilm, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import { useWatchlist } from '@/lib/watchlist';
+import { useWatchlist, type WatchStatus } from '@/lib/watchlist';
 import ScrollArrowButton from './ScrollArrowButton';
 import CinefluxLogo from './CinefluxLogo';
+import FilmCaption from './FilmCaption';
 import FilmPoster from './FilmPoster';
+import HoverPanelFrame from './HoverPanelFrame';
 import styles from './FilmHistoryStrip.module.css';
 
 type FilmHistoryStripProps = {
@@ -20,6 +23,13 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 	const currentItemRef = useRef<HTMLAnchorElement>(null);
 	const { ref: containerRef, atStart, atEnd, scrollByPage } = useScrollEdges<HTMLElement>();
 	const { watchStatus } = useWatchlist();
+	const { highlighted, onHighlightChange } = useHoverPanelFilm();
+	const highlightedEntry = history.find(entry => entry.id === highlighted?.filmId);
+
+	let hoverPanelContent = null;
+	if (highlightedEntry) {
+		hoverPanelContent = <FilmCaption title={highlightedEntry.title} meta={highlightedEntry.release_date?.slice(0, 4)} />;
+	}
 
 	useEffect(() => {
 		// `history` gets the new film appended one render after `currentId`
@@ -83,28 +93,29 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 					{history.map(entry => {
 						const isCurrent = entry.id === currentId;
 						return (
-							<Link
+							<FilmHistoryItem
 								key={entry.id}
 								ref={isCurrent ? currentItemRef : undefined}
-								href={buildFilmPath(entry.id, entry.title)}
-								className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
-								aria-current={isCurrent ? 'page' : undefined}
-							>
-								<FilmPoster
-									posterPath={entry.poster_path}
-									alt={entry.title}
-									width={46}
-									height={69}
-									posterSize={154}
-									status={watchStatus(entry.id)}
-									className={styles.historyThumbWrap}
-								/>
-							</Link>
+								entry={entry}
+								isCurrent={isCurrent}
+								status={watchStatus(entry.id)}
+								onHighlightChange={onHighlightChange}
+							/>
 						);
 					})}
 				</div>
 				<div className={styles.historySpacerRight} aria-hidden="true" />
 			</nav>
+			{/* Outside the scrolling row: the row's backdrop-filter would make it
+			    the fixed panel's containing block, clipping the panel to the strip. */}
+			<HoverPanelFrame
+				anchorName={highlighted?.anchorName ?? null}
+				visible={highlightedEntry !== undefined}
+				placement="below"
+				className={styles.hoverPanel}
+			>
+				{hoverPanelContent}
+			</HoverPanelFrame>
 			{!atEnd && (
 				<div className={styles.edgeBlurRight} aria-hidden="true" />
 			)}
@@ -118,5 +129,37 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		</div>
 	);
 };
+
+type FilmHistoryItemProps = {
+	ref?: Ref<HTMLAnchorElement>;
+	entry: FilmHistoryEntry;
+	isCurrent: boolean;
+	status: WatchStatus | undefined;
+	onHighlightChange: HoverPanelChangeHandler;
+};
+
+function FilmHistoryItem({ ref, entry, isCurrent, status, onHighlightChange }: FilmHistoryItemProps) {
+	const hoverPanelTrigger = useHoverPanelTrigger(entry.id, undefined, onHighlightChange);
+
+	return (
+		<Link
+			{...hoverPanelTrigger}
+			ref={ref}
+			href={buildFilmPath(entry.id, entry.title)}
+			className={`${styles.historyItem} ${isCurrent ? styles.historyItemActive : ''}`}
+			aria-current={isCurrent ? 'page' : undefined}
+		>
+			<FilmPoster
+				posterPath={entry.poster_path}
+				alt={entry.title}
+				width={46}
+				height={69}
+				posterSize={154}
+				status={status}
+				className={styles.historyThumbWrap}
+			/>
+		</Link>
+	);
+}
 
 export default FilmHistoryStrip;

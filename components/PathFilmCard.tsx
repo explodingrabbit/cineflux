@@ -2,6 +2,7 @@ import type { SuggestionFilm } from '@/lib/suggestions/types';
 import { buildFilmPath } from '@/lib/film-routes';
 import type { WatchStatus } from '@/lib/watchlist';
 import { useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
+import FilmCaption from './FilmCaption';
 import PosterCard from './PosterCard';
 import styles from './PathFilmCard.module.css';
 
@@ -34,10 +35,7 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange }
 			className={styles.pathFilmCard}
 			{...hoverPanelTrigger}
 		>
-			<div className={styles.pathFilmInfo}>
-				<h4 className={styles.pathFilmTitle}>{film.title}</h4>
-				<span className={styles.pathFilmYear}>{film.release_year}</span>
-			</div>
+			<FilmCaption title={film.title} meta={film.release_year} titleAs="h4" />
 		</PosterCard>
 	);
 };

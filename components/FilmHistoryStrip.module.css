@@ -163,3 +163,9 @@
 	flex-shrink: 0;
 	border-radius: var(--radius-xs);
 }
+
+.hoverPanel {
+	width: max-content;
+	max-width: 220px;
+	padding: var(--space-2) var(--space-3);
+}

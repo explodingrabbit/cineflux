@@ -1,0 +1,50 @@
+.frame {
+	display: none; /* progressive enhancement: shown only where anchor positioning is supported */
+	position: fixed;
+	position-anchor: var(--active-anchor);
+	/* Uniform margin, not a logical inline-start margin: a flip fallback swaps
+	   which physical side wins, and a logical margin would keep pushing
+	   toward the box's own start edge regardless of which side that is. */
+	margin: var(--space-2);
+
+	overflow: hidden;
+	background: var(--color-ink-800);
+	border: 1px solid var(--color-ink-700);
+	border-radius: var(--radius-sm);
+	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
+	z-index: 20;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.12s ease;
+}
+
+/* Hover-capable pointers only: there's no touch equivalent, and a tap's
+   emulated mouse events would flash the panel open just before the anchor's
+   link navigates. */
+@supports (anchor-name: --a) {
+	@media (hover: hover) and (pointer: fine) {
+		.frame {
+			display: block;
+		}
+	}
+}
+
+.side {
+	position-area: right;
+	position-try-fallbacks: flip-inline;
+}
+
+.below {
+	position-area: bottom;
+	position-try-fallbacks: bottom span-right, bottom span-left;
+}
+
+.visible {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.frame {
+		transition-duration: 0s;
+	}
+}
