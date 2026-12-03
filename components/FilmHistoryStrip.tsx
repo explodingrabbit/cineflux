@@ -9,7 +9,7 @@ import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { useWatchlist, type WatchStatus } from '@/lib/watchlist';
 import ScrollArrowButton from './ScrollArrowButton';
 import CinefluxLogo from './CinefluxLogo';
-import CompactTitle from './CompactTitle';
+import FilmCaption from './FilmCaption';
 import FilmPoster from './FilmPoster';
 import HoverPanelFrame from './HoverPanelFrame';
 import styles from './FilmHistoryStrip.module.css';
@@ -28,7 +28,7 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 
 	let hoverPanelContent = null;
 	if (highlightedEntry) {
-		hoverPanelContent = <CompactTitle title={highlightedEntry.title} meta={highlightedEntry.release_date?.slice(0, 4)} />;
+		hoverPanelContent = <FilmCaption title={highlightedEntry.title} meta={highlightedEntry.release_date?.slice(0, 4)} />;
 	}
 
 	useEffect(() => {
