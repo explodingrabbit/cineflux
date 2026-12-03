@@ -97,26 +97,50 @@ function useFilmDetails(filmId: string) {
 // film, the synopsis toggle and the window size. Whether the whole sidebar
 // fits in the viewport also depends on the global header's height.
 function trackSidebarBody(body: HTMLDivElement | null) {
-	const spacer = body?.previousElementSibling;
+	const spacer = body?.previousElementSibling as HTMLElement | null | undefined;
+	const bar = spacer?.previousElementSibling;
 	const inner = body?.closest<HTMLElement>(`.${styles.detailColumnInner}`);
-	if (!body || !spacer || !inner) return;
+	if (!body || !spacer || !bar || !inner) return;
 	const root = document.documentElement;
+	const remToken = (name: string) =>
+		parseFloat(getComputedStyle(root).getPropertyValue(name)) * parseFloat(getComputedStyle(root).fontSize);
+
+	let titleTuck = 0;
+	let frame = 0;
+
+	// The title fades out as it slides under the pinned poster bar, which
+	// shows the title itself by then. It reaches 0 where the body pins, since
+	// part of the title is still below the bar there.
+	const fadeTitle = () => {
+		frame = 0;
+		const title = body.querySelector('h1');
+		if (!title) return;
+		if (getComputedStyle(bar).position !== 'sticky') {
+			title.style.removeProperty('opacity');
+			return;
+		}
+		const fadeDistance = Math.max(1, titleTuck - remToken('--space-3'));
+		const under = bar.getBoundingClientRect().bottom - title.getBoundingClientRect().top;
+		title.style.opacity = `${1 - Math.min(1, Math.max(0, under / fadeDistance))}`;
+	};
+	const scheduleFade = () => {
+		if (!frame) frame = requestAnimationFrame(fadeTitle);
+	};
+
 	const measure = () => {
 		const afterTitle = body.querySelector('h1')?.nextElementSibling;
-		let titleTuck = 0;
+		titleTuck = 0;
 		if (afterTitle) {
 			titleTuck = afterTitle.getBoundingClientRect().top - body.getBoundingClientRect().top;
 		}
 		body.style.setProperty('--sidebar-body-height', `${body.offsetHeight}px`);
 		body.style.setProperty('--sidebar-body-title-tuck', `${titleTuck}px`);
 
-		const rootStyle = getComputedStyle(root);
-		const headerHeight = parseFloat(rootStyle.getPropertyValue('--film-header-height')) || 0;
-		const remPx = parseFloat(rootStyle.fontSize);
-		const bottomMargin = parseFloat(rootStyle.getPropertyValue('--space-6')) * remPx;
+		const headerHeight = parseFloat(getComputedStyle(root).getPropertyValue('--film-header-height')) || 0;
 		const gap = parseFloat(getComputedStyle(inner).rowGap) || 0;
-		const height = (spacer as HTMLElement).offsetHeight + gap + body.offsetHeight;
-		inner.toggleAttribute('data-fits', headerHeight + height + bottomMargin <= window.innerHeight);
+		const height = spacer.offsetHeight + gap + body.offsetHeight;
+		inner.toggleAttribute('data-fits', headerHeight + height + remToken('--space-6') <= window.innerHeight);
+		scheduleFade();
 	};
 	const resizeObserver = new ResizeObserver(measure);
 	resizeObserver.observe(body);
@@ -124,10 +148,13 @@ function trackSidebarBody(body: HTMLDivElement | null) {
 	const headerObserver = new MutationObserver(measure);
 	headerObserver.observe(root, { attributes: true, attributeFilter: ['style'] });
 	window.addEventListener('resize', measure);
+	window.addEventListener('scroll', scheduleFade, { passive: true });
 	return () => {
+		cancelAnimationFrame(frame);
 		resizeObserver.disconnect();
 		headerObserver.disconnect();
 		window.removeEventListener('resize', measure);
+		window.removeEventListener('scroll', scheduleFade);
 	};
 }
 
