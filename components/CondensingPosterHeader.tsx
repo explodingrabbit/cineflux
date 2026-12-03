@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import CompactTitle from './CompactTitle';
 import styles from './CondensingPosterHeader.module.css';
 
 // The condensed bar: CONDENSED_INSET above and below a CONDENSED_POSTER_HEIGHT
@@ -128,8 +129,7 @@ export default function CondensingPosterHeader({ renderPoster, title, meta, clas
 				<div className={styles.poster}>{renderPoster({ thumbnail })}</div>
 				{/* A visual duplicate of the page's own heading. */}
 				<div className={styles.smallTitle} aria-hidden="true">
-					<span className={styles.smallTitleText}>{title}</span>
-					{meta && <span className={styles.smallTitleMeta}>{meta}</span>}
+					<CompactTitle title={title} meta={meta} />
 				</div>
 			</div>
 			<div ref={spacerRef} className={styles.spacer} aria-hidden="true" />
