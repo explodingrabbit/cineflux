@@ -79,7 +79,7 @@ describe('FilmHoverPanel', () => {
 
 	describe('for a film with no reason', () => {
 		const NO_REASON = { anchorName: '--pfr-a', filmId: 7 };
-		const isShown = (container: HTMLElement) => container.firstElementChild?.className.includes('panelVisible');
+		const isShown = (container: HTMLElement) => container.firstElementChild?.className.includes('visible');
 
 		it('shows just the genres and synopsis, with no reason heading', () => {
 			vi.mocked(useFilmPanelMeta).mockReturnValue({ meta: META, isLoading: false });
@@ -110,13 +110,13 @@ describe('FilmHoverPanel', () => {
 	it('is shown as soon as a film with a reason is highlighted, details or not', () => {
 		const { container } = render(<FilmHoverPanel highlighted={HIGHLIGHTED} />);
 
-		expect(container.firstElementChild?.className.includes('panelVisible')).toBe(true);
+		expect(container.firstElementChild?.className.includes('visible')).toBe(true);
 	});
 
 	it('is hidden while no film is highlighted', () => {
 		const { container } = render(<FilmHoverPanel highlighted={null} />);
 
-		expect(container.firstElementChild?.className.includes('panelVisible')).toBe(false);
+		expect(container.firstElementChild?.className.includes('visible')).toBe(false);
 	});
 
 	describe('fading in', () => {
