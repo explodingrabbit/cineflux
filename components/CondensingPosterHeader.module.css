@@ -66,15 +66,18 @@
 	pointer-events: none;
 }
 
+/* Two lines of title and the meta line fit the poster's 69px height. */
 .smallTitleText {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
 	overflow: hidden;
 	font-size: var(--text-md);
 	font-weight: 700;
 	line-height: 1.25;
 	letter-spacing: -0.01em;
 	color: var(--color-ink-100);
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .smallTitleMeta {
