@@ -43,8 +43,19 @@ export default function CondensingPosterHeader({ renderPoster, title, meta, clas
 	useLayoutEffect(() => {
 		const bar = barRef.current;
 		const spacer = spacerRef.current;
-		const container = spacer?.parentElement;
-		if (!bar || !spacer || !container) return;
+		const parent = spacer?.parentElement;
+		if (!bar || !spacer || !parent) return;
+
+		// The parent may be a display: contents wrapper, whose own gap isn't
+		// the one spacing the bar and spacer, and which can gain or lose its
+		// box as the page lays out differently.
+		const layoutContainer = () => {
+			let el: HTMLElement = parent;
+			while (getComputedStyle(el).display === 'contents' && el.parentElement) {
+				el = el.parentElement;
+			}
+			return el;
+		};
 
 		let frame = 0;
 		let lastThumbnail = false;
@@ -66,7 +77,7 @@ export default function CondensingPosterHeader({ renderPoster, title, meta, clas
 			// Read live each frame: the pin offset follows the global header,
 			// whose height changes once it has film history to show.
 			const pinTop = parseFloat(barStyle.top) || 0;
-			const gap = parseFloat(getComputedStyle(container).rowGap) || 0;
+			const gap = parseFloat(getComputedStyle(layoutContainer()).rowGap) || 0;
 			const restInset = parseFloat(getComputedStyle(spacer).paddingTop) || 0;
 			const fullHeight = spacer.offsetHeight + gap;
 			const shrinkDistance = Math.max(1, fullHeight - CONDENSED_HEIGHT);
@@ -101,7 +112,8 @@ export default function CondensingPosterHeader({ renderPoster, title, meta, clas
 		window.addEventListener('resize', schedule);
 		const observer = new ResizeObserver(schedule);
 		observer.observe(spacer);
-		observer.observe(container);
+		observer.observe(parent);
+		observer.observe(layoutContainer());
 		return () => {
 			cancelAnimationFrame(frame);
 			window.removeEventListener('scroll', schedule);
