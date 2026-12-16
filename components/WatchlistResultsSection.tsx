@@ -2,6 +2,7 @@
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
 import {
 	isMatchRankingActive,
 	isMoodFilterActive,
@@ -22,6 +23,10 @@ import styles from './WatchlistResultsSection.module.css';
 
 // Divides evenly into the grid's 6, 4 and 2 columns.
 const RESULTS_PAGE_SIZE = 10;
+
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+const isChosenSort = (value: unknown): value is QueueSortMode | null =>
+	value === null || QUEUE_SORT_OPTIONS.some(option => option.id === value);
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
@@ -47,7 +52,12 @@ export default memo(function WatchlistResultsSection({
 	unscoredQueue,
 	onStatusChange,
 }: WatchlistResultsSectionProps) {
-	const [chosenSort, setChosenSort] = useState<QueueSortMode | null>(null);
+	// Both are kept on the history entry because coming back from a film has to
+	// render the same list in the same order, or the scroll position the browser
+	// restores is out of reach or lands on different films.
+	const [isShowingAll, setIsShowingAll] = useHistoryEntryState('cineflux:results-show-all', false, isBoolean);
+	// null until the visitor picks one.
+	const [chosenSort, setChosenSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort', null, isChosenSort);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
@@ -78,16 +88,7 @@ export default memo(function WatchlistResultsSection({
 		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
 	);
 
-	// Reset during render, not in an effect, so a new search never paints a
-	// frame with the previous page count. Keyed to the inputs rather than to
-	// `queue`, which also changes when a film is marked watched or backfilled,
-	// and the grid mustn't collapse under the visitor then.
-	const [visibleCount, setVisibleCount] = useState(RESULTS_PAGE_SIZE);
-	const [pagedFor, setPagedFor] = useState({ filters: deferredFilters, search: debouncedSearchQuery, sortMode });
-	if (pagedFor.filters !== deferredFilters || pagedFor.search !== debouncedSearchQuery || pagedFor.sortMode !== sortMode) {
-		setPagedFor({ filters: deferredFilters, search: debouncedSearchQuery, sortMode });
-		setVisibleCount(RESULTS_PAGE_SIZE);
-	}
+	const visibleCount = isShowingAll ? queue.length : RESULTS_PAGE_SIZE;
 	const visibleQueue = useMemo(() => queue.slice(0, visibleCount), [queue, visibleCount]);
 
 	const unscored = useMemo(
@@ -123,9 +124,7 @@ export default memo(function WatchlistResultsSection({
 					<LoadMoreFooter
 						summary={`Showing ${visibleCount} of ${queue.length}`}
 						actionLabel="Show all"
-						// Infinity rather than queue.length, so films that join the queue
-						// afterwards show too instead of bringing the button back.
-						onAction={() => setVisibleCount(Infinity)}
+						onAction={() => setIsShowingAll(true)}
 					/>
 				)}
 				{hasUnscored && (

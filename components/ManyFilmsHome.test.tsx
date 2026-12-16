@@ -40,6 +40,7 @@ beforeEach(() => {
 	vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
 	__resetWatchlistForTests();
 	__resetLocalStorageStateForTests();
+	window.history.replaceState(null, '');
 	window.localStorage.clear();
 	window.localStorage.setItem(
 		'cineflux:watchlist',
@@ -217,13 +218,34 @@ describe('ManyFilmsHome results paging', () => {
 		expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
 	});
 
-	it('goes back to ten when a filter changes', () => {
+	it('still shows every match after a filter changes', () => {
 		render(<ManyFilmsHome />);
 		showAll();
 
 		act(() => {
 			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
 		});
+
+		expect(gridCards()).toHaveLength(LONG_LIST - 1);
+	});
+
+	it('still shows every film on going back to the page', () => {
+		const { unmount } = render(<ManyFilmsHome />);
+		showAll();
+		unmount();
+
+		render(<ManyFilmsHome />);
+
+		expect(gridCards()).toHaveLength(LONG_LIST);
+	});
+
+	it('starts at ten again on a fresh visit to the page', () => {
+		const { unmount } = render(<ManyFilmsHome />);
+		showAll();
+		unmount();
+		window.history.pushState(null, '');
+
+		render(<ManyFilmsHome />);
 
 		expect(gridCards()).toHaveLength(10);
 	});
@@ -290,6 +312,20 @@ describe('ManyFilmsHome sorting', () => {
 		pickFastPaced();
 
 		expect(sortTrigger('Title A–Z')).toBeTruthy();
+	});
+
+	it('keeps a sort the visitor picked on going back to the page', () => {
+		const { unmount } = render(<ManyFilmsHome />);
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'First added' }));
+		});
+		unmount();
+
+		render(<ManyFilmsHome />);
+
+		expect(sortTrigger('First added')).toBeTruthy();
+		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe('Film 1');
 	});
 
 	it('goes back to recently added when the last filter is cleared', () => {
