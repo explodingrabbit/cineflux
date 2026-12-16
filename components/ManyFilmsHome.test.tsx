@@ -304,6 +304,20 @@ describe('ManyFilmsHome sorting', () => {
 		expect(sortTrigger('Title A–Z')).toBeTruthy();
 	});
 
+	it('keeps a sort the visitor picked on returning to the page', () => {
+		const { unmount } = render(<ManyFilmsHome />);
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'First added' }));
+		});
+		unmount();
+
+		render(<ManyFilmsHome />);
+
+		expect(sortTrigger('First added')).toBeTruthy();
+		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe('Film 1');
+	});
+
 	it('goes back to recently added when the last filter is cleared', () => {
 		render(<ManyFilmsHome />);
 

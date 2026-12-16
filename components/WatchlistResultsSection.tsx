@@ -24,13 +24,17 @@ import styles from './WatchlistResultsSection.module.css';
 // Divides evenly into the grid's 6, 4 and 2 columns.
 const RESULTS_PAGE_SIZE = 10;
 
-// Outside the component so it outlives the page: coming back from a film has
-// to render the full list again, or the document is too short for the browser
-// to restore the scroll position. In memory only, so a reload starts short.
+// Outside the component so they outlive the page: coming back from a film has
+// to render the same list in the same order, or the scroll position the browser
+// restores is out of reach or lands on different films. In memory only, so a
+// reload starts afresh.
 const showAllStore = createStore(false);
+// null until the visitor picks one.
+const chosenSortStore = createStore<QueueSortMode | null>(null);
 
 export const __resetResultsViewForTests = () => {
 	showAllStore.reset();
+	chosenSortStore.reset();
 };
 
 type WatchlistResultsSectionProps = {
@@ -57,7 +61,7 @@ export default memo(function WatchlistResultsSection({
 	unscoredQueue,
 	onStatusChange,
 }: WatchlistResultsSectionProps) {
-	const [chosenSort, setChosenSort] = useState<QueueSortMode | null>(null);
+	const chosenSort = chosenSortStore.useValue();
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
@@ -108,7 +112,7 @@ export default memo(function WatchlistResultsSection({
 				matchCount={queue.length}
 				totalCount={watchlist.length}
 				sortMode={sortMode}
-				onSortChange={setChosenSort}
+				onSortChange={chosenSortStore.set}
 				sortOptions={canRankByMatch ? QUEUE_SORT_OPTIONS : QUEUE_SORT_OPTIONS_WITHOUT_BEST}
 			/>
 			<StaleContent isStale={isStale}>
