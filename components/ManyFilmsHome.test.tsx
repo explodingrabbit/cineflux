@@ -4,6 +4,7 @@ import { SWRConfig } from 'swr';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import ManyFilmsHome from './ManyFilmsHome';
+import { __resetResultsViewForTests } from './WatchlistResultsSection';
 
 const cardRenders = vi.hoisted(() => new Map<string, number>());
 
@@ -40,6 +41,7 @@ beforeEach(() => {
 	vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
 	__resetWatchlistForTests();
 	__resetLocalStorageStateForTests();
+	__resetResultsViewForTests();
 	window.localStorage.clear();
 	window.localStorage.setItem(
 		'cineflux:watchlist',
@@ -217,7 +219,7 @@ describe('ManyFilmsHome results paging', () => {
 		expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
 	});
 
-	it('goes back to ten when a filter changes', () => {
+	it('still shows every match after a filter changes', () => {
 		render(<ManyFilmsHome />);
 		showAll();
 
@@ -225,7 +227,17 @@ describe('ManyFilmsHome results paging', () => {
 			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
 		});
 
-		expect(gridCards()).toHaveLength(10);
+		expect(gridCards()).toHaveLength(LONG_LIST - 1);
+	});
+
+	it('still shows every film on returning to the page', () => {
+		const { unmount } = render(<ManyFilmsHome />);
+		showAll();
+		unmount();
+
+		render(<ManyFilmsHome />);
+
+		expect(gridCards()).toHaveLength(LONG_LIST);
 	});
 
 	it('keeps every film showing when one is marked watched', () => {

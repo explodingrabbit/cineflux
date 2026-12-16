@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { createStore } from '@/lib/createStore';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import {
 	isMatchRankingActive,
@@ -22,6 +23,15 @@ import styles from './WatchlistResultsSection.module.css';
 
 // Divides evenly into the grid's 6, 4 and 2 columns.
 const RESULTS_PAGE_SIZE = 10;
+
+// Outside the component so it outlives the page: coming back from a film has
+// to render the full list again, or the document is too short for the browser
+// to restore the scroll position. In memory only, so a reload starts short.
+const showAllStore = createStore(false);
+
+export const __resetResultsViewForTests = () => {
+	showAllStore.reset();
+};
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
@@ -78,16 +88,8 @@ export default memo(function WatchlistResultsSection({
 		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
 	);
 
-	// Reset during render, not in an effect, so a new search never paints a
-	// frame with the previous page count. Keyed to the inputs rather than to
-	// `queue`, which also changes when a film is marked watched or backfilled,
-	// and the grid mustn't collapse under the visitor then.
-	const [visibleCount, setVisibleCount] = useState(RESULTS_PAGE_SIZE);
-	const [pagedFor, setPagedFor] = useState({ filters: deferredFilters, search: debouncedSearchQuery, sortMode });
-	if (pagedFor.filters !== deferredFilters || pagedFor.search !== debouncedSearchQuery || pagedFor.sortMode !== sortMode) {
-		setPagedFor({ filters: deferredFilters, search: debouncedSearchQuery, sortMode });
-		setVisibleCount(RESULTS_PAGE_SIZE);
-	}
+	const isShowingAll = showAllStore.useValue();
+	const visibleCount = isShowingAll ? queue.length : RESULTS_PAGE_SIZE;
 	const visibleQueue = useMemo(() => queue.slice(0, visibleCount), [queue, visibleCount]);
 
 	const unscored = useMemo(
@@ -123,9 +125,7 @@ export default memo(function WatchlistResultsSection({
 					<LoadMoreFooter
 						summary={`Showing ${visibleCount} of ${queue.length}`}
 						actionLabel="Show all"
-						// Infinity rather than queue.length, so films that join the queue
-						// afterwards show too instead of bringing the button back.
-						onAction={() => setVisibleCount(Infinity)}
+						onAction={() => showAllStore.set(true)}
 					/>
 				)}
 				{hasUnscored && (
