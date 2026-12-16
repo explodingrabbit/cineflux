@@ -1,8 +1,8 @@
 'use client';
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { createStore } from '@/lib/createStore';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
 import {
 	isMatchRankingActive,
 	isMoodFilterActive,
@@ -24,18 +24,9 @@ import styles from './WatchlistResultsSection.module.css';
 // Divides evenly into the grid's 6, 4 and 2 columns.
 const RESULTS_PAGE_SIZE = 10;
 
-// Outside the component so they outlive the page: coming back from a film has
-// to render the same list in the same order, or the scroll position the browser
-// restores is out of reach or lands on different films. In memory only, so a
-// reload starts afresh.
-const showAllStore = createStore(false);
-// null until the visitor picks one.
-const chosenSortStore = createStore<QueueSortMode | null>(null);
-
-export const __resetResultsViewForTests = () => {
-	showAllStore.reset();
-	chosenSortStore.reset();
-};
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+const isChosenSort = (value: unknown): value is QueueSortMode | null =>
+	value === null || QUEUE_SORT_OPTIONS.some(option => option.id === value);
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
@@ -61,7 +52,12 @@ export default memo(function WatchlistResultsSection({
 	unscoredQueue,
 	onStatusChange,
 }: WatchlistResultsSectionProps) {
-	const chosenSort = chosenSortStore.useValue();
+	// Both are kept on the history entry because coming back from a film has to
+	// render the same list in the same order, or the scroll position the browser
+	// restores is out of reach or lands on different films.
+	const [isShowingAll, setIsShowingAll] = useHistoryEntryState('cineflux:results-show-all', false, isBoolean);
+	// null until the visitor picks one.
+	const [chosenSort, setChosenSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort', null, isChosenSort);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
@@ -92,7 +88,6 @@ export default memo(function WatchlistResultsSection({
 		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
 	);
 
-	const isShowingAll = showAllStore.useValue();
 	const visibleCount = isShowingAll ? queue.length : RESULTS_PAGE_SIZE;
 	const visibleQueue = useMemo(() => queue.slice(0, visibleCount), [queue, visibleCount]);
 
@@ -112,7 +107,7 @@ export default memo(function WatchlistResultsSection({
 				matchCount={queue.length}
 				totalCount={watchlist.length}
 				sortMode={sortMode}
-				onSortChange={chosenSortStore.set}
+				onSortChange={setChosenSort}
 				sortOptions={canRankByMatch ? QUEUE_SORT_OPTIONS : QUEUE_SORT_OPTIONS_WITHOUT_BEST}
 			/>
 			<StaleContent isStale={isStale}>
@@ -129,7 +124,7 @@ export default memo(function WatchlistResultsSection({
 					<LoadMoreFooter
 						summary={`Showing ${visibleCount} of ${queue.length}`}
 						actionLabel="Show all"
-						onAction={() => showAllStore.set(true)}
+						onAction={() => setIsShowingAll(true)}
 					/>
 				)}
 				{hasUnscored && (

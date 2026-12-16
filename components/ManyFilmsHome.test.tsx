@@ -4,7 +4,6 @@ import { SWRConfig } from 'swr';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import ManyFilmsHome from './ManyFilmsHome';
-import { __resetResultsViewForTests } from './WatchlistResultsSection';
 
 const cardRenders = vi.hoisted(() => new Map<string, number>());
 
@@ -41,7 +40,7 @@ beforeEach(() => {
 	vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
 	__resetWatchlistForTests();
 	__resetLocalStorageStateForTests();
-	__resetResultsViewForTests();
+	window.history.replaceState(null, '');
 	window.localStorage.clear();
 	window.localStorage.setItem(
 		'cineflux:watchlist',
@@ -230,7 +229,7 @@ describe('ManyFilmsHome results paging', () => {
 		expect(gridCards()).toHaveLength(LONG_LIST - 1);
 	});
 
-	it('still shows every film on returning to the page', () => {
+	it('still shows every film on going back to the page', () => {
 		const { unmount } = render(<ManyFilmsHome />);
 		showAll();
 		unmount();
@@ -238,6 +237,17 @@ describe('ManyFilmsHome results paging', () => {
 		render(<ManyFilmsHome />);
 
 		expect(gridCards()).toHaveLength(LONG_LIST);
+	});
+
+	it('starts at ten again on a fresh visit to the page', () => {
+		const { unmount } = render(<ManyFilmsHome />);
+		showAll();
+		unmount();
+		window.history.pushState(null, '');
+
+		render(<ManyFilmsHome />);
+
+		expect(gridCards()).toHaveLength(10);
 	});
 
 	it('keeps every film showing when one is marked watched', () => {
@@ -304,7 +314,7 @@ describe('ManyFilmsHome sorting', () => {
 		expect(sortTrigger('Title A–Z')).toBeTruthy();
 	});
 
-	it('keeps a sort the visitor picked on returning to the page', () => {
+	it('keeps a sort the visitor picked on going back to the page', () => {
 		const { unmount } = render(<ManyFilmsHome />);
 		openSortMenu('Recently added');
 		act(() => {
