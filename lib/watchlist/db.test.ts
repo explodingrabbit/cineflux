@@ -167,6 +167,67 @@ describe('watchlist/db', () => {
 		await expect(queryWatchlistEntries('user-1', client)).rejects.toThrow('dynamo down');
 	});
 
+	describe('queryWatchlistEntries paging', () => {
+		const film = (filmId: number): WatchlistEntry => ({ ...entry, filmId, title: `Film ${filmId}` });
+		const page = (entries: WatchlistEntry[], lastKey?: number) => ({
+			Items: entries.map(e => toItem('user-1', e)),
+			...(lastKey !== undefined ? { LastEvaluatedKey: { userId: 'user-1', filmId: String(lastKey) } } : {}),
+		});
+
+		it('follows LastEvaluatedKey and returns every page in order', async () => {
+			const client = fakeClient();
+			client.send
+				.mockResolvedValueOnce(page([film(1), film(2)], 2))
+				.mockResolvedValueOnce(page([film(3)]));
+
+			const entries = await queryWatchlistEntries('user-1', client);
+
+			expect(entries).toEqual([film(1), film(2), film(3)]);
+			expect(client.send).toHaveBeenCalledTimes(2);
+			expect(client.send.mock.calls[0][0].input.ExclusiveStartKey).toBeUndefined();
+			expect(client.send.mock.calls[1][0].input.ExclusiveStartKey).toEqual({ userId: 'user-1', filmId: '2' });
+		});
+
+		it('reads every page consistently with the same key condition', async () => {
+			const client = fakeClient();
+			client.send
+				.mockResolvedValueOnce(page([film(1)], 1))
+				.mockResolvedValueOnce(page([film(2)]));
+
+			await queryWatchlistEntries('user-1', client);
+
+			for (const [command] of client.send.mock.calls) {
+				expect(command).toBeInstanceOf(QueryCommand);
+				expect(command.input.ConsistentRead).toBe(true);
+				expect(command.input.KeyConditionExpression).toBe('userId = :userId');
+				expect(command.input.ExpressionAttributeValues).toEqual({ ':userId': 'user-1' });
+			}
+		});
+
+		it('keeps going past an empty page that still has a LastEvaluatedKey', async () => {
+			const client = fakeClient();
+			client.send
+				.mockResolvedValueOnce(page([film(1)], 1))
+				.mockResolvedValueOnce({ LastEvaluatedKey: { userId: 'user-1', filmId: '5' } })
+				.mockResolvedValueOnce(page([film(9)]));
+
+			const entries = await queryWatchlistEntries('user-1', client);
+
+			expect(entries).toEqual([film(1), film(9)]);
+			expect(client.send).toHaveBeenCalledTimes(3);
+			expect(client.send.mock.calls[2][0].input.ExclusiveStartKey).toEqual({ userId: 'user-1', filmId: '5' });
+		});
+
+		it('rejects rather than returning a partial list when a later page fails', async () => {
+			const client = fakeClient();
+			client.send
+				.mockResolvedValueOnce(page([film(1)], 1))
+				.mockRejectedValueOnce(new Error('dynamo down'));
+
+			await expect(queryWatchlistEntries('user-1', client)).rejects.toThrow('dynamo down');
+		});
+	});
+
 	it('putWatchlistEntry sends an Update keyed by userId + stringified filmId', async () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({});

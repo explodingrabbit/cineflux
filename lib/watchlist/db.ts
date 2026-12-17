@@ -67,16 +67,24 @@ export async function getWatchlistEntry(
 }
 
 export async function queryWatchlistEntries(userId: string, client: DdbClient = ddb): Promise<WatchlistEntry[]> {
-	const result = await client.send(new QueryCommand({
-		TableName: TABLE_NAME,
-		KeyConditionExpression: 'userId = :userId',
-		ExpressionAttributeValues: { ':userId': userId },
-		// The sync route resolves its writes against these rows and skips any
-		// that wouldn't change — a stale row would be returned as current
-		// without a conditional write ever catching it.
-		ConsistentRead: true,
-	}));
-	return ((result.Items ?? []) as WatchlistItem[]).map(fromItem);
+	const items: WatchlistItem[] = [];
+	let startKey: Record<string, unknown> | undefined;
+	// A query returns at most 1MB, so keep asking until there's no LastEvaluatedKey.
+	do {
+		const result = await client.send(new QueryCommand({
+			TableName: TABLE_NAME,
+			KeyConditionExpression: 'userId = :userId',
+			ExpressionAttributeValues: { ':userId': userId },
+			// The sync route resolves its writes against these rows and skips any
+			// that wouldn't change — a stale row would be returned as current
+			// without a conditional write ever catching it.
+			ConsistentRead: true,
+			ExclusiveStartKey: startKey,
+		}));
+		items.push(...((result.Items ?? []) as WatchlistItem[]));
+		startKey = result.LastEvaluatedKey;
+	} while (startKey);
+	return items.map(fromItem);
 }
 
 // `expected` makes the write conditional on the row's lifecycle fields still
