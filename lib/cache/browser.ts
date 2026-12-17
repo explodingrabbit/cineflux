@@ -11,17 +11,34 @@ import {
 } from '@/lib/suggestions/types';
 import type { SavedSuggestionRow } from '@/lib/suggestions/watchlist-suggestions';
 
-const KEY_PREFIX = 'cineflux:film-paths';
-const LINEAGE_KEY_PREFIX = 'cineflux:film-lineage';
-const PEOPLE_KEY_PREFIX = 'cineflux:film-people';
-const RECOMMENDATIONS_KEY_PREFIX = 'cineflux:film-recommendations';
 const SUGGESTION_ROW_KEY = 'cineflux:watchlist-suggestions';
+
+// AI output alone is kept until its version changes, but any entry holding
+// plain TMDB data must also expire: TMDB's terms cap how long it may be kept.
+const TMDB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+type FilmCache = { prefix: string; version: number; expires: boolean };
+
+const PATHS_CACHE: FilmCache = { prefix: 'cineflux:film-paths', version: FILM_PATHS_CACHE_VERSION, expires: false };
+// Holds the film's TMDB series beside the AI groups, so it expires too.
+const LINEAGE_CACHE: FilmCache = { prefix: 'cineflux:film-lineage', version: FILM_LINEAGE_CACHE_VERSION, expires: true };
+const PEOPLE_CACHE: FilmCache = { prefix: 'cineflux:film-people', version: FILM_PEOPLE_CACHE_VERSION, expires: true };
+const RECOMMENDATIONS_CACHE: FilmCache = { prefix: 'cineflux:film-recommendations', version: FILM_RECOMMENDATIONS_CACHE_VERSION, expires: true };
+
+const FILM_CACHES = [PATHS_CACHE, LINEAGE_CACHE, PEOPLE_CACHE, RECOMMENDATIONS_CACHE];
+
+const filmCacheKey = (cache: FilmCache, filmId: string) => `${cache.prefix}:${filmId}`;
+
+// An expiring entry with no `fetchedAt` can't be dated, so it counts as expired.
+const isUsable = (cache: FilmCache, entry: { version?: unknown; fetchedAt?: unknown }, now: number): boolean => {
+	if (entry.version !== cache.version) return false;
+	if (!cache.expires) return true;
+	return typeof entry.fetchedAt === 'number' && now - entry.fetchedAt <= TMDB_TTL_MS;
+};
 
 // The trailing colon keeps a match to these caches' own entries; every other
 // `cineflux:` key holds data that can't be refetched.
-const FILM_CACHE_PREFIXES = [KEY_PREFIX, LINEAGE_KEY_PREFIX, PEOPLE_KEY_PREFIX, RECOMMENDATIONS_KEY_PREFIX].map(prefix => `${prefix}:`);
-
-const isFilmCacheKey = (key: string) => FILM_CACHE_PREFIXES.some(prefix => key.startsWith(prefix));
+const isFilmCacheKey = (key: string) => FILM_CACHES.some(cache => key.startsWith(`${cache.prefix}:`));
 
 // Keys are collected before any is removed: removing while walking
 // localStorage by index shifts the later keys down and skips some.
@@ -45,20 +62,15 @@ export function clearFilmCaches(): boolean {
 	}
 }
 
-// AI output alone is kept until its version changes, but any entry holding
-// plain TMDB data must also expire: TMDB's terms cap how long it may be kept.
-const TMDB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-// No expiry, since AI output alone is governed by its version; an entry
-// without `fetchedAt` is still valid.
+// Themes don't expire, so an entry without `fetchedAt` is still valid.
 type CachedEntry = { version: number; fetchedAt?: number; data: FilmSuggestions };
 
 export function readCachedFilmPaths(filmId: string): FilmSuggestions | null {
 	try {
-		const raw = window.localStorage.getItem(`${KEY_PREFIX}:${filmId}`);
+		const raw = window.localStorage.getItem(filmCacheKey(PATHS_CACHE, filmId));
 		if (!raw) return null;
 		const parsed: CachedEntry = JSON.parse(raw);
-		if (parsed.version !== FILM_PATHS_CACHE_VERSION) return null;
+		if (!isUsable(PATHS_CACHE, parsed, Date.now())) return null;
 		return parsed.data;
 	} catch {
 		return null;
@@ -68,7 +80,7 @@ export function readCachedFilmPaths(filmId: string): FilmSuggestions | null {
 export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
-			`${KEY_PREFIX}:${filmId}`,
+			filmCacheKey(PATHS_CACHE, filmId),
 			JSON.stringify({ version: FILM_PATHS_CACHE_VERSION, fetchedAt: now, data } satisfies CachedEntry)
 		);
 	} catch {
@@ -76,16 +88,14 @@ export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions, now:
 	}
 }
 
-// Holds the film's TMDB series beside the AI groups, so it expires too.
 type CachedLineageEntry = { version: number; fetchedAt: number; data: FilmLineageResponse };
 
 export function readCachedFilmLineage(filmId: string, now: number = Date.now()): FilmLineageResponse | null {
 	try {
-		const raw = window.localStorage.getItem(`${LINEAGE_KEY_PREFIX}:${filmId}`);
+		const raw = window.localStorage.getItem(filmCacheKey(LINEAGE_CACHE, filmId));
 		if (!raw) return null;
 		const parsed: CachedLineageEntry = JSON.parse(raw);
-		if (parsed.version !== FILM_LINEAGE_CACHE_VERSION) return null;
-		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
+		if (!isUsable(LINEAGE_CACHE, parsed, now)) return null;
 		return parsed.data;
 	} catch {
 		return null;
@@ -95,7 +105,7 @@ export function readCachedFilmLineage(filmId: string, now: number = Date.now()):
 export function writeCachedFilmLineage(filmId: string, data: FilmLineageResponse, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
-			`${LINEAGE_KEY_PREFIX}:${filmId}`,
+			filmCacheKey(LINEAGE_CACHE, filmId),
 			JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, fetchedAt: now, data } satisfies CachedLineageEntry)
 		);
 	} catch {
@@ -107,11 +117,10 @@ type CachedPeopleEntry = { version: number; fetchedAt: number; data: FilmPeople 
 
 export function readCachedFilmPeople(filmId: string, now: number = Date.now()): FilmPeople | null {
 	try {
-		const raw = window.localStorage.getItem(`${PEOPLE_KEY_PREFIX}:${filmId}`);
+		const raw = window.localStorage.getItem(filmCacheKey(PEOPLE_CACHE, filmId));
 		if (!raw) return null;
 		const parsed: CachedPeopleEntry = JSON.parse(raw);
-		if (parsed.version !== FILM_PEOPLE_CACHE_VERSION) return null;
-		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
+		if (!isUsable(PEOPLE_CACHE, parsed, now)) return null;
 		return parsed.data;
 	} catch {
 		return null;
@@ -121,7 +130,7 @@ export function readCachedFilmPeople(filmId: string, now: number = Date.now()): 
 export function writeCachedFilmPeople(filmId: string, data: FilmPeople, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
-			`${PEOPLE_KEY_PREFIX}:${filmId}`,
+			filmCacheKey(PEOPLE_CACHE, filmId),
 			JSON.stringify({ version: FILM_PEOPLE_CACHE_VERSION, fetchedAt: now, data } satisfies CachedPeopleEntry)
 		);
 	} catch {
@@ -133,11 +142,10 @@ type CachedRecommendationsEntry = { version: number; fetchedAt: number; data: Fi
 
 export function readCachedFilmRecommendations(filmId: string, now: number = Date.now()): FilmRecommendations | null {
 	try {
-		const raw = window.localStorage.getItem(`${RECOMMENDATIONS_KEY_PREFIX}:${filmId}`);
+		const raw = window.localStorage.getItem(filmCacheKey(RECOMMENDATIONS_CACHE, filmId));
 		if (!raw) return null;
 		const parsed: CachedRecommendationsEntry = JSON.parse(raw);
-		if (parsed.version !== FILM_RECOMMENDATIONS_CACHE_VERSION) return null;
-		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
+		if (!isUsable(RECOMMENDATIONS_CACHE, parsed, now)) return null;
 		return parsed.data;
 	} catch {
 		return null;
@@ -147,7 +155,7 @@ export function readCachedFilmRecommendations(filmId: string, now: number = Date
 export function writeCachedFilmRecommendations(filmId: string, data: FilmRecommendations, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
-			`${RECOMMENDATIONS_KEY_PREFIX}:${filmId}`,
+			filmCacheKey(RECOMMENDATIONS_CACHE, filmId),
 			JSON.stringify({ version: FILM_RECOMMENDATIONS_CACHE_VERSION, fetchedAt: now, data } satisfies CachedRecommendationsEntry)
 		);
 	} catch {
