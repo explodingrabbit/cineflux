@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import FilmCacheSweep from "@/components/FilmCacheSweep";
 import FilmHeaderBar from "@/components/FilmHeaderBar";
 import Footer from "@/components/Footer";
 import { AuthProvider } from "@/lib/cognito/client";
@@ -30,6 +31,7 @@ export default function RootLayout({
           {children}
           <Footer />
         </AuthProvider>
+        <FilmCacheSweep />
       </body>
       <GoogleAnalytics gaId="G-4MF0M4JVG1" />
     </html>
