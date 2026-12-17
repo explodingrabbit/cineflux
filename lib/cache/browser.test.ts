@@ -6,7 +6,9 @@ import {
 	type FilmLineageResponse,
 } from '@/lib/suggestions/types';
 import type { SavedSuggestionRow } from '@/lib/suggestions/watchlist-suggestions';
+import { PRESERVED_KEYS, missingPreservedKeys, seedPreservedKeys } from './test-keys';
 import {
+	clearFilmCaches,
 	readCachedFilmLineage,
 	readCachedFilmRecommendations,
 	readSavedSuggestionRow,
@@ -127,5 +129,37 @@ describe('saved suggestion row browser cache', () => {
 		});
 
 		expect(() => writeSavedSuggestionRow(row)).not.toThrow();
+	});
+});
+
+describe('clearFilmCaches', () => {
+	it('deletes every film cache entry and nothing else', () => {
+		for (let i = 0; i < 5; i++) {
+			window.localStorage.setItem(`cineflux:film-paths:${i}`, '{}');
+			window.localStorage.setItem(`cineflux:film-people:${i}`, '{}');
+		}
+		window.localStorage.setItem('cineflux:film-lineage:1', '{}');
+		window.localStorage.setItem('cineflux:film-recommendations:1', '{}');
+		seedPreservedKeys();
+
+		expect(clearFilmCaches()).toBe(true);
+
+		expect(Object.keys(window.localStorage).sort()).toEqual([...PRESERVED_KEYS].sort());
+		expect(missingPreservedKeys()).toEqual([]);
+	});
+
+	it('reports when there was nothing to delete', () => {
+		seedPreservedKeys();
+
+		expect(clearFilmCaches()).toBe(false);
+	});
+
+	it("doesn't throw when storage is unavailable", () => {
+		vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+			throw new Error('SecurityError');
+		});
+		window.localStorage.setItem('cineflux:film-paths:1', '{}');
+
+		expect(clearFilmCaches()).toBe(false);
 	});
 });

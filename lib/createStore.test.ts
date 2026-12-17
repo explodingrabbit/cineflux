@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { createPersistedStore, createStore } from './createStore';
+import { missingPreservedKeys, seedPreservedKeys } from './cache/test-keys';
 
 afterEach(() => {
 	cleanup();
@@ -92,6 +93,7 @@ describe('createPersistedStore', () => {
 	});
 
 	it('keeps working in memory when storage refuses a write', () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 			throw new Error('quota exceeded');
 		});
@@ -100,5 +102,64 @@ describe('createPersistedStore', () => {
 		store.set(3);
 
 		expect(store.get()).toBe(3);
+	});
+
+	describe('when storage is full', () => {
+		const seedFilmCaches = () => {
+			window.localStorage.setItem('cineflux:film-paths:1', '{}');
+			window.localStorage.setItem('cineflux:film-lineage:1', '{}');
+			window.localStorage.setItem('cineflux:film-people:1', '{}');
+			window.localStorage.setItem('cineflux:film-recommendations:1', '{}');
+		};
+		const filmCacheKeys = () => Object.keys(window.localStorage).filter(key => /^cineflux:film-(paths|lineage|people|recommendations):/.test(key));
+
+		const failWrites = (count: number) => {
+			const realSetItem = Storage.prototype.setItem;
+			let failures = 0;
+			return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+				if (key === 'k' && failures < count) {
+					failures++;
+					throw new Error('quota exceeded');
+				}
+				realSetItem.call(this, key, value);
+			});
+		};
+
+		it('clears the film caches and saves on the retry', () => {
+			seedFilmCaches();
+			seedPreservedKeys();
+			failWrites(1);
+			const store = createPersistedStore('k', { fallback: 0, isValid: isNumber });
+
+			store.set(3);
+
+			expect(window.localStorage.getItem('k')).toBe('3');
+			expect(filmCacheKeys()).toEqual([]);
+			expect(missingPreservedKeys()).toEqual([]);
+		});
+
+		it('tries once more after clearing, then carries on in memory', () => {
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			seedFilmCaches();
+			const setItem = failWrites(Infinity);
+			const store = createPersistedStore('k', { fallback: 0, isValid: isNumber });
+
+			expect(() => store.set(3)).not.toThrow();
+
+			expect(store.get()).toBe(3);
+			expect(setItem).toHaveBeenCalledTimes(2);
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining('k'));
+		});
+
+		it("doesn't retry when there are no film caches to clear", () => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+			const setItem = failWrites(Infinity);
+			const store = createPersistedStore('k', { fallback: 0, isValid: isNumber });
+
+			store.set(3);
+
+			expect(store.get()).toBe(3);
+			expect(setItem).toHaveBeenCalledTimes(1);
+		});
 	});
 });

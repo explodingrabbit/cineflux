@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { clearFilmCaches } from '@/lib/cache/browser';
 
 // State shared by components with no common ancestor to hold it. It lives at
 // module level, so every component reading a store sees the same value, and
@@ -56,12 +57,24 @@ const readStored = <T,>(key: string, fallback: T, isValid: (value: unknown) => b
 	}
 };
 
-const writeStored = <T,>(key: string, value: T): void => {
+const tryWrite = (key: string, raw: string): boolean => {
 	try {
-		window.localStorage.setItem(key, JSON.stringify(value));
+		window.localStorage.setItem(key, raw);
+		return true;
 	} catch {
-		// private mode / quota exceeded — degrades to a non-persistent session
+		return false;
 	}
+};
+
+// Any failed write is taken as a possibly full store, since browsers don't
+// agree on the error they throw for one; the film caches are refetchable, so
+// they make way. If the write still fails, or storage is blocked outright, the
+// value lives only in memory until the page closes.
+const writeStored = <T,>(key: string, value: T): void => {
+	const raw = JSON.stringify(value);
+	if (tryWrite(key, raw)) return;
+	if (clearFilmCaches() && tryWrite(key, raw)) return;
+	console.warn(`Couldn't save ${key} to localStorage; keeping it in memory only.`);
 };
 
 // A store mirrored to localStorage under `key`. A stored value that fails

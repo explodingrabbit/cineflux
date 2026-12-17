@@ -17,6 +17,34 @@ const PEOPLE_KEY_PREFIX = 'cineflux:film-people';
 const RECOMMENDATIONS_KEY_PREFIX = 'cineflux:film-recommendations';
 const SUGGESTION_ROW_KEY = 'cineflux:watchlist-suggestions';
 
+// The trailing colon keeps a match to these caches' own entries; every other
+// `cineflux:` key holds data that can't be refetched.
+const FILM_CACHE_PREFIXES = [KEY_PREFIX, LINEAGE_KEY_PREFIX, PEOPLE_KEY_PREFIX, RECOMMENDATIONS_KEY_PREFIX].map(prefix => `${prefix}:`);
+
+const isFilmCacheKey = (key: string) => FILM_CACHE_PREFIXES.some(prefix => key.startsWith(prefix));
+
+// Keys are collected before any is removed: removing while walking
+// localStorage by index shifts the later keys down and skips some.
+const listFilmCacheKeys = (): string[] => {
+	const keys: string[] = [];
+	for (let i = 0; i < window.localStorage.length; i++) {
+		const key = window.localStorage.key(i);
+		if (key !== null && isFilmCacheKey(key)) keys.push(key);
+	}
+	return keys;
+};
+
+// Returns whether anything was deleted.
+export function clearFilmCaches(): boolean {
+	try {
+		const keys = listFilmCacheKeys();
+		keys.forEach(key => window.localStorage.removeItem(key));
+		return keys.length > 0;
+	} catch {
+		return false;
+	}
+}
+
 // AI output alone is kept until its version changes, but any entry holding
 // plain TMDB data must also expire: TMDB's terms cap how long it may be kept.
 const TMDB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
