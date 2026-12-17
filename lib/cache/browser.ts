@@ -49,7 +49,9 @@ export function clearFilmCaches(): boolean {
 // plain TMDB data must also expire: TMDB's terms cap how long it may be kept.
 const TMDB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-type CachedEntry = { version: number; data: FilmSuggestions };
+// No expiry, since AI output alone is governed by its version; an entry
+// without `fetchedAt` is still valid.
+type CachedEntry = { version: number; fetchedAt?: number; data: FilmSuggestions };
 
 export function readCachedFilmPaths(filmId: string): FilmSuggestions | null {
 	try {
@@ -63,11 +65,11 @@ export function readCachedFilmPaths(filmId: string): FilmSuggestions | null {
 	}
 }
 
-export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions): void {
+export function writeCachedFilmPaths(filmId: string, data: FilmSuggestions, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
 			`${KEY_PREFIX}:${filmId}`,
-			JSON.stringify({ version: FILM_PATHS_CACHE_VERSION, data } satisfies CachedEntry)
+			JSON.stringify({ version: FILM_PATHS_CACHE_VERSION, fetchedAt: now, data } satisfies CachedEntry)
 		);
 	} catch {
 		// quota exceeded / private mode — caching is best-effort, ignore
@@ -101,25 +103,26 @@ export function writeCachedFilmLineage(filmId: string, data: FilmLineageResponse
 	}
 }
 
-type CachedPeopleEntry = { version: number; data: FilmPeople };
+type CachedPeopleEntry = { version: number; fetchedAt: number; data: FilmPeople };
 
-export function readCachedFilmPeople(filmId: string): FilmPeople | null {
+export function readCachedFilmPeople(filmId: string, now: number = Date.now()): FilmPeople | null {
 	try {
 		const raw = window.localStorage.getItem(`${PEOPLE_KEY_PREFIX}:${filmId}`);
 		if (!raw) return null;
 		const parsed: CachedPeopleEntry = JSON.parse(raw);
 		if (parsed.version !== FILM_PEOPLE_CACHE_VERSION) return null;
+		if (typeof parsed.fetchedAt !== 'number' || now - parsed.fetchedAt > TMDB_TTL_MS) return null;
 		return parsed.data;
 	} catch {
 		return null;
 	}
 }
 
-export function writeCachedFilmPeople(filmId: string, data: FilmPeople): void {
+export function writeCachedFilmPeople(filmId: string, data: FilmPeople, now: number = Date.now()): void {
 	try {
 		window.localStorage.setItem(
 			`${PEOPLE_KEY_PREFIX}:${filmId}`,
-			JSON.stringify({ version: FILM_PEOPLE_CACHE_VERSION, data } satisfies CachedPeopleEntry)
+			JSON.stringify({ version: FILM_PEOPLE_CACHE_VERSION, fetchedAt: now, data } satisfies CachedPeopleEntry)
 		);
 	} catch {
 		// quota exceeded / private mode — caching is best-effort, ignore

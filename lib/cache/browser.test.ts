@@ -1,18 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	FILM_LINEAGE_CACHE_VERSION,
+	FILM_PATHS_CACHE_VERSION,
+	FILM_PEOPLE_CACHE_VERSION,
 	FILM_RECOMMENDATIONS_CACHE_VERSION,
 	WATCHLIST_SUGGESTIONS_CACHE_VERSION,
 	type FilmLineageResponse,
+	type FilmPeople,
+	type FilmSuggestions,
 } from '@/lib/suggestions/types';
 import type { SavedSuggestionRow } from '@/lib/suggestions/watchlist-suggestions';
 import { PRESERVED_KEYS, missingPreservedKeys, seedPreservedKeys } from './test-keys';
 import {
 	clearFilmCaches,
 	readCachedFilmLineage,
+	readCachedFilmPaths,
+	readCachedFilmPeople,
 	readCachedFilmRecommendations,
 	readSavedSuggestionRow,
 	writeCachedFilmLineage,
+	writeCachedFilmPeople,
 	writeCachedFilmRecommendations,
 	writeSavedSuggestionRow,
 } from './browser';
@@ -83,6 +90,37 @@ describe('film lineage browser cache', () => {
 		window.localStorage.setItem('cineflux:film-lineage:42', JSON.stringify({ version: FILM_LINEAGE_CACHE_VERSION, data: lineage }));
 
 		expect(readCachedFilmLineage('42')).toBeNull();
+	});
+});
+
+describe('film people browser cache', () => {
+	const people: FilmPeople = { movie: 'Mad Max 2', groups: [] };
+
+	it('round-trips a fresh entry', () => {
+		writeCachedFilmPeople('42', people, 1000);
+
+		expect(readCachedFilmPeople('42', 1000 + DAY_MS)).toEqual(people);
+	});
+
+	it('treats an entry older than 30 days as a miss', () => {
+		writeCachedFilmPeople('42', people, 1000);
+
+		expect(readCachedFilmPeople('42', 1000 + 31 * DAY_MS)).toBeNull();
+	});
+
+	it('treats an entry with no fetch time as a miss', () => {
+		window.localStorage.setItem('cineflux:film-people:42', JSON.stringify({ version: FILM_PEOPLE_CACHE_VERSION, data: people }));
+
+		expect(readCachedFilmPeople('42')).toBeNull();
+	});
+});
+
+describe('film paths browser cache', () => {
+	it('still returns an entry with no fetch time', () => {
+		const paths: FilmSuggestions = { movie: 'Mad Max 2', groups: [] };
+		window.localStorage.setItem('cineflux:film-paths:42', JSON.stringify({ version: FILM_PATHS_CACHE_VERSION, data: paths }));
+
+		expect(readCachedFilmPaths('42')).toEqual(paths);
 	});
 });
 
