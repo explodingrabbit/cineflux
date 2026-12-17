@@ -38,27 +38,72 @@ const isUsable = (cache: FilmCache, entry: { version?: unknown; fetchedAt?: unkn
 
 // The trailing colon keeps a match to these caches' own entries; every other
 // `cineflux:` key holds data that can't be refetched.
-const isFilmCacheKey = (key: string) => FILM_CACHES.some(cache => key.startsWith(`${cache.prefix}:`));
+const filmCacheFor = (key: string) => FILM_CACHES.find(cache => key.startsWith(`${cache.prefix}:`));
 
-// Keys are collected before any is removed: removing while walking
+// Entries are collected before any is removed: removing while walking
 // localStorage by index shifts the later keys down and skips some.
-const listFilmCacheKeys = (): string[] => {
-	const keys: string[] = [];
+const listFilmCacheEntries = (): { key: string; cache: FilmCache }[] => {
+	const entries: { key: string; cache: FilmCache }[] = [];
 	for (let i = 0; i < window.localStorage.length; i++) {
 		const key = window.localStorage.key(i);
-		if (key !== null && isFilmCacheKey(key)) keys.push(key);
+		const cache = key === null ? undefined : filmCacheFor(key);
+		if (key !== null && cache) entries.push({ key, cache });
 	}
-	return keys;
+	return entries;
 };
 
 // Returns whether anything was deleted.
 export function clearFilmCaches(): boolean {
 	try {
-		const keys = listFilmCacheKeys();
-		keys.forEach(key => window.localStorage.removeItem(key));
-		return keys.length > 0;
+		const entries = listFilmCacheEntries();
+		entries.forEach(({ key }) => window.localStorage.removeItem(key));
+		return entries.length > 0;
 	} catch {
 		return false;
+	}
+}
+
+const parseEntry = (raw: string | null): { version?: unknown; fetchedAt?: unknown } | null => {
+	if (raw === null) return null;
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		return typeof parsed === 'object' && parsed !== null ? parsed : null;
+	} catch {
+		return null;
+	}
+};
+
+// Characters, keys included, the four film caches may hold between them after
+// a sweep: under half the roughly 5MB browsers allow a site, leaving the rest
+// for the watchlist, history and the sign-in session.
+export const FILM_CACHE_BUDGET = 2_000_000;
+
+// Deletes film cache entries that are malformed or that a read would ignore,
+// then, if the rest is over `budget`, the oldest until it fits. An entry with
+// no `fetchedAt` counts as oldest.
+export function sweepFilmCaches(now: number = Date.now(), budget: number = FILM_CACHE_BUDGET): void {
+	try {
+		const kept: { key: string; size: number; fetchedAt: number }[] = [];
+		for (const { key, cache } of listFilmCacheEntries()) {
+			const raw = window.localStorage.getItem(key);
+			const entry = parseEntry(raw);
+			if (raw === null || entry === null || !isUsable(cache, entry, now)) {
+				window.localStorage.removeItem(key);
+				continue;
+			}
+			const fetchedAt = typeof entry.fetchedAt === 'number' ? entry.fetchedAt : 0;
+			kept.push({ key, size: key.length + raw.length, fetchedAt });
+		}
+
+		let total = kept.reduce((sum, entry) => sum + entry.size, 0);
+		kept.sort((a, b) => a.fetchedAt - b.fetchedAt);
+		for (const entry of kept) {
+			if (total <= budget) break;
+			window.localStorage.removeItem(entry.key);
+			total -= entry.size;
+		}
+	} catch {
+		// storage unavailable — nothing to tidy
 	}
 }
 

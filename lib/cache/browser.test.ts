@@ -18,6 +18,7 @@ import {
 	readCachedFilmPeople,
 	readCachedFilmRecommendations,
 	readSavedSuggestionRow,
+	sweepFilmCaches,
 	writeCachedFilmLineage,
 	writeCachedFilmPeople,
 	writeCachedFilmRecommendations,
@@ -199,5 +200,72 @@ describe('clearFilmCaches', () => {
 		window.localStorage.setItem('cineflux:film-paths:1', '{}');
 
 		expect(clearFilmCaches()).toBe(false);
+	});
+});
+
+describe('sweepFilmCaches', () => {
+	const NOW = Date.UTC(2026, 11, 17);
+	const set = (key: string, entry: unknown) => window.localStorage.setItem(key, JSON.stringify(entry));
+	const paths = (fetchedAt?: number) => ({ version: FILM_PATHS_CACHE_VERSION, fetchedAt, data: { movie: 'x', groups: [] } });
+	const people = (fetchedAt?: number) => ({ version: FILM_PEOPLE_CACHE_VERSION, fetchedAt, data: { movie: 'x', groups: [] } });
+	const filmCacheKeys = () => Object.keys(window.localStorage).filter(key => !PRESERVED_KEYS.includes(key)).sort();
+
+	it('deletes expired, old-version and malformed entries and keeps current ones', () => {
+		set('cineflux:film-paths:1', paths(NOW - 400 * DAY_MS));
+		set('cineflux:film-paths:2', { ...paths(NOW), version: FILM_PATHS_CACHE_VERSION - 1 });
+		window.localStorage.setItem('cineflux:film-paths:3', '{not json');
+		window.localStorage.setItem('cineflux:film-paths:4', 'null');
+		set('cineflux:film-people:1', people(NOW - DAY_MS));
+		set('cineflux:film-people:2', people(NOW - 31 * DAY_MS));
+		set('cineflux:film-people:3', people());
+		set('cineflux:film-lineage:1', { version: FILM_LINEAGE_CACHE_VERSION, fetchedAt: NOW, data: {} });
+		set('cineflux:film-recommendations:1', { version: FILM_RECOMMENDATIONS_CACHE_VERSION + 1, fetchedAt: NOW, data });
+
+		sweepFilmCaches(NOW);
+
+		expect(filmCacheKeys()).toEqual(['cineflux:film-lineage:1', 'cineflux:film-paths:1', 'cineflux:film-people:1']);
+	});
+
+	it('deletes the oldest entries first when over budget, and stops once under', () => {
+		set('cineflux:film-paths:undated', paths());
+		set('cineflux:film-paths:oldest', paths(NOW - 3 * DAY_MS));
+		set('cineflux:film-people:older', people(NOW - 2 * DAY_MS));
+		set('cineflux:film-paths:newest', paths(NOW - DAY_MS));
+		const size = (key: string) => key.length + window.localStorage.getItem(key)!.length;
+		const budget = size('cineflux:film-people:older') + size('cineflux:film-paths:newest');
+
+		sweepFilmCaches(NOW, budget);
+
+		expect(filmCacheKeys()).toEqual(['cineflux:film-paths:newest', 'cineflux:film-people:older']);
+	});
+
+	it('deletes nothing when under budget with nothing expired', () => {
+		set('cineflux:film-paths:1', paths());
+		set('cineflux:film-paths:2', paths(NOW));
+		set('cineflux:film-people:1', people(NOW));
+		const before = filmCacheKeys();
+
+		sweepFilmCaches(NOW);
+
+		expect(filmCacheKeys()).toEqual(before);
+	});
+
+	it('leaves every other key alone, even over budget', () => {
+		seedPreservedKeys();
+		set('cineflux:film-paths:1', paths(NOW));
+
+		sweepFilmCaches(NOW, 0);
+
+		expect(filmCacheKeys()).toEqual([]);
+		expect(missingPreservedKeys()).toEqual([]);
+	});
+
+	it("doesn't throw when storage is unavailable", () => {
+		vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+			throw new Error('SecurityError');
+		});
+		set('cineflux:film-paths:1', paths(NOW));
+
+		expect(() => sweepFilmCaches(NOW)).not.toThrow();
 	});
 });
