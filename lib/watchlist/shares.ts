@@ -1,6 +1,9 @@
 import 'server-only';
 import { GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, DdbClient, tableName } from '@/lib/dynamodb/client';
+import type { WatchlistEntry } from '@/lib/watchlist';
+import { queryWatchlistEntries } from './db';
+import { isLive } from './merge';
 import { generateShareId } from './shareId';
 
 const TABLE_NAME = tableName('WatchlistShares');
@@ -68,4 +71,16 @@ export async function getShareUserId(shareId: string, client: DdbClient = ddb): 
 	const result = await client.send(new GetCommand({ TableName: TABLE_NAME, Key: { shareId } }));
 	const item = result.Item as ShareItem | undefined;
 	return item?.userId ?? null;
+}
+
+// The sharer's live, unwatched films, newest added first (by addedAt, as the
+// "Recently added" sort), or null for an unknown link. Full entries: callers
+// pick what leaves the server.
+export async function querySharedEntries(shareId: string, client: DdbClient = ddb): Promise<WatchlistEntry[] | null> {
+	const userId = await getShareUserId(shareId, client);
+	if (!userId) return null;
+	const entries = await queryWatchlistEntries(userId, client);
+	return entries
+		.filter(entry => isLive(entry) && !entry.watchedAt)
+		.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
 }
