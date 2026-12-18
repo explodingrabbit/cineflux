@@ -24,7 +24,7 @@ export default function FewFilmsHome() {
 
 	return (
 		<>
-			<WatchlistHomeHeading unwatchedCount={countQueued(watchlist, watchedThisVisitIds)} />
+			<WatchlistHomeHeading unwatchedCount={countQueued(watchlist, watchedThisVisitIds)} canShare />
 			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} />}
 			<WatchlistSuggestions {...suggestedRow} />
 		</>

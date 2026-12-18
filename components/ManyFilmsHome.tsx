@@ -64,6 +64,7 @@ export default function ManyFilmsHome() {
 				unwatchedCount={unwatchedCount}
 				filteredCount={queueBeforeSearch.length}
 				onJumpToSuggestions={jumpToSuggestions}
+				canShare
 			/>
 			<WatchlistFilterBar
 				filters={filters}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import PageHeading from './PageHeading';
+import ShareWatchlistButton from './ShareWatchlistButton';
 import TextButton from './TextButton';
 
 type WatchlistHomeHeadingProps = {
@@ -8,10 +9,12 @@ type WatchlistHomeHeadingProps = {
 	// are filters.
 	filteredCount?: number;
 	onJumpToSuggestions?: () => void;
+	// Offers to share the visitor's list, when it has anything unwatched.
+	canShare?: boolean;
 };
 
 // The returning visitor's "What to watch?" heading.
-export default function WatchlistHomeHeading({ unwatchedCount, filteredCount, onJumpToSuggestions }: WatchlistHomeHeadingProps) {
+export default function WatchlistHomeHeading({ unwatchedCount, filteredCount, onJumpToSuggestions, canShare }: WatchlistHomeHeadingProps) {
 	const unwatchedFilms = `unwatched film${unwatchedCount === 1 ? '' : 's'}`;
 	const subtitle = filteredCount !== undefined
 		? `${filteredCount} of ${unwatchedCount} ${unwatchedFilms}`
@@ -22,5 +25,10 @@ export default function WatchlistHomeHeading({ unwatchedCount, filteredCount, on
 		jumpLink = <TextButton onClick={onJumpToSuggestions}>Jump to suggestions</TextButton>;
 	}
 
-	return <PageHeading title="What to watch?" subtitle={subtitle} subtitleAside={jumpLink} />;
+	let shareButton: ReactNode;
+	if (canShare && unwatchedCount > 0) {
+		shareButton = <ShareWatchlistButton />;
+	}
+
+	return <PageHeading title="What to watch?" subtitle={subtitle} subtitleAside={jumpLink} titleAside={shareButton} />;
 }
