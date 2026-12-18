@@ -1,3 +1,4 @@
+import { inDailyOrder } from '@/lib/daily-order';
 import {
 	compareByFilterRank,
 	compareByQueueSort,
@@ -78,14 +79,21 @@ export const deriveFilterOptionCounts = (watchlist: WatchlistEntry[], justWatche
 	};
 };
 
+const filmKey = (entry: WatchlistEntry): string => String(entry.filmId);
+
 // Narrows the filtered queue by the search box and applies the sort. Takes
 // an already-filtered queue, so a search or sort change doesn't re-run the
 // filters. "Best match" keeps the filtered queue's own match-strength order.
+// `shuffleSeed` only matters to "Shuffled": the same seed always gives the
+// same order, so it should change no more than daily.
 export const deriveSearchedSortedQueue = (
 	queueBeforeSearch: WatchlistEntry[],
 	searchQuery: string,
-	sortMode: QueueSortMode
+	sortMode: QueueSortMode,
+	shuffleSeed = ''
 ): WatchlistEntry[] => {
 	const searchedQueue = queueBeforeSearch.filter(entry => matchesSearchQuery(entry, searchQuery));
-	return sortMode === 'best' ? searchedQueue : [...searchedQueue].sort(compareByQueueSort(sortMode));
+	if (sortMode === 'best') return searchedQueue;
+	if (sortMode === 'shuffled') return inDailyOrder(searchedQueue, shuffleSeed, filmKey);
+	return [...searchedQueue].sort(compareByQueueSort(sortMode));
 };

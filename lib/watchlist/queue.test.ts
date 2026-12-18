@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inDailyOrder } from '@/lib/daily-order';
 import {
 	countQueued,
 	deriveFilteredWatchlistQueue,
@@ -145,6 +146,31 @@ describe('deriveSearchedSortedQueue', () => {
 		const queue = [entry(2, { title: 'Beta' }), entry(1, { title: 'Alpha' })];
 
 		expect(deriveSearchedSortedQueue(queue, '', 'title').map(e => e.filmId)).toEqual([1, 2]);
+	});
+
+	describe('"Shuffled"', () => {
+		const queue = Array.from({ length: 12 }, (_, i) => entry(i + 1));
+		const shuffled = (list: WatchlistEntry[], seed: string) => deriveSearchedSortedQueue(list, '', 'shuffled', seed).map(e => e.filmId);
+
+		it('gives the same order for the same seed, whatever order the queue is in', () => {
+			expect(shuffled([...queue].reverse(), 'abc:2026-12-19')).toEqual(shuffled(queue, 'abc:2026-12-19'));
+		});
+
+		it('gives a different order for a different seed', () => {
+			expect(shuffled(queue, 'abc:2026-12-20')).not.toEqual(shuffled(queue, 'abc:2026-12-19'));
+			expect(shuffled(queue, 'xyz:2026-12-19')).not.toEqual(shuffled(queue, 'abc:2026-12-19'));
+		});
+
+		it('keeps the rest in the same order when a film is removed', () => {
+			const full = shuffled(queue, 'abc:2026-12-19');
+			const removed = full[4];
+
+			expect(shuffled(queue.filter(e => e.filmId !== removed), 'abc:2026-12-19')).toEqual(full.filter(id => id !== removed));
+		});
+
+		it('ranks films by their ID under the seed', () => {
+			expect(shuffled(queue, 'abc:2026-12-19')).toEqual(inDailyOrder(queue.map(e => e.filmId), 'abc:2026-12-19', String));
+		});
 	});
 });
 

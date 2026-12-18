@@ -67,6 +67,8 @@ export default function SharedWatchlistFiltered({ shareId, films, tones, statusB
 				unscoredQueue={gridInputs.unscoredQueue}
 				onStatusChange={onStatusChange}
 				statusByFilmId={statusByFilmId}
+				unrankedSort="shuffled"
+				shuffleKey={shareId}
 			/>
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog

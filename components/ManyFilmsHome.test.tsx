@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
+import { inDailyOrder, localDayKey } from '@/lib/daily-order';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import ManyFilmsHome from './ManyFilmsHome';
@@ -287,6 +288,19 @@ describe('ManyFilmsHome sorting', () => {
 		});
 
 		expect(screen.getAllByRole('button', { name: /^Film / })[0].textContent).toBe('Film 1');
+	});
+
+	it('can shuffle the list in an order that holds for the day', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Shuffled' }));
+		});
+
+		const ids = Array.from({ length: FILM_COUNT }, (_, i) => i + 1);
+		const expected = inDailyOrder(ids, localDayKey(new Date()), String).map(id => `Film ${id}`);
+		expect(screen.getAllByRole('button', { name: /^Film / }).map(card => card.textContent)).toEqual(expected);
 	});
 
 	it('offers best match only once a mood is picked, and switches to it', () => {

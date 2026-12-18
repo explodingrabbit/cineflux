@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { localDayKey } from '@/lib/daily-order';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
 import {
@@ -44,6 +45,10 @@ type WatchlistResultsSectionProps = {
 	// For a list that isn't the visitor's own: their status for each film,
 	// absent when it isn't on their watchlist.
 	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
+	// The sort used until the visitor picks one, while no filter can rank.
+	unrankedSort?: 'added' | 'shuffled';
+	// Mixed into the day's shuffle, so different lists don't shuffle alike.
+	shuffleKey?: string;
 };
 
 // Memoised so a re-render of the page that doesn't change these props skips
@@ -55,6 +60,8 @@ export default memo(function WatchlistResultsSection({
 	unscoredQueue,
 	onStatusChange,
 	statusByFilmId,
+	unrankedSort = 'added',
+	shuffleKey,
 }: WatchlistResultsSectionProps) {
 	// Both are kept on the history entry because coming back from a film has to
 	// render the same list in the same order, or the scroll position the browser
@@ -67,6 +74,10 @@ export default memo(function WatchlistResultsSection({
 	// feels laggy — only the actual filtering below reacts to the debounced
 	// value.
 	const debouncedSearchQuery = useDebouncedValue(searchQuery, 200);
+	// Fixed for the visit, so the shuffle doesn't change under the visitor at
+	// midnight.
+	const [day] = useState(() => localDayKey(new Date()));
+	const shuffleSeed = shuffleKey ? `${shuffleKey}:${day}` : day;
 
 	// Deferred so the filter controls respond before a large grid has caught
 	// up. Filter state is a synchronous external store, so the caller can't
@@ -81,23 +92,23 @@ export default memo(function WatchlistResultsSection({
 		|| deferredFilters !== filters;
 
 	// Best match is the default and is only offered while a filter can rank, so
-	// without one the grid falls back to recently added. A sort the visitor
+	// without one the grid falls back to the unranked sort. A sort the visitor
 	// picked stays through filter changes, apart from best match itself.
 	const canRankByMatch = isMatchRankingActive(deferredFilters);
 	const wantedSort = chosenSort ?? 'best';
-	const sortMode: QueueSortMode = wantedSort === 'best' && !canRankByMatch ? 'added' : wantedSort;
+	const sortMode: QueueSortMode = wantedSort === 'best' && !canRankByMatch ? unrankedSort : wantedSort;
 
 	const queue = useMemo(
-		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, debouncedSearchQuery, sortMode),
-		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode]
+		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, debouncedSearchQuery, sortMode, shuffleSeed),
+		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode, shuffleSeed]
 	);
 
 	const visibleCount = isShowingAll ? queue.length : RESULTS_PAGE_SIZE;
 	const visibleQueue = useMemo(() => queue.slice(0, visibleCount), [queue, visibleCount]);
 
 	const unscored = useMemo(
-		() => deriveSearchedSortedQueue(deferredUnscoredQueue, debouncedSearchQuery, sortMode),
-		[deferredUnscoredQueue, debouncedSearchQuery, sortMode]
+		() => deriveSearchedSortedQueue(deferredUnscoredQueue, debouncedSearchQuery, sortMode, shuffleSeed),
+		[deferredUnscoredQueue, debouncedSearchQuery, sortMode, shuffleSeed]
 	);
 	// Without a mood pick, unscored films are already among the results.
 	const hasUnscored = isMoodFilterActive(deferredFilters.mood) && unscored.length > 0;

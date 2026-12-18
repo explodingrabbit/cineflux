@@ -31,7 +31,8 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 // This panel doesn't filter by mood or genre, so "Best match" has nothing to
 // rank against here.
-const SORT_OPTIONS = QUEUE_SORT_OPTIONS_WITHOUT_BEST;
+// No shuffle: this is the list to manage, not to pick from.
+const SORT_OPTIONS = QUEUE_SORT_OPTIONS_WITHOUT_BEST.filter(option => option.id !== 'shuffled');
 
 // In the Watched chip the 'added' sorts order by, and rows show, the watched
 // date instead, so their labels have to say so: rows carry no date prefix.
@@ -124,10 +125,11 @@ export default function WatchlistPanel() {
 	} else if (sortMode === 'addedAsc') {
 		compareEntries = (a, b) => dateInView(a, view).localeCompare(dateInView(b, view));
 	} else {
-		// sortMode is never 'best' here — SORT_OPTIONS above excludes it, so
-		// nothing can ever set it — but the state itself is typed as the full
-		// QueueSortMode to match WatchlistSearchSortBar's own prop type.
-		compareEntries = compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best'>);
+		// sortMode is never 'best' or 'shuffled' here — SORT_OPTIONS above
+		// excludes them, so nothing can ever set them — but the state itself is
+		// typed as the full QueueSortMode to match WatchlistSearchSortBar's own
+		// prop type.
+		compareEntries = compareByQueueSort(sortMode as Exclude<QueueSortMode, 'best' | 'shuffled'>);
 	}
 
 	// The results only become the tabs' panel while the tabs are shown: an

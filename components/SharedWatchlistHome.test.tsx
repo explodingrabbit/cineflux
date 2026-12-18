@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
+import { inDailyOrder, localDayKey } from '@/lib/daily-order';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
 import { __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
 import type { SharedFilm } from '@/lib/watchlist/shared';
@@ -144,6 +145,36 @@ describe('SharedWatchlistHome states', () => {
 		expect(screen.getAllByRole('button', { name: 'More filters' }).length).toBeGreaterThan(0);
 		expect(screen.getByRole('textbox', { name: 'Search watchlist' })).toBeTruthy();
 		expect(screen.getByText('6 of 6 unwatched films')).toBeTruthy();
+	});
+});
+
+describe('SharedWatchlistHome sorting', () => {
+	const sortTrigger = (name: string) => screen.getByRole('button', { name });
+	const cardTitles = () => screen.getAllByRole('link', { name: /^Film / }).map(link => link.getAttribute('aria-label'));
+
+	it('starts shuffled, in an order that holds for the day and is the same for everyone with the link', async () => {
+		stubFetch(films(8));
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		expect(sortTrigger('Shuffled')).toBeTruthy();
+		const ids = Array.from({ length: 8 }, (_, i) => i + 1);
+		expect(cardTitles()).toEqual(inDailyOrder(ids, `${SHARE_ID}:${localDayKey(new Date())}`, String).map(id => `Film ${id}`));
+	});
+
+	it('can still list the newest additions first', async () => {
+		stubFetch(films(8));
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		act(() => {
+			fireEvent.click(sortTrigger('Shuffled'));
+		});
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Recently added' }));
+		});
+
+		expect(cardTitles()).toEqual(films(8).map(f => f.title));
 	});
 });
 
