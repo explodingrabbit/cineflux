@@ -270,6 +270,7 @@ Six, not five. A behaviour-neutral extraction sits between steps 3 and 4, becaus
 
 - The film list is sorted on `addedAt` in the server code itself rather than with the "Recently added" comparator: that lives in a client module the routes can't safely run.
 - The providers route copies each provider field by field (`id`, `name`, `logoPath`, `kind`), for the same reason the film list does.
+- A missing or empty `region` on the providers route means `AU`, as on the film watch-providers route; only a malformed one gives `400`.
 
 ### Step 3: poster controls
 

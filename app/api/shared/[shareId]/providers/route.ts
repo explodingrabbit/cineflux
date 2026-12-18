@@ -13,7 +13,7 @@ const REGION_PATTERN = /^[A-Z]{2}$/;
 // region or fetch date back.
 export const GET = async (req: NextRequest, { params }: RouteContext<'/api/shared/[shareId]/providers'>) => {
 	const { shareId } = await params;
-	const region = req.nextUrl.searchParams.get('region') ?? '';
+	const region = req.nextUrl.searchParams.get('region') || 'AU';
 	if (!REGION_PATTERN.test(region)) {
 		return NextResponse.json({ error: 'Invalid region' }, { status: 400 });
 	}

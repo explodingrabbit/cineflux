@@ -26,8 +26,8 @@ const entry = (filmId: number, extra: Partial<WatchlistEntry> = {}): WatchlistEn
 
 const recently = () => new Date(Date.now() - 60_000).toISOString();
 
-const get = (shareId: string, region: string) => GET(
-	new NextRequest(`http://localhost/api/shared/${shareId}/providers?region=${region}`),
+const get = (shareId: string, region?: string) => GET(
+	new NextRequest(`http://localhost/api/shared/${shareId}/providers${region === undefined ? '' : `?region=${region}`}`),
 	{ params: Promise.resolve({ shareId }) }
 );
 
@@ -38,10 +38,21 @@ beforeEach(() => {
 
 describe('GET /api/shared/[shareId]/providers', () => {
 	it('gives 400 for a region that isn\'t two capital letters', async () => {
-		for (const region of ['', 'au', 'AUS', 'A1']) {
+		for (const region of ['au', 'AUS', 'A1']) {
 			expect((await get(SHARE_ID, region)).status).toBe(400);
 		}
 		expect(mockedSend).not.toHaveBeenCalled();
+	});
+
+	it('uses AU when the region is missing or empty', async () => {
+		mockedQuery.mockResolvedValue([
+			entry(1, { providers: [netflix], providersRegion: 'AU', providersFetchedAt: recently() }),
+		]);
+
+		for (const region of [undefined, '']) {
+			const res = await get(SHARE_ID, region);
+			expect(await res.json()).toEqual({ films: { 1: [netflix] } });
+		}
 	});
 
 	it('gives 404 for a malformed or unknown ID', async () => {
