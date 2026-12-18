@@ -12,7 +12,7 @@ type WatchlistMoodFilterBarProps = {
 
 export default function WatchlistMoodFilterBar({ moodFilter, onChange, counts }: WatchlistMoodFilterBarProps) {
 	return (
-		<FilterSection title="Filter your watchlist by mood">
+		<FilterSection title="Filter watchlist by mood">
 			<MoodAxisToggleGrid filter={moodFilter} onChange={onChange} counts={counts} />
 		</FilterSection>
 	);

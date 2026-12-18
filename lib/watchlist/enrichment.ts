@@ -1,6 +1,6 @@
 'use client';
 
-import { createSerialQueue } from '@/lib/serialQueue';
+import { createOnceEachSerialQueue } from '@/lib/serialQueue';
 import type { FilmDetails } from '@/lib/tmdb/film';
 import { getWatchlist, setFilmGenres, setFilmRuntime, setFilmTone, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
 import { filmWriteQueue, putWatchlistEntryRemote } from './remoteWrites';
@@ -45,17 +45,14 @@ export function backfillWatchlistEntryIfMissing(entry: WatchlistEntry): Promise<
 	});
 }
 
-// Films the sweep below has already tried to score on this page load —
-// once each, so one that can't be scored (a TMDB or OpenAI error) isn't
-// retried on every render, only on the next load.
-const toneSweptFilmIds = new Set<number>();
-// One film at a time across the whole sweep, so a backlog of unscored films
-// (each possibly a fresh OpenAI call) doesn't fire all at once.
-const toneSweepQueue = createSerialQueue();
+// Once per film per page load, so one that can't be scored (a TMDB or OpenAI
+// error) isn't retried on every render, only on the next load. One film at a
+// time, so a backlog of unscored films (each possibly a fresh OpenAI call)
+// doesn't fire all at once.
+const toneSweep = createOnceEachSerialQueue<number>();
 
 export const __resetToneSweepForTests = () => {
-	toneSweptFilmIds.clear();
-	toneSweepQueue.reset();
+	toneSweep.reset();
 };
 
 // The catch-all for a live entry still missing its tone after load, i.e. one
@@ -65,9 +62,8 @@ export const __resetToneSweepForTests = () => {
 // send it back; signed out, it gets the same top-up a fresh add does.
 export function sweepMissingTones(accessToken: string | undefined): void {
 	for (const entry of getWatchlist()) {
-		if (entry.tone || toneSweptFilmIds.has(entry.filmId)) continue;
-		toneSweptFilmIds.add(entry.filmId);
-		toneSweepQueue.run(() => {
+		if (entry.tone) continue;
+		toneSweep.run(entry.filmId, () => {
 			// Re-read when its turn comes — an earlier write, or a sync that
 			// landed meanwhile, may have filled or removed it since.
 			const current = getWatchlist().find(e => e.filmId === entry.filmId);

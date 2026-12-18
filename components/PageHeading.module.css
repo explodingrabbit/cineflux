@@ -7,12 +7,24 @@
 	text-align: start;
 }
 
+.titleRow {
+	position: relative;
+	margin-bottom: var(--space-4);
+}
+
+/* Out of flow on wider screens, so the centred title stays centred. */
+.titleAside {
+	position: absolute;
+	top: 50%;
+	right: 0;
+	transform: translateY(-50%);
+}
+
 .title {
 	font-size: var(--text-display);
 	font-weight: 800;
 	line-height: 1.08;
 	letter-spacing: -0.02em;
-	margin-bottom: var(--space-4);
 	color: var(--color-ink-100);
 }
 
@@ -26,6 +38,23 @@
 }
 
 @media (max-width: 768px) {
+	.titleRow {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+
+	.hasAside {
+		min-height: 2.75rem;
+	}
+
+	.titleAside {
+		position: static;
+		transform: none;
+		flex-shrink: 0;
+	}
+
 	.title {
 		font-size: var(--text-2xl);
 	}

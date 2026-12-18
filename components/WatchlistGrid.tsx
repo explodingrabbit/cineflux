@@ -14,6 +14,7 @@ import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import { FilmHoverPanel } from './FilmHoverPanel';
 import { matchedRowTags } from './FilmRow';
+import type { WatchStatusControlsVariant } from './WatchStatusControls';
 
 type WatchlistGridProps = {
 	entries: WatchlistEntry[];
@@ -22,6 +23,10 @@ type WatchlistGridProps = {
 	filters?: WatchlistFilters;
 	// Keeping a just-watched film in `entries` is the caller's job.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+	// For entries that aren't the visitor's own: each card's status is looked
+	// up here instead (absent: not on their watchlist), and its control is
+	// the bookmark rather than the eye.
+	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
 };
 
 // Memoised as well as its items: re-running the map alone, for items that
@@ -32,22 +37,36 @@ export default memo(function WatchlistGrid({
 	entries,
 	filters = NO_FILTERS,
 	onStatusChange,
+	statusByFilmId,
 }: WatchlistGridProps) {
 	const { highlighted, onHighlightChange } = useHoverPanelFilm();
 
 	const items = useMemo(
-		() => entries.map((entry, index) => (
-			<WatchlistGridItem
-				key={entry.filmId}
-				entry={entry}
-				moodFilter={filters.mood}
-				genreFilter={filters.genre}
-				priority={index < FILM_GRID_PRIORITY_COUNT}
-				onStatusChange={onStatusChange}
-				onHighlightChange={onHighlightChange}
-			/>
-		)),
-		[entries, filters.mood, filters.genre, onStatusChange, onHighlightChange]
+		() => entries.map((entry, index) => {
+			let status: WatchStatus | undefined;
+			let statusVariant: WatchStatusControlsVariant;
+			if (statusByFilmId) {
+				status = statusByFilmId.get(entry.filmId);
+				statusVariant = 'bookmark';
+			} else {
+				status = watchStatusOf(entry);
+				statusVariant = 'watched';
+			}
+			return (
+				<WatchlistGridItem
+					key={entry.filmId}
+					entry={entry}
+					status={status}
+					statusVariant={statusVariant}
+					moodFilter={filters.mood}
+					genreFilter={filters.genre}
+					priority={index < FILM_GRID_PRIORITY_COUNT}
+					onStatusChange={onStatusChange}
+					onHighlightChange={onHighlightChange}
+				/>
+			);
+		}),
+		[entries, statusByFilmId, filters.mood, filters.genre, onStatusChange, onHighlightChange]
 	);
 
 	return (
@@ -60,6 +79,8 @@ export default memo(function WatchlistGrid({
 
 type WatchlistGridItemProps = {
 	entry: WatchlistEntry;
+	status: WatchStatus | undefined;
+	statusVariant: WatchStatusControlsVariant;
 	moodFilter: MoodFilter;
 	genreFilter: GenreFilter;
 	priority: boolean;
@@ -72,6 +93,8 @@ type WatchlistGridItemProps = {
 // identity until they change and onStatusChange keeping its identity.
 const WatchlistGridItem = memo(function WatchlistGridItem({
 	entry,
+	status,
+	statusVariant,
 	moodFilter,
 	genreFilter,
 	priority,
@@ -96,8 +119,8 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				runtime={entry.runtime}
 				tags={tags}
 				priority={priority}
-				status={watchStatusOf(entry)}
-				statusVariant="watched"
+				status={status}
+				statusVariant={statusVariant}
 				onStatusChange={handleStatusChange}
 			/>
 		</li>

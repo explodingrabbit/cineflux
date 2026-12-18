@@ -9,7 +9,9 @@ import styles from './WatchStatusControls.module.css';
 // 'watched' only offers the eye, for a film that's always in the watchlist
 // store (e.g. the landing page's own watchlist grid, where the bookmark isn't
 // on offer); 'full' adds the bookmark, to queue or dequeue the film too.
-export type WatchStatusControlsVariant = 'watched' | 'full';
+// 'bookmark' offers only the bookmark, always visible rather than on hover so
+// it works on a touch screen, beside the watched badge when it applies.
+export type WatchStatusControlsVariant = 'watched' | 'full' | 'bookmark';
 
 type WatchStatusControlsProps = {
 	// undefined = not on the watchlist (only meaningful for variant 'full').
@@ -55,6 +57,29 @@ export default function WatchStatusControls({ status, variant, title, onChange, 
 
 	const eyeAction = isWatched ? ACTIONS.unwatched : ACTIONS.watched;
 	const bookmarkAction = isQueued ? ACTIONS.remove : ACTIONS.add;
+
+	if (variant === 'bookmark') {
+		// A toggle, so its label stays put and aria-pressed carries the state.
+		return (
+			<span className={`${styles.controls} ${styles.pinned}`}>
+				{isWatched && (
+					<span className={styles.pinnedBadge} aria-hidden="true">
+						<EyeIcon weight="fill" />
+					</span>
+				)}
+				<button
+					type="button"
+					className={`${styles.button} ${styles.pinnedButton} ${isQueued ? styles.listed : styles.idle}`}
+					aria-label={ACTIONS.add.label(title)}
+					aria-pressed={isQueued}
+					title={bookmarkAction.tooltip}
+					onClick={handle(statusAfterBookmark(status))}
+				>
+					<BookmarkSimpleIcon weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />
+				</button>
+			</span>
+		);
+	}
 
 	return (
 		// Spans, not divs: on the film page these sit inside the poster's own

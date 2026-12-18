@@ -83,3 +83,26 @@
 .watched {
 	composes: chipWatched from './WatchStatusBadge.module.css';
 }
+
+/* Always visible, in a row from the poster's corner. In flow, so the box
+   grows leftward from its right-hand anchor. */
+.pinned {
+	display: flex;
+	gap: calc(var(--corner-chip-inset) * 0.75);
+	padding: var(--corner-chip-inset) var(--corner-chip-inset) 0 0;
+}
+
+.pinnedBadge {
+	composes: chipShape chipWatched from './WatchStatusBadge.module.css';
+}
+
+/* The chip stays poster-sized, but a touch target needs to be 44px. */
+.pinnedButton {
+	position: relative;
+}
+
+.pinnedButton::after {
+	content: '';
+	position: absolute;
+	inset: min(0px, calc((var(--corner-chip-size) - 44px) / 2));
+}

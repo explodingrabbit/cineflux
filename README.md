@@ -48,7 +48,9 @@ in DynamoDB, so local development needs AWS credentials for `ap-southeast-2`
 - **SSM parameters**: `/cineflux/tmdb-access-token`, `/cineflux/openai-api-key`
 - **DynamoDB tables**: `cineflux-Watchlists`, `cineflux-FilmPathsCache`,
   `cineflux-FilmLineageCache`, `cineflux-FilmToneCache`,
-  `cineflux-PersonFilmographyCache`, `cineflux-FilmCollectionCache`
+  `cineflux-PersonFilmographyCache`, `cineflux-FilmCollectionCache`,
+  `cineflux-WatchlistShares` (with its `userId-index`; the role needs `Query`
+  on `table/cineflux-WatchlistShares/index/*` as well as the table itself)
 
 No `.env` file is needed for those.
 
