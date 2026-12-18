@@ -73,6 +73,7 @@ const seedOwnWatchlist = (entries: WatchlistEntry[]) => {
 const storedWatchlist = (): WatchlistEntry[] => JSON.parse(window.localStorage.getItem(WATCHLIST_KEY) ?? '[]');
 
 const bookmark = (title: string) => screen.getByRole('button', { name: `Add ${title} to watchlist` });
+const queuedBookmark = (title: string) => screen.getByRole('button', { name: `Remove ${title} from watchlist` });
 
 const openFilters = () => {
 	act(() => {
@@ -154,7 +155,7 @@ describe('SharedWatchlistHome and the visitor\'s own watchlist', () => {
 
 		await screen.findByRole('heading', { name: 'What to watch?' });
 		for (let filmId = 1; filmId <= 6; filmId++) {
-			expect(bookmark(`Film ${filmId}`).getAttribute('aria-pressed')).toBe('true');
+			expect(queuedBookmark(`Film ${filmId}`)).toBeTruthy();
 		}
 	});
 
@@ -167,7 +168,6 @@ describe('SharedWatchlistHome and the visitor\'s own watchlist', () => {
 		expect(link.tagName).toBe('A');
 		expect(button.tagName).toBe('BUTTON');
 		expect(link.contains(button)).toBe(false);
-		expect(button.getAttribute('aria-pressed')).toBe('false');
 	});
 
 	it('saves an added film as added now, not with the made-up date', async () => {
@@ -183,7 +183,24 @@ describe('SharedWatchlistHome and the visitor\'s own watchlist', () => {
 
 		const [added] = storedWatchlist();
 		expect(added).toMatchObject({ filmId: 2, title: 'Film 2', addedAt: '2026-12-18T09:00:00.000Z', genres: ['Drama'], runtime: 100, tone: tone(1) });
-		expect(bookmark('Film 2').getAttribute('aria-pressed')).toBe('true');
+		expect(queuedBookmark('Film 2')).toBeTruthy();
+	});
+
+	it('saves a film marked watched from the eye, with the film\'s details', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-18T09:00:00.000Z'));
+		stubFetch(films(2));
+		renderPage();
+
+		await screen.findByRole('link', { name: 'Film 1' });
+		act(() => {
+			fireEvent.click(screen.getByRole('button', { name: 'Mark Film 1 as watched' }));
+		});
+
+		const [watched] = storedWatchlist();
+		expect(watched).toMatchObject({ filmId: 1, title: 'Film 1', genres: ['Drama'], runtime: 100, tone: tone(1) });
+		expect(watched.watchedAt).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Mark Film 1 as unwatched' })).toBeTruthy();
 	});
 
 	it('leaves the stored watchlist alone while filtering, searching and loading scores and providers, and an add changes only that film', async () => {
