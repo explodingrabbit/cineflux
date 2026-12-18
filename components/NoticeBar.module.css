@@ -1,0 +1,57 @@
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0 var(--space-6);
+	min-height: 2.75rem;
+	padding: var(--space-1) var(--space-5);
+	background: var(--color-ink-800);
+	font-size: var(--text-base);
+	font-weight: 600;
+}
+
+.message {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--color-ink-100);
+}
+
+.message svg {
+	flex-shrink: 0;
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+/* 44px tall, for touch. */
+.action {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	color: var(--color-accent);
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+.action:hover {
+	color: var(--color-accent-hover);
+}
+
+.short {
+	display: none;
+}
+
+@media (max-width: 768px) {
+	.bar {
+		padding-inline: var(--space-4);
+	}
+
+	.long {
+		display: none;
+	}
+
+	.short {
+		display: inline;
+	}
+}

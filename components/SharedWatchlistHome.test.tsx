@@ -1,0 +1,302 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SWRConfig } from 'swr';
+import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
+import { __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
+import type { SharedFilm } from '@/lib/watchlist/shared';
+import { __resetSharedEnrichmentForTests } from '@/lib/watchlist/sharedEnrichment';
+import { __resetToneSweepForTests } from '@/lib/watchlist/enrichment';
+import SharedWatchlistHome from './SharedWatchlistHome';
+
+vi.mock('@/lib/cognito/client', () => {
+	const auth = { isAuthenticated: false, isLoading: false, user: null };
+	return { useAuth: () => auth, onSignOut: () => () => {} };
+});
+
+const SHARE_ID = '7RKE2sawAICsEsyZKHWW6r';
+const WATCHLIST_KEY = 'cineflux:watchlist';
+
+const tone = (energy: number): FilmTone => ({ energy, impact: 0, world: 0, stimulus: 0, tone: 0, logic: 0, confidence: 'high' });
+
+const film = (filmId: number, extra: Partial<SharedFilm> = {}): SharedFilm => ({
+	filmId,
+	title: `Film ${filmId}`,
+	year: 2000 + filmId,
+	posterPath: null,
+	genres: ['Drama'],
+	runtime: 100,
+	tone: tone(1),
+	...extra,
+});
+
+const films = (count: number, extra: (filmId: number) => Partial<SharedFilm> = () => ({})) =>
+	Array.from({ length: count }, (_, i) => film(i + 1, extra(i + 1)));
+
+const ownEntry = (filmId: number, extra: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
+	filmId,
+	title: `Film ${filmId}`,
+	year: 2000 + filmId,
+	posterPath: null,
+	addedAt: '2025-06-01T00:00:00.000Z',
+	tone: tone(1),
+	...extra,
+});
+
+type Responder = (url: string) => Response | Promise<Response> | undefined;
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+let fetchMock: ReturnType<typeof vi.fn>;
+const fetchedUrls = () => fetchMock.mock.calls.map(([url]) => String(url));
+
+const stubFetch = (sharedFilms: SharedFilm[] | Response, respond: Responder = () => undefined) => {
+	fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+		const url = String(input);
+		const custom = respond(url);
+		if (custom) return custom;
+		if (url === `/api/shared/${SHARE_ID}`) return sharedFilms instanceof Response ? sharedFilms : json({ films: sharedFilms });
+		throw new Error(`offline: ${url}`);
+	});
+	vi.stubGlobal('fetch', fetchMock);
+};
+
+const renderPage = () => render(
+	<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+		<SharedWatchlistHome shareId={SHARE_ID} />
+	</SWRConfig>
+);
+
+const seedOwnWatchlist = (entries: WatchlistEntry[]) => {
+	window.localStorage.setItem(WATCHLIST_KEY, JSON.stringify(entries));
+};
+
+const storedWatchlist = (): WatchlistEntry[] => JSON.parse(window.localStorage.getItem(WATCHLIST_KEY) ?? '[]');
+
+const bookmark = (title: string) => screen.getByRole('button', { name: `Add ${title} to watchlist` });
+
+const openFilters = () => {
+	act(() => {
+		fireEvent.click(screen.getAllByRole('button', { name: 'More filters' })[0]);
+	});
+};
+
+beforeEach(() => {
+	__resetWatchlistForTests();
+	__resetLocalStorageStateForTests();
+	__resetSharedEnrichmentForTests();
+	__resetToneSweepForTests();
+	window.history.replaceState(null, '');
+	window.localStorage.clear();
+});
+
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+	vi.useRealTimers();
+});
+
+describe('SharedWatchlistHome states', () => {
+	it('says when the link doesn\'t open a list', async () => {
+		stubFetch(json({ error: 'Not found' }, 404));
+		renderPage();
+
+		expect(await screen.findByText('This link doesn’t work. Check you have the whole address.')).toBeTruthy();
+		expect(screen.getByRole('link', { name: 'Start your own watchlist' }).getAttribute('href')).toBe('/');
+	});
+
+	it('says when there\'s nothing unwatched', async () => {
+		stubFetch([]);
+		renderPage();
+
+		expect(await screen.findByText('There’s nothing unwatched on this list right now.')).toBeTruthy();
+	});
+
+	it('offers a retry when loading fails', async () => {
+		let attempts = 0;
+		stubFetch([], url => {
+			if (url !== `/api/shared/${SHARE_ID}`) return undefined;
+			attempts++;
+			return attempts === 1 ? json({ error: 'down' }, 500) : json({ films: films(2) });
+		});
+		renderPage();
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+		expect(await screen.findByRole('link', { name: 'Film 1' })).toBeTruthy();
+	});
+
+	it('shows 5 films as a plain grid, without filters, search, sort or suggestions', async () => {
+		stubFetch(films(5));
+		renderPage();
+
+		expect(await screen.findAllByRole('link', { name: /^Film / })).toHaveLength(5);
+		expect(screen.queryByRole('button', { name: 'More filters' })).toBeNull();
+		expect(screen.queryByRole('textbox', { name: 'Search watchlist' })).toBeNull();
+		expect(screen.queryByText('Suggested')).toBeNull();
+	});
+
+	it('shows 6 films with filters, search and sort', async () => {
+		stubFetch(films(6));
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		expect(screen.getAllByRole('button', { name: 'More filters' }).length).toBeGreaterThan(0);
+		expect(screen.getByRole('textbox', { name: 'Search watchlist' })).toBeTruthy();
+		expect(screen.getByText('6 of 6 unwatched films')).toBeTruthy();
+	});
+});
+
+describe('SharedWatchlistHome and the visitor\'s own watchlist', () => {
+	it('shows every poster as already on the list when the films are all on it', async () => {
+		seedOwnWatchlist(films(6).map(f => ownEntry(f.filmId)));
+		stubFetch(films(6));
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		for (let filmId = 1; filmId <= 6; filmId++) {
+			expect(bookmark(`Film ${filmId}`).getAttribute('aria-pressed')).toBe('true');
+		}
+	});
+
+	it('reaches the poster link and the bookmark as separate stops', async () => {
+		stubFetch(films(2));
+		renderPage();
+
+		const link = await screen.findByRole('link', { name: 'Film 1' });
+		const button = bookmark('Film 1');
+		expect(link.tagName).toBe('A');
+		expect(button.tagName).toBe('BUTTON');
+		expect(link.contains(button)).toBe(false);
+		expect(button.getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('saves an added film as added now, not with the made-up date', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-18T09:00:00.000Z'));
+		stubFetch(films(2));
+		renderPage();
+
+		await screen.findByRole('link', { name: 'Film 2' });
+		act(() => {
+			fireEvent.click(bookmark('Film 2'));
+		});
+
+		const [added] = storedWatchlist();
+		expect(added).toMatchObject({ filmId: 2, title: 'Film 2', addedAt: '2026-12-18T09:00:00.000Z', genres: ['Drama'], runtime: 100, tone: tone(1) });
+		expect(bookmark('Film 2').getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('leaves the stored watchlist alone while filtering, searching and loading scores and providers, and an add changes only that film', async () => {
+		const own = [ownEntry(100), ownEntry(101, { watchedAt: '2025-07-01T00:00:00.000Z' })];
+		seedOwnWatchlist(own);
+		const before = window.localStorage.getItem(WATCHLIST_KEY);
+		window.localStorage.setItem('cineflux:user-region-v1', JSON.stringify({ country: 'AU', timestamp: Date.now() }));
+		stubFetch(films(8, filmId => (filmId === 8 ? { tone: undefined } : {})), url => {
+			if (url === '/api/film/8/tone') return json({ tone: tone(-1) });
+			if (url.startsWith(`/api/shared/${SHARE_ID}/providers`)) return json({ films: { 1: [{ id: 8, name: 'Netflix', logoPath: null, kind: 'flatrate' }] } });
+			if (url.includes('/watch-providers')) return json({ flatrate: [] });
+			return undefined;
+		});
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		openFilters();
+		act(() => {
+			fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /Fast paced/ })[0]);
+		});
+		fireEvent.change(screen.getByRole('textbox', { name: 'Search watchlist' }), { target: { value: 'Film' } });
+		await waitFor(() => expect(fetchedUrls()).toContain('/api/film/8/watch-providers?region=AU'));
+		await waitFor(() => expect(fetchedUrls()).toContain('/api/film/8/tone'));
+
+		expect(window.localStorage.getItem(WATCHLIST_KEY)).toBe(before);
+
+		act(() => {
+			fireEvent.click(bookmark('Film 3'));
+		});
+
+		const after = storedWatchlist();
+		expect(after.slice(0, 2)).toEqual(own);
+		expect(after).toHaveLength(3);
+		expect(after[2].filmId).toBe(3);
+	});
+});
+
+describe('SharedWatchlistHome scores and providers', () => {
+	it('requests missing scores one at a time, once each, and a score moves its film out of the unscored group', async () => {
+		const pending = new Map<string, (response: Response) => void>();
+		stubFetch(films(8, filmId => (filmId >= 7 ? { tone: undefined } : {})), url => {
+			if (!url.endsWith('/tone')) return undefined;
+			return new Promise<Response>(resolve => pending.set(url, resolve));
+		});
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		act(() => {
+			fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
+		});
+		expect(await screen.findByText('2 films without a mood score')).toBeTruthy();
+		await waitFor(() => expect(fetchedUrls().filter(url => url.endsWith('/tone'))).toEqual(['/api/film/7/tone']));
+
+		await act(async () => {
+			pending.get('/api/film/7/tone')!(json({ tone: tone(1) }));
+		});
+		await waitFor(() => expect(fetchedUrls().filter(url => url.endsWith('/tone'))).toEqual(['/api/film/7/tone', '/api/film/8/tone']));
+		expect(await screen.findByText('1 film without a mood score')).toBeTruthy();
+	});
+
+	it('doesn\'t ask for a location until the filters dialog is opened', async () => {
+		const getCurrentPosition = vi.fn();
+		vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
+		stubFetch(films(6));
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		expect(getCurrentPosition).not.toHaveBeenCalled();
+		expect(fetchedUrls().some(url => url.includes('providers'))).toBe(false);
+
+		openFilters();
+
+		await waitFor(() => expect(getCurrentPosition).toHaveBeenCalled());
+	});
+
+	it('looks up only the films the sharer\'s saved providers don\'t cover, one at a time', async () => {
+		window.localStorage.setItem('cineflux:user-region-v1', JSON.stringify({ country: 'AU', timestamp: Date.now() }));
+		const pending = new Map<string, (response: Response) => void>();
+		stubFetch(films(8), url => {
+			if (url === `/api/shared/${SHARE_ID}/providers?region=AU`) {
+				return json({ films: Object.fromEntries([1, 2, 3, 4, 5, 6].map(filmId => [filmId, []])) });
+			}
+			if (url.includes('/watch-providers')) return new Promise<Response>(resolve => pending.set(url, resolve));
+			return undefined;
+		});
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		openFilters();
+
+		const lookups = () => fetchedUrls().filter(url => url.includes('/watch-providers'));
+		await waitFor(() => expect(lookups()).toEqual(['/api/film/7/watch-providers?region=AU']));
+		await act(async () => {
+			pending.get('/api/film/7/watch-providers?region=AU')!(json({ flatrate: [] }));
+		});
+		await waitFor(() => expect(lookups()).toEqual([
+			'/api/film/7/watch-providers?region=AU',
+			'/api/film/8/watch-providers?region=AU',
+		]));
+	});
+
+	it('looks up every film itself when the sharer\'s saved providers can\'t be loaded', async () => {
+		window.localStorage.setItem('cineflux:user-region-v1', JSON.stringify({ country: 'AU', timestamp: Date.now() }));
+		stubFetch(films(6), url => {
+			if (url.startsWith(`/api/shared/${SHARE_ID}/providers`)) return json({ error: 'down' }, 500);
+			if (url.includes('/watch-providers')) return json({ flatrate: [] });
+			return undefined;
+		});
+		renderPage();
+
+		await screen.findByRole('heading', { name: 'What to watch?' });
+		openFilters();
+
+		await waitFor(() => expect(fetchedUrls().filter(url => url.includes('/watch-providers'))).toHaveLength(6));
+	});
+});
