@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import type { TmdbSearchResult } from '@/lib/film-search-match';
-import { inDailyOrder } from './daily-order';
+import { inDailyOrder } from '@/lib/daily-order';
 import type { RecommendedFilm, SuggestionFilm, SuggestionGroup } from './types';
 import {
 	chooseSources,
