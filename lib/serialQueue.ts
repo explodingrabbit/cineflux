@@ -33,3 +33,24 @@ export function createKeyedSerialQueue<K>() {
 
 	return { run };
 }
+
+// Runs each key's task at most once, and one task at a time across all keys:
+// for a backlog of slow requests that mustn't all fire at once, nor be retried
+// every time the caller runs again.
+export function createOnceEachSerialQueue<K>() {
+	const tried = new Set<K>();
+	const queue = createSerialQueue();
+
+	const run = (key: K, task: Task): void => {
+		if (tried.has(key)) return;
+		tried.add(key);
+		queue.run(task);
+	};
+
+	const reset = () => {
+		tried.clear();
+		queue.reset();
+	};
+
+	return { run, reset };
+}
