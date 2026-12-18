@@ -47,7 +47,7 @@ export default memo(function WatchlistGrid({
 			let statusVariant: WatchStatusControlsVariant;
 			if (statusByFilmId) {
 				status = statusByFilmId.get(entry.filmId);
-				statusVariant = 'bookmark';
+				statusVariant = 'full';
 			} else {
 				status = watchStatusOf(entry);
 				statusVariant = 'watched';
