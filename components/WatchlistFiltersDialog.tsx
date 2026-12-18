@@ -40,7 +40,7 @@ export default function WatchlistFiltersDialog({
 		<DialogPanel
 			dialogRef={dialogRef}
 			onBackdropClick={handleBackdropClick}
-			title="Filter your watchlist"
+			title="Filter watchlist"
 			titleRef={titleRef}
 		>
 			<WatchlistFilterPanels

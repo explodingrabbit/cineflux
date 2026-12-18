@@ -11,11 +11,13 @@ type UnscoredFilmsGroupProps = {
 	// Only picks each card's tags, as in the main grid.
 	filters: WatchlistFilters;
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+	// As in the main grid.
+	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
 };
 
 // Films a mood pick can't match yet. Kept apart from the matches, never
 // mixed into them, since there's no telling whether they fit.
-export default function UnscoredFilmsGroup({ entries, filters, onStatusChange }: UnscoredFilmsGroupProps) {
+export default function UnscoredFilmsGroup({ entries, filters, onStatusChange, statusByFilmId }: UnscoredFilmsGroupProps) {
 	const titleId = useId();
 	const films = `film${entries.length === 1 ? '' : 's'}`;
 
@@ -32,6 +34,7 @@ export default function UnscoredFilmsGroup({ entries, filters, onStatusChange }:
 				entries={entries}
 				filters={filters}
 				onStatusChange={onStatusChange}
+				statusByFilmId={statusByFilmId}
 			/>
 		</section>
 	);

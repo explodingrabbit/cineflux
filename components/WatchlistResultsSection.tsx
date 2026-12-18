@@ -41,6 +41,9 @@ type WatchlistResultsSectionProps = {
 	// A film marked watched through this grid stays in queueBeforeSearch —
 	// the caller keeps it there as just watched.
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+	// For a list that isn't the visitor's own: their status for each film,
+	// absent when it isn't on their watchlist.
+	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
 };
 
 // Memoised so a re-render of the page that doesn't change these props skips
@@ -51,6 +54,7 @@ export default memo(function WatchlistResultsSection({
 	queueBeforeSearch,
 	unscoredQueue,
 	onStatusChange,
+	statusByFilmId,
 }: WatchlistResultsSectionProps) {
 	// Both are kept on the history entry because coming back from a film has to
 	// render the same list in the same order, or the scroll position the browser
@@ -118,6 +122,7 @@ export default memo(function WatchlistResultsSection({
 						entries={visibleQueue}
 						filters={deferredFilters}
 						onStatusChange={onStatusChange}
+						statusByFilmId={statusByFilmId}
 					/>
 				)}
 				{queue.length > visibleCount && (
@@ -132,6 +137,7 @@ export default memo(function WatchlistResultsSection({
 						entries={unscored}
 						filters={deferredFilters}
 						onStatusChange={onStatusChange}
+						statusByFilmId={statusByFilmId}
 					/>
 				)}
 			</StaleContent>

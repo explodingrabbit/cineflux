@@ -59,6 +59,34 @@ describe('WatchStatusControls', () => {
 		expect(buttonNames()).toEqual(['Mark Heat as unwatched']);
 	});
 
+	it('offers only the bookmark for the bookmark variant, as a toggle naming the film', () => {
+		const onChange = vi.fn();
+		const { rerender } = render(<WatchStatusControls status={undefined} variant="bookmark" title="Heat" onChange={onChange} />);
+
+		const bookmark = screen.getByRole('button', { name: 'Add Heat to watchlist' });
+		expect(buttonNames()).toEqual(['Add Heat to watchlist']);
+		expect(bookmark.getAttribute('aria-pressed')).toBe('false');
+		fireEvent.click(bookmark);
+		expect(onChange).toHaveBeenLastCalledWith('toWatch');
+
+		rerender(<WatchStatusControls status="toWatch" variant="bookmark" title="Heat" onChange={onChange} />);
+		expect(bookmark.getAttribute('aria-pressed')).toBe('true');
+		fireEvent.click(bookmark);
+		expect(onChange).toHaveBeenLastCalledWith(undefined);
+	});
+
+	it('shows the watched badge beside the bookmark for a film the visitor has watched', () => {
+		const onChange = vi.fn();
+		const { container, rerender } = render(<WatchStatusControls status={undefined} variant="bookmark" title="Heat" onChange={onChange} />);
+		expect(container.querySelector('span[aria-hidden="true"]')).toBeNull();
+
+		rerender(<WatchStatusControls status="watched" variant="bookmark" title="Heat" onChange={onChange} />);
+		expect(container.querySelector('span[aria-hidden="true"]')).not.toBeNull();
+		expect(screen.getByRole('button', { name: 'Add Heat to watchlist' }).getAttribute('aria-pressed')).toBe('false');
+		fireEvent.click(screen.getByRole('button'));
+		expect(onChange).toHaveBeenLastCalledWith('toWatch');
+	});
+
 	it('stops the click reaching the card around it', () => {
 		const onCardClick = vi.fn();
 		render(
