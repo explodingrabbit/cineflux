@@ -276,6 +276,7 @@ Six, not five. A behaviour-neutral extraction sits between steps 3 and 4, becaus
 
 - The bookmark's accessible label is always "Add {title} to watchlist", with `aria-pressed` saying whether it's on. Only the hover tooltip switches between "Add to watchlist" and "Remove from watchlist".
 - The visitor's statuses go to the grid as a `statusByFilmId` map. Each card gets its own status, so adding a film re-renders only that card.
+- The bookmark is not always visible after all. Like the controls on your own watchlist, it appears on hover or keyboard focus, and at rest the card shows only the film's status badge (queued or watched). On a touch screen, a visitor adds films from the film page.
 
 ### Step 4: shared page
 

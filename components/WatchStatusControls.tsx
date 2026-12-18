@@ -9,12 +9,11 @@ import styles from './WatchStatusControls.module.css';
 // 'watched' only offers the eye, for a film that's always in the watchlist
 // store (e.g. the landing page's own watchlist grid, where the bookmark isn't
 // on offer); 'full' adds the bookmark, to queue or dequeue the film too.
-// 'bookmark' offers only the bookmark, always visible rather than on hover so
-// it works on a touch screen, beside the watched badge when it applies.
+// 'bookmark' offers only the bookmark, for a film from someone else's list.
 export type WatchStatusControlsVariant = 'watched' | 'full' | 'bookmark';
 
 type WatchStatusControlsProps = {
-	// undefined = not on the watchlist (only meaningful for variant 'full').
+	// undefined = not on the watchlist (meaningless for variant 'watched').
 	status: WatchStatus | undefined;
 	variant: WatchStatusControlsVariant;
 	// The film's title, for the buttons' labels.
@@ -38,15 +37,16 @@ const ACTIONS = {
 // ancestor, offset inward by --poster-controls-offset where that ancestor is
 // a card padded around its poster. At rest
 // WatchStatusBadge shows the film's status (nothing for the variant's
-// starting state — not listed for 'full', to watch for 'watched'); while
-// the controls' parent is hovered or has focus, it gives way to a chip-shaped
-// button per action: the eye (on a film not yet on the watchlist it saves the
-// film as already watched) and, for 'full', the bookmark. The bookmark is
-// filled only while the film is queued; on a watched film it queues it again.
+// starting state — not listed for 'full' and 'bookmark', to watch for
+// 'watched'); while the controls' parent is hovered or has focus, it gives way
+// to a chip-shaped button per action: the eye (on a film not yet on the
+// watchlist it saves the film as already watched), unless the variant is
+// 'bookmark', and the bookmark, unless it's 'watched'. The bookmark is filled
+// only while the film is queued; on a watched film it queues it again.
 export default function WatchStatusControls({ status, variant, title, onChange, badgeOnly }: WatchStatusControlsProps) {
 	const isQueued = status === 'toWatch';
 	const isWatched = isWatchedStatus(status);
-	const badgeStatus = variant === 'full' || isWatched ? status : undefined;
+	const badgeStatus = variant !== 'watched' || isWatched ? status : undefined;
 
 	const handle = (next: WatchStatus | undefined) => (e: MouseEvent) => {
 		// The controls sit over a card that's a link, or inside one.
@@ -58,49 +58,41 @@ export default function WatchStatusControls({ status, variant, title, onChange, 
 	const eyeAction = isWatched ? ACTIONS.unwatched : ACTIONS.watched;
 	const bookmarkAction = isQueued ? ACTIONS.remove : ACTIONS.add;
 
-	if (variant === 'bookmark') {
-		// A toggle, so its label stays put and aria-pressed carries the state.
-		return (
-			<span className={`${styles.controls} ${styles.pinned}`}>
-				{isWatched && (
-					<span className={styles.pinnedBadge} aria-hidden="true">
-						<EyeIcon weight="fill" />
-					</span>
-				)}
-				<button
-					type="button"
-					className={`${styles.button} ${styles.pinnedButton} ${isQueued ? styles.listed : styles.idle}`}
-					aria-label={ACTIONS.add.label(title)}
-					aria-pressed={isQueued}
-					title={bookmarkAction.tooltip}
-					onClick={handle(statusAfterBookmark(status))}
-				>
-					<BookmarkSimpleIcon weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />
-				</button>
-			</span>
-		);
-	}
-
 	return (
 		// Spans, not divs: on the film page these sit inside the poster's own
 		// <span> wrapper.
 		<span className={`${styles.controls} ${badgeOnly ? styles.badgeOnly : ''}`}>
 			{badgeStatus && <WatchStatusBadge status={badgeStatus} className={styles.badge} />}
 			<span className={styles.buttons}>
-				<button
-					type="button"
-					className={`${styles.button} ${isWatched ? styles.watched : styles.idle}`}
-					aria-label={eyeAction.label(title)}
-					title={eyeAction.tooltip}
-					onClick={handle(statusAfterEye(status))}
-				>
-					<EyeIcon weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />
-				</button>
+				{variant !== 'bookmark' && (
+					<button
+						type="button"
+						className={`${styles.button} ${isWatched ? styles.watched : styles.idle}`}
+						aria-label={eyeAction.label(title)}
+						title={eyeAction.tooltip}
+						onClick={handle(statusAfterEye(status))}
+					>
+						<EyeIcon weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />
+					</button>
+				)}
 				{variant === 'full' && (
 					<button
 						type="button"
 						className={`${styles.button} ${isQueued ? styles.listed : styles.idle}`}
 						aria-label={bookmarkAction.label(title)}
+						title={bookmarkAction.tooltip}
+						onClick={handle(statusAfterBookmark(status))}
+					>
+						<BookmarkSimpleIcon weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />
+					</button>
+				)}
+				{variant === 'bookmark' && (
+					// A toggle, so its label stays put and aria-pressed carries the state.
+					<button
+						type="button"
+						className={`${styles.button} ${isQueued ? styles.listed : styles.idle}`}
+						aria-label={ACTIONS.add.label(title)}
+						aria-pressed={isQueued}
 						title={bookmarkAction.tooltip}
 						onClick={handle(statusAfterBookmark(status))}
 					>

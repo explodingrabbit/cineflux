@@ -75,13 +75,17 @@ describe('WatchStatusControls', () => {
 		expect(onChange).toHaveBeenLastCalledWith(undefined);
 	});
 
-	it('shows the watched badge beside the bookmark for a film the visitor has watched', () => {
+	it('shows the film\'s status as a badge for the bookmark variant, whatever it is', () => {
 		const onChange = vi.fn();
+		const badge = () => container.querySelector('span[aria-hidden="true"]');
 		const { container, rerender } = render(<WatchStatusControls status={undefined} variant="bookmark" title="Heat" onChange={onChange} />);
-		expect(container.querySelector('span[aria-hidden="true"]')).toBeNull();
+		expect(badge()).toBeNull();
+
+		rerender(<WatchStatusControls status="toWatch" variant="bookmark" title="Heat" onChange={onChange} />);
+		expect(badge()).not.toBeNull();
 
 		rerender(<WatchStatusControls status="watched" variant="bookmark" title="Heat" onChange={onChange} />);
-		expect(container.querySelector('span[aria-hidden="true"]')).not.toBeNull();
+		expect(badge()).not.toBeNull();
 		expect(screen.getByRole('button', { name: 'Add Heat to watchlist' }).getAttribute('aria-pressed')).toBe('false');
 		fireEvent.click(screen.getByRole('button'));
 		expect(onChange).toHaveBeenLastCalledWith('toWatch');
