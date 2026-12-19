@@ -1,10 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { MAX_POSTERS, recordVisit, removeEntry } from '@/lib/hooks/useSharedHistory';
 import { SharedWatchlistNotFoundError, useOwnWatchlistLink, useSharedWatchlist } from '@/lib/hooks/useSharedWatchlist';
 import { watchStatusOf, type WatchlistEntry, type WatchlistProvider, type WatchStatus } from '@/lib/watchlist';
 import { FEW_UNWATCHED_MAX } from '@/lib/watchlist/queue';
+import { useOwnShareId } from '@/lib/watchlist/shareLink';
 import { ownEntryFromShared } from '@/lib/watchlist/shared';
 import { useSharedEntries, useSharedFilmTones } from '@/lib/watchlist/sharedEnrichment';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
@@ -30,6 +32,24 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 	const { watchlist, setWatchStatus } = useSyncedWatchlist();
 	const tones = useSharedFilmTones(films);
 	const fewEntries = useSharedEntries(films, tones, NO_PROVIDERS);
+	const ownShareId = useOwnShareId();
+	const isNotFound = error instanceof SharedWatchlistNotFoundError;
+
+	// SWR keeps the same data when a refresh brings nothing new, so this runs
+	// once per load, and again only if a background refresh changed the list.
+	useEffect(() => {
+		if (isNotFound) {
+			removeEntry(shareId);
+			return;
+		}
+		if (!data || ownShareId === undefined || ownShareId === shareId) return;
+		recordVisit({
+			shareId,
+			name: data.name,
+			filmCount: data.films.length,
+			posterPaths: data.films.slice(0, MAX_POSTERS).map(film => film.posterPath),
+		});
+	}, [data, isNotFound, ownShareId, shareId]);
 
 	const statusByFilmId = useMemo(
 		() => new Map(watchlist.map(entry => [entry.filmId, watchStatusOf(entry)])),
@@ -49,7 +69,7 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 	}
 
 	let content: ReactNode;
-	if (error instanceof SharedWatchlistNotFoundError) {
+	if (isNotFound) {
 		content = (
 			<div className={styles.message}>
 				<p>This link doesn’t work. Check you have the whole address.</p>

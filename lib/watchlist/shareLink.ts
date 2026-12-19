@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/api-fetch';
-import { onSignOut } from '@/lib/cognito/client';
+import { onSignOut, useAuth } from '@/lib/cognito/client';
 import { createStore } from '@/lib/createStore';
 
 // name is null when the link has none.
@@ -50,6 +51,32 @@ export function lookUpShareLink(accessToken: string): Promise<void> {
 		}
 	})();
 	return lookup;
+}
+
+// The signed-in user's share ID: undefined while that's being found out, null
+// when signed out, not sharing or the lookup failed.
+export function useOwnShareId(): string | null | undefined {
+	const auth = useAuth();
+	const accessToken = auth.isAuthenticated ? auth.user?.access_token : undefined;
+	const shareLink = useShareLink();
+	const [settledToken, setSettledToken] = useState<string>();
+
+	useEffect(() => {
+		if (!accessToken) return;
+		let isCurrent = true;
+		lookUpShareLink(accessToken).then(() => {
+			if (isCurrent) setSettledToken(accessToken);
+		});
+		return () => {
+			isCurrent = false;
+		};
+	}, [accessToken]);
+
+	if (auth.isLoading) return undefined;
+	if (!accessToken) return null;
+	if (shareLink !== undefined) return shareLink?.shareId ?? null;
+	if (settledToken === accessToken) return null;
+	return undefined;
 }
 
 // Returns the existing link, or creates one with this name. An existing link
