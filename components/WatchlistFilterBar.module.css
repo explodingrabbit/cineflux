@@ -4,6 +4,9 @@
 	flex-wrap: wrap;
 	gap: var(--space-3);
 	margin-top: var(--space-6);
+	/* The summary pills' height, so the first filter picked doesn't push the
+	   page down by the difference between them and the shorter buttons. */
+	min-height: 2.75rem;
 }
 
 .actions {
@@ -25,5 +28,11 @@
 	   dialog instead. The filter chips above it stay visible. */
 	.actions {
 		display: none;
+	}
+
+	/* Empty here until a filter is picked; reserving a pill's height would
+	   leave a blank gap. */
+	.filterBar {
+		min-height: 0;
 	}
 }
