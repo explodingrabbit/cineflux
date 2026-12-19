@@ -6,6 +6,7 @@ import {
 	FILTER_FACETS,
 	isAnyFilterActive,
 	type MoodPoleCounts,
+	type FiltersDialogStart,
 	type ProviderCount,
 	type WatchlistFilters,
 } from '@/lib/watchlist';
@@ -20,11 +21,11 @@ type WatchlistFilterBarProps = {
 	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
 	moodCounts: MoodPoleCounts;
 	providerCounts: ProviderCount[];
-	onOpenFilters: () => void;
+	onOpenFilters: (startAt?: FiltersDialogStart) => void;
 };
 
 // The landing page's inline filtering: the mood toggles, a summary of every
-// active filter, and Clear / More filters (which opens the filters dialog).
+// active filter, and Clear plus a button that opens the filters dialog at Genre.
 // A Fragment, so its two rows sit directly in the caller's own layout.
 export default function WatchlistFilterBar({ filters, onFiltersChange, moodCounts, providerCounts, onOpenFilters }: WatchlistFilterBarProps) {
 	const hasActiveFilters = isAnyFilterActive(filters);
@@ -41,7 +42,7 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, moodCount
 							key: facet.key,
 							label: facet.label,
 							picks: facet.pickedLabels(filters, providerCounts),
-							onEdit: onOpenFilters,
+							onEdit: () => onOpenFilters(),
 							onClear: () => onFiltersChange(facet.clear(filters)),
 						}))}
 					/>
@@ -52,8 +53,8 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, moodCount
 					<TextButton disabled={!hasActiveFilters} onClick={() => onFiltersChange(clearedFilters(filters))}>
 						Clear
 					</TextButton>
-					<Button size="sm" icon={<FunnelIcon size={16} weight="regular" aria-hidden="true" />} onClick={onOpenFilters}>
-						More filters
+					<Button size="sm" icon={<FunnelIcon size={16} weight="regular" aria-hidden="true" />} onClick={() => onOpenFilters('genre')}>
+						Filter by genre/watch provider
 					</Button>
 				</div>
 			</div>

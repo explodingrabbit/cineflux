@@ -16,6 +16,9 @@ export type WatchlistFilters = {
 	provider: ProviderFilter;
 };
 
+// Where the filters dialog is scrolled to as it opens.
+export type FiltersDialogStart = 'top' | 'genre';
+
 export const NO_FILTERS: WatchlistFilters = {
 	mood: EMPTY_MOOD_FILTER,
 	genre: EMPTY_GENRE_FILTER,

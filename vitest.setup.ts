@@ -30,6 +30,7 @@ globalThis.ResizeObserver = class {
 };
 window.scrollTo = () => {};
 Element.prototype.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};
 
 // Never matches, i.e. the desktop layout.
 window.matchMedia = (query: string) => ({

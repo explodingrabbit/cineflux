@@ -62,10 +62,28 @@ describe('ManyFilmsHome grid rendering', () => {
 		cardRenders.clear();
 
 		act(() => {
-			fireEvent.click(screen.getAllByRole('button', { name: 'More filters' })[0]);
+			fireEvent.click(screen.getAllByRole('button', { name: 'Filter by genre/watch provider' })[0]);
 		});
 
 		expect(renderedCards()).toEqual([]);
+	});
+
+	it('opens the filters dialog at Genre from its button, and at the top from the mobile bar', () => {
+		render(<ManyFilmsHome />);
+
+		act(() => {
+			fireEvent.click(screen.getAllByRole('button', { name: 'Filter by genre/watch provider' })[0]);
+		});
+		expect(document.activeElement).toBe(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drama, 10' }));
+
+		act(() => {
+			screen.getByRole('dialog').closest('dialog')?.close();
+		});
+		(document.activeElement as HTMLElement | null)?.blur();
+		act(() => {
+			fireEvent.click(screen.getByRole('button', { name: /Set the mood/ }));
+		});
+		expect(document.activeElement).not.toBe(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drama, 10' }));
 	});
 
 	it('re-renders only the card of a film marked watched', () => {
@@ -98,7 +116,7 @@ describe('ManyFilmsHome grid rendering', () => {
 
 	const pickSlowBurnInDialog = () => {
 		act(() => {
-			fireEvent.click(screen.getAllByRole('button', { name: 'More filters' })[0]);
+			fireEvent.click(screen.getAllByRole('button', { name: 'Filter by genre/watch provider' })[0]);
 		});
 		act(() => {
 			fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Slow burn/ }));

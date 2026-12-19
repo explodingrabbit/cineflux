@@ -31,7 +31,7 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 	if (genreCounts.length === 0) return null;
 
 	return (
-		<FilterSection title="Genre">
+		<FilterSection title="Genre" anchor="genre">
 			<div className={styles.grid}>
 				{visible.map(genre => (
 					<FilterChip

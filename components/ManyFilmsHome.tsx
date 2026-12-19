@@ -28,6 +28,7 @@ export default function ManyFilmsHome() {
 		filters,
 		setFilters,
 		isFiltersOpen,
+		filtersStartAt,
 		hasOpenedFilters,
 		openFilters,
 		closeFilters,
@@ -86,6 +87,7 @@ export default function ManyFilmsHome() {
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}
+				startAt={filtersStartAt}
 				onClose={closeFilters}
 				filters={filters}
 				onFiltersChange={setFilters}

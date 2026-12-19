@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import type { WatchlistEntry } from '@/lib/watchlist';
+import type { FiltersDialogStart, WatchlistEntry } from '@/lib/watchlist';
 import { deriveFilteredWatchlistQueue, deriveFilterOptionCounts } from '@/lib/watchlist/queue';
 import { useIsMobile } from './useMediaQuery';
 import { usePopstateAwareScrollReset } from './usePopstateAwareScrollReset';
@@ -15,6 +15,7 @@ export function useWatchlistFilterView(watchlist: WatchlistEntry[], justWatchedI
 	const { filters, setFilters } = useWatchlistFilterState();
 
 	const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+	const [filtersStartAt, setFiltersStartAt] = useState<FiltersDialogStart>('top');
 	// Sticky once true: the provider lookup (and the region lookup it needs)
 	// only starts once this dialog has actually been opened, so a visitor who
 	// never touches it is never prompted for location on every page load.
@@ -46,8 +47,9 @@ export function useWatchlistFilterView(watchlist: WatchlistEntry[], justWatchedI
 	const gridInputs = useRef({ queueBeforeSearch, unscoredQueue, filters });
 	if (!(isFiltersOpen && isDialogFullScreen)) gridInputs.current = { queueBeforeSearch, unscoredQueue, filters };
 
-	const openFilters = () => {
+	const openFilters = (startAt: FiltersDialogStart = 'top') => {
 		captureScrollPosition();
+		setFiltersStartAt(startAt);
 		setHasOpenedFilters(true);
 		setIsFiltersOpen(true);
 	};
@@ -75,6 +77,7 @@ export function useWatchlistFilterView(watchlist: WatchlistEntry[], justWatchedI
 		filters,
 		setFilters,
 		isFiltersOpen,
+		filtersStartAt,
 		hasOpenedFilters,
 		openFilters,
 		closeFilters,
