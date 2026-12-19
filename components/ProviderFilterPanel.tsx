@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProviderCount, ProviderFilter, ProviderKind } from '@/lib/watchlist';
+import { filterSectionId, type ProviderCount, type ProviderFilter, type ProviderKind } from '@/lib/watchlist';
 import { useRevealList } from '@/lib/hooks/useRevealList';
 import FilterSection from './FilterSection';
 import ProviderChip from './ProviderChip';
@@ -87,7 +87,7 @@ export default function ProviderFilterPanel({ providerCounts, filter, onChange }
 	return (
 		<FilterSection
 			title="Filter by watch providers"
-			anchor="providers"
+			id={filterSectionId('providers')}
 			headingExtra={
 				<Switch
 					checked={filter.enabled}

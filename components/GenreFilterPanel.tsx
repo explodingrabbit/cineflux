@@ -1,6 +1,6 @@
 'use client';
 
-import type { GenreFilter } from '@/lib/watchlist';
+import { filterSectionId, type GenreFilter } from '@/lib/watchlist';
 import { useRevealList } from '@/lib/hooks/useRevealList';
 import FilterSection from './FilterSection';
 import FilterChip from './FilterChip';
@@ -31,7 +31,7 @@ export default function GenreFilterPanel({ genreCounts, selected, onChange }: Ge
 	if (genreCounts.length === 0) return null;
 
 	return (
-		<FilterSection title="Genre" anchor="genre">
+		<FilterSection title="Genre" id={filterSectionId('genre')}>
 			<div className={styles.grid}>
 				{visible.map(genre => (
 					<FilterChip

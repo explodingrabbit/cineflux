@@ -22,6 +22,9 @@ export type FilterFacetKey = 'mood' | 'genre' | 'providers';
 // own section.
 export type FiltersDialogStart = 'top' | FilterFacetKey;
 
+// Unique only while a page renders a single filter sheet.
+export const filterSectionId = (key: FilterFacetKey) => `filter-section-${key}`;
+
 export const NO_FILTERS: WatchlistFilters = {
 	mood: EMPTY_MOOD_FILTER,
 	genre: EMPTY_GENRE_FILTER,

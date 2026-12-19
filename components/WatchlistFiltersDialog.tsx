@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
-import type { FiltersDialogStart, MoodPoleCounts, ProviderCount, WatchlistFilters } from '@/lib/watchlist';
+import { filterSectionId, type FiltersDialogStart, type MoodPoleCounts, type ProviderCount, type WatchlistFilters } from '@/lib/watchlist';
 import DialogPanel from './DialogPanel';
 import WatchlistFilterPanels from './WatchlistFilterPanels';
 
@@ -41,11 +41,11 @@ export default function WatchlistFiltersDialog({
 	// the sheet; focus moves too, so Tab carries on from the section in view.
 	useEffect(() => {
 		if (!isOpen || startAt === 'top') return;
-		const section = dialogRef.current?.querySelector<HTMLElement>(`[data-filter-section="${startAt}"]`);
+		const section = document.getElementById(filterSectionId(startAt));
 		if (!section) return;
 		section.scrollIntoView({ block: 'start' });
 		section.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
-	}, [isOpen, startAt, dialogRef]);
+	}, [isOpen, startAt]);
 
 	return (
 		<DialogPanel

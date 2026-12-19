@@ -1,6 +1,6 @@
 'use client';
 
-import type { MoodFilter, MoodPoleCounts } from '@/lib/watchlist';
+import { filterSectionId, type MoodFilter, type MoodPoleCounts } from '@/lib/watchlist';
 import FilterSection from './FilterSection';
 import MoodAxisToggleGrid from './MoodAxisToggleGrid';
 
@@ -12,7 +12,7 @@ type MoodFilterPanelProps = {
 
 export default function MoodFilterPanel({ filter, onChange, counts }: MoodFilterPanelProps) {
 	return (
-		<FilterSection title="Mood" anchor="mood">
+		<FilterSection title="Mood" id={filterSectionId('mood')}>
 			<MoodAxisToggleGrid filter={filter} onChange={onChange} counts={counts} />
 		</FilterSection>
 	);
