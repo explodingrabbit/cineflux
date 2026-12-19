@@ -51,11 +51,16 @@ export const deriveFilteredWatchlistQueue = (
 	const queuedBeforeMood = watchlist.filter(
 		entry => isQueued(entry, justWatchedIds) && matchesFilters(entry, { ...filters, mood: EMPTY_MOOD_FILTER })
 	);
-	const unscoredQueue = queuedBeforeMood.filter(entry => !entry.tone);
+	const byNewest = compareByQueueSort('added');
+	// No score to rank by, so "Best match" lists these newest first.
+	const unscoredQueue = queuedBeforeMood.filter(entry => !entry.tone).sort(byNewest);
 
 	let queueBeforeSearch = watchlist.filter(entry => isQueued(entry, justWatchedIds) && matchesFilters(entry, filters));
 	if (isAnyFilterActive(filters)) {
-		queueBeforeSearch = queueBeforeSearch.sort(compareByFilterRank(filters));
+		const byRank = compareByFilterRank(filters);
+		// Equal matches newest first, as with no filter at all: the watchlist
+		// itself is stored oldest first.
+		queueBeforeSearch = queueBeforeSearch.sort((a, b) => byRank(a, b) || byNewest(a, b));
 	}
 
 	return { queueBeforeSearch, unscoredQueue };

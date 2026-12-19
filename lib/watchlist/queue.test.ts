@@ -104,6 +104,33 @@ describe('deriveFilteredWatchlistQueue', () => {
 		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([2, 1, 3]);
 	});
 
+	it('lists equal matches newest first', () => {
+		const added = (day: number) => ({ addedAt: `2026-01-0${day}T00:00:00.000Z` });
+		const watchlist = [
+			entry(1, { ...added(1), genres: ['Horror'] }),
+			entry(2, { ...added(3), genres: ['Horror'] }),
+			entry(3, { ...added(2), genres: ['Horror', 'Comedy'] }),
+			entry(4, { ...added(4), genres: ['Comedy'] }),
+		];
+
+		const result = deriveFilteredWatchlistQueue(watchlist, { ...NO_FILTERS, genre: ['Horror', 'Comedy'] }, new Set());
+
+		expect(result.queueBeforeSearch.map(e => e.filmId)).toEqual([3, 4, 2, 1]);
+	});
+
+	it('lists films with no mood score newest first', () => {
+		const watchlist = [
+			entry(1, { addedAt: '2026-01-01T00:00:00.000Z' }),
+			entry(2, { addedAt: '2026-01-03T00:00:00.000Z' }),
+			entry(3, { addedAt: '2026-01-02T00:00:00.000Z' }),
+		];
+		const filters = { ...NO_FILTERS, mood: { ...NO_FILTERS.mood, energy: 1 as const } };
+
+		const result = deriveFilteredWatchlistQueue(watchlist, filters, new Set());
+
+		expect(result.unscoredQueue.map(e => e.filmId)).toEqual([2, 3, 1]);
+	});
+
 	it('excludes genre-filtered-out entries', () => {
 		const watchlist = [
 			entry(1, { genres: ['Horror'] }),
