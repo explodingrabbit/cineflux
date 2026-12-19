@@ -30,7 +30,7 @@ const seedWatchlist = (count: number) => {
 
 const renderHome = (home: ReactNode) => render(<SWRConfig value={{ provider: () => new Map() }}>{home}</SWRConfig>);
 
-const sharedSection = () => screen.getByRole('heading', { name: 'Shared watchlists' }).closest('section')!;
+const sharedSection = () => screen.getByRole('heading', { name: 'Watchlists you’ve viewed' }).closest('section')!;
 
 // Nothing on screen after it: only the phone's fixed filter bar and closed
 // dialogs may follow in the markup.

@@ -1,10 +1,16 @@
 .section {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-4);
 	margin-top: var(--space-14);
 	padding-top: var(--space-10);
 	border-top: 1px solid var(--color-ink-700);
+}
+
+/* Spaced like the Suggested row's heading and explanation above it. */
+.header {
+	composes: pathHeader from './PathSection.module.css';
+}
+
+.explanation {
+	composes: pathExplanation from './PathSection.module.css';
 }
 
 .cards {
@@ -35,7 +41,6 @@
 	.section {
 		margin-top: var(--space-10);
 		padding-top: var(--space-8);
-		gap: var(--space-3);
 	}
 
 	.cards {

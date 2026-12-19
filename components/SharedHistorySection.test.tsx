@@ -55,7 +55,9 @@ describe('SharedHistorySection', () => {
 		visit(2);
 		render(<SharedHistorySection />);
 
-		expect(screen.getByRole('heading', { level: 2, name: 'Shared watchlists' })).toBeTruthy();
+		expect(screen.getByRole('heading', { level: 2, name: 'Watchlists you’ve viewed' })).toBeTruthy();
+		expect(screen.getByText('Shared with you')).toBeTruthy();
+		expect(screen.getByText('Saved in this browser only.')).toBeTruthy();
 		expect(cards().map(link => link.getAttribute('href'))).toEqual([`/shared/${idFor(2)}`, `/shared/${idFor(1)}`]);
 	});
 

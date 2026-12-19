@@ -26,7 +26,7 @@ const detailFor = (entry: SharedHistoryEntry, now: Date) => {
 	return `${films} · viewed ${viewedAgo(entry.viewedAt, now)}`;
 };
 
-// Shared watchlists this browser has opened, newest first, as they were on
+// Shared watchlists this browser has viewed, newest first, as they were on
 // the last visit. The viewer's own link is left out, using only a share link
 // already looked up by the Share button, so this adds no request of its own.
 export default function SharedHistorySection() {
@@ -44,7 +44,15 @@ export default function SharedHistorySection() {
 
 	return (
 		<section className={styles.section} aria-labelledby="shared-history-heading">
-			<SectionHeader title="Shared watchlists" titleId="shared-history-heading" headingLevel={2} />
+			<div className={styles.header}>
+				<SectionHeader
+					eyebrow="Shared with you"
+					title="Watchlists you’ve viewed"
+					titleId="shared-history-heading"
+					headingLevel={2}
+				/>
+			</div>
+			<p className={styles.explanation}>Saved in this browser only.</p>
 			<ul className={styles.cards}>
 				{shown.map(entry => (
 					<li key={entry.shareId} className={styles.item}>
