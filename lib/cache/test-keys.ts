@@ -4,6 +4,7 @@
 export const PRESERVED_KEYS = [
 	'cineflux:watchlist',
 	'cineflux:film-history-v3',
+	'cineflux:shared-history',
 	'cineflux:watchlist-mood-filter',
 	'cineflux:watchlist-genre-filter',
 	'cineflux:watchlist-provider-filter',
