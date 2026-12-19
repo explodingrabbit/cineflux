@@ -76,7 +76,7 @@ const cognitoAuthConfig = {
 
     redirect_uri: origin + redirectPath,
     response_type: "code",
-    scope: "email openid phone",
+    scope: "email openid phone profile",
     // Default oidc-client-ts store is sessionStorage, which isn't shared
     // across tabs — a signed-in session wouldn't be detected in a new tab.
     // This module is evaluated during SSR (client components still render
