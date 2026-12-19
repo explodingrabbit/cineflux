@@ -1,0 +1,78 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	min-width: 0;
+	padding: var(--space-4);
+	border: 1px solid var(--color-ink-700);
+	border-radius: var(--radius-md);
+	background: var(--color-control-bg);
+	color: var(--color-ink-100);
+	text-decoration: none;
+}
+
+.card:focus-visible {
+	background: var(--color-control-bg-hover);
+	border-color: var(--color-control-border-hover);
+}
+
+/* Only where hover is real: on a touchscreen a tap leaves :hover stuck on the
+   card until the next tap elsewhere. */
+@media (hover: hover) and (pointer: fine) {
+	.card:hover {
+		background: var(--color-control-bg-hover);
+		border-color: var(--color-control-border-hover);
+	}
+}
+
+.posters {
+	display: flex;
+	gap: var(--space-1-5);
+}
+
+.poster {
+	width: 44px;
+	flex-shrink: 0;
+	border-radius: var(--radius-xs);
+}
+
+.text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-0-5);
+	min-width: 0;
+}
+
+.title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--text-md);
+	font-weight: 700;
+}
+
+.detail {
+	font-size: var(--text-sm);
+	color: var(--color-ink-300);
+}
+
+/* Phones: a row, with the posters beside the text. */
+@media (max-width: 768px) {
+	.card {
+		flex-direction: row;
+		align-items: center;
+		padding: var(--space-3);
+	}
+
+	.posters {
+		gap: var(--space-1);
+	}
+
+	.poster {
+		width: 36px;
+	}
+
+	.poster:nth-child(n + 4) {
+		display: none;
+	}
+}

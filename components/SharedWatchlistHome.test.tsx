@@ -3,16 +3,21 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { SWRConfig } from 'swr';
 import { inDailyOrder, localDayKey } from '@/lib/daily-order';
 import { __resetLocalStorageStateForTests } from '@/lib/hooks/useLocalStorageState';
+import { recordVisit, STORAGE_KEY as SHARED_HISTORY_KEY, __resetSharedHistoryForTests, type SharedHistoryEntry } from '@/lib/hooks/useSharedHistory';
 import { __resetWatchlistForTests, type FilmTone, type WatchlistEntry } from '@/lib/watchlist';
 import type { SharedFilm } from '@/lib/watchlist/shared';
+import { __resetShareLinkForTests } from '@/lib/watchlist/shareLink';
 import { __resetSharedEnrichmentForTests } from '@/lib/watchlist/sharedEnrichment';
 import { __resetToneSweepForTests } from '@/lib/watchlist/enrichment';
 import SharedWatchlistHome from './SharedWatchlistHome';
 
-vi.mock('@/lib/cognito/client', () => {
-	const auth = { isAuthenticated: false, isLoading: false, user: null };
-	return { useAuth: () => auth, onSignOut: () => () => {} };
-});
+const auth = vi.hoisted(() => ({
+	isAuthenticated: false,
+	isLoading: false,
+	user: null as { access_token: string } | null,
+}));
+
+vi.mock('@/lib/cognito/client', () => ({ useAuth: () => auth, onSignOut: () => () => {} }));
 
 const SHARE_ID = '7RKE2sawAICsEsyZKHWW6r';
 const WATCHLIST_KEY = 'cineflux:watchlist';
@@ -87,6 +92,10 @@ beforeEach(() => {
 	__resetLocalStorageStateForTests();
 	__resetSharedEnrichmentForTests();
 	__resetToneSweepForTests();
+	__resetSharedHistoryForTests();
+	__resetShareLinkForTests();
+	auth.isAuthenticated = false;
+	auth.user = null;
 	window.history.replaceState(null, '');
 	window.localStorage.clear();
 });
@@ -95,6 +104,95 @@ afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
+});
+
+describe('SharedWatchlistHome history', () => {
+	const OTHER_ID = '0000000000000000000002';
+	const storedHistory = (): SharedHistoryEntry[] => JSON.parse(window.localStorage.getItem(SHARED_HISTORY_KEY) ?? '{"entries":[]}').entries;
+	const posters = (count: number) => films(count, filmId => ({ posterPath: filmId === 2 ? null : `/p${filmId}.jpg` }));
+
+	it('records a loaded list once, with its name, count and first 4 posters', async () => {
+		stubFetch(json({ name: 'Sam’s watchlist', films: posters(6) }));
+		const { rerender } = renderPage();
+
+		await waitFor(() => expect(storedHistory()).toHaveLength(1));
+		const [entry] = storedHistory();
+		expect(entry).toMatchObject({
+			shareId: SHARE_ID,
+			name: 'Sam’s watchlist',
+			filmCount: 6,
+			posterPaths: ['/p1.jpg', null, '/p3.jpg', '/p4.jpg'],
+		});
+
+		const setItem = vi.spyOn(Storage.prototype, 'setItem');
+		rerender(
+			<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+				<SharedWatchlistHome shareId={SHARE_ID} />
+			</SWRConfig>
+		);
+		await screen.findByRole('link', { name: 'Film 1' });
+		expect(setItem.mock.calls.filter(([key]) => key === SHARED_HISTORY_KEY)).toEqual([]);
+		setItem.mockRestore();
+	});
+
+	it('removes the entry when the link isn\'t found, and doesn\'t add an unknown one', async () => {
+		recordVisit({ shareId: SHARE_ID, name: null, filmCount: 3, posterPaths: [] });
+		recordVisit({ shareId: OTHER_ID, name: null, filmCount: 3, posterPaths: [] });
+		stubFetch(json({ error: 'Not found' }, 404));
+		renderPage();
+
+		await screen.findByText('This link doesn’t work. Check you have the whole address.');
+		expect(storedHistory().map(entry => entry.shareId)).toEqual([OTHER_ID]);
+	});
+
+	it('leaves the history alone when loading fails', async () => {
+		recordVisit({ shareId: SHARE_ID, name: 'Old', filmCount: 3, posterPaths: [] });
+		const before = window.localStorage.getItem(SHARED_HISTORY_KEY);
+		stubFetch(json({ error: 'down' }, 500));
+		renderPage();
+
+		await screen.findByRole('button', { name: 'Retry' });
+		expect(window.localStorage.getItem(SHARED_HISTORY_KEY)).toBe(before);
+	});
+
+	it('doesn\'t record the viewer\'s own link', async () => {
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token' };
+		stubFetch(json({ name: null, films: films(2) }), url => {
+			if (url === '/api/watchlist/share') return json({ shareId: SHARE_ID, name: null });
+			return undefined;
+		});
+		renderPage();
+
+		await screen.findByRole('link', { name: 'Film 1' });
+		await waitFor(() => expect(fetchedUrls()).toContain('/api/watchlist/share'));
+		await act(async () => {});
+		expect(storedHistory()).toEqual([]);
+	});
+
+	it('records someone else\'s link when signed in', async () => {
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token' };
+		stubFetch(json({ name: null, films: films(2) }), url => {
+			if (url === '/api/watchlist/share') return json({ shareId: OTHER_ID, name: null });
+			return undefined;
+		});
+		renderPage();
+
+		await waitFor(() => expect(storedHistory().map(entry => entry.shareId)).toEqual([SHARE_ID]));
+	});
+
+	it('records the link when the viewer\'s own can\'t be looked up', async () => {
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token' };
+		stubFetch(json({ name: null, films: films(2) }), url => {
+			if (url === '/api/watchlist/share') return json({ error: 'down' }, 500);
+			return undefined;
+		});
+		renderPage();
+
+		await waitFor(() => expect(storedHistory().map(entry => entry.shareId)).toEqual([SHARE_ID]));
+	});
 });
 
 describe('SharedWatchlistHome states', () => {

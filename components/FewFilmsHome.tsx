@@ -6,6 +6,7 @@ import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import { compareByQueueSort } from '@/lib/watchlist';
 import { countQueued, isQueued } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+import SharedHistorySection from './SharedHistorySection';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
 import WatchlistSuggestions from './WatchlistSuggestions';
@@ -27,6 +28,7 @@ export default function FewFilmsHome() {
 			<WatchlistHomeHeading unwatchedCount={countQueued(watchlist, watchedThisVisitIds)} canShare />
 			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} />}
 			<WatchlistSuggestions {...suggestedRow} />
+			<SharedHistorySection />
 		</>
 	);
 }
