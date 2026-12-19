@@ -13,6 +13,10 @@
 	padding: 0;
 }
 
+.destructive {
+	color: var(--color-destructive-text);
+}
+
 .button:disabled {
 	color: var(--color-ink-600);
 	cursor: not-allowed;

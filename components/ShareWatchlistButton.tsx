@@ -3,40 +3,72 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, ShareNetworkIcon } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/cognito/client';
-import { getOrCreateShareId, lookUpShareId, sharePageUrl, useShareId } from '@/lib/watchlist/shareLink';
+import { useScrollLock } from '@/lib/hooks/useScrollLock';
+import {
+	createShareLink,
+	getShareLink,
+	lookUpShareLink,
+	renameShareLink,
+	shareOrCopy,
+	sharePageUrl,
+	stopSharing,
+	useShareLink,
+} from '@/lib/watchlist/shareLink';
+import { SHARE_NAME_MAX_LENGTH } from '@/lib/watchlist/shareName';
 import { useIsSyncing } from '@/lib/watchlist/signInSync';
 import Button from './Button';
+import ConfirmDialog from './ConfirmDialog';
+import LiveAnnouncement from './LiveAnnouncement';
+import ShareNameDialog, { type ShareSubmitLabel } from './ShareNameDialog';
+import ShareOptionsDialog from './ShareOptionsDialog';
 import Spinner from './Spinner';
 import SwapLabel from './SwapLabel';
 import styles from './ShareWatchlistButton.module.css';
 
-type Label = 'Share' | 'Link copied' | 'Tap to share';
+type Label = 'Share' | 'Link copied';
 
-const LABELS: Label[] = ['Share', 'Link copied', 'Tap to share'];
+const LABELS: Label[] = ['Share', 'Link copied'];
 
 const COPIED_MS = 2000;
 
-const isNotAllowed = (error: unknown) => error instanceof Error && error.name === 'NotAllowedError';
+// stop is the confirm, open over the options.
+type OpenDialog = 'none' | 'name' | 'options' | 'stop';
 
-// Shares a link to the signed-in user's whole watchlist, whatever is filtered:
-// the native share sheet on a phone or tablet, otherwise a copied link.
-// Rendered only when signed in.
+// "<first name>’s watchlist" from the sign-in, or empty without a first name
+// or where that would be too long to save.
+const defaultNameFor = (givenName: unknown): string => {
+	if (typeof givenName !== 'string' || !givenName.trim()) return '';
+	const name = `${givenName.trim()}’s watchlist`;
+	return name.length > SHARE_NAME_MAX_LENGTH ? '' : name;
+};
+
+// Shares a link to the signed-in user's whole watchlist, whatever is filtered.
+// The first share names the list; after that the button opens the link, the
+// name and a way to stop sharing. Rendered only when signed in.
 export default function ShareWatchlistButton() {
 	const auth = useAuth();
 	const accessToken = auth.isAuthenticated ? auth.user?.access_token : undefined;
+	const givenName = auth.user?.profile?.given_name;
 	const isSyncing = useIsSyncing();
-	const shareId = useShareId();
+	const shareLink = useShareLink();
 
 	const [label, setLabel] = useState<Label>('Share');
+	const [openDialog, setOpenDialog] = useState<OpenDialog>('none');
+	const [isLookingUp, setIsLookingUp] = useState(false);
 	const [isCreating, setIsCreating] = useState(false);
-	const [hasCreateFailed, setHasCreateFailed] = useState(false);
-	// Shown for copying by hand when the browser wouldn't copy it.
-	const [fallbackLink, setFallbackLink] = useState<string | null>(null);
+	const [createError, setCreateError] = useState<string | null>(null);
+	const [submitLabel, setSubmitLabel] = useState<ShareSubmitLabel>('Share');
+	// The options opened because the new link couldn't be copied, so they
+	// show it to copy by hand.
+	const [isLinkToCopyByHand, setIsLinkToCopyByHand] = useState(false);
+	const [announcement, setAnnouncement] = useState('');
 	const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const buttonRef = useRef<HTMLButtonElement>(null);
+	const captureScrollPosition = useScrollLock(openDialog !== 'none');
 
-	// Looked up as soon as the button shows, so a later press needn't wait.
+	// Looked up as soon as the button shows, so a press needn't wait.
 	useEffect(() => {
-		if (accessToken) lookUpShareId(accessToken);
+		if (accessToken) lookUpShareLink(accessToken);
 	}, [accessToken]);
 
 	useEffect(() => () => clearTimeout(copiedTimer.current), []);
@@ -45,84 +77,115 @@ export default function ShareWatchlistButton() {
 
 	const showCopied = () => {
 		setLabel('Link copied');
+		setAnnouncement('Link copied');
 		clearTimeout(copiedTimer.current);
-		copiedTimer.current = setTimeout(() => setLabel('Share'), COPIED_MS);
+		copiedTimer.current = setTimeout(() => {
+			setLabel('Share');
+			setAnnouncement('');
+		}, COPIED_MS);
 	};
 
-	const share = async () => {
-		setHasCreateFailed(false);
-		setFallbackLink(null);
+	// Closing by unmounting doesn't return focus the way a dialog's own close
+	// does.
+	const closeDialogs = () => {
+		setOpenDialog('none');
+		buttonRef.current?.focus({ preventScroll: true });
+	};
 
-		let id = shareId;
+	const open = async () => {
+		captureScrollPosition();
+		setAnnouncement('');
+		let known = shareLink;
+		if (known === undefined) {
+			setIsLookingUp(true);
+			await lookUpShareLink(accessToken);
+			setIsLookingUp(false);
+			known = getShareLink();
+		}
+		setCreateError(null);
+		setSubmitLabel('Share');
+		setIsLinkToCopyByHand(false);
+		// Unknown even now: the name dialog, whose share returns any link
+		// there turns out to be.
+		setOpenDialog(known ? 'options' : 'name');
+	};
+
+	const shareNew = async (name: string) => {
+		setCreateError(null);
 		// Browsers only allow sharing and copying shortly after a tap, so one
 		// that had to wait for the link to be created may be refused.
-		const waited = !id;
-		if (!id) {
-			setIsCreating(true);
-			try {
-				id = await getOrCreateShareId(accessToken);
-			} catch {
-				setHasCreateFailed(true);
-				return;
-			} finally {
-				setIsCreating(false);
-			}
-		}
-		const url = sharePageUrl(id);
-		setLabel('Share');
-
-		const canShareNatively = typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;
-		if (canShareNatively) {
-			try {
-				await navigator.share({ url });
-				return;
-			} catch (error) {
-				if (error instanceof Error && error.name === 'AbortError') return;
-				if (waited && isNotAllowed(error)) {
-					setLabel('Tap to share');
-					return;
-				}
-			}
-		}
-
+		const waited = !getShareLink();
+		let shareId: string;
+		setIsCreating(true);
 		try {
-			await navigator.clipboard.writeText(url);
-			showCopied();
-		} catch (error) {
-			if (waited && isNotAllowed(error)) {
-				setLabel('Tap to share');
-				return;
-			}
-			setFallbackLink(url);
+			shareId = (await createShareLink(accessToken, name)).shareId;
+		} catch {
+			setCreateError('Couldn’t create the link. Try again.');
+			return;
+		} finally {
+			setIsCreating(false);
 		}
+
+		const outcome = await shareOrCopy(sharePageUrl(shareId), { waited });
+		if (outcome === 'tapAgain') {
+			setSubmitLabel('Tap to share');
+			return;
+		}
+		if (outcome === 'failed') {
+			setIsLinkToCopyByHand(true);
+			setOpenDialog('options');
+			return;
+		}
+		closeDialogs();
+		if (outcome === 'copied') showCopied();
+	};
+
+	const confirmStop = async () => {
+		await stopSharing(accessToken);
+		closeDialogs();
+		setAnnouncement('Stopped sharing');
 	};
 
 	let icon = <ShareNetworkIcon size={16} weight="bold" aria-hidden="true" />;
-	if (isCreating) icon = <Spinner />;
+	if (isLookingUp) icon = <Spinner />;
 	else if (label === 'Link copied') icon = <CheckIcon size={16} weight="bold" aria-hidden="true" />;
 
 	return (
 		<span className={styles.wrapper}>
-			<Button icon={icon} onClick={share} disabled={isSyncing || isCreating} aria-busy={isCreating}>
+			<Button ref={buttonRef} icon={icon} onClick={open} disabled={isSyncing || isLookingUp} aria-busy={isLookingUp}>
 				<SwapLabel labels={LABELS} current={label} />
 			</Button>
-			<span className={styles.announcement} aria-live="polite">
-				{label === 'Link copied' ? 'Link copied' : ''}
-			</span>
-			{hasCreateFailed && (
-				<span className={styles.popover} role="alert">Couldn’t create the link. Try again.</span>
+			<LiveAnnouncement message={announcement} />
+			{openDialog === 'name' && (
+				<ShareNameDialog
+					defaultName={defaultNameFor(givenName)}
+					submitLabel={submitLabel}
+					isBusy={isCreating}
+					error={createError}
+					onSubmit={shareNew}
+					onClose={() => setOpenDialog('none')}
+				/>
 			)}
-			{fallbackLink && (
-				<label className={styles.popover}>
-					<span>Copy this link to share your watchlist</span>
-					<input
-						className={styles.linkField}
-						readOnly
-						value={fallbackLink}
-						autoFocus
-						onFocus={event => event.currentTarget.select()}
-					/>
-				</label>
+			{shareLink && (openDialog === 'options' || openDialog === 'stop') && (
+				<ShareOptionsDialog
+					shareUrl={sharePageUrl(shareLink.shareId)}
+					savedName={shareLink.name ?? ''}
+					onSaveName={name => renameShareLink(accessToken, name)}
+					showLink={isLinkToCopyByHand}
+					onStopSharing={() => setOpenDialog('stop')}
+					onClose={() => setOpenDialog('none')}
+				/>
+			)}
+			{openDialog === 'stop' && (
+				<ConfirmDialog
+					title="Stop sharing your watchlist?"
+					message="The link will stop working for everyone who has it. If you share again, you’ll get a new link."
+					confirmLabel="Stop sharing"
+					destructive
+					onConfirm={confirmStop}
+					errorMessage="Couldn’t stop sharing. Try again."
+					onClose={() => setOpenDialog('options')}
+				/>
 			)}
 		</span>
 	);

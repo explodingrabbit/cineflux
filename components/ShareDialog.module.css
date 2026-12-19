@@ -1,0 +1,24 @@
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+}
+
+.intro {
+	margin: calc(-1 * var(--space-2)) 0 0;
+	font-size: var(--text-sm);
+	color: var(--color-ink-300);
+	line-height: 1.5;
+}
+
+/* 44px tall, for touch. */
+.stopButton {
+	align-self: flex-start;
+	min-height: 2.75rem;
+}
+
+.footer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}

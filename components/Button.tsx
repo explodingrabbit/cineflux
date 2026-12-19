@@ -1,6 +1,6 @@
 'use client';
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import styles from './Button.module.css';
 
 type ButtonProps = {
@@ -12,6 +12,8 @@ type ButtonProps = {
 	// with isActive in practice: a commit button never has a persistent
 	// on/off state.
 	commit?: boolean;
+	// One-shot action that deletes something, e.g. confirming "Stop sharing".
+	destructive?: boolean;
 	fullWidth?: boolean;
 	size?: 'md' | 'sm';
 	// Icon above the label instead of beside it — for buttons identified as
@@ -20,6 +22,7 @@ type ButtonProps = {
 	// Smaller text and padding on phone widths, with the label wrapping rather
 	// than overflowing — for buttons that share a row there.
 	compactOnMobile?: boolean;
+	ref?: Ref<HTMLButtonElement>;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 
 export default function Button({
@@ -27,6 +30,7 @@ export default function Button({
 	children,
 	isActive,
 	commit,
+	destructive,
 	fullWidth,
 	size = 'md',
 	stacked,
@@ -37,7 +41,7 @@ export default function Button({
 	return (
 		<button
 			type={type}
-			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compactOnMobile ? styles.compactOnMobile : ''}`}
+			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${destructive ? styles.destructive : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compactOnMobile ? styles.compactOnMobile : ''}`}
 			aria-pressed={isActive !== undefined ? isActive : undefined}
 			{...rest}
 		>
