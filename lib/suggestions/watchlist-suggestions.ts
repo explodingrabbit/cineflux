@@ -1,7 +1,7 @@
 import type { TmdbSearchResult } from '@/lib/film-search-match';
 import { normalizeTitle } from '@/lib/tmdb/normalize-title';
 import type { WatchlistEntry } from '@/lib/watchlist';
-import { inDailyOrder } from './daily-order';
+import { inDailyOrder } from '@/lib/daily-order';
 import { isEligibleTmdbFilm, weightedRating } from './tmdb-ranking';
 import type { RecommendedFilm, SuggestionGroup } from './types';
 

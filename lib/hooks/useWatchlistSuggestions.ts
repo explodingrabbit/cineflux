@@ -4,7 +4,7 @@ import type { ResolvedPathFilm } from '@/components/PathFilmCard';
 import { readCachedFilmPaths, readSavedSuggestionRow, writeSavedSuggestionRow } from '@/lib/cache/browser';
 import { fetchFilmPaths, fetchFilmRecommendations, fetchSavedFilmPaths } from '@/lib/film-detail-fetchers';
 import { findTmdbMatch } from '@/lib/film-search-match';
-import { localDayKey } from '@/lib/suggestions/daily-order';
+import { localDayKey } from '@/lib/daily-order';
 import type { FilmSuggestions, RecommendedFilm } from '@/lib/suggestions/types';
 import {
 	chooseSources,
