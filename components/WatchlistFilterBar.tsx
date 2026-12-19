@@ -55,7 +55,7 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, moodCount
 						Clear
 					</TextButton>
 					<Button size="sm" icon={<FunnelIcon size={16} weight="regular" aria-hidden="true" />} onClick={() => onOpenFilters('genre')}>
-						Genre & providers
+						Genres & providers
 					</Button>
 				</div>
 			</div>

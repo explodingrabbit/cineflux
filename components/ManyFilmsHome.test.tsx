@@ -62,7 +62,7 @@ describe('ManyFilmsHome grid rendering', () => {
 		cardRenders.clear();
 
 		act(() => {
-			fireEvent.click(screen.getAllByRole('button', { name: 'Genre & providers' })[0]);
+			fireEvent.click(screen.getAllByRole('button', { name: 'Genres & providers' })[0]);
 		});
 
 		expect(renderedCards()).toEqual([]);
@@ -72,7 +72,7 @@ describe('ManyFilmsHome grid rendering', () => {
 		render(<ManyFilmsHome />);
 
 		act(() => {
-			fireEvent.click(screen.getAllByRole('button', { name: 'Genre & providers' })[0]);
+			fireEvent.click(screen.getAllByRole('button', { name: 'Genres & providers' })[0]);
 		});
 		expect(document.activeElement).toBe(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drama, 10' }));
 
@@ -116,7 +116,7 @@ describe('ManyFilmsHome grid rendering', () => {
 
 	const pickSlowBurnInDialog = () => {
 		act(() => {
-			fireEvent.click(screen.getAllByRole('button', { name: 'Genre & providers' })[0]);
+			fireEvent.click(screen.getAllByRole('button', { name: 'Genres & providers' })[0]);
 		});
 		act(() => {
 			fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Slow burn/ }));
