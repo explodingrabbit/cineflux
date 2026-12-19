@@ -7,12 +7,11 @@ import { getOrCreateShareId, lookUpShareId, sharePageUrl, useShareId } from '@/l
 import { useIsSyncing } from '@/lib/watchlist/signInSync';
 import Button from './Button';
 import Spinner from './Spinner';
+import SwapLabel from './SwapLabel';
 import styles from './ShareWatchlistButton.module.css';
 
 type Label = 'Share' | 'Link copied' | 'Tap to share';
 
-// Every label the button can show, laid over each other so it's always as
-// wide as the widest and nothing moves when the label changes.
 const LABELS: Label[] = ['Share', 'Link copied', 'Tap to share'];
 
 const COPIED_MS = 2000;
@@ -105,13 +104,7 @@ export default function ShareWatchlistButton() {
 	return (
 		<span className={styles.wrapper}>
 			<Button icon={icon} onClick={share} disabled={isSyncing || isCreating} aria-busy={isCreating}>
-				<span className={styles.labels}>
-					{LABELS.map(option => (
-						<span key={option} className={option === label ? undefined : styles.hidden} aria-hidden={option !== label}>
-							{option}
-						</span>
-					))}
-				</span>
+				<SwapLabel labels={LABELS} current={label} />
 			</Button>
 			<span className={styles.announcement} aria-live="polite">
 				{label === 'Link copied' ? 'Link copied' : ''}
