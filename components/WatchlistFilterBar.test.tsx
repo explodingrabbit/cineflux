@@ -54,7 +54,7 @@ describe('WatchlistFilterBar', () => {
 			const pill = screen.getByRole('button', { name: `Clear ${label} filter` }).previousElementSibling;
 			fireEvent.click(pill as Element);
 		}
-		fireEvent.click(screen.getByRole('button', { name: 'Filter by genre/watch provider' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Genre & providers' }));
 
 		expect(onOpenFilters.mock.calls).toEqual([['mood'], ['genre'], ['providers'], ['genre']]);
 	});

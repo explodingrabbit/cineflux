@@ -83,7 +83,7 @@ const queuedBookmark = (title: string) => screen.getByRole('button', { name: `Re
 
 const openFilters = () => {
 	act(() => {
-		fireEvent.click(screen.getAllByRole('button', { name: 'Filter by genre/watch provider' })[0]);
+		fireEvent.click(screen.getAllByRole('button', { name: 'Genre & providers' })[0]);
 	});
 };
 
@@ -230,7 +230,7 @@ describe('SharedWatchlistHome states', () => {
 		renderPage();
 
 		expect(await screen.findAllByRole('link', { name: /^Film / })).toHaveLength(5);
-		expect(screen.queryByRole('button', { name: 'Filter by genre/watch provider' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Genre & providers' })).toBeNull();
 		expect(screen.queryByRole('textbox', { name: 'Search watchlist' })).toBeNull();
 		expect(screen.queryByText('Suggested')).toBeNull();
 	});
@@ -240,7 +240,7 @@ describe('SharedWatchlistHome states', () => {
 		renderPage();
 
 		await screen.findByRole('heading', { name: 'What to watch?' });
-		expect(screen.getAllByRole('button', { name: 'Filter by genre/watch provider' }).length).toBeGreaterThan(0);
+		expect(screen.getAllByRole('button', { name: 'Genre & providers' }).length).toBeGreaterThan(0);
 		expect(screen.getByRole('textbox', { name: 'Search watchlist' })).toBeTruthy();
 		expect(screen.getByText('6 of 6 unwatched films')).toBeTruthy();
 	});
