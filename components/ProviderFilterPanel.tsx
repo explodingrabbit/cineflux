@@ -87,6 +87,7 @@ export default function ProviderFilterPanel({ providerCounts, filter, onChange }
 	return (
 		<FilterSection
 			title="Filter by watch providers"
+			anchor="providers"
 			headingExtra={
 				<Switch
 					checked={filter.enabled}

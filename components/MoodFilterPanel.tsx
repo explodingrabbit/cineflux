@@ -12,7 +12,7 @@ type MoodFilterPanelProps = {
 
 export default function MoodFilterPanel({ filter, onChange, counts }: MoodFilterPanelProps) {
 	return (
-		<FilterSection title="Mood">
+		<FilterSection title="Mood" anchor="mood">
 			<MoodAxisToggleGrid filter={filter} onChange={onChange} counts={counts} />
 		</FilterSection>
 	);

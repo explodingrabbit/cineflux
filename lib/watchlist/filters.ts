@@ -16,8 +16,11 @@ export type WatchlistFilters = {
 	provider: ProviderFilter;
 };
 
-// Where the filters dialog is scrolled to as it opens.
-export type FiltersDialogStart = 'top' | 'genre';
+export type FilterFacetKey = 'mood' | 'genre' | 'providers';
+
+// Where the filters dialog is scrolled to as it opens: the top, or a facet's
+// own section.
+export type FiltersDialogStart = 'top' | FilterFacetKey;
 
 export const NO_FILTERS: WatchlistFilters = {
 	mood: EMPTY_MOOD_FILTER,
@@ -27,7 +30,7 @@ export const NO_FILTERS: WatchlistFilters = {
 
 // One kind of filter, as every part of the page that filters sees it.
 export type FilterFacet = {
-	key: string;
+	key: FilterFacetKey;
 	label: string;
 	isActive: (filters: WatchlistFilters) => boolean;
 	matches: (entry: WatchlistEntry, filters: WatchlistFilters) => boolean;

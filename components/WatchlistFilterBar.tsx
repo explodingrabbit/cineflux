@@ -25,7 +25,8 @@ type WatchlistFilterBarProps = {
 };
 
 // The landing page's inline filtering: the mood toggles, a summary of every
-// active filter, and Clear plus a button that opens the filters dialog at Genre.
+// active filter (each opening the filters dialog at its own section), and
+// Clear plus a button that opens the dialog at Genre.
 // A Fragment, so its two rows sit directly in the caller's own layout.
 export default function WatchlistFilterBar({ filters, onFiltersChange, moodCounts, providerCounts, onOpenFilters }: WatchlistFilterBarProps) {
 	const hasActiveFilters = isAnyFilterActive(filters);
@@ -42,7 +43,7 @@ export default function WatchlistFilterBar({ filters, onFiltersChange, moodCount
 							key: facet.key,
 							label: facet.label,
 							picks: facet.pickedLabels(filters, providerCounts),
-							onEdit: () => onOpenFilters(),
+							onEdit: () => onOpenFilters(facet.key),
 							onClear: () => onFiltersChange(facet.clear(filters)),
 						}))}
 					/>
