@@ -1,13 +1,14 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
-import type { MoodPoleCounts, ProviderCount, WatchlistFilters } from '@/lib/watchlist';
+import { filterSectionId, type FiltersDialogStart, type MoodPoleCounts, type ProviderCount, type WatchlistFilters } from '@/lib/watchlist';
 import DialogPanel from './DialogPanel';
 import WatchlistFilterPanels from './WatchlistFilterPanels';
 
 type WatchlistFiltersDialogProps = {
 	isOpen: boolean;
+	startAt: FiltersDialogStart;
 	onClose: () => void;
 	filters: WatchlistFilters;
 	onFiltersChange: (change: Partial<WatchlistFilters>) => void;
@@ -19,10 +20,10 @@ type WatchlistFiltersDialogProps = {
 	unscoredCount: number;
 };
 
-// Opened from the landing page's "More filters" button. No "back"
-// affordance, just the default close button.
+// No "back" affordance, just the default close button.
 export default function WatchlistFiltersDialog({
 	isOpen,
+	startAt,
 	onClose,
 	filters,
 	onFiltersChange,
@@ -35,6 +36,16 @@ export default function WatchlistFiltersDialog({
 }: WatchlistFiltersDialogProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const titleRef = useRef<HTMLHeadingElement>(null);
+
+	// Runs after showModal(), which focuses the first control at the top of
+	// the sheet; focus moves too, so Tab carries on from the section in view.
+	useEffect(() => {
+		if (!isOpen || startAt === 'top') return;
+		const section = document.getElementById(filterSectionId(startAt));
+		if (!section) return;
+		section.scrollIntoView({ block: 'start' });
+		section.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+	}, [isOpen, startAt]);
 
 	return (
 		<DialogPanel

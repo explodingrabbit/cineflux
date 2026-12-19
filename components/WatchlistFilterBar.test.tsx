@@ -38,6 +38,27 @@ describe('WatchlistFilterBar', () => {
 		expect(pillTexts).toEqual(['MoodFast paced', 'GenreHorror · Comedy', 'Watch providersNetflix']);
 	});
 
+	it('opens the filters dialog at the section of the pill clicked', () => {
+		const onOpenFilters = vi.fn();
+		render(
+			<WatchlistFilterBar
+				filters={filters}
+				onFiltersChange={vi.fn()}
+				moodCounts={moodCounts}
+				providerCounts={providerCounts}
+				onOpenFilters={onOpenFilters}
+			/>
+		);
+
+		for (const label of ['Mood', 'Genre', 'Watch providers']) {
+			const pill = screen.getByRole('button', { name: `Clear ${label} filter` }).previousElementSibling;
+			fireEvent.click(pill as Element);
+		}
+		fireEvent.click(screen.getByRole('button', { name: 'Genres & providers' }));
+
+		expect(onOpenFilters.mock.calls).toEqual([['mood'], ['genre'], ['providers'], ['genre']]);
+	});
+
 	it('shows no pills with no active filter', () => {
 		render(
 			<WatchlistFilterBar

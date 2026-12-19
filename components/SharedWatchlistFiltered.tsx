@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterView } from '@/lib/hooks/useWatchlistFilterView';
-import { isMoodFilterActive, type FilmTone, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
+import { isMoodFilterActive, type FilmTone, type FiltersDialogStart, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
 import type { SharedFilm } from '@/lib/watchlist/shared';
 import { useSharedEntries, useSharedFilmProviders } from '@/lib/watchlist/sharedEnrichment';
 import WatchlistFilterBar from './WatchlistFilterBar';
@@ -37,6 +37,7 @@ export default function SharedWatchlistFiltered({ shareId, films, tones, statusB
 		filters,
 		setFilters,
 		isFiltersOpen,
+		filtersStartAt,
 		openFilters: openFilterView,
 		closeFilters,
 		optionCounts,
@@ -45,8 +46,8 @@ export default function SharedWatchlistFiltered({ shareId, films, tones, statusB
 		gridInputs,
 	} = useWatchlistFilterView(entries, NO_JUST_WATCHED_IDS);
 
-	const openFilters = () => {
-		openFilterView();
+	const openFilters = (startAt?: FiltersDialogStart) => {
+		openFilterView(startAt);
 		setShouldLoadProviders(true);
 	};
 
@@ -73,6 +74,7 @@ export default function SharedWatchlistFiltered({ shareId, films, tones, statusB
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}
+				startAt={filtersStartAt}
 				onClose={closeFilters}
 				filters={filters}
 				onFiltersChange={setFilters}

@@ -10,6 +10,9 @@
 	   rendered at very different widths depending on caller, which a
 	   viewport media query can't tell apart. */
 	container-type: inline-size;
+	/* Leaves the end of the section above in view, past the sheet's top edge
+	   fade, when the sheet opens scrolled to this one. */
+	scroll-margin-top: var(--space-12);
 }
 
 /* The first section in the filter sheet has nothing above it to separate
