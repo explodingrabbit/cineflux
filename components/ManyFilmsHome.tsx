@@ -9,6 +9,7 @@ import { isMoodFilterActive } from '@/lib/watchlist';
 import { countQueued } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/providerRefresh';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
+import SharedHistorySection from './SharedHistorySection';
 import WatchlistFilterBar from './WatchlistFilterBar';
 import WatchlistFiltersDialog from './WatchlistFiltersDialog';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
@@ -81,6 +82,7 @@ export default function ManyFilmsHome() {
 				onStatusChange={changeEntryStatus}
 			/>
 			<WatchlistSuggestions {...suggestedRow} />
+			<SharedHistorySection />
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}
