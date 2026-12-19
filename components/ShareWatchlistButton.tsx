@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CheckIcon, ShareNetworkIcon } from '@phosphor-icons/react';
+import { ShareNetworkIcon } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/cognito/client';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import {
@@ -22,12 +22,8 @@ import LiveAnnouncement from './LiveAnnouncement';
 import ShareNameDialog, { type ShareSubmitLabel } from './ShareNameDialog';
 import ShareOptionsDialog from './ShareOptionsDialog';
 import Spinner from './Spinner';
-import SwapLabel from './SwapLabel';
+import Tooltip from './Tooltip';
 import styles from './ShareWatchlistButton.module.css';
-
-type Label = 'Share' | 'Link copied';
-
-const LABELS: Label[] = ['Share', 'Link copied'];
 
 const COPIED_MS = 2000;
 
@@ -52,7 +48,7 @@ export default function ShareWatchlistButton() {
 	const isSyncing = useIsSyncing();
 	const shareLink = useShareLink();
 
-	const [label, setLabel] = useState<Label>('Share');
+	const [isCopiedShown, setIsCopiedShown] = useState(false);
 	const [openDialog, setOpenDialog] = useState<OpenDialog>('none');
 	const [isLookingUp, setIsLookingUp] = useState(false);
 	const [isCreating, setIsCreating] = useState(false);
@@ -76,11 +72,11 @@ export default function ShareWatchlistButton() {
 	if (!accessToken) return null;
 
 	const showCopied = () => {
-		setLabel('Link copied');
+		setIsCopiedShown(true);
 		setAnnouncement('Link copied');
 		clearTimeout(copiedTimer.current);
 		copiedTimer.current = setTimeout(() => {
-			setLabel('Share');
+			setIsCopiedShown(false);
 			setAnnouncement('');
 		}, COPIED_MS);
 	};
@@ -148,13 +144,16 @@ export default function ShareWatchlistButton() {
 
 	let icon = <ShareNetworkIcon size={16} weight="bold" aria-hidden="true" />;
 	if (isLookingUp) icon = <Spinner />;
-	else if (label === 'Link copied') icon = <CheckIcon size={16} weight="bold" aria-hidden="true" />;
 
 	return (
 		<span className={styles.wrapper}>
-			<Button ref={buttonRef} icon={icon} onClick={open} disabled={isSyncing || isLookingUp} aria-busy={isLookingUp}>
-				<SwapLabel labels={LABELS} current={label} />
-			</Button>
+			<Tooltip text="Link copied" align="end" isShown={isCopiedShown}>
+				{() => (
+					<Button ref={buttonRef} icon={icon} onClick={open} disabled={isSyncing || isLookingUp} aria-busy={isLookingUp}>
+						Share
+					</Button>
+				)}
+			</Tooltip>
 			<LiveAnnouncement message={announcement} />
 			{openDialog === 'name' && (
 				<ShareNameDialog

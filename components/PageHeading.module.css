@@ -12,12 +12,16 @@
 	margin-bottom: var(--space-4);
 }
 
-/* Out of flow on wider screens, so the centred title stays centred. */
+/* Out of flow on wider screens, so the centred title stays centred.
+   Centred with flex, not a transform: a transform would become the containing
+   block of a fixed-position tooltip inside it and trap the tooltip in its box. */
 .titleAside {
 	position: absolute;
-	top: 50%;
+	top: 0;
+	bottom: 0;
 	right: 0;
-	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
 }
 
 .title {
@@ -51,7 +55,6 @@
 
 	.titleAside {
 		position: static;
-		transform: none;
 		flex-shrink: 0;
 	}
 

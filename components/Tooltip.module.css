@@ -36,8 +36,9 @@
 	position-area: bottom span-left;
 }
 
-.anchor:hover .bubble,
-.anchor:focus-within .bubble {
+.anchor:not(.controlled):hover .bubble,
+.anchor:not(.controlled):focus-within .bubble,
+.shown .bubble {
 	visibility: visible;
 	opacity: 1;
 }

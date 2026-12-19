@@ -60,7 +60,7 @@ const bodiesOf = (method: string) => fetchMock.mock.calls
 	.filter(([, init]) => init?.method === method)
 	.map(([, init]) => JSON.parse(String(init.body)));
 
-const shareButton = () => screen.getByRole('button', { name: /^(Share|Link copied)$/ });
+const shareButton = () => screen.getByRole('button', { name: 'Share' });
 const dialog = (name: string) => screen.getByRole('dialog', { name });
 const queryDialog = (name: string) => screen.queryByRole('dialog', { name });
 const nameField = () => screen.getByRole('textbox', { name: 'Watchlist name' }) as HTMLInputElement;
@@ -129,7 +129,7 @@ describe('Share button', () => {
 		stubFetch({ link: { shareId: SHARE_ID, name: 'Sam’s watchlist' } });
 		await renderHeading();
 
-		expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['ShareLink copied']);
+		expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Share']);
 		expect(screen.queryByText(/Rename|Stop sharing/)).toBeNull();
 	});
 });
@@ -168,7 +168,8 @@ describe('Share button with no link', () => {
 		expect(bodiesOf('POST')).toEqual([{ name: 'Film night' }]);
 		expect(writeText).toHaveBeenCalledWith(NEW_SHARE_URL);
 		expect(queryDialog('Share your watchlist')).toBeNull();
-		expect(shareButton().textContent).toContain('Link copied');
+		expect(shareButton().textContent).toBe('Share');
+		expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('Link copied');
 		expect(announcement()).toBe('Link copied');
 	});
 
