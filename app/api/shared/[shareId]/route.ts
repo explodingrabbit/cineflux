@@ -2,9 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getCachedFilmTone } from '@/lib/cache/dynamodb';
 import type { WatchlistEntry } from '@/lib/watchlist';
-import type { SharedFilm } from '@/lib/watchlist/shared';
+import type { SharedFilm, SharedWatchlist } from '@/lib/watchlist/shared';
 import { isShareId } from '@/lib/watchlist/shareId';
-import { querySharedEntries } from '@/lib/watchlist/shares';
+import { querySharedWatchlist } from '@/lib/watchlist/shares';
 import { NO_STORE, sharedLinkNotFound } from './responses';
 
 // Field by field rather than a spread: an entry round-trips every attribute on
@@ -24,18 +24,19 @@ export const GET = async (req: NextRequest, { params }: RouteContext<'/api/share
 	if (!isShareId(shareId)) return sharedLinkNotFound();
 
 	try {
-		const entries = await querySharedEntries(shareId);
-		if (!entries) return sharedLinkNotFound();
+		const shared = await querySharedWatchlist(shareId);
+		if (!shared) return sharedLinkNotFound();
 
 		// Cache reads only, never a fresh OpenAI call, which would hold up the
 		// whole list. The page scores what's still missing itself.
-		const films = await Promise.all(entries.map(async entry => {
+		const films = await Promise.all(shared.entries.map(async entry => {
 			if (entry.tone) return toSharedFilm(entry);
 			const tone = await getCachedFilmTone(String(entry.filmId));
 			return toSharedFilm(tone ? { ...entry, tone } : entry);
 		}));
 
-		return NextResponse.json({ films }, { status: 200, headers: NO_STORE });
+		const body: SharedWatchlist = { name: shared.name, films };
+		return NextResponse.json(body, { status: 200, headers: NO_STORE });
 	} catch (error) {
 		return serverErrorResponse(req, 'Failed to load shared watchlist', error);
 	}

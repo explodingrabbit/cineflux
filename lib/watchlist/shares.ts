@@ -122,24 +122,24 @@ export async function deleteShares(userId: string, client: DdbClient = ddb): Pro
 	if (failure) throw (failure as PromiseRejectedResult).reason;
 }
 
-async function getShare(shareId: string, client: DdbClient): Promise<ShareItem | null> {
+export async function getShare(shareId: string, client: DdbClient = ddb): Promise<ShareItem | null> {
 	const result = await client.send(new GetCommand({ TableName: TABLE_NAME, Key: { shareId } }));
 	return (result.Item as ShareItem | undefined) ?? null;
 }
 
-export async function getShareUserId(shareId: string, client: DdbClient = ddb): Promise<string | null> {
-	const share = await getShare(shareId, client);
-	return share?.userId ?? null;
-}
+export type SharedWatchlistRows = { name: string | null; entries: WatchlistEntry[] };
 
-// The sharer's live, unwatched films, newest added first (by addedAt, as the
-// "Recently added" sort), or null for an unknown link. Full entries: callers
-// pick what leaves the server.
-export async function querySharedEntries(shareId: string, client: DdbClient = ddb): Promise<WatchlistEntry[] | null> {
-	const userId = await getShareUserId(shareId, client);
-	if (!userId) return null;
-	const entries = await queryWatchlistEntries(userId, client);
-	return entries
-		.filter(entry => isLive(entry) && !entry.watchedAt)
-		.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+// The link's name and the sharer's live, unwatched films, newest added first
+// (by addedAt, as the "Recently added" sort), or null for an unknown link.
+// Full entries: callers pick what leaves the server.
+export async function querySharedWatchlist(shareId: string, client: DdbClient = ddb): Promise<SharedWatchlistRows | null> {
+	const share = await getShare(shareId, client);
+	if (!share) return null;
+	const entries = await queryWatchlistEntries(share.userId, client);
+	return {
+		name: share.name ?? null,
+		entries: entries
+			.filter(entry => isLive(entry) && !entry.watchedAt)
+			.sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
+	};
 }

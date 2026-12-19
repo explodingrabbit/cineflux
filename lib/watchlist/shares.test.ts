@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { createShare, deleteShares, findShareForUser, getShareUserId, renameShares } from './shares';
+import { createShare, deleteShares, findShareForUser, getShare, renameShares } from './shares';
 import { isShareId } from './shareId';
 
 const fakeClient = () => ({ send: vi.fn() });
@@ -132,7 +132,7 @@ describe('watchlist/shares', () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({ Item: { shareId: 'a'.repeat(22), userId: 'user-1', createdAt: '2026-01-01T00:00:00.000Z' } });
 
-		expect(await getShareUserId('a'.repeat(22), client)).toBe('user-1');
+		expect((await getShare('a'.repeat(22), client))?.userId).toBe('user-1');
 		expect(client.send.mock.calls[0][0]).toBeInstanceOf(GetCommand);
 	});
 
@@ -140,7 +140,7 @@ describe('watchlist/shares', () => {
 		const client = fakeClient();
 		client.send.mockResolvedValue({});
 
-		expect(await getShareUserId('a'.repeat(22), client)).toBeNull();
+		expect(await getShare('a'.repeat(22), client)).toBeNull();
 	});
 	it('renames every link the user has, duplicates included, only where it\'s still theirs', async () => {
 		const client = tableClient([share('a', '2026-01-01'), share('b', '2026-01-02')]);
