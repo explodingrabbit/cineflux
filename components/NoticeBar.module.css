@@ -1,6 +1,5 @@
 .bar {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0 var(--space-6);
@@ -15,7 +14,15 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2);
+	min-width: 0;
 	color: var(--color-ink-100);
+}
+
+.messageText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .message svg {
@@ -27,6 +34,7 @@
 /* 44px tall, for touch. */
 .action {
 	display: inline-flex;
+	flex-shrink: 0;
 	align-items: center;
 	min-height: 2.75rem;
 	color: var(--color-accent);

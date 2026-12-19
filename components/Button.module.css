@@ -47,6 +47,18 @@
 	background: var(--color-accent-hover);
 }
 
+/* Darker than --color-destructive, so the label keeps 4.5:1 contrast. */
+.destructive {
+	border-color: color-mix(in oklch, var(--color-destructive) 80%, black);
+	background: color-mix(in oklch, var(--color-destructive) 80%, black);
+	color: var(--color-ink-100);
+}
+
+.destructive:hover {
+	border-color: color-mix(in oklch, var(--color-destructive) 90%, black);
+	background: color-mix(in oklch, var(--color-destructive) 90%, black);
+}
+
 .button:disabled,
 .button[aria-disabled='true'] {
 	opacity: 0.5;

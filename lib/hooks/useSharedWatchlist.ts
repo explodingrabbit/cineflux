@@ -1,7 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
-import type { SharedFilm } from '@/lib/watchlist/shared';
+import type { SharedWatchlist } from '@/lib/watchlist/shared';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 
 export class SharedWatchlistNotFoundError extends Error {
@@ -11,12 +11,11 @@ export class SharedWatchlistNotFoundError extends Error {
 	}
 }
 
-const fetchSharedFilms = async ([, shareId]: readonly [string, string]): Promise<SharedFilm[]> => {
+const fetchSharedWatchlist = async ([, shareId]: readonly [string, string]): Promise<SharedWatchlist> => {
 	const res = await fetch(`/api/shared/${shareId}`);
 	if (res.status === 404) throw new SharedWatchlistNotFoundError();
 	if (!res.ok) throw new Error(`Failed to load shared watchlist: ${res.status}`);
-	const data: { films: SharedFilm[] } = await res.json();
-	return data.films;
+	return res.json();
 };
 
 // Loaded afresh each time the page is opened, never while it's open, so films
@@ -24,7 +23,7 @@ const fetchSharedFilms = async ([, shareId]: readonly [string, string]): Promise
 // already loaded straight away, so the browser can restore the scroll
 // position, and refreshes it quietly.
 export function useSharedWatchlist(shareId: string) {
-	return useSWR(['shared-watchlist', shareId] as const, fetchSharedFilms, {
+	return useSWR(['shared-watchlist', shareId] as const, fetchSharedWatchlist, {
 		revalidateOnFocus: false,
 		revalidateOnReconnect: false,
 		shouldRetryOnError: false,

@@ -4,20 +4,26 @@ import styles from './NoticeBar.module.css';
 
 type NoticeBarProps = {
 	icon: ReactNode;
-	message: string;
+	// One line, cut short with an ellipsis when it doesn't fit.
+	message: ReactNode;
 	// In place of message on a phone.
-	shortMessage?: string;
+	shortMessage?: ReactNode;
+	// The full message as plain text, shown on hover, for a message that may
+	// be cut short.
+	title?: string;
 	// A link at the end of the bar. Left out while its label isn't known yet.
 	action?: { href: string; label: string; shortLabel?: string };
 };
 
 // A full-width bar of context about the page, with an optional link.
-export default function NoticeBar({ icon, message, shortMessage, action }: NoticeBarProps) {
+export default function NoticeBar({ icon, message, shortMessage, title, action }: NoticeBarProps) {
 	return (
 		<div className={styles.bar}>
-			<p className={styles.message}>
+			<p className={styles.message} title={title}>
 				{icon}
-				<ResponsiveText text={message} shortText={shortMessage} />
+				<span className={styles.messageText}>
+					<ResponsiveText text={message} shortText={shortMessage} />
+				</span>
 			</p>
 			{action && (
 				<Link href={action.href} className={styles.action}>
@@ -28,7 +34,7 @@ export default function NoticeBar({ icon, message, shortMessage, action }: Notic
 	);
 }
 
-function ResponsiveText({ text, shortText }: { text: string; shortText?: string }) {
+function ResponsiveText({ text, shortText }: { text: ReactNode; shortText?: ReactNode }) {
 	if (!shortText) return text;
 	return (
 		<>

@@ -48,7 +48,7 @@ describe('GET /api/shared/[shareId]', () => {
 		expect(mockedSend).not.toHaveBeenCalled();
 	});
 
-	it('gives 404 for an unknown ID', async () => {
+	it('gives 404 for an unknown or stopped link', async () => {
 		mockedSend.mockResolvedValue({});
 
 		const res = await get(SHARE_ID);
@@ -93,8 +93,17 @@ describe('GET /api/shared/[shareId]', () => {
 		const res = await get(SHARE_ID);
 
 		expect(await res.json()).toEqual({
+			name: null,
 			films: [{ filmId: 1, title: 'Film 1', year: 2000, posterPath: '/1.jpg', genres: ['Drama'], runtime: 120, tone }],
 		});
+	});
+
+	it('sends the link\'s name, and nothing else about the link', async () => {
+		mockedSend.mockResolvedValue({ Item: { shareId: SHARE_ID, userId: 'user-1', createdAt: '2026-01-01T00:00:00.000Z', name: 'Sam’s watchlist' } });
+
+		const res = await get(SHARE_ID);
+
+		expect(await res.json()).toEqual({ name: 'Sam’s watchlist', films: [] });
 	});
 
 	it('fills a missing score from the cache, and never waits on a fresh score', async () => {

@@ -15,6 +15,10 @@ export type SharedFilm = {
 	tone?: FilmTone;
 };
 
+// What the public route sends for a link. name is null when the sharer gave
+// none.
+export type SharedWatchlist = { name: string | null; films: SharedFilm[] };
+
 // Keyed by filmId.
 export type SharedFilmProviders = Record<number, WatchlistProvider[]>;
 

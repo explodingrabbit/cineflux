@@ -24,7 +24,8 @@ const NO_PROVIDERS: ReadonlyMap<number, WatchlistProvider[]> = new Map();
 // watch's own filters. The visitor's own watchlist is only touched when they
 // add or remove a film.
 export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
-	const { data: films, error, mutate } = useSharedWatchlist(shareId);
+	const { data, error, mutate } = useSharedWatchlist(shareId);
+	const films = data?.films;
 	const ownWatchlistLink = useOwnWatchlistLink();
 	const { watchlist, setWatchStatus } = useSyncedWatchlist();
 	const tones = useSharedFilmTones(films);

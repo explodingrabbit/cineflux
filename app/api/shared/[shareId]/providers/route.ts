@@ -3,7 +3,7 @@ import { serverErrorResponse } from '@/lib/api-error';
 import { isProvidersStale } from '@/lib/watchlist/providers';
 import type { SharedFilmProviders } from '@/lib/watchlist/shared';
 import { isShareId } from '@/lib/watchlist/shareId';
-import { querySharedEntries } from '@/lib/watchlist/shares';
+import { querySharedWatchlist } from '@/lib/watchlist/shares';
 import { NO_STORE, sharedLinkNotFound } from '../responses';
 
 const REGION_PATTERN = /^[A-Z]{2}$/;
@@ -20,12 +20,12 @@ export const GET = async (req: NextRequest, { params }: RouteContext<'/api/share
 	if (!isShareId(shareId)) return sharedLinkNotFound();
 
 	try {
-		const entries = await querySharedEntries(shareId);
-		if (!entries) return sharedLinkNotFound();
+		const shared = await querySharedWatchlist(shareId);
+		if (!shared) return sharedLinkNotFound();
 
 		const now = new Date();
 		const films: SharedFilmProviders = {};
-		for (const entry of entries) {
+		for (const entry of shared.entries) {
 			if (entry.providers && !isProvidersStale(entry, region, now)) {
 				films[entry.filmId] = entry.providers.map(({ id, name, logoPath, kind }) => ({ id, name, logoPath, kind }));
 			}

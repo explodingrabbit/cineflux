@@ -8,6 +8,8 @@ type CommonProps = {
 	icon?: ReactNode;
 	children: ReactNode;
 	className?: string;
+	// For an action that deletes something, e.g. "Stop sharing".
+	destructive?: boolean;
 };
 
 type TextButtonButtonProps = CommonProps & { href?: undefined } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'>;
@@ -20,18 +22,18 @@ type TextButtonProps = TextButtonButtonProps | TextButtonLinkProps;
 // when given an href, a button otherwise.
 export default function TextButton(props: TextButtonProps) {
 	if (props.href !== undefined) {
-		const { icon, children, className, ...rest } = props;
+		const { icon, children, className, destructive, ...rest } = props;
 		return (
-			<Link className={`${styles.button} ${className ?? ''}`} {...rest}>
+			<Link className={`${styles.button} ${destructive ? styles.destructive : ''} ${className ?? ''}`} {...rest}>
 				{icon}
 				{children}
 			</Link>
 		);
 	}
 
-	const { icon, children, className, type = 'button', ...rest } = props;
+	const { icon, children, className, destructive, type = 'button', ...rest } = props;
 	return (
-		<button type={type} className={`${styles.button} ${className ?? ''}`} {...rest}>
+		<button type={type} className={`${styles.button} ${destructive ? styles.destructive : ''} ${className ?? ''}`} {...rest}>
 			{icon}
 			{children}
 		</button>

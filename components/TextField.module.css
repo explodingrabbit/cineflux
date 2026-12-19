@@ -1,0 +1,48 @@
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.label {
+	font-size: var(--text-sm);
+	font-weight: 600;
+	color: var(--color-ink-100);
+}
+
+.row {
+	display: flex;
+	gap: var(--space-2);
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+	min-height: 2.75rem;
+	padding: 0 var(--space-3);
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-900);
+	color: var(--color-ink-100);
+	font-family: inherit;
+	font-size: var(--text-base);
+}
+
+.input:read-only {
+	color: var(--color-ink-300);
+}
+
+/* Focus is the one exception to "hover never introduces a hue": the accent
+   ring has to be findable from across the screen. */
+.input:focus {
+	outline: none;
+	border-color: var(--color-accent);
+	box-shadow: 0 0 0 3px var(--color-accent-wash);
+}
+
+.hint {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--color-ink-300);
+	line-height: 1.5;
+}
