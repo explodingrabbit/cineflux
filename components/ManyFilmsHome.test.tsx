@@ -362,6 +362,34 @@ describe('ManyFilmsHome sorting', () => {
 		expect(sortTrigger('Title A–Z')).toBeTruthy();
 	});
 
+	it('brings back the sort picked while filtered when a filter is cleared and set again', () => {
+		render(<ManyFilmsHome />);
+
+		pickFastPaced();
+		openSortMenu('Best match');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Title A–Z' }));
+		});
+		pickFastPaced();
+		pickFastPaced();
+
+		expect(sortTrigger('Title A–Z')).toBeTruthy();
+	});
+
+	it('brings back the sort picked while unfiltered when the last filter is cleared', () => {
+		render(<ManyFilmsHome />);
+
+		openSortMenu('Recently added');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'First added' }));
+		});
+		pickFastPaced();
+		expect(sortTrigger('Best match')).toBeTruthy();
+
+		pickFastPaced();
+		expect(sortTrigger('First added')).toBeTruthy();
+	});
+
 	it('keeps a sort the visitor picked on going back to the page', () => {
 		const { unmount } = render(<ManyFilmsHome />);
 		openSortMenu('Recently added');
