@@ -90,6 +90,7 @@ describe('useHeaderSheet history on a phone', () => {
 	let back: ReturnType<typeof vi.spyOn>;
 
 	beforeEach(() => {
+		window.history.replaceState(null, '');
 		window.matchMedia = (query: string) => ({ ...desktopMatchMedia(query), matches: true });
 		pushState = vi.spyOn(window.history, 'pushState');
 		back = vi.spyOn(window.history, 'back').mockImplementation(() => {
@@ -101,6 +102,8 @@ describe('useHeaderSheet history on a phone', () => {
 		window.matchMedia = desktopMatchMedia;
 		vi.restoreAllMocks();
 	});
+
+	const popTo = (entryState: unknown) => window.dispatchEvent(new PopStateEvent('popstate', { state: entryState }));
 
 	const renderSheet = () => renderHook(() => {
 		useHeaderSheetHistory();
@@ -119,12 +122,39 @@ describe('useHeaderSheet history on a phone', () => {
 		expect(result.current.historyEntry).toBe(true);
 	});
 
+	it('marks its entry with the open sheet, following a switch', () => {
+		renderSheet();
+
+		act(() => openHeaderSheet('search'));
+		expect(window.history.state).toMatchObject({ cinefluxSheet: 'search' });
+
+		act(() => openHeaderSheet('watchlist'));
+		expect(window.history.state).toMatchObject({ cinefluxSheet: 'watchlist' });
+	});
+
+	it('reopens a sheet when Forward lands on its entry', () => {
+		setScrollY(320);
+		const { result } = renderSheet();
+
+		act(() => popTo({ cinefluxSheet: 'watchlist' }));
+
+		expect(result.current).toEqual({ open: 'watchlist', scrollY: 320, searchQuery: '', historyEntry: true });
+	});
+
+	it('steps back off a sheet\'s entry after a reload, rather than reopening the sheet', () => {
+		window.history.replaceState({ cinefluxSheet: 'search' }, '');
+		const { result } = renderSheet();
+
+		expect(back).toHaveBeenCalledOnce();
+		expect(result.current.open).toBeNull();
+	});
+
 	it('closes the open sheet when Back pops its entry, without popping again', () => {
 		const { result } = renderSheet();
 
 		act(() => openHeaderSheet('search'));
 		act(() => openHeaderSheet('watchlist'));
-		act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+		act(() => popTo(null));
 
 		expect(result.current.open).toBeNull();
 		expect(back).not.toHaveBeenCalled();
@@ -146,7 +176,7 @@ describe('useHeaderSheet history on a phone', () => {
 		act(() => openHeaderSheet('watchlist'));
 		act(() => closeHeaderSheet('watchlist'));
 		act(() => openHeaderSheet('search'));
-		act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+		act(() => popTo(null));
 
 		expect(result.current.open).toBeNull();
 	});

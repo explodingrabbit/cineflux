@@ -24,9 +24,25 @@ const CLOSED: Omit<HeaderSheetState, 'scrollY'> = { open: null, searchQuery: '',
 // opens them, so whether one is open can't live in that control.
 const sheetStore = createStore<HeaderSheetState>({ ...CLOSED, scrollY: 0 });
 
-// Set while a history.back() of our own is on its way, so its popstate
-// isn't taken for the user pressing Back.
-let isPoppingOwnEntry = false;
+// A sheet's history entry has the page's own URL, and carries which sheet it
+// belongs to. Whatever entry Back or Forward lands on, the open sheet is made
+// to match it.
+const SHEET_KEY = 'cinefluxSheet';
+
+const sheetInEntry = (entryState: unknown): HeaderSheet | null => {
+	const sheet = (entryState as Record<string, unknown> | null)?.[SHEET_KEY];
+	if (sheet === 'search' || sheet === 'watchlist') return sheet;
+	return null;
+};
+
+// Next.js's own wrapper copies its router state into the entry, which it
+// needs to handle Back and Forward onto it.
+const markEntry = (sheet: HeaderSheet, method: 'pushState' | 'replaceState') => {
+	window.history[method]({ [SHEET_KEY]: sheet }, '');
+};
+
+// The reload check below runs once per page load, not again for a remount.
+let hasCheckedLoadedEntry = false;
 
 // Only on a phone, where a sheet covers the whole screen and reads as a
 // page of its own.
@@ -49,30 +65,26 @@ export const openHeaderSheet = (sheet: HeaderSheet, searchQuery = '', { fromLink
 	const state = sheetStore.get();
 	if (state.open === sheet) return;
 	if (state.open) {
+		if (state.historyEntry) markEntry(sheet, 'replaceState');
 		sheetStore.set({ ...state, open: sheet, searchQuery });
 		return;
 	}
 
 	const historyEntry = !fromLink && sheetsPushHistory();
-	if (historyEntry) {
-		isPoppingOwnEntry = false;
-		window.history.pushState({ cinefluxSheet: true }, '');
-	}
+	if (historyEntry) markEntry(sheet, 'pushState');
 	sheetStore.set({ open: sheet, scrollY: window.scrollY, searchQuery, historyEntry });
 };
 
 // A no-op unless `sheet` is the open one, so a dialog's own `close` event,
 // which also fires when switching to the other sheet, can't close that one.
 // Closes at once rather than waiting for the popstate, so the sheet can't
-// stay open if the browser never delivers one.
+// stay open if the browser never delivers one; the page's entry that the pop
+// lands on then matches already.
 export const closeHeaderSheet = (sheet: HeaderSheet): void => {
 	const state = sheetStore.get();
 	if (state.open !== sheet) return;
 	sheetStore.set({ ...state, ...CLOSED });
-	if (state.historyEntry) {
-		isPoppingOwnEntry = true;
-		window.history.back();
-	}
+	if (state.historyEntry) window.history.back();
 };
 
 /**
@@ -91,16 +103,35 @@ export function useHeaderSheetLink() {
 	};
 }
 
-/** Closes the open sheet when Back pops its history entry. Mount once. */
+/**
+ * Opens or closes the sheets to match the history entry Back or Forward
+ * lands on. Mount once.
+ */
 export function useHeaderSheetHistory() {
 	useEffect(() => {
-		const onPopState = () => {
-			if (isPoppingOwnEntry) {
-				isPoppingOwnEntry = false;
-				return;
-			}
+		// A reload keeps a sheet's entry current but not the sheet, which, like
+		// a ?search= link, isn't reopened by a reload. Stepping back to the
+		// page's own entry keeps Back to one step.
+		if (!hasCheckedLoadedEntry) {
+			hasCheckedLoadedEntry = true;
+			if (sheetInEntry(window.history.state)) window.history.back();
+		}
+
+		const onPopState = (event: PopStateEvent) => {
+			const sheet = sheetInEntry(event.state);
 			const state = sheetStore.get();
-			if (state.open && state.historyEntry) sheetStore.set({ ...state, ...CLOSED });
+			if (sheet) {
+				if (state.open !== sheet) {
+					sheetStore.set({
+						open: sheet,
+						scrollY: state.open ? state.scrollY : window.scrollY,
+						searchQuery: '',
+						historyEntry: true,
+					});
+				}
+			} else if (state.open && state.historyEntry) {
+				sheetStore.set({ ...state, ...CLOSED });
+			}
 		};
 		window.addEventListener('popstate', onPopState);
 		return () => window.removeEventListener('popstate', onPopState);
@@ -109,7 +140,7 @@ export function useHeaderSheetHistory() {
 
 export const __resetHeaderSheetForTests = () => {
 	sheetStore.reset();
-	isPoppingOwnEntry = false;
+	hasCheckedLoadedEntry = false;
 };
 
 export function useHeaderSheet() {
