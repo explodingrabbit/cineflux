@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { localDayKey } from '@/lib/daily-order';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
@@ -28,6 +28,8 @@ const RESULTS_PAGE_SIZE = 10;
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isChosenSort = (value: unknown): value is QueueSortMode | null =>
 	value === null || QUEUE_SORT_OPTIONS.some(option => option.id === value);
+const isChosenUnrankedSort = (value: unknown): value is QueueSortMode | null =>
+	value !== 'best' && isChosenSort(value);
 
 type WatchlistResultsSectionProps = {
 	watchlist: WatchlistEntry[];
@@ -67,8 +69,11 @@ export default memo(function WatchlistResultsSection({
 	// render the same list in the same order, or the scroll position the browser
 	// restores is out of reach or lands on different films.
 	const [isShowingAll, setIsShowingAll] = useHistoryEntryState('cineflux:results-show-all', false, isBoolean);
-	// null until the visitor picks one.
-	const [chosenSort, setChosenSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort', null, isChosenSort);
+	// One sort remembered for while a filter can rank and one for while none
+	// can, each null until the visitor picks one there, so setting or
+	// clearing filters brings back whatever was last picked for that state.
+	const [chosenUnrankedSort, setChosenUnrankedSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort', null, isChosenUnrankedSort);
+	const [chosenRankedSort, setChosenRankedSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort-ranked', null, isChosenSort);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
@@ -91,21 +96,11 @@ export default memo(function WatchlistResultsSection({
 		|| deferredUnscoredQueue !== unscoredQueue
 		|| deferredFilters !== filters;
 
-	// Setting a ranking filter on an unfiltered list switches to best match,
-	// even over a sort the visitor picked. Only a change counts: a page that
-	// mounts already filtered, as on coming back from a film, keeps its sort.
-	const isRankingFilterSet = isMatchRankingActive(filters);
-	const wasRankingFilterSet = useRef(isRankingFilterSet);
-	useEffect(() => {
-		if (isRankingFilterSet && !wasRankingFilterSet.current) setChosenSort(null);
-		wasRankingFilterSet.current = isRankingFilterSet;
-	}, [isRankingFilterSet, setChosenSort]);
-
-	// Best match is the default and is only offered while a filter can rank, so
-	// without one the grid falls back to the unranked sort.
 	const canRankByMatch = isMatchRankingActive(deferredFilters);
-	const wantedSort = chosenSort ?? 'best';
-	const sortMode: QueueSortMode = wantedSort === 'best' && !canRankByMatch ? unrankedSort : wantedSort;
+	const sortMode: QueueSortMode = canRankByMatch
+		? chosenRankedSort ?? 'best'
+		: chosenUnrankedSort ?? unrankedSort;
+	const setChosenSort = canRankByMatch ? setChosenRankedSort : setChosenUnrankedSort;
 
 	const queue = useMemo(
 		() => deriveSearchedSortedQueue(deferredQueueBeforeSearch, debouncedSearchQuery, sortMode, shuffleSeed),
