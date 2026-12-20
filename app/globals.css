@@ -65,6 +65,15 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-14: 3.5rem;
+
+  /* Room the fixed bottom action bar takes up; 0 where it isn't shown. */
+  --mobile-action-bar-height: 0px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --mobile-action-bar-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 html {
@@ -84,6 +93,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* Keeps the page's end, footer included, clear of the fixed bottom
+     action bar. */
+  padding-bottom: var(--mobile-action-bar-height);
   color: var(--color-ink-100);
   background: var(--color-ink-900);
   font-family: var(--font-sans), system-ui, sans-serif;

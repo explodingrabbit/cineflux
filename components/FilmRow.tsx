@@ -68,6 +68,8 @@ type FilmRowProps = {
 	year?: string | number | null;
 	status?: WatchStatus;
 	onClick?: () => void;
+	// Navigate by replacing the current history entry rather than pushing one.
+	replace?: boolean;
 	actions?: FilmRowAction[];
 	tags?: FilmRowTag[];
 	// Wraps the first case-insensitive match of this substring in the title
@@ -94,9 +96,9 @@ function renderTitle(title: string, highlightQuery?: string): ReactNode {
 	);
 }
 
-export default function FilmRow({ href, posterPath, title, year, status, onClick, actions, tags, highlightQuery, meta, /* providers */ }: FilmRowProps) {
+export default function FilmRow({ href, posterPath, title, year, status, onClick, replace, actions, tags, highlightQuery, meta, /* providers */ }: FilmRowProps) {
 	return (
-		<Link href={href} className={styles.row} onClick={onClick}>
+		<Link href={href} className={styles.row} onClick={onClick} replace={replace}>
 			<FilmPoster
 				posterPath={posterPath}
 				alt={title}

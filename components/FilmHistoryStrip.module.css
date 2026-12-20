@@ -21,6 +21,15 @@
 	--logo-zone-width: 168px;
 }
 
+/* The header's action buttons are hidden on a phone, so nothing overlays the
+   strip's right end. Set here rather than left to the live measurement, so
+   the larger fallback above never applies before hydration. */
+@media (max-width: 768px) {
+	.historyStripWrapper {
+		--actions-clear-width: 0px;
+	}
+}
+
 .logoZone {
 	position: absolute;
 	inset-inline-start: 0;

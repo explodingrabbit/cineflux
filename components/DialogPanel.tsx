@@ -2,6 +2,7 @@
 
 import { useId, useRef, type MouseEvent, type ReactNode, type Ref, type RefObject, type TouchEvent } from 'react';
 import { XIcon } from '@phosphor-icons/react';
+import MobileBackRow from './MobileBackRow';
 import styles from './DialogPanel.module.css';
 
 type DialogPanelProps = {
@@ -18,7 +19,21 @@ type DialogPanelProps = {
 	// compact: a small centred card, and a bottom sheet on a phone that a
 	// swipe down on its header closes.
 	size?: 'panel' | 'compact';
+	// On a phone, the full-screen panel's way out and its actions: a Back row
+	// where the header was, in place of the close button, and an action bar
+	// along the bottom. They're drawn inside the dialog because a modal
+	// dialog makes the page's own header and bar inert. Ignored above the
+	// breakpoint.
+	mobileChrome?: DialogMobileChrome;
+	// Leaves the title to screen readers on a phone. Only with mobileChrome,
+	// whose Back row is then the panel's only header.
+	hideTitleOnMobile?: boolean;
 	children: ReactNode;
+};
+
+export type DialogMobileChrome = {
+	back: { label?: string; posterPath?: string | null };
+	actionBar: ReactNode;
 };
 
 // Header-anchored, top-sheet modal shell shared by the app's modal panels
@@ -36,34 +51,49 @@ export default function DialogPanel({
 	leading,
 	trailing,
 	size = 'panel',
+	mobileChrome,
+	hideTitleOnMobile,
 	children,
 }: DialogPanelProps) {
 	const titleId = useId();
 	const swipe = useSwipeDownToClose(dialogRef);
 	const isCompact = size === 'compact';
+	const close = () => dialogRef.current?.close();
+
+	let className = styles.panel;
+	if (isCompact) className += ` ${styles.compact}`;
+	if (mobileChrome) className += ` ${styles.withMobileChrome}`;
+	if (mobileChrome && hideTitleOnMobile) className += ` ${styles.titleHiddenOnMobile}`;
+
 	return (
 		<dialog
 			ref={dialogRef}
-			className={`${styles.panel} ${isCompact ? styles.compact : ''}`}
+			className={className}
 			aria-labelledby={titleId}
 			onClick={onBackdropClick}
 		>
-			<div className={styles.header} {...(isCompact ? swipe : {})}>
-				{leading}
-				<h2 id={titleId} className={styles.title} ref={titleRef} tabIndex={-1}>
-					{title}
-				</h2>
-				{trailing}
-				<button
-					type="button"
-					className={styles.closeButton}
-					aria-label="Close"
-					onClick={() => dialogRef.current?.close()}
-				>
-					<XIcon size={18} weight="bold" aria-hidden="true" />
-				</button>
+			{mobileChrome && (
+				<MobileBackRow {...mobileChrome.back} onBack={close} />
+			)}
+			<div className={styles.body}>
+				<div className={styles.header} {...(isCompact ? swipe : {})}>
+					{leading}
+					<h2 id={titleId} className={styles.title} ref={titleRef} tabIndex={-1}>
+						{title}
+					</h2>
+					{trailing}
+					<button
+						type="button"
+						className={styles.closeButton}
+						aria-label="Close"
+						onClick={close}
+					>
+						<XIcon size={18} weight="bold" aria-hidden="true" />
+					</button>
+				</div>
+				{children}
 			</div>
-			{children}
+			{mobileChrome?.actionBar}
 		</dialog>
 	);
 }

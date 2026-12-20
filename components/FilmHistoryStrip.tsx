@@ -55,11 +55,11 @@ export const FilmHistoryStrip = ({ history, currentId }: FilmHistoryStripProps) 
 		// Matches .historyItem's scroll-margin-left/right, keeping items
 		// clear of the logo zone and the search button overlay.
 		const LEFT_MARGIN = 64;
-		// .actions's real width varies by route (--actions-width, set on an
-		// ancestor of this container) — read it
-		// live rather than assuming a fixed width, so the current item
-		// always clears the overlay instead of stopping short under it.
-		const actionsWidth = parseFloat(getComputedStyle(container).getPropertyValue('--actions-width')) || 104;
+		// The header's action buttons vary in width by route, and are hidden
+		// on a phone — read the clearance live rather than assuming a fixed
+		// width, so the current item always clears them instead of stopping
+		// short under them.
+		const actionsWidth = parseFloat(getComputedStyle(container).getPropertyValue('--actions-clear-width')) || 0;
 		const RIGHT_MARGIN = actionsWidth + 8;
 		const itemRect = item.getBoundingClientRect();
 		const containerRect = container.getBoundingClientRect();

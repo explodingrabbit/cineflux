@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
+import { closeHeaderSheet, useHeaderSheet, useHeaderSheetLink } from '@/lib/hooks/useHeaderSheet';
 import Button from './Button';
 import FilterChipTabs from './FilterChipTabs';
-import DialogPanel from './DialogPanel';
+import DialogPanel, { type DialogMobileChrome } from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
 import TextButton from './TextButton';
@@ -56,8 +56,14 @@ const isInView = (entry: WatchlistEntry, view: PanelView) => Boolean(entry.watch
 const dateInView = (entry: WatchlistEntry, view: PanelView) =>
 	view === 'watched' && entry.watchedAt ? entry.watchedAt : entry.addedAt;
 
-export default function WatchlistPanel() {
-	const { isOpen, close: onClose } = useWatchlistPanel();
+export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: DialogMobileChrome }) {
+	const isOpen = useHeaderSheet().open === 'watchlist';
+	const onClose = useCallback(() => closeHeaderSheet('watchlist'), []);
+	const sheetLink = useHeaderSheetLink();
+	const handleLinkClick = () => {
+		sheetLink.onClick();
+		dialogRef.current?.close();
+	};
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist, markWatched, setWatchStatus, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
@@ -190,7 +196,8 @@ export default function WatchlistPanel() {
 								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
 								: undefined
 					}
-					onClick={() => dialogRef.current?.close()}
+					onClick={handleLinkClick}
+					replace={sheetLink.replace}
 					actions={
 						isWatched
 							? [
@@ -230,12 +237,14 @@ export default function WatchlistPanel() {
 			onBackdropClick={handleBackdropClick}
 			title="Watchlist"
 			titleRef={titleRef}
+			mobileChrome={mobileChrome}
 			trailing={watchlist.length > 0 ? (
 				<TextButton
 					href="/"
 					className={styles.whatToWatch}
 					icon={<CompassIcon size={16} weight="regular" aria-hidden="true" />}
-					onClick={() => dialogRef.current?.close()}
+					onClick={handleLinkClick}
+					replace={sheetLink.replace}
 				>
 					What to watch?
 				</TextButton>

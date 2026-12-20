@@ -11,10 +11,16 @@
 		position: fixed;
 		left: 0;
 		right: 0;
-		bottom: 0;
+		/* Sits on the action bar, which clears the safe area. */
+		bottom: var(--mobile-action-bar-height);
 		z-index: 5;
 		padding: var(--space-4);
-		padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+	}
+
+	/* Room for this bar too at the foot of the page, so it never covers the
+	   footer's links. */
+	:global(body):has(.bar) {
+		padding-bottom: calc(var(--mobile-action-bar-height) + 88px);
 	}
 }
 

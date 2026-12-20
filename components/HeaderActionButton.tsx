@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import CountBadge from './CountBadge';
 import styles from './HeaderActionButton.module.css';
 
 type HeaderActionButtonProps = {
@@ -23,9 +24,7 @@ export default function HeaderActionButton(props: HeaderActionButtonProps) {
 		<>
 			<span className={styles.iconWrap}>
 				{icon}
-				{typeof badgeCount === 'number' && badgeCount > 0 && (
-					<span className={styles.badge}>{badgeCount}</span>
-				)}
+				<CountBadge count={badgeCount ?? 0} className={styles.badge} />
 			</span>
 			<span className={styles.label}>{label}</span>
 		</>

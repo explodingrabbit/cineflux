@@ -29,3 +29,9 @@
 	z-index: 2;
 }
 
+/* The bottom action bar holds these on a phone. */
+@media (max-width: 768px) {
+	.actions {
+		display: none;
+	}
+}

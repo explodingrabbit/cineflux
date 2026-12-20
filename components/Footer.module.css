@@ -88,10 +88,8 @@
 }
 
 @media (max-width: 768px) {
-	/* The bottom padding leaves room for the landing page's fixed mobile
-	   filter bar, so it never covers the links. */
 	.footer {
-		padding: var(--space-6) var(--space-4) calc(88px + env(safe-area-inset-bottom, 0px));
+		padding: var(--space-6) var(--space-4);
 	}
 
 	.inner {

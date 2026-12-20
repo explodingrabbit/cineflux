@@ -1,18 +1,26 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
-import { Bookmarks, CompassIcon, MagnifyingGlass } from '@phosphor-icons/react';
+import { BookmarksIcon, CompassIcon, MagnifyingGlassIcon, type Icon } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
+import MobileActionBar, { type MobileActionBarItem } from './MobileActionBar';
 import FilmSearchPanel from './FilmSearchPanel';
+import type { DialogMobileChrome } from './DialogPanel';
 import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
 import { countQueued } from '@/lib/watchlist/queue';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
-import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
+import {
+	closeHeaderSheet,
+	openHeaderSheet,
+	useHeaderSheet,
+	useHeaderSheetHistory,
+	useHeaderSheetLink,
+} from '@/lib/hooks/useHeaderSheet';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
@@ -35,6 +43,27 @@ const clearSearchQueryParam = () => {
 	if (!url.searchParams.has('search')) return;
 	url.searchParams.delete('search');
 	window.history.replaceState(window.history.state, '', url);
+};
+
+// One list for the header's buttons on desktop and the bottom bar on a phone,
+// so both show the same actions under the same conditions.
+type HeaderAction = {
+	key: string;
+	Icon: Icon;
+	filled?: boolean;
+	label: string;
+	ariaLabel: string;
+	badgeCount?: number;
+} & (
+	| { onClick: () => void; isExpanded: boolean; href?: never; isCurrent?: never }
+	| { href: string; isCurrent: boolean; onClick?: never; isExpanded?: never }
+);
+
+const openSearchWithQuery = (query: string) => openHeaderSheet('search', query, { fromLink: true });
+
+const closeSearch = () => {
+	closeHeaderSheet('search');
+	clearSearchQueryParam();
 };
 
 export default function FilmHeaderBar() {
@@ -67,19 +96,70 @@ export default function FilmHeaderBar() {
 	// inline search; the returning-user home (also at '/') has no hero of
 	// its own, so the header's search button needs to stay available there.
 	const isNewUserHome = pathname === '/' && watchlist.length === 0;
-	const [isSearchOpen, setIsSearchOpen] = useState(false);
-	const { isOpen: isWatchlistOpen, scrollY: watchlistScrollY, open: openWatchlistPanel, close: closeWatchlistPanel } = useWatchlistPanel();
+	const sheet = useHeaderSheet();
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
-	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen, isWatchlistOpen ? watchlistScrollY : undefined);
-	const [initialSearchQuery, setInitialSearchQuery] = useState('');
+	useScrollLock(sheet.open !== null, sheet.scrollY);
+	useHeaderSheetHistory();
+	const sheetLink = useHeaderSheetLink();
 
-	const openSearchWithQuery = useCallback((query: string) => {
-		captureScrollPosition();
-		closeWatchlistPanel();
-		setInitialSearchQuery(query);
-		setIsSearchOpen(true);
-	}, [captureScrollPosition, closeWatchlistPanel]);
+	const actions: HeaderAction[] = [];
+	if (watchlist.length > 0) {
+		actions.push({
+			key: 'what-to-watch',
+			Icon: CompassIcon,
+			label: 'What to watch?',
+			ariaLabel: 'What to watch? See suggestions from your watchlist',
+			href: '/',
+			isCurrent: pathname === '/',
+		});
+	}
+	actions.push({
+		key: 'watchlist',
+		Icon: BookmarksIcon,
+		filled: unwatchedCount > 0,
+		label: 'Watchlist',
+		ariaLabel: 'Open watchlist',
+		badgeCount: unwatchedCount,
+		isExpanded: sheet.open === 'watchlist',
+		onClick: () => openHeaderSheet('watchlist'),
+	});
+	if (!isNewUserHome) {
+		actions.push({
+			key: 'search',
+			Icon: MagnifyingGlassIcon,
+			label: 'Search',
+			ariaLabel: 'Search for a film',
+			isExpanded: sheet.open === 'search',
+			onClick: () => openHeaderSheet('search'),
+		});
+	}
+
+	const actionBarItems = actions.map(({ Icon, filled, ...action }): MobileActionBarItem => {
+		const item: MobileActionBarItem = {
+			...action,
+			icon: <Icon size={22} weight={filled ? 'fill' : 'bold'} aria-hidden="true" />,
+		};
+		// A link in the copy of the bar inside a sheet has to close the sheet
+		// itself: following it to the page already showing leaves the sheet open.
+		if (item.href !== undefined) {
+			item.onClick = sheetLink.onClick;
+			item.replace = sheetLink.replace;
+		}
+		return item;
+	});
+
+	const mobileBack: DialogMobileChrome['back'] = {};
+	if (film) {
+		mobileBack.label = film.title;
+		mobileBack.posterPath = film.poster_path;
+	} else if (pathname === '/' && watchlist.length > 0) {
+		mobileBack.label = 'What to watch?';
+	}
+	const mobileChrome: DialogMobileChrome = {
+		back: mobileBack,
+		actionBar: <MobileActionBar items={actionBarItems} placement="sheet" />,
+	};
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -125,52 +205,43 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
-					{watchlist.length > 0 && (
-						<HeaderActionButton
-							icon={<CompassIcon size={18} weight="bold" />}
-							label="What to watch?"
-							ariaLabel="What to watch? See suggestions from your watchlist"
-							href="/"
-							isCurrent={pathname === '/'}
-						/>
-					)}
-					<HeaderActionButton
-						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
-						label="Watchlist"
-						ariaLabel="Open watchlist"
-						isActive={isWatchlistOpen}
-						badgeCount={unwatchedCount}
-						onClick={() => {
-							setIsSearchOpen(false);
-							if (isWatchlistOpen) closeWatchlistPanel();
-							else openWatchlistPanel();
-						}}
-					/>
-					{!isNewUserHome && (
-						<HeaderActionButton
-							icon={<MagnifyingGlass size={18} weight="bold" />}
-							label="Search"
-							ariaLabel="Search for a film"
-							isActive={isSearchOpen}
-							onClick={() => {
-								if (!isSearchOpen) captureScrollPosition();
-								if (isWatchlistOpen) closeWatchlistPanel();
-								setIsSearchOpen(open => !open);
-							}}
-						/>
-					)}
+					{actions.map(({ key, Icon, filled, label, ariaLabel, badgeCount, ...action }) => {
+						const icon = <Icon size={18} weight={filled ? 'fill' : 'bold'} />;
+						if (action.href !== undefined) {
+							return (
+								<HeaderActionButton
+									key={key}
+									icon={icon}
+									label={label}
+									ariaLabel={ariaLabel}
+									href={action.href}
+									isCurrent={action.isCurrent}
+								/>
+							);
+						}
+						return (
+							<HeaderActionButton
+								key={key}
+								icon={icon}
+								label={label}
+								ariaLabel={ariaLabel}
+								badgeCount={badgeCount}
+								isActive={action.isExpanded}
+								onClick={action.onClick}
+							/>
+						);
+					})}
 				</div>
 			</div>
-			<WatchlistPanel />
+			<MobileActionBar items={actionBarItems} placement="viewport" />
+			<WatchlistPanel mobileChrome={mobileChrome} />
 			<FilmSearchPanel
 				variant="modal"
-				isOpen={isSearchOpen}
-				onClose={() => {
-					setIsSearchOpen(false);
-					setInitialSearchQuery('');
-					clearSearchQueryParam();
-				}}
-				initialQuery={initialSearchQuery}
+				isOpen={sheet.open === 'search'}
+				onClose={closeSearch}
+				initialQuery={sheet.searchQuery}
+				mobileChrome={mobileChrome}
+				resultLink={sheetLink}
 			/>
 			<Suspense fallback={null}>
 				<SearchQueryParam onSearch={openSearchWithQuery} />

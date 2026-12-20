@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 /**
  * Resets window scroll to the top whenever one of `deps` changes, but not on
@@ -14,10 +15,16 @@ import { useEffect, useRef } from 'react';
  */
 export function usePopstateAwareScrollReset(deps: readonly unknown[], skip = false): void {
 	const isPopNavigation = useRef(false);
+	const pathname = usePathname();
+	const pathnameRef = useRef(pathname);
+	pathnameRef.current = pathname;
 
+	// Only a pop to another path counts. A pop that stays on the page, like
+	// one closing a sheet that pushed its own history entry, would otherwise
+	// leave the flag set and skip the next real reset.
 	useEffect(() => {
 		const onPopState = () => {
-			isPopNavigation.current = true;
+			if (window.location.pathname !== pathnameRef.current) isPopNavigation.current = true;
 		};
 		window.addEventListener('popstate', onPopState);
 		return () => window.removeEventListener('popstate', onPopState);

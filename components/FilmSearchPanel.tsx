@@ -7,7 +7,7 @@ import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { usePopularFilms } from '@/lib/hooks/usePopularFilms';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import DialogPanel from './DialogPanel';
+import DialogPanel, { type DialogMobileChrome } from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
 import styles from './FilmSearchPanel.module.css';
@@ -22,6 +22,10 @@ type FilmSearchPanelProps = {
 	isOpen?: boolean;
 	onClose?: () => void;
 	initialQuery?: string;
+	mobileChrome?: DialogMobileChrome;
+	// Modal only: how a result link leaves the panel, for a panel that keeps
+	// a history entry of its own.
+	resultLink?: { replace: boolean; onClick: () => void };
 };
 
 const RESULT_LIMIT = 8;
@@ -34,6 +38,8 @@ export default function FilmSearchPanel({
 	isOpen = false,
 	onClose = () => {},
 	initialQuery = '',
+	mobileChrome,
+	resultLink,
 }: FilmSearchPanelProps) {
 	const isModal = variant === 'modal';
 	const [query, setQuery] = useState('');
@@ -147,6 +153,11 @@ export default function FilmSearchPanel({
 		if (isTyping && e.target !== input) input.focus();
 	};
 
+	const handleResultClick = () => {
+		resultLink?.onClick();
+		dialogRef.current?.close();
+	};
+
 	const resultsList = (
 		<div
 			className={styles.results}
@@ -167,7 +178,8 @@ export default function FilmSearchPanel({
 								posterPath={entry.poster_path}
 								year={entry.release_date?.slice(0, 4)}
 								status={watchStatus(entry.id)}
-								onClick={() => dialogRef.current?.close()}
+								onClick={handleResultClick}
+								replace={resultLink?.replace}
 							/>
 						))}
 					</ul>
@@ -185,7 +197,8 @@ export default function FilmSearchPanel({
 								posterPath={movie.poster_path}
 								year={movie.release_date?.slice(0, 4)}
 								status={watchStatus(movie.id)}
-								onClick={() => dialogRef.current?.close()}
+								onClick={handleResultClick}
+								replace={resultLink?.replace}
 							/>
 						))}
 					</ul>
@@ -214,7 +227,8 @@ export default function FilmSearchPanel({
 									posterPath={movie.poster_path}
 									year={movie.release_date?.slice(0, 4)}
 									status={watchStatus(movie.id)}
-									onClick={() => dialogRef.current?.close()}
+									onClick={handleResultClick}
+									replace={resultLink?.replace}
 								/>
 							))}
 						</ul>
@@ -263,6 +277,8 @@ export default function FilmSearchPanel({
 				dialogRef={dialogRef}
 				onBackdropClick={handleBackdropClick}
 				title="Search"
+				mobileChrome={mobileChrome}
+				hideTitleOnMobile
 			>
 				{body}
 			</DialogPanel>
