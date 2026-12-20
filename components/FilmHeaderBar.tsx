@@ -3,9 +3,10 @@
 import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
-import { Bookmarks, CompassIcon, MagnifyingGlass } from '@phosphor-icons/react';
+import { BookmarksIcon, CompassIcon, MagnifyingGlassIcon, type Icon } from '@phosphor-icons/react';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
+import MobileActionBar, { type MobileActionBarItem } from './MobileActionBar';
 import FilmSearchPanel from './FilmSearchPanel';
 import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
@@ -36,6 +37,20 @@ const clearSearchQueryParam = () => {
 	url.searchParams.delete('search');
 	window.history.replaceState(window.history.state, '', url);
 };
+
+// One list for the header's buttons on desktop and the bottom bar on a phone,
+// so both show the same actions under the same conditions.
+type HeaderAction = {
+	key: string;
+	Icon: Icon;
+	filled?: boolean;
+	label: string;
+	ariaLabel: string;
+	badgeCount?: number;
+} & (
+	| { onClick: () => void; isExpanded: boolean; href?: never; isCurrent?: never }
+	| { href: string; isCurrent: boolean; onClick?: never; isExpanded?: never }
+);
 
 const openSearchWithQuery = (query: string) => openHeaderSheet('search', query);
 
@@ -78,6 +93,43 @@ export default function FilmHeaderBar() {
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
 	useScrollLock(sheet.open !== null, sheet.scrollY);
+
+	const actions: HeaderAction[] = [];
+	if (watchlist.length > 0) {
+		actions.push({
+			key: 'what-to-watch',
+			Icon: CompassIcon,
+			label: 'What to watch?',
+			ariaLabel: 'What to watch? See suggestions from your watchlist',
+			href: '/',
+			isCurrent: pathname === '/',
+		});
+	}
+	actions.push({
+		key: 'watchlist',
+		Icon: BookmarksIcon,
+		filled: unwatchedCount > 0,
+		label: 'Watchlist',
+		ariaLabel: 'Open watchlist',
+		badgeCount: unwatchedCount,
+		isExpanded: sheet.open === 'watchlist',
+		onClick: () => toggleHeaderSheet('watchlist'),
+	});
+	if (!isNewUserHome) {
+		actions.push({
+			key: 'search',
+			Icon: MagnifyingGlassIcon,
+			label: 'Search',
+			ariaLabel: 'Search for a film',
+			isExpanded: sheet.open === 'search',
+			onClick: () => toggleHeaderSheet('search'),
+		});
+	}
+
+	const actionBarItems = actions.map(({ Icon, filled, ...action }): MobileActionBarItem => ({
+		...action,
+		icon: <Icon size={22} weight={filled ? 'fill' : 'bold'} aria-hidden="true" />,
+	}));
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -123,34 +175,35 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
-					{watchlist.length > 0 && (
-						<HeaderActionButton
-							icon={<CompassIcon size={18} weight="bold" />}
-							label="What to watch?"
-							ariaLabel="What to watch? See suggestions from your watchlist"
-							href="/"
-							isCurrent={pathname === '/'}
-						/>
-					)}
-					<HeaderActionButton
-						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
-						label="Watchlist"
-						ariaLabel="Open watchlist"
-						isActive={sheet.open === 'watchlist'}
-						badgeCount={unwatchedCount}
-						onClick={() => toggleHeaderSheet('watchlist')}
-					/>
-					{!isNewUserHome && (
-						<HeaderActionButton
-							icon={<MagnifyingGlass size={18} weight="bold" />}
-							label="Search"
-							ariaLabel="Search for a film"
-							isActive={sheet.open === 'search'}
-							onClick={() => toggleHeaderSheet('search')}
-						/>
-					)}
+					{actions.map(({ key, Icon, filled, label, ariaLabel, badgeCount, ...action }) => {
+						const icon = <Icon size={18} weight={filled ? 'fill' : 'bold'} />;
+						if (action.href !== undefined) {
+							return (
+								<HeaderActionButton
+									key={key}
+									icon={icon}
+									label={label}
+									ariaLabel={ariaLabel}
+									href={action.href}
+									isCurrent={action.isCurrent}
+								/>
+							);
+						}
+						return (
+							<HeaderActionButton
+								key={key}
+								icon={icon}
+								label={label}
+								ariaLabel={ariaLabel}
+								badgeCount={badgeCount}
+								isActive={action.isExpanded}
+								onClick={action.onClick}
+							/>
+						);
+					})}
 				</div>
 			</div>
+			<MobileActionBar items={actionBarItems} placement="viewport" />
 			<WatchlistPanel />
 			<FilmSearchPanel
 				variant="modal"
