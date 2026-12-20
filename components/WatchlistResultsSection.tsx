@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { localDayKey } from '@/lib/daily-order';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
@@ -91,9 +91,18 @@ export default memo(function WatchlistResultsSection({
 		|| deferredUnscoredQueue !== unscoredQueue
 		|| deferredFilters !== filters;
 
+	// Setting a ranking filter on an unfiltered list switches to best match,
+	// even over a sort the visitor picked. Only a change counts: a page that
+	// mounts already filtered, as on coming back from a film, keeps its sort.
+	const isRankingFilterSet = isMatchRankingActive(filters);
+	const wasRankingFilterSet = useRef(isRankingFilterSet);
+	useEffect(() => {
+		if (isRankingFilterSet && !wasRankingFilterSet.current) setChosenSort(null);
+		wasRankingFilterSet.current = isRankingFilterSet;
+	}, [isRankingFilterSet, setChosenSort]);
+
 	// Best match is the default and is only offered while a filter can rank, so
-	// without one the grid falls back to the unranked sort. A sort the visitor
-	// picked stays through filter changes, apart from best match itself.
+	// without one the grid falls back to the unranked sort.
 	const canRankByMatch = isMatchRankingActive(deferredFilters);
 	const wantedSort = chosenSort ?? 'best';
 	const sortMode: QueueSortMode = wantedSort === 'best' && !canRankByMatch ? unrankedSort : wantedSort;
