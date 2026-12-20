@@ -93,6 +93,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* Keeps the page's end, footer included, clear of the fixed bottom
+     action bar. */
+  padding-bottom: var(--mobile-action-bar-height);
   color: var(--color-ink-100);
   background: var(--color-ink-900);
   font-family: var(--font-sans), system-ui, sans-serif;
