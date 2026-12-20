@@ -289,6 +289,9 @@ describe('ManyFilmsHome sorting', () => {
 	const pickFastPaced = () => act(() => {
 		fireEvent.click(screen.getAllByRole('button', { name: /Fast paced/ })[0]);
 	});
+	const pickSlowBurn = () => act(() => {
+		fireEvent.click(screen.getAllByRole('button', { name: /Slow burn/ })[0]);
+	});
 
 	it('lists the newest additions first while no filter is set', () => {
 		render(<ManyFilmsHome />);
@@ -334,7 +337,7 @@ describe('ManyFilmsHome sorting', () => {
 		expect(screen.getByRole('menuitemradio', { name: 'Best match' })).toBeTruthy();
 	});
 
-	it('keeps a sort the visitor picked when a filter is set', () => {
+	it('switches a sort the visitor picked to best match when a filter is set', () => {
 		render(<ManyFilmsHome />);
 
 		openSortMenu('Recently added');
@@ -342,6 +345,19 @@ describe('ManyFilmsHome sorting', () => {
 			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Title A–Z' }));
 		});
 		pickFastPaced();
+
+		expect(sortTrigger('Best match')).toBeTruthy();
+	});
+
+	it('keeps a sort the visitor picked while filtered when another filter changes', () => {
+		render(<ManyFilmsHome />);
+
+		pickFastPaced();
+		openSortMenu('Best match');
+		act(() => {
+			fireEvent.click(screen.getByRole('menuitemradio', { name: 'Title A–Z' }));
+		});
+		pickSlowBurn();
 
 		expect(sortTrigger('Title A–Z')).toBeTruthy();
 	});
