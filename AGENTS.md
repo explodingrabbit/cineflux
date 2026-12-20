@@ -29,6 +29,10 @@ the US.
 
 - One branch per plan, one commit per step on it — not a branch per step.
 - Commit only. Merge only when asked.
+- Commit a plan file, in the `plans` folder, only once it has been implemented. Leave
+  unimplemented plans uncommitted.
+- Don't edit a plan file once it has been implemented. It records what was planned
+  at the time.
 
 ## Dev environment
 
