@@ -14,7 +14,7 @@ export type MobileActionBarItem = {
 } & (
 	// Opens or closes something in place, so aria-expanded applies.
 	| { onClick: () => void; isExpanded: boolean; href?: never; isCurrent?: never }
-	| { href: string; isCurrent?: boolean; onClick?: () => void; isExpanded?: never }
+	| { href: string; isCurrent?: boolean; onClick?: () => void; replace?: boolean; isExpanded?: never }
 );
 
 type MobileActionBarProps = {
@@ -54,6 +54,7 @@ export default function MobileActionBar({ items, placement }: MobileActionBarPro
 							aria-label={item.ariaLabel}
 							aria-current={item.isCurrent ? 'page' : undefined}
 							onClick={item.onClick}
+							replace={item.replace}
 						>
 							{content}
 						</Link>

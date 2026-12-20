@@ -6,7 +6,7 @@ import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import { closeHeaderSheet, useHeaderSheet } from '@/lib/hooks/useHeaderSheet';
+import { closeHeaderSheet, useHeaderSheet, useHeaderSheetLink } from '@/lib/hooks/useHeaderSheet';
 import Button from './Button';
 import FilterChipTabs from './FilterChipTabs';
 import DialogPanel, { type DialogMobileChrome } from './DialogPanel';
@@ -59,6 +59,11 @@ const dateInView = (entry: WatchlistEntry, view: PanelView) =>
 export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: DialogMobileChrome }) {
 	const isOpen = useHeaderSheet().open === 'watchlist';
 	const onClose = useCallback(() => closeHeaderSheet('watchlist'), []);
+	const sheetLink = useHeaderSheetLink();
+	const handleLinkClick = () => {
+		sheetLink.onClick();
+		dialogRef.current?.close();
+	};
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist, markWatched, setWatchStatus, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();
@@ -191,7 +196,8 @@ export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: Dialog
 								? (typeof entry.runtime === 'number' ? formatRuntime(entry.runtime) : undefined)
 								: undefined
 					}
-					onClick={() => dialogRef.current?.close()}
+					onClick={handleLinkClick}
+					replace={sheetLink.replace}
 					actions={
 						isWatched
 							? [
@@ -237,7 +243,8 @@ export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: Dialog
 					href="/"
 					className={styles.whatToWatch}
 					icon={<CompassIcon size={16} weight="regular" aria-hidden="true" />}
-					onClick={() => dialogRef.current?.close()}
+					onClick={handleLinkClick}
+					replace={sheetLink.replace}
 				>
 					What to watch?
 				</TextButton>

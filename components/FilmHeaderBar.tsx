@@ -14,7 +14,14 @@ import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
 import { countQueued } from '@/lib/watchlist/queue';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
-import { closeHeaderSheet, openHeaderSheet, toggleHeaderSheet, useHeaderSheet } from '@/lib/hooks/useHeaderSheet';
+import {
+	closeHeaderSheet,
+	openHeaderSheet,
+	toggleHeaderSheet,
+	useHeaderSheet,
+	useHeaderSheetHistory,
+	useHeaderSheetLink,
+} from '@/lib/hooks/useHeaderSheet';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
@@ -53,7 +60,7 @@ type HeaderAction = {
 	| { href: string; isCurrent: boolean; onClick?: never; isExpanded?: never }
 );
 
-const openSearchWithQuery = (query: string) => openHeaderSheet('search', query);
+const openSearchWithQuery = (query: string) => openHeaderSheet('search', query, { fromLink: true });
 
 const closeSearch = () => {
 	closeHeaderSheet('search');
@@ -94,6 +101,8 @@ export default function FilmHeaderBar() {
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
 	useScrollLock(sheet.open !== null, sheet.scrollY);
+	useHeaderSheetHistory();
+	const sheetLink = useHeaderSheetLink();
 
 	const actions: HeaderAction[] = [];
 	if (watchlist.length > 0) {
@@ -135,9 +144,8 @@ export default function FilmHeaderBar() {
 		// A link in the copy of the bar inside a sheet has to close the sheet
 		// itself: following it to the page already showing leaves the sheet open.
 		if (item.href !== undefined) {
-			item.onClick = () => {
-				if (sheet.open) closeHeaderSheet(sheet.open);
-			};
+			item.onClick = sheetLink.onClick;
+			item.replace = sheetLink.replace;
 		}
 		return item;
 	});
@@ -234,6 +242,7 @@ export default function FilmHeaderBar() {
 				onClose={closeSearch}
 				initialQuery={sheet.searchQuery}
 				mobileChrome={mobileChrome}
+				resultLink={sheetLink}
 			/>
 			<Suspense fallback={null}>
 				<SearchQueryParam onSearch={openSearchWithQuery} />
