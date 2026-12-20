@@ -8,6 +8,7 @@ import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import MobileActionBar, { type MobileActionBarItem } from './MobileActionBar';
 import FilmSearchPanel from './FilmSearchPanel';
+import type { DialogMobileChrome } from './DialogPanel';
 import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
@@ -126,10 +127,32 @@ export default function FilmHeaderBar() {
 		});
 	}
 
-	const actionBarItems = actions.map(({ Icon, filled, ...action }): MobileActionBarItem => ({
-		...action,
-		icon: <Icon size={22} weight={filled ? 'fill' : 'bold'} aria-hidden="true" />,
-	}));
+	const actionBarItems = actions.map(({ Icon, filled, ...action }): MobileActionBarItem => {
+		const item: MobileActionBarItem = {
+			...action,
+			icon: <Icon size={22} weight={filled ? 'fill' : 'bold'} aria-hidden="true" />,
+		};
+		// A link in the copy of the bar inside a sheet has to close the sheet
+		// itself: following it to the page already showing leaves the sheet open.
+		if (item.href !== undefined) {
+			item.onClick = () => {
+				if (sheet.open) closeHeaderSheet(sheet.open);
+			};
+		}
+		return item;
+	});
+
+	const mobileBack: DialogMobileChrome['back'] = {};
+	if (film) {
+		mobileBack.label = film.title;
+		mobileBack.posterPath = film.poster_path;
+	} else if (pathname === '/' && watchlist.length > 0) {
+		mobileBack.label = 'What to watch?';
+	}
+	const mobileChrome: DialogMobileChrome = {
+		back: mobileBack,
+		actionBar: <MobileActionBar items={actionBarItems} placement="sheet" />,
+	};
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -204,12 +227,13 @@ export default function FilmHeaderBar() {
 				</div>
 			</div>
 			<MobileActionBar items={actionBarItems} placement="viewport" />
-			<WatchlistPanel />
+			<WatchlistPanel mobileChrome={mobileChrome} />
 			<FilmSearchPanel
 				variant="modal"
 				isOpen={sheet.open === 'search'}
 				onClose={closeSearch}
 				initialQuery={sheet.searchQuery}
+				mobileChrome={mobileChrome}
 			/>
 			<Suspense fallback={null}>
 				<SearchQueryParam onSearch={openSearchWithQuery} />

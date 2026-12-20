@@ -7,7 +7,7 @@ import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { MAX_VISIBLE_HISTORY, useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { usePopularFilms } from '@/lib/hooks/usePopularFilms';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import DialogPanel from './DialogPanel';
+import DialogPanel, { type DialogMobileChrome } from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
 import styles from './FilmSearchPanel.module.css';
@@ -22,6 +22,7 @@ type FilmSearchPanelProps = {
 	isOpen?: boolean;
 	onClose?: () => void;
 	initialQuery?: string;
+	mobileChrome?: DialogMobileChrome;
 };
 
 const RESULT_LIMIT = 8;
@@ -34,6 +35,7 @@ export default function FilmSearchPanel({
 	isOpen = false,
 	onClose = () => {},
 	initialQuery = '',
+	mobileChrome,
 }: FilmSearchPanelProps) {
 	const isModal = variant === 'modal';
 	const [query, setQuery] = useState('');
@@ -263,6 +265,8 @@ export default function FilmSearchPanel({
 				dialogRef={dialogRef}
 				onBackdropClick={handleBackdropClick}
 				title="Search"
+				mobileChrome={mobileChrome}
+				hideTitleOnMobile
 			>
 				{body}
 			</DialogPanel>

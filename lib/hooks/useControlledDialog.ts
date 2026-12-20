@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLightDismissDialog } from './useLightDismissDialog';
 
 /**
@@ -19,11 +19,18 @@ export function useControlledDialog(isOpen: boolean, onClose: () => void) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const handleBackdropClick = useLightDismissDialog(dialogRef);
 
+	// Closing in a layout effect runs it before any dialog's opening effect in
+	// the same commit. When one dialog replaces another, the outgoing one then
+	// hands focus back to the page before the incoming one records where to
+	// return it, rather than to a control inside the dialog being closed.
+	useLayoutEffect(() => {
+		const dialog = dialogRef.current;
+		if (dialog && !isOpen && dialog.open) dialog.close();
+	}, [isOpen]);
+
 	useEffect(() => {
 		const dialog = dialogRef.current;
-		if (!dialog) return;
-		if (isOpen && !dialog.open) dialog.showModal();
-		if (!isOpen && dialog.open) dialog.close();
+		if (dialog && isOpen && !dialog.open) dialog.showModal();
 	}, [isOpen]);
 
 	useEffect(() => {

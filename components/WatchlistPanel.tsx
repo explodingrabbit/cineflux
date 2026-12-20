@@ -9,7 +9,7 @@ import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { closeHeaderSheet, useHeaderSheet } from '@/lib/hooks/useHeaderSheet';
 import Button from './Button';
 import FilterChipTabs from './FilterChipTabs';
-import DialogPanel from './DialogPanel';
+import DialogPanel, { type DialogMobileChrome } from './DialogPanel';
 import FilmRow from './FilmRow';
 import Spinner from './Spinner';
 import TextButton from './TextButton';
@@ -56,7 +56,7 @@ const isInView = (entry: WatchlistEntry, view: PanelView) => Boolean(entry.watch
 const dateInView = (entry: WatchlistEntry, view: PanelView) =>
 	view === 'watched' && entry.watchedAt ? entry.watchedAt : entry.addedAt;
 
-export default function WatchlistPanel() {
+export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: DialogMobileChrome }) {
 	const isOpen = useHeaderSheet().open === 'watchlist';
 	const onClose = useCallback(() => closeHeaderSheet('watchlist'), []);
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
@@ -231,6 +231,7 @@ export default function WatchlistPanel() {
 			onBackdropClick={handleBackdropClick}
 			title="Watchlist"
 			titleRef={titleRef}
+			mobileChrome={mobileChrome}
 			trailing={watchlist.length > 0 ? (
 				<TextButton
 					href="/"

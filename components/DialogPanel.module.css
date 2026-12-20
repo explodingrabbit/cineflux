@@ -26,6 +26,13 @@
 	flex-direction: column;
 }
 
+/* Lays the title row and content out as the panel's own children, so they
+   share its flex column and padding, except where the mobile chrome
+   surrounds them (below). */
+.body {
+	display: contents;
+}
+
 .header {
 	display: flex;
 	align-items: center;
@@ -117,5 +124,35 @@
 	/* The header is where the sheet is swiped down from. */
 	.compact .header {
 		touch-action: none;
+	}
+}
+
+/* The Back row and action bar run edge to edge, so the padding moves in to
+   the content between them. Back replaces the close button. */
+@media (max-width: 768px) {
+	.withMobileChrome {
+		padding: 0;
+	}
+
+	.withMobileChrome .body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 0;
+		padding: var(--space-4);
+	}
+
+	.withMobileChrome .closeButton {
+		display: none;
+	}
+
+	.titleHiddenOnMobile .header {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
 	}
 }
