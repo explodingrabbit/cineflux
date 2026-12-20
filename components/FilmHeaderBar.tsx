@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import { Bookmarks, CompassIcon, MagnifyingGlass } from '@phosphor-icons/react';
@@ -12,7 +12,7 @@ import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
 import { countQueued } from '@/lib/watchlist/queue';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
-import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
+import { closeHeaderSheet, openHeaderSheet, toggleHeaderSheet, useHeaderSheet } from '@/lib/hooks/useHeaderSheet';
 import { fetchFilmData, type FilmData } from '@/lib/film-detail-fetchers';
 import { parseFilmId } from '@/lib/film-routes';
 import styles from './FilmHeaderBar.module.css';
@@ -35,6 +35,13 @@ const clearSearchQueryParam = () => {
 	if (!url.searchParams.has('search')) return;
 	url.searchParams.delete('search');
 	window.history.replaceState(window.history.state, '', url);
+};
+
+const openSearchWithQuery = (query: string) => openHeaderSheet('search', query);
+
+const closeSearch = () => {
+	closeHeaderSheet('search');
+	clearSearchQueryParam();
 };
 
 export default function FilmHeaderBar() {
@@ -67,19 +74,10 @@ export default function FilmHeaderBar() {
 	// inline search; the returning-user home (also at '/') has no hero of
 	// its own, so the header's search button needs to stay available there.
 	const isNewUserHome = pathname === '/' && watchlist.length === 0;
-	const [isSearchOpen, setIsSearchOpen] = useState(false);
-	const { isOpen: isWatchlistOpen, scrollY: watchlistScrollY, open: openWatchlistPanel, close: closeWatchlistPanel } = useWatchlistPanel();
+	const sheet = useHeaderSheet();
 	const topRowRef = useRef<HTMLDivElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
-	const captureScrollPosition = useScrollLock(isSearchOpen || isWatchlistOpen, isWatchlistOpen ? watchlistScrollY : undefined);
-	const [initialSearchQuery, setInitialSearchQuery] = useState('');
-
-	const openSearchWithQuery = useCallback((query: string) => {
-		captureScrollPosition();
-		closeWatchlistPanel();
-		setInitialSearchQuery(query);
-		setIsSearchOpen(true);
-	}, [captureScrollPosition, closeWatchlistPanel]);
+	useScrollLock(sheet.open !== null, sheet.scrollY);
 
 	useLayoutEffect(() => {
 		const el = actionsRef.current;
@@ -138,25 +136,17 @@ export default function FilmHeaderBar() {
 						icon={<Bookmarks size={18} weight={unwatchedCount > 0 ? 'fill' : 'bold'} />}
 						label="Watchlist"
 						ariaLabel="Open watchlist"
-						isActive={isWatchlistOpen}
+						isActive={sheet.open === 'watchlist'}
 						badgeCount={unwatchedCount}
-						onClick={() => {
-							setIsSearchOpen(false);
-							if (isWatchlistOpen) closeWatchlistPanel();
-							else openWatchlistPanel();
-						}}
+						onClick={() => toggleHeaderSheet('watchlist')}
 					/>
 					{!isNewUserHome && (
 						<HeaderActionButton
 							icon={<MagnifyingGlass size={18} weight="bold" />}
 							label="Search"
 							ariaLabel="Search for a film"
-							isActive={isSearchOpen}
-							onClick={() => {
-								if (!isSearchOpen) captureScrollPosition();
-								if (isWatchlistOpen) closeWatchlistPanel();
-								setIsSearchOpen(open => !open);
-							}}
+							isActive={sheet.open === 'search'}
+							onClick={() => toggleHeaderSheet('search')}
 						/>
 					)}
 				</div>
@@ -164,13 +154,9 @@ export default function FilmHeaderBar() {
 			<WatchlistPanel />
 			<FilmSearchPanel
 				variant="modal"
-				isOpen={isSearchOpen}
-				onClose={() => {
-					setIsSearchOpen(false);
-					setInitialSearchQuery('');
-					clearSearchQueryParam();
-				}}
-				initialQuery={initialSearchQuery}
+				isOpen={sheet.open === 'search'}
+				onClose={closeSearch}
+				initialQuery={sheet.searchQuery}
 			/>
 			<Suspense fallback={null}>
 				<SearchQueryParam onSearch={openSearchWithQuery} />

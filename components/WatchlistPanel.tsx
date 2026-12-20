@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
-import { useWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
+import { closeHeaderSheet, useHeaderSheet } from '@/lib/hooks/useHeaderSheet';
 import Button from './Button';
 import FilterChipTabs from './FilterChipTabs';
 import DialogPanel from './DialogPanel';
@@ -57,7 +57,8 @@ const dateInView = (entry: WatchlistEntry, view: PanelView) =>
 	view === 'watched' && entry.watchedAt ? entry.watchedAt : entry.addedAt;
 
 export default function WatchlistPanel() {
-	const { isOpen, close: onClose } = useWatchlistPanel();
+	const isOpen = useHeaderSheet().open === 'watchlist';
+	const onClose = useCallback(() => closeHeaderSheet('watchlist'), []);
 	const { dialogRef, handleBackdropClick } = useControlledDialog(isOpen, onClose);
 	const { watchlist, removeFromWatchlist, markWatched, setWatchStatus, isLoading } = useSyncedWatchlist();
 	const auth = useAuth();

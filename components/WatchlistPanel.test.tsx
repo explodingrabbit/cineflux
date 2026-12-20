@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { __resetWatchlistPanelForTests, closeWatchlistPanel, openWatchlistPanel } from '@/lib/hooks/useWatchlistPanel';
+import { __resetHeaderSheetForTests, closeHeaderSheet, openHeaderSheet } from '@/lib/hooks/useHeaderSheet';
 import type { WatchlistEntry } from '@/lib/watchlist';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import WatchlistPanel from './WatchlistPanel';
@@ -28,7 +28,7 @@ beforeEach(() => {
 		markWatched: vi.fn(),
 		setWatchStatus: vi.fn(),
 	} as unknown as ReturnType<typeof useSyncedWatchlist>);
-	__resetWatchlistPanelForTests();
+	__resetHeaderSheetForTests();
 });
 
 afterEach(() => {
@@ -58,7 +58,7 @@ describe('WatchlistPanel', () => {
 	it('shows the current watchlist once opened', () => {
 		render(<WatchlistPanel />);
 
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 
 		expect(rows()).toHaveLength(3);
 		expect(screen.getByText('Brazil')).toBeTruthy();
@@ -66,15 +66,15 @@ describe('WatchlistPanel', () => {
 
 	it('keeps the search across closing and reopening', () => {
 		render(<WatchlistPanel />);
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 
 		fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'braz' } });
 		act(() => vi.advanceTimersByTime(250));
 		expect(rows()).toHaveLength(1);
 
-		act(() => closeWatchlistPanel());
+		act(() => closeHeaderSheet('watchlist'));
 		expect(rows()).toEqual([]);
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 
 		expect((screen.getByLabelText('Search watchlist') as HTMLInputElement).value).toBe('braz');
 		expect(rows()).toHaveLength(1);
@@ -90,7 +90,7 @@ describe('WatchlistPanel', () => {
 			setWatchStatus,
 		} as unknown as ReturnType<typeof useSyncedWatchlist>);
 		render(<WatchlistPanel />);
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 		showWatched();
 
 		fireEvent.click(screen.getByRole('button', { name: 'Mark Alien as unwatched', hidden: true }));
@@ -105,7 +105,7 @@ describe('WatchlistPanel', () => {
 		['removing a film', 'Remove Brazil from watchlist'],
 	])('moves keyboard focus to the row that takes its place after %s', (_label, buttonName) => {
 		const { rerender } = render(<WatchlistPanel />);
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 		expect(rows()[1].textContent).toContain('Brazil');
 
 		const button = screen.getByRole('button', { name: buttonName, hidden: true });
@@ -119,7 +119,7 @@ describe('WatchlistPanel', () => {
 
 	it('links to the landing page from the header', () => {
 		render(<WatchlistPanel />);
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 
 		const link = screen.getByRole('link', { name: 'What to watch?', hidden: true });
 		expect(link.getAttribute('href')).toBe('/');
@@ -129,7 +129,7 @@ describe('WatchlistPanel', () => {
 	it('hides the landing-page link and chips when the list is empty', () => {
 		mockWatchlist([]);
 		render(<WatchlistPanel />);
-		act(() => openWatchlistPanel());
+		act(() => openHeaderSheet('watchlist'));
 
 		expect(screen.queryByRole('link', { name: 'What to watch?', hidden: true })).toBeNull();
 		expect(screen.queryByRole('tab', { name: /^Unwatched/, hidden: true })).toBeNull();
@@ -147,7 +147,7 @@ describe('WatchlistPanel', () => {
 
 		it('opens on Unwatched, with a count on each chip', () => {
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			expect(screen.getByRole('tab', { name: /^Unwatched/, hidden: true }).getAttribute('aria-selected')).toBe('true');
 			expect(screen.getByRole('tab', { name: 'Unwatched, 2', hidden: true })).toBeTruthy();
@@ -160,7 +160,7 @@ describe('WatchlistPanel', () => {
 
 		it('lists queued-then-watched and watched-only films under Watched', () => {
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			showWatched();
 
@@ -178,7 +178,7 @@ describe('WatchlistPanel', () => {
 				{ ...entry(2, 'Brazil'), watchedAt: '2026-02-07T00:00:00.000Z' },
 			]);
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			showWatched();
 
@@ -197,7 +197,7 @@ describe('WatchlistPanel', () => {
 				{ ...entry(2, 'Brazil'), watchedAt: '2026-02-07T00:00:00.000Z' },
 			]);
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 			showWatched();
 
 			fireEvent.click(screen.getByRole('button', { name: 'Recently watched', hidden: true }));
@@ -212,7 +212,7 @@ describe('WatchlistPanel', () => {
 
 		it('are tabs controlling the results, moved between with the arrow keys', () => {
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 			const unwatchedTab = screen.getByRole('tab', { name: /^Unwatched/, hidden: true });
 			const watchedTab = screen.getByRole('tab', { name: /^Watched/, hidden: true });
 			const panel = screen.getByRole('tabpanel', { hidden: true });
@@ -239,7 +239,7 @@ describe('WatchlistPanel', () => {
 
 		it('scopes the search and its count to the active chip', () => {
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'a' } });
 			act(() => vi.advanceTimersByTime(250));
@@ -257,7 +257,7 @@ describe('WatchlistPanel', () => {
 		it('says what belongs on each chip when it is empty', () => {
 			mockWatchlist([entry(1, 'Alien')]);
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			showWatched();
 
@@ -266,7 +266,7 @@ describe('WatchlistPanel', () => {
 
 		it('points at matches in the other chip, and switches to them', () => {
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'dun' } });
 			act(() => vi.advanceTimersByTime(250));
@@ -281,7 +281,7 @@ describe('WatchlistPanel', () => {
 
 		it('names the active chip when a search matches nothing, and clears it', () => {
 			render(<WatchlistPanel />);
-			act(() => openWatchlistPanel());
+			act(() => openHeaderSheet('watchlist'));
 
 			fireEvent.change(screen.getByLabelText('Search watchlist'), { target: { value: 'zzz' } });
 			act(() => vi.advanceTimersByTime(250));
