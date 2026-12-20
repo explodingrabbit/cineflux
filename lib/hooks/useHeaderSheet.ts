@@ -33,6 +33,9 @@ let isPoppingOwnEntry = false;
 const sheetsPushHistory = () => window.matchMedia('(max-width: 768px)').matches;
 
 /**
+ * A no-op for the sheet that's already open, so tapping its own button in
+ * the action bar leaves it as it is.
+ *
  * `fromLink`: opened by a link to the page with the sheet open, which takes
  * care of its own history, so the sheet pushes no entry.
  *
@@ -44,6 +47,7 @@ const sheetsPushHistory = () => window.matchMedia('(max-width: 768px)').matches;
  */
 export const openHeaderSheet = (sheet: HeaderSheet, searchQuery = '', { fromLink = false } = {}): void => {
 	const state = sheetStore.get();
+	if (state.open === sheet) return;
 	if (state.open) {
 		sheetStore.set({ ...state, open: sheet, searchQuery });
 		return;
@@ -69,11 +73,6 @@ export const closeHeaderSheet = (sheet: HeaderSheet): void => {
 		isPoppingOwnEntry = true;
 		window.history.back();
 	}
-};
-
-export const toggleHeaderSheet = (sheet: HeaderSheet): void => {
-	if (sheetStore.get().open === sheet) closeHeaderSheet(sheet);
-	else openHeaderSheet(sheet);
 };
 
 /**

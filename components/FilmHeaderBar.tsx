@@ -17,7 +17,6 @@ import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import {
 	closeHeaderSheet,
 	openHeaderSheet,
-	toggleHeaderSheet,
 	useHeaderSheet,
 	useHeaderSheetHistory,
 	useHeaderSheetLink,
@@ -123,7 +122,7 @@ export default function FilmHeaderBar() {
 		ariaLabel: 'Open watchlist',
 		badgeCount: unwatchedCount,
 		isExpanded: sheet.open === 'watchlist',
-		onClick: () => toggleHeaderSheet('watchlist'),
+		onClick: () => openHeaderSheet('watchlist'),
 	});
 	if (!isNewUserHome) {
 		actions.push({
@@ -132,7 +131,7 @@ export default function FilmHeaderBar() {
 			label: 'Search',
 			ariaLabel: 'Search for a film',
 			isExpanded: sheet.open === 'search',
-			onClick: () => toggleHeaderSheet('search'),
+			onClick: () => openHeaderSheet('search'),
 		});
 	}
 

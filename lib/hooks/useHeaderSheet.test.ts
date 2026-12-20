@@ -4,7 +4,6 @@ import {
 	useHeaderSheet,
 	openHeaderSheet,
 	closeHeaderSheet,
-	toggleHeaderSheet,
 	useHeaderSheetHistory,
 	useHeaderSheetLink,
 	__resetHeaderSheetForTests,
@@ -63,17 +62,14 @@ describe('useHeaderSheet', () => {
 		expect(result.current.searchQuery).toBe('');
 	});
 
-	it('toggling opens a closed sheet, closes an open one and switches from the other', () => {
+	it('opening the sheet that\'s already open leaves it as it is', () => {
 		const { result } = renderHook(() => useHeaderSheet());
 
-		act(() => toggleHeaderSheet('search'));
+		act(() => openHeaderSheet('search', 'alien'));
+		act(() => openHeaderSheet('search'));
+
 		expect(result.current.open).toBe('search');
-
-		act(() => toggleHeaderSheet('watchlist'));
-		expect(result.current.open).toBe('watchlist');
-
-		act(() => toggleHeaderSheet('watchlist'));
-		expect(result.current.open).toBeNull();
+		expect(result.current.searchQuery).toBe('alien');
 	});
 
 	it('shares state across independent useHeaderSheet() instances', () => {
@@ -111,13 +107,15 @@ describe('useHeaderSheet history on a phone', () => {
 		return useHeaderSheet();
 	});
 
-	it('pushes one entry for a sheet, and none for switching to the other', () => {
+	it('pushes one entry for a sheet, and none for switching to the other or reopening it', () => {
 		const { result } = renderSheet();
 
 		act(() => openHeaderSheet('search'));
 		act(() => openHeaderSheet('watchlist'));
+		act(() => openHeaderSheet('watchlist'));
 
 		expect(pushState).toHaveBeenCalledOnce();
+		expect(back).not.toHaveBeenCalled();
 		expect(result.current.historyEntry).toBe(true);
 	});
 
