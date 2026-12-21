@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import SharedWatchlistBar from '@/components/SharedWatchlistBar';
 import SharedWatchlistHome from '@/components/SharedWatchlistHome';
+import { pageMetadata, SITE_DESCRIPTION } from '@/lib/site-metadata';
 import { isShareId } from '@/lib/watchlist/shareId';
 import { getShare } from '@/lib/watchlist/shares';
 import styles from '../../page.module.css';
@@ -24,7 +25,11 @@ async function sharedWatchlistTitle(shareId: string): Promise<string> {
 export async function generateMetadata({ params }: PageProps<'/shared/[shareId]'>): Promise<Metadata> {
 	const { shareId } = await params;
 	return {
-		title: await sharedWatchlistTitle(shareId),
+		...pageMetadata({
+			title: await sharedWatchlistTitle(shareId),
+			description: SITE_DESCRIPTION,
+			path: `/shared/${shareId}`,
+		}),
 		robots: { index: false },
 	};
 }
