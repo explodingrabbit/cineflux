@@ -3,7 +3,9 @@
 import { useState, type ReactNode } from 'react';
 import FewFilmsHome from '@/components/FewFilmsHome';
 import ManyFilmsHome from '@/components/ManyFilmsHome';
+import JsonLd from '@/components/JsonLd';
 import NewUserHome from '@/components/NewUserHome';
+import { websiteJsonLd } from '@/lib/site-metadata';
 import { hasFewUnwatched } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import styles from './page.module.css';
@@ -52,6 +54,7 @@ export default function Home() {
 
 	return (
 		<div className={styles.page}>
+			<JsonLd data={websiteJsonLd()} />
 			<main className={styles.main}>{landingPage}</main>
 		</div>
 	);

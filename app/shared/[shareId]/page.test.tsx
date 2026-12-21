@@ -20,10 +20,12 @@ beforeEach(() => {
 });
 
 describe('shared watchlist metadata', () => {
-	it('titles the page with the list\'s name, and keeps it out of search results', async () => {
+	it('titles the page and its link preview with the list\'s name, and keeps it out of search results', async () => {
 		mockedGetShare.mockResolvedValue({ shareId: SHARE_ID, userId: 'user-1', createdAt: '2026-01-01T00:00:00.000Z', name: 'Sam’s watchlist' });
 
-		expect(await metadataFor(SHARE_ID)).toEqual({ title: 'Sam’s watchlist', robots: { index: false } });
+		const metadata = await metadataFor(SHARE_ID);
+		expect(metadata).toMatchObject({ title: 'Sam’s watchlist', robots: { index: false } });
+		expect(metadata.openGraph).toMatchObject({ title: 'Sam’s watchlist', url: `/shared/${SHARE_ID}` });
 		expect(mockedGetShare).toHaveBeenCalledWith(SHARE_ID);
 	});
 
