@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { BookmarkSimpleIcon, EyeIcon, StarIcon } from '@phosphor-icons/react';
@@ -194,16 +194,6 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 	// tab segment) so switching between /theme and /lineage for the same
 	// film doesn't also jump scroll to top.
 	usePopstateAwareScrollReset([filmId]);
-
-	useEffect(() => {
-		if (!film) return;
-		const year = film.release_date ? new Date(film.release_date).getFullYear() : null;
-		document.title = year ? `${film.title} (${year})` : film.title;
-		// Re-applied on every pathname change too: Next resets document.title to the
-		// destination segment's metadata (falling back to the root "Cineflux" title,
-		// since /theme and /lineage define none) on each client-side navigation,
-		// even when this layout instance itself persists across the tab switch.
-	}, [film, pathname]);
 
 	if (isLoading) {
 		return (
