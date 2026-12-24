@@ -22,6 +22,9 @@ type ButtonProps = {
 	// Smaller text and padding on phone widths, with the label wrapping rather
 	// than overflowing — for buttons that share a row there.
 	compactOnMobile?: boolean;
+	// Just the icon on phone widths. The label stays the button's accessible
+	// name there, so it needs no aria-label of its own.
+	iconOnlyOnMobile?: boolean;
 	ref?: Ref<HTMLButtonElement>;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>;
 
@@ -35,6 +38,7 @@ export default function Button({
 	size = 'md',
 	stacked,
 	compactOnMobile,
+	iconOnlyOnMobile,
 	type = 'button',
 	...rest
 }: ButtonProps) {
@@ -46,7 +50,7 @@ export default function Button({
 			{...rest}
 		>
 			{icon}
-			{children}
+			{iconOnlyOnMobile ? <span className={styles.labelHiddenOnMobile}>{children}</span> : children}
 		</button>
 	);
 }
