@@ -73,7 +73,7 @@ export function summariseUpvotes(rows: UpvoteItem[], viewerId?: string | null): 
 	return films;
 }
 
-export const summariseFilmUpvotes = (rows: UpvoteItem[], filmId: number, viewerId?: string | null): FilmUpvotes =>
+const summariseFilmUpvotes = (rows: UpvoteItem[], filmId: number, viewerId?: string | null): FilmUpvotes =>
 	summariseUpvotes(rows, viewerId)[filmId] ?? { count: 0, mine: false };
 
 // Conditional on there being no row yet, so upvoting twice keeps the first
@@ -103,6 +103,27 @@ export async function deleteUpvote(ownerId: string, filmId: number, voterId: str
 		Key: { ownerId, filmVoter: filmVoterKey(filmId, voterId) },
 	}));
 }
+
+// Writes or deletes voterId's upvote, then reads the film's numbers back as
+// voterId sees them.
+export async function setUpvote(
+	ownerId: string,
+	filmId: number,
+	voterId: string,
+	upvoted: boolean,
+	client: DdbClient = ddb
+): Promise<FilmUpvotes> {
+	if (upvoted) await putUpvote(ownerId, filmId, voterId, client);
+	else await deleteUpvote(ownerId, filmId, voterId, client);
+	return summariseFilmUpvotes(await queryFilmUpvotes(ownerId, filmId, client), filmId, voterId);
+}
+
+// A route's filmId segment as a TMDB ID, or null unless it's a positive integer.
+export const parseFilmId = (param: string): number | null => {
+	if (!/^[1-9][0-9]*$/.test(param)) return null;
+	const filmId = Number(param);
+	return Number.isSafeInteger(filmId) ? filmId : null;
+};
 
 const BATCH_SIZE = 25;
 const MAX_BATCH_ATTEMPTS = 5;

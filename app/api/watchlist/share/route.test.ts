@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { DELETE, GET, PATCH, POST } from './route';
 import { getUserSub } from '@/lib/cognito/server';
+import { deleteOthersUpvotes } from '@/lib/upvotes';
 import { createShare, deleteShares, findShareForUser, renameShares } from '@/lib/watchlist/shares';
 
 vi.mock('@/lib/cognito/server', () => ({ getUserSub: vi.fn() }));
+vi.mock('@/lib/upvotes', () => ({ deleteOthersUpvotes: vi.fn() }));
 vi.mock('@/lib/watchlist/shares', () => ({
 	createShare: vi.fn(),
 	deleteShares: vi.fn(),
@@ -17,6 +19,7 @@ const mockedFind = vi.mocked(findShareForUser);
 const mockedCreate = vi.mocked(createShare);
 const mockedRename = vi.mocked(renameShares);
 const mockedDelete = vi.mocked(deleteShares);
+const mockedDeleteOthersUpvotes = vi.mocked(deleteOthersUpvotes);
 
 const SHARE_ID = '7RKE2sawAICsEsyZKHWW6r';
 
@@ -33,6 +36,7 @@ beforeEach(() => {
 	mockedCreate.mockReset().mockResolvedValue(SHARE_ID);
 	mockedRename.mockReset().mockResolvedValue(1);
 	mockedDelete.mockReset().mockResolvedValue(undefined);
+	mockedDeleteOthersUpvotes.mockReset().mockResolvedValue(undefined);
 });
 
 describe('GET /api/watchlist/share', () => {
@@ -180,6 +184,25 @@ describe('DELETE /api/watchlist/share', () => {
 		const res = await DELETE(request('DELETE'));
 
 		expect(res.status).toBe(500);
+		expect(mockedDeleteOthersUpvotes).not.toHaveBeenCalled();
+		logError.mockRestore();
+	});
+
+	it('clears other accounts\' upvotes from the user\'s list once the links are gone', async () => {
+		await DELETE(request('DELETE'));
+
+		expect(mockedDeleteOthersUpvotes).toHaveBeenCalledWith('user-1');
+		expect(mockedDelete.mock.invocationCallOrder[0]).toBeLessThan(mockedDeleteOthersUpvotes.mock.invocationCallOrder[0]);
+	});
+
+	it('still reports sharing stopped, and logs it, when clearing upvotes fails', async () => {
+		const logError = silenceErrors();
+		mockedDeleteOthersUpvotes.mockRejectedValue(new Error('dynamo down'));
+
+		const res = await DELETE(request('DELETE'));
+
+		expect(res.status).toBe(204);
+		expect(logError).toHaveBeenCalled();
 		logError.mockRestore();
 	});
 });
