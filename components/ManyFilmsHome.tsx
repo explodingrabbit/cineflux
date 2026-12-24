@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useJustWatchedFilms } from '@/lib/hooks/useJustWatchedFilms';
+import { useUpvotes } from '@/lib/hooks/useUpvotes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import { useWatchlistFilterView } from '@/lib/hooks/useWatchlistFilterView';
@@ -38,6 +39,7 @@ export default function ManyFilmsHome() {
 		gridInputs,
 	} = useWatchlistFilterView(watchlist, justWatchedIds);
 
+	const upvotes = useUpvotes();
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
@@ -81,6 +83,7 @@ export default function ManyFilmsHome() {
 				queueBeforeSearch={gridInputs.queueBeforeSearch}
 				unscoredQueue={gridInputs.unscoredQueue}
 				onStatusChange={changeEntryStatus}
+				upvotes={upvotes}
 			/>
 			<WatchlistSuggestions {...suggestedRow} />
 			<SharedHistorySection />

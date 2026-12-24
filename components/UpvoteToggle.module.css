@@ -1,0 +1,80 @@
+/* A zero-size box on the poster's top-left corner, mirroring the watch-status
+   controls on the top-right, and sized against the same container. */
+.corner {
+	composes: chipScale from './WatchStatusBadge.module.css';
+	position: absolute;
+	top: var(--poster-controls-offset, 0px);
+	left: var(--poster-controls-offset, 0px);
+}
+
+/* Revealed the same way as the watch-status buttons: while the parent is
+   hovered or holds keyboard focus. Pinned once there's an upvote. */
+.corner > * {
+	position: absolute;
+	top: var(--corner-chip-inset);
+	left: var(--corner-chip-inset);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
+}
+
+*:hover > .corner > *,
+*:has(:focus-visible) > .corner > *,
+.corner.pinned > * {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* The watch-status chip's shape, widening to fit a count. */
+.chip {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--corner-chip-size) * 0.12);
+	min-width: var(--corner-chip-size);
+	height: var(--corner-chip-size);
+	padding: 0 calc(var(--corner-chip-size) * 0.2);
+	border-radius: calc(var(--corner-chip-size) * 0.28);
+	/* Width and style only: the colour comes from the tone classes below,
+	   whose composed rules load before this one. */
+	border-width: 1.5px;
+	border-style: solid;
+	font-family: inherit;
+	font-size: calc(var(--corner-chip-size) * 0.5);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.chip svg {
+	flex-shrink: 0;
+	width: calc(var(--corner-chip-size) * 0.6);
+	height: calc(var(--corner-chip-size) * 0.6);
+}
+
+.button {
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* The watch-status chip's own colours: no upvotes yet is an action not yet
+   taken, the viewer's own upvote is theirs (orange), and others' alone is
+   neutral. */
+.idle {
+	composes: idle from './WatchStatusControls.module.css';
+}
+
+.mine {
+	composes: chipToWatch from './WatchStatusBadge.module.css';
+	border-color: transparent;
+}
+
+.others {
+	composes: chipWatched from './WatchStatusBadge.module.css';
+	border-color: transparent;
+}
+
+.count {
+	padding-right: calc(var(--corner-chip-size) * 0.04);
+}

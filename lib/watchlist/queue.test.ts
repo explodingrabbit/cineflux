@@ -6,11 +6,12 @@ import {
 	deriveFilterOptionCounts,
 	deriveSearchedSortedQueue,
 	FEW_UNWATCHED_MAX,
+	groupByUpvotes,
 	hasFewUnwatched,
 	isQueued,
 } from './queue';
 import type { FilmTone } from '@/lib/tone';
-import { NO_FILTERS, type WatchlistEntry, type WatchlistFilters } from './index';
+import { NO_FILTERS, QUEUE_SORT_OPTIONS, type WatchlistEntry, type WatchlistFilters } from './index';
 
 const entry = (filmId: number, overrides: Partial<WatchlistEntry> = {}): WatchlistEntry => ({
 	filmId,
@@ -253,5 +254,40 @@ describe('deriveFilterOptionCounts', () => {
 
 		expect(counts.genre).toEqual([{ name: 'Drama', count: 0 }]);
 		expect(counts.provider.map(p => [p.name, p.count])).toEqual([['Netflix', 0]]);
+	});
+});
+
+describe('groupByUpvotes', () => {
+	const ids = (list: WatchlistEntry[]) => list.map(e => e.filmId);
+	const queue = Array.from({ length: 8 }, (_, i) => entry(i + 1, {
+		title: `Film ${String.fromCharCode(72 - i)}`,
+		year: 2000 + ((i * 3) % 8),
+		runtime: 90 + ((i * 5) % 8),
+		addedAt: `2026-01-0${(i % 8) + 1}T00:00:00.000Z`,
+	}));
+	const upvotes = { 2: { count: 1 }, 5: { count: 3 }, 7: { count: 1 }, 8: { count: 2 } };
+
+	it.each(QUEUE_SORT_OPTIONS.map(option => option.id))('puts upvoted films first, most first, ties and the rest in the "%s" order', sortMode => {
+		const sorted = deriveSearchedSortedQueue(queue, '', sortMode, 'seed');
+		const { upvoted, rest } = groupByUpvotes(sorted, upvotes);
+
+		const tied = ids(sorted).filter(id => id === 2 || id === 7);
+		expect(ids(upvoted)).toEqual([5, 8, ...tied]);
+		expect(ids(rest)).toEqual(ids(sorted).filter(id => !(id in upvotes)));
+	});
+
+	it('groups only what the search leaves', () => {
+		const searched = deriveSearchedSortedQueue(queue, 'Film D', 'title');
+
+		expect(groupByUpvotes(searched, upvotes)).toEqual({ upvoted: [queue[4]], rest: [] });
+	});
+
+	it('leaves the upvoted part empty when nothing is upvoted, and the rest empty when everything is', () => {
+		expect(groupByUpvotes(queue, {})).toEqual({ upvoted: [], rest: queue });
+		expect(groupByUpvotes(queue.slice(4, 5), upvotes)).toEqual({ upvoted: [queue[4]], rest: [] });
+	});
+
+	it('counts a film left with no upvotes among the rest', () => {
+		expect(ids(groupByUpvotes(queue.slice(0, 2), { 2: { count: 0 } }).upvoted)).toEqual([]);
 	});
 });

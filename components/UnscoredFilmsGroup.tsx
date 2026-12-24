@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import type { UpvotesState } from '@/lib/hooks/useUpvotes';
 import type { WatchlistEntry, WatchlistFilters, WatchStatus } from '@/lib/watchlist';
 import SectionHeader from './SectionHeader';
 import WatchlistGrid from './WatchlistGrid';
@@ -13,11 +14,12 @@ type UnscoredFilmsGroupProps = {
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 	// As in the main grid.
 	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
+	upvotes?: UpvotesState;
 };
 
 // Films a mood pick can't match yet. Kept apart from the matches, never
 // mixed into them, since there's no telling whether they fit.
-export default function UnscoredFilmsGroup({ entries, filters, onStatusChange, statusByFilmId }: UnscoredFilmsGroupProps) {
+export default function UnscoredFilmsGroup({ entries, filters, onStatusChange, statusByFilmId, upvotes }: UnscoredFilmsGroupProps) {
 	const titleId = useId();
 	const films = `film${entries.length === 1 ? '' : 's'}`;
 
@@ -35,6 +37,7 @@ export default function UnscoredFilmsGroup({ entries, filters, onStatusChange, s
 				filters={filters}
 				onStatusChange={onStatusChange}
 				statusByFilmId={statusByFilmId}
+				upvotes={upvotes}
 			/>
 		</section>
 	);

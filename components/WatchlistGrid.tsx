@@ -1,6 +1,7 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo, type ReactNode } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useHoverPanelFilm, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
+import { NO_UPVOTES, type FilmUpvotes, type UpvotesState } from '@/lib/hooks/useUpvotes';
 import {
 	NO_FILTERS,
 	watchStatusOf,
@@ -14,6 +15,7 @@ import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import { FilmHoverPanel } from './FilmHoverPanel';
 import { matchedRowTags } from './FilmRow';
+import UpvoteToggle from './UpvoteToggle';
 import type { WatchStatusControlsVariant } from './WatchStatusControls';
 
 type WatchlistGridProps = {
@@ -27,7 +29,12 @@ type WatchlistGridProps = {
 	// up here instead (absent: not on their watchlist), and its control is
 	// the bookmark rather than the eye.
 	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
+	// Given, each card shows its film's upvotes, and a signed-in viewer can
+	// toggle their own.
+	upvotes?: UpvotesState;
 };
+
+const UPVOTE_FAILED = 'Couldn’t save your upvote';
 
 // Memoised as well as its items: re-running the map alone, for items that
 // then all bail out, is a noticeable cost on a large list. For the same
@@ -38,8 +45,12 @@ export default memo(function WatchlistGrid({
 	filters = NO_FILTERS,
 	onStatusChange,
 	statusByFilmId,
+	upvotes,
 }: WatchlistGridProps) {
 	const { highlighted, onHighlightChange } = useHoverPanelFilm();
+	const upvotesByFilm = upvotes?.upvotes;
+	const onToggleUpvote = upvotes?.canUpvote ? upvotes.toggleUpvote : undefined;
+	const failedUpvoteFilmId = upvotes?.failedFilmId;
 
 	const items = useMemo(
 		() => entries.map((entry, index) => {
@@ -63,10 +74,14 @@ export default memo(function WatchlistGrid({
 					priority={index < FILM_GRID_PRIORITY_COUNT}
 					onStatusChange={onStatusChange}
 					onHighlightChange={onHighlightChange}
+					showsUpvotes={!!upvotesByFilm}
+					upvotes={upvotesByFilm?.[entry.filmId] ?? NO_UPVOTES}
+					onToggleUpvote={onToggleUpvote}
+					hasUpvoteFailed={failedUpvoteFilmId === entry.filmId}
 				/>
 			);
 		}),
-		[entries, statusByFilmId, filters.mood, filters.genre, onStatusChange, onHighlightChange]
+		[entries, statusByFilmId, filters.mood, filters.genre, onStatusChange, onHighlightChange, upvotesByFilm, onToggleUpvote, failedUpvoteFilmId]
 	);
 
 	return (
@@ -86,11 +101,16 @@ type WatchlistGridItemProps = {
 	priority: boolean;
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 	onHighlightChange: HoverPanelChangeHandler;
+	showsUpvotes: boolean;
+	upvotes: FilmUpvotes;
+	onToggleUpvote?: (filmId: number) => void;
+	hasUpvoteFailed: boolean;
 };
 
 // Memoised so a change to one entry, or a re-render of the page around the
-// grid, doesn't re-render every card. That relies on entries keeping their
-// identity until they change and onStatusChange keeping its identity.
+// grid, doesn't re-render every card. That relies on entries and each film's
+// upvotes keeping their identity until they change, and on onStatusChange and
+// onToggleUpvote keeping theirs.
 const WatchlistGridItem = memo(function WatchlistGridItem({
 	entry,
 	status,
@@ -100,6 +120,10 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 	priority,
 	onStatusChange,
 	onHighlightChange,
+	showsUpvotes,
+	upvotes,
+	onToggleUpvote,
+	hasUpvoteFailed,
 }: WatchlistGridItemProps) {
 	const tags = useMemo(() => matchedRowTags(entry, moodFilter, genreFilter), [entry, moodFilter, genreFilter]);
 	const handleStatusChange = useCallback(
@@ -107,6 +131,20 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 		[entry, onStatusChange]
 	);
 	const hoverPanelTrigger = useHoverPanelTrigger(entry.filmId, undefined, onHighlightChange);
+	const handleToggleUpvote = useCallback(() => onToggleUpvote?.(entry.filmId), [entry.filmId, onToggleUpvote]);
+
+	let upvoteToggle: ReactNode;
+	if (showsUpvotes) {
+		upvoteToggle = (
+			<UpvoteToggle
+				title={entry.title}
+				count={upvotes.count}
+				mine={upvotes.mine}
+				onToggle={onToggleUpvote ? handleToggleUpvote : undefined}
+				error={hasUpvoteFailed ? UPVOTE_FAILED : undefined}
+			/>
+		);
+	}
 
 	return (
 		<li>
@@ -122,6 +160,7 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				status={status}
 				statusVariant={statusVariant}
 				onStatusChange={handleStatusChange}
+				topLeftControl={upvoteToggle}
 			/>
 		</li>
 	);

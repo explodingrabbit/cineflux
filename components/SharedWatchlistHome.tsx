@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import Link from 'next/link';
 import { MAX_POSTERS, recordVisit, removeEntry } from '@/lib/hooks/useSharedHistory';
 import { SharedWatchlistNotFoundError, useOwnWatchlistLink, useSharedWatchlist } from '@/lib/hooks/useSharedWatchlist';
+import { useUpvotes } from '@/lib/hooks/useUpvotes';
 import { watchStatusOf, type WatchlistEntry, type WatchlistProvider, type WatchStatus } from '@/lib/watchlist';
 import { FEW_UNWATCHED_MAX } from '@/lib/watchlist/queue';
 import { useOwnShareId } from '@/lib/watchlist/shareLink';
@@ -33,6 +34,8 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 	const tones = useSharedFilmTones(films);
 	const fewEntries = useSharedEntries(films, tones, NO_PROVIDERS);
 	const ownShareId = useOwnShareId();
+	// Counted on the sharer's list only, never the visitor's own.
+	const upvotes = useUpvotes(shareId);
 	const isNotFound = error instanceof SharedWatchlistNotFoundError;
 
 	// SWR keeps the same data when a refresh brings nothing new, so this runs
@@ -91,7 +94,7 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 		content = (
 			<>
 				<WatchlistHomeHeading unwatchedCount={films.length} />
-				<WatchlistGrid entries={fewEntries} onStatusChange={changeStatus} statusByFilmId={statusByFilmId} />
+				<WatchlistGrid entries={fewEntries} onStatusChange={changeStatus} statusByFilmId={statusByFilmId} upvotes={upvotes} />
 			</>
 		);
 	} else {
@@ -102,6 +105,7 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 				tones={tones}
 				statusByFilmId={statusByFilmId}
 				onStatusChange={changeStatus}
+				upvotes={upvotes}
 			/>
 		);
 	}

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { serverErrorResponse } from '@/lib/api-error';
 import { getUserSub } from '@/lib/cognito/server';
 import { cleanShareName } from '@/lib/watchlist/shareName';
+import { deleteOthersUpvotes } from '@/lib/upvotes';
 import { createShare, deleteShares, findShareForUser, renameShares } from '@/lib/watchlist/shares';
 
 const unauthorized = () => NextResponse.json({ status: 'error', error: 'Unauthorized' }, { status: 401 });
@@ -69,8 +70,16 @@ export const DELETE = async (req: NextRequest) => {
 
 	try {
 		await deleteShares(sub);
-		return new NextResponse(null, { status: 204 });
 	} catch (error) {
 		return serverErrorResponse(req, 'Failed to stop sharing', error, { status: 'error' });
 	}
+
+	// The link already no longer works, so a failure here still counts as
+	// stopped; what's left is cleared by hand from the log.
+	try {
+		await deleteOthersUpvotes(sub);
+	} catch (error) {
+		console.error(`[api] DELETE /api/watchlist/share: failed to clear other accounts' upvotes for ${sub}`, error);
+	}
+	return new NextResponse(null, { status: 204 });
 };

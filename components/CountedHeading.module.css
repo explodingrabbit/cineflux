@@ -1,0 +1,19 @@
+.heading {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	margin: 0;
+	font-size: var(--text-base);
+	font-weight: 700;
+}
+
+.heading svg {
+	flex-shrink: 0;
+	width: 1rem;
+	height: 1rem;
+}
+
+.count {
+	font-weight: 500;
+	color: var(--color-ink-500);
+}

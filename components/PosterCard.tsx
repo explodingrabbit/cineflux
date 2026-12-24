@@ -23,6 +23,9 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 	status?: WatchStatus;
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
+	// Laid over the poster's top-left corner, on top of the link, like the
+	// WatchStatusControls on the top-right.
+	topLeftControl?: ReactNode;
 	// Whatever goes under the poster — title, year, tags, and so on.
 	children?: ReactNode;
 };
@@ -44,6 +47,7 @@ export default function PosterCard({
 	status,
 	statusVariant = 'full',
 	onStatusChange,
+	topLeftControl,
 	children,
 	className,
 	...cardProps
@@ -63,6 +67,7 @@ export default function PosterCard({
 			/>
 			{children}
 			<Link href={href} className={styles.link} aria-label={title} onClick={onClick} />
+			{topLeftControl}
 			{onStatusChange && (
 				<WatchStatusControls status={status} variant={statusVariant} title={title} onChange={onStatusChange} />
 			)}

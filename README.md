@@ -51,7 +51,10 @@ in DynamoDB, so local development needs AWS credentials for `ap-southeast-2`
   `cineflux-PersonFilmographyCache`, `cineflux-FilmCollectionCache`,
   `cineflux-WatchlistShares` (with its `userId-index`; the role needs
   `GetItem`, `PutItem`, `UpdateItem` and `DeleteItem` on the table, and `Query`
-  on `table/cineflux-WatchlistShares/index/*`)
+  on `table/cineflux-WatchlistShares/index/*`), `cineflux-Upvotes` (with its
+  `voterId-index`; the role needs `GetItem`, `PutItem`, `DeleteItem`, `Query`
+  and `BatchWriteItem` on the table, and `Query` on
+  `table/cineflux-Upvotes/index/*`)
 
 No `.env` file is needed for those.
 
