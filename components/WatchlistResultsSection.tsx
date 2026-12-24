@@ -4,6 +4,7 @@ import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { localDayKey } from '@/lib/daily-order';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
+import type { UpvotesState } from '@/lib/hooks/useUpvotes';
 import {
 	isMatchRankingActive,
 	isMoodFilterActive,
@@ -51,6 +52,7 @@ type WatchlistResultsSectionProps = {
 	unrankedSort?: 'added' | 'shuffled';
 	// Mixed into the day's shuffle, so different lists don't shuffle alike.
 	shuffleKey?: string;
+	upvotes?: UpvotesState;
 };
 
 // Memoised so a re-render of the page that doesn't change these props skips
@@ -64,6 +66,7 @@ export default memo(function WatchlistResultsSection({
 	statusByFilmId,
 	unrankedSort = 'added',
 	shuffleKey,
+	upvotes,
 }: WatchlistResultsSectionProps) {
 	// Both are kept on the history entry because coming back from a film has to
 	// render the same list in the same order, or the scroll position the browser
@@ -138,6 +141,7 @@ export default memo(function WatchlistResultsSection({
 						filters={deferredFilters}
 						onStatusChange={onStatusChange}
 						statusByFilmId={statusByFilmId}
+						upvotes={upvotes}
 					/>
 				)}
 				{queue.length > visibleCount && (
@@ -153,6 +157,7 @@ export default memo(function WatchlistResultsSection({
 						filters={deferredFilters}
 						onStatusChange={onStatusChange}
 						statusByFilmId={statusByFilmId}
+						upvotes={upvotes}
 					/>
 				)}
 			</StaleContent>

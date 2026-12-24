@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
@@ -23,6 +23,7 @@ type FilmGridCardProps = Pick<HTMLAttributes<HTMLDivElement>, 'style' | 'onMouse
 	status?: WatchStatus;
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
+	topLeftControl?: ReactNode;
 };
 
 // Matches the film grid's breakpoints (6/4/2 columns, with its 20px column
@@ -43,6 +44,7 @@ export default function FilmGridCard({
 	status,
 	statusVariant,
 	onStatusChange,
+	topLeftControl,
 	...cardProps
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
@@ -59,6 +61,7 @@ export default function FilmGridCard({
 			status={status}
 			statusVariant={statusVariant}
 			onStatusChange={onStatusChange}
+			topLeftControl={topLeftControl}
 			className={styles.card}
 		>
 			<span className={styles.title}>{title}</span>

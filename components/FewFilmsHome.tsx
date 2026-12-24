@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useJustWatchedFilms } from '@/lib/hooks/useJustWatchedFilms';
+import { useUpvotes } from '@/lib/hooks/useUpvotes';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import { compareByQueueSort } from '@/lib/watchlist';
 import { countQueued, isQueued } from '@/lib/watchlist/queue';
@@ -21,12 +22,13 @@ export default function FewFilmsHome() {
 		() => watchlist.filter(entry => isQueued(entry, justWatchedIds)).sort(compareByQueueSort('added')),
 		[watchlist, justWatchedIds]
 	);
+	const upvotes = useUpvotes();
 	const suggestedRow = useWatchlistSuggestions(watchlist, true, setWatchStatus, watchedThisVisitIds);
 
 	return (
 		<>
 			<WatchlistHomeHeading unwatchedCount={countQueued(watchlist, watchedThisVisitIds)} canShare />
-			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} />}
+			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} upvotes={upvotes} />}
 			<WatchlistSuggestions {...suggestedRow} />
 			<SharedHistorySection />
 		</>

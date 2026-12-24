@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { authFetch } from '@/lib/api-fetch';
 import { onSignOut, useAuth } from '@/lib/cognito/client';
 import { createPersistedStore } from '@/lib/createStore';
@@ -43,6 +43,15 @@ export const __resetSavedUpvotesForTests = savedStore.reset;
 
 type UpvotesResponse = { films: UpvotesByFilm };
 
+export type UpvotesState = {
+	upvotes: UpvotesByFilm;
+	// Signed in, so toggleUpvote does something.
+	canUpvote: boolean;
+	toggleUpvote: (filmId: number) => Promise<void>;
+	// The film whose toggle just failed to save, for a moment.
+	failedFilmId: number | null;
+};
+
 const listUrl = (shareId: string | undefined) => (shareId ? `/api/shared/${shareId}/upvotes` : '/api/upvotes');
 
 const fetchUpvotes = async ([, shareId]: readonly [string, string | undefined], accessToken: string | undefined): Promise<UpvotesResponse> => {
@@ -71,7 +80,7 @@ const withFilm = (films: UpvotesByFilm, filmId: number, film: FilmUpvotes): Upvo
  * on failure it puts them back and sets failedFilmId for a moment. A toggle
  * on a film whose last toggle is still being saved is ignored.
  */
-export function useUpvotes(shareId?: string) {
+export function useUpvotes(shareId?: string): UpvotesState {
 	const auth = useAuth();
 	const accessToken = auth.isAuthenticated ? auth.user?.access_token : undefined;
 	// A shared list's counts load signed out too, but not while a stored
@@ -129,5 +138,9 @@ export function useUpvotes(shareId?: string) {
 		}
 	}, [mutate, shareId]);
 
-	return { upvotes: films, canUpvote: !!accessToken, toggleUpvote, failedFilmId };
+	const canUpvote = !!accessToken;
+	return useMemo(
+		() => ({ upvotes: films, canUpvote, toggleUpvote, failedFilmId }),
+		[films, canUpvote, toggleUpvote, failedFilmId]
+	);
 }
