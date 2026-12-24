@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { UpvotesState } from '@/lib/hooks/useUpvotes';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistFilterView } from '@/lib/hooks/useWatchlistFilterView';
 import { isMoodFilterActive, type FilmTone, type FiltersDialogStart, type WatchlistEntry, type WatchStatus } from '@/lib/watchlist';
@@ -21,11 +22,12 @@ type SharedWatchlistFilteredProps = {
 	tones: ReadonlyMap<number, FilmTone>;
 	statusByFilmId: ReadonlyMap<number, WatchStatus>;
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
+	upvotes: UpvotesState;
 };
 
 // A shared list long enough to filter: the same heading, filters, search and
 // sort as What to watch, with the visitor's own picks.
-export default function SharedWatchlistFiltered({ shareId, films, tones, statusByFilmId, onStatusChange }: SharedWatchlistFilteredProps) {
+export default function SharedWatchlistFiltered({ shareId, films, tones, statusByFilmId, onStatusChange, upvotes }: SharedWatchlistFilteredProps) {
 	// The filter view's own flag for this comes too late: the providers feed
 	// the entries it's built from. Sticky once true, as there.
 	const [shouldLoadProviders, setShouldLoadProviders] = useState(false);
@@ -70,6 +72,8 @@ export default function SharedWatchlistFiltered({ shareId, films, tones, statusB
 				statusByFilmId={statusByFilmId}
 				unrankedSort="shuffled"
 				shuffleKey={shareId}
+				upvotes={upvotes}
+				groupByUpvotesByDefault
 			/>
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog

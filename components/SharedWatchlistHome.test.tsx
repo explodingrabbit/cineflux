@@ -446,3 +446,40 @@ describe('SharedWatchlistHome scores and providers', () => {
 		await waitFor(() => expect(fetchedUrls().filter(url => url.includes('/watch-providers'))).toHaveLength(6));
 	});
 });
+
+describe('SharedWatchlistHome upvotes', () => {
+	const upvotesUrl = `/api/shared/${SHARE_ID}/upvotes`;
+	const withUpvotes = (films: Record<number, { count: number; mine: boolean }>): Responder => url => {
+		if (url === upvotesUrl) return json({ films });
+		if (url.startsWith(`${upvotesUrl}/`)) return json({ count: 1, mine: true });
+		return undefined;
+	};
+
+	it('shows a signed-out visitor the counts, without toggles, grouped by upvotes', async () => {
+		stubFetch(films(8), withUpvotes({ 4: { count: 3, mine: false }, 6: { count: 1, mine: false } }));
+		renderPage();
+
+		const upvoted = await screen.findByRole('region', { name: /Upvoted/ });
+		expect(within(upvoted).getAllByRole('link').map(link => link.getAttribute('aria-label'))).toEqual(['Film 4', 'Film 6']);
+		expect(screen.getByRole('img', { name: 'Film 4, 3 upvotes' })).toBeTruthy();
+		expect(screen.queryByRole('button', { name: /^Upvote Film/ })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Upvoted first' }).getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('lets a signed-in visitor upvote on the sharer\'s list, leaving their own watchlist alone', async () => {
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token-1' };
+		stubFetch(films(3), withUpvotes({}));
+		renderPage();
+
+		const toggle = await screen.findByRole('button', { name: 'Upvote Film 2' });
+		act(() => {
+			fireEvent.click(toggle);
+		});
+
+		await screen.findByRole('button', { name: 'Upvote Film 2, 1 upvote', pressed: true });
+		const [, init] = fetchMock.mock.calls.find(([url]) => String(url) === `${upvotesUrl}/2`)!;
+		expect((init as RequestInit).method).toBe('PUT');
+		expect(storedWatchlist()).toEqual([]);
+	});
+});
