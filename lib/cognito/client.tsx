@@ -1,6 +1,6 @@
 "use client";
 
-import { ComponentProps, useEffect, useMemo, useRef } from "react";
+import { ComponentProps, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
 import { InMemoryWebStorage, SigninPopupArgs, WebStorageStateStore } from "oidc-client-ts";
 
@@ -99,6 +99,30 @@ const cognitoAuthConfig = {
 // attempted when a stored session actually exists (auth.user is set even
 // once expired — see the reducer in react-oidc-context) so a never-signed-in
 // visitor never triggers a doomed silent request.
+//
+// Until that attempt settles, a stored session is still being restored: see
+// isRestoring below.
+let hasSilentSigninSettled = false;
+const silentSigninListeners = new Set<() => void>();
+
+const settleSilentSignin = () => {
+    hasSilentSigninSettled = true;
+    silentSigninListeners.forEach(listener => listener());
+};
+
+const subscribeToSilentSignin = (listener: () => void) => {
+    silentSigninListeners.add(listener);
+    return () => silentSigninListeners.delete(listener);
+};
+
+const useHasSilentSigninSettled = () =>
+    useSyncExternalStore(subscribeToSilentSignin, () => hasSilentSigninSettled, () => false);
+
+export const __resetSilentSigninForTests = () => {
+    hasSilentSigninSettled = false;
+    silentSigninListeners.clear();
+};
+
 const SilentSigninOnLoad = () => {
     const auth = useOidcAuth();
     const hasTriedSignin = useRef(false);
@@ -116,7 +140,8 @@ const SilentSigninOnLoad = () => {
                 // No usable refresh token (revoked or itself expired) — same
                 // as being signed out today; the user just signs in again.
                 console.info('[auth] silent sign-in failed:', error);
-            });
+            })
+            .finally(settleSilentSignin);
     }, [auth]);
 
     return null;
@@ -140,10 +165,18 @@ const signOutRedirect = () => {
 
 export const useAuth = () => {
     const auth = useOidcAuth();
+    const hasSilentSigninSettled = useHasSilentSigninSettled();
+    // A stored session is still being read, or renewed after expiring while
+    // the page was closed. A request sent meanwhile goes out signed out, or
+    // with an expired token the server rejects.
+    const isRestoring = auth.isLoading
+        || auth.activeNavigator === 'signinSilent'
+        || (!!auth.user && !auth.isAuthenticated && !hasSilentSigninSettled);
 
     const result = useMemo(() => {
         return {
             ...auth,
+            isRestoring,
             signOut: async (returnTo: string = window.location.href) => {
                 saveLogoutReturnTo(returnTo);
                 // Clears the locally cached user without navigating —
@@ -167,7 +200,7 @@ export const useAuth = () => {
                 });
             },
         };
-    }, [auth]);
+    }, [auth, isRestoring]);
 
     return result;
 };
