@@ -20,6 +20,7 @@ const entry = (filmId: number, title: string): WatchlistEntry => ({
 
 const upvoteState = (extra: Partial<UpvotesState> = {}): UpvotesState => ({
 	upvotes: { 1: { count: 3, mine: true } },
+	loadedUpvotes: {},
 	canUpvote: true,
 	toggleUpvote: vi.fn(async () => {}),
 	failedFilmId: null,

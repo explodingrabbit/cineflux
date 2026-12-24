@@ -1,6 +1,7 @@
 'use client';
 
-import { memo, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useId, useMemo, useState, type ReactNode } from 'react';
+import { ArrowFatUpIcon } from '@phosphor-icons/react';
 import { localDayKey } from '@/lib/daily-order';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useHistoryEntryState } from '@/lib/hooks/useHistoryEntryState';
@@ -15,7 +16,8 @@ import {
 	type WatchlistFilters,
 	type WatchStatus,
 } from '@/lib/watchlist';
-import { deriveSearchedSortedQueue } from '@/lib/watchlist/queue';
+import { deriveSearchedSortedQueue, groupByUpvotes } from '@/lib/watchlist/queue';
+import CountedHeading from './CountedHeading';
 import LoadMoreFooter from './LoadMoreFooter';
 import StaleContent from './StaleContent';
 import UnscoredFilmsGroup from './UnscoredFilmsGroup';
@@ -52,7 +54,10 @@ type WatchlistResultsSectionProps = {
 	unrankedSort?: 'added' | 'shuffled';
 	// Mixed into the day's shuffle, so different lists don't shuffle alike.
 	shuffleKey?: string;
+	// Given, cards show upvotes and the grid can be grouped by them.
 	upvotes?: UpvotesState;
+	// Whether "Group by upvoted" starts on, until the visitor flips it.
+	groupByUpvotesByDefault?: boolean;
 };
 
 // Memoised so a re-render of the page that doesn't change these props skips
@@ -67,6 +72,7 @@ export default memo(function WatchlistResultsSection({
 	unrankedSort = 'added',
 	shuffleKey,
 	upvotes,
+	groupByUpvotesByDefault = false,
 }: WatchlistResultsSectionProps) {
 	// Both are kept on the history entry because coming back from a film has to
 	// render the same list in the same order, or the scroll position the browser
@@ -77,6 +83,7 @@ export default memo(function WatchlistResultsSection({
 	// clearing filters brings back whatever was last picked for that state.
 	const [chosenUnrankedSort, setChosenUnrankedSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort', null, isChosenUnrankedSort);
 	const [chosenRankedSort, setChosenRankedSort] = useHistoryEntryState<QueueSortMode | null>('cineflux:results-sort-ranked', null, isChosenSort);
+	const [isGroupingChosen, setIsGroupingChosen] = useHistoryEntryState('cineflux:results-group-by-upvotes', groupByUpvotesByDefault, isBoolean);
 	const [searchQuery, setSearchQuery] = useState('');
 	// The input itself stays bound to the raw, instant value so typing never
 	// feels laggy — only the actual filtering below reacts to the debounced
@@ -110,8 +117,34 @@ export default memo(function WatchlistResultsSection({
 		[deferredQueueBeforeSearch, debouncedSearchQuery, sortMode, shuffleSeed]
 	);
 
-	const visibleCount = isShowingAll ? queue.length : RESULTS_PAGE_SIZE;
-	const visibleQueue = useMemo(() => queue.slice(0, visibleCount), [queue, visibleCount]);
+	const liveUpvotes = upvotes?.upvotes;
+	const loadedUpvotes = upvotes?.loadedUpvotes;
+	const isGrouped = !!upvotes && isGroupingChosen;
+	const hasUpvotedFilm = useMemo(
+		() => !!liveUpvotes && watchlist.some(entry => !entry.watchedAt && liveUpvotes[entry.filmId]),
+		[watchlist, liveUpvotes]
+	);
+
+	// Grouped by the counts as they were when the visitor last changed what's
+	// shown (or the upvotes last loaded), not as they are: a film that gains
+	// or loses an upvote here keeps its place, rather than jumping away from
+	// under the pointer, until then.
+	const [heldGrouping, setHeldGrouping] = useState({ queue, loadedUpvotes, isGrouped, counts: liveUpvotes });
+	let groupingCounts = heldGrouping.counts;
+	if (heldGrouping.queue !== queue || heldGrouping.loadedUpvotes !== loadedUpvotes || heldGrouping.isGrouped !== isGrouped) {
+		setHeldGrouping({ queue, loadedUpvotes, isGrouped, counts: liveUpvotes });
+		groupingCounts = liveUpvotes;
+	}
+	const groups = useMemo(
+		() => (isGrouped && groupingCounts ? groupByUpvotes(queue, groupingCounts) : null),
+		[isGrouped, groupingCounts, queue]
+	);
+	const orderedQueue = useMemo(() => (groups ? [...groups.upvoted, ...groups.rest] : queue), [groups, queue]);
+
+	const visibleCount = isShowingAll ? orderedQueue.length : RESULTS_PAGE_SIZE;
+	const visibleQueue = useMemo(() => orderedQueue.slice(0, visibleCount), [orderedQueue, visibleCount]);
+	const upvotedHeadingId = useId();
+	const restHeadingId = useId();
 
 	const unscored = useMemo(
 		() => deriveSearchedSortedQueue(deferredUnscoredQueue, debouncedSearchQuery, sortMode, shuffleSeed),
@@ -119,6 +152,55 @@ export default memo(function WatchlistResultsSection({
 	);
 	// Without a mood pick, unscored films are already among the results.
 	const hasUnscored = isMoodFilterActive(deferredFilters.mood) && unscored.length > 0;
+
+	let results: ReactNode;
+	if (queue.length === 0) {
+		results = <p className={styles.empty}>No films match. Try a different search or filter.</p>;
+	} else if (groups && groups.upvoted.length > 0 && groups.rest.length > 0) {
+		const visibleUpvoted = visibleQueue.slice(0, groups.upvoted.length);
+		const visibleRest = visibleQueue.slice(groups.upvoted.length);
+		results = (
+			<>
+				<section className={styles.group} aria-labelledby={upvotedHeadingId}>
+					<CountedHeading
+						id={upvotedHeadingId}
+						icon={<ArrowFatUpIcon weight="fill" aria-hidden="true" />}
+						label="Upvoted"
+						count={groups.upvoted.length}
+					/>
+					<WatchlistGrid
+						entries={visibleUpvoted}
+						filters={deferredFilters}
+						onStatusChange={onStatusChange}
+						statusByFilmId={statusByFilmId}
+						upvotes={upvotes}
+					/>
+				</section>
+				{visibleRest.length > 0 && (
+					<section className={styles.group} aria-labelledby={restHeadingId}>
+						<CountedHeading id={restHeadingId} label="No upvotes yet" count={groups.rest.length} />
+						<WatchlistGrid
+							entries={visibleRest}
+							filters={deferredFilters}
+							onStatusChange={onStatusChange}
+							statusByFilmId={statusByFilmId}
+							upvotes={upvotes}
+						/>
+					</section>
+				)}
+			</>
+		);
+	} else {
+		results = (
+			<WatchlistGrid
+				entries={visibleQueue}
+				filters={deferredFilters}
+				onStatusChange={onStatusChange}
+				statusByFilmId={statusByFilmId}
+				upvotes={upvotes}
+			/>
+		);
+	}
 
 	return (
 		<section className={styles.section}>
@@ -131,22 +213,14 @@ export default memo(function WatchlistResultsSection({
 				sortMode={sortMode}
 				onSortChange={setChosenSort}
 				sortOptions={canRankByMatch ? QUEUE_SORT_OPTIONS : QUEUE_SORT_OPTIONS_WITHOUT_BEST}
+				isGroupedByUpvotes={isGroupingChosen}
+				onGroupByUpvotesChange={hasUpvotedFilm ? setIsGroupingChosen : undefined}
 			/>
 			<StaleContent isStale={isStale}>
-				{queue.length === 0 ? (
-					<p className={styles.empty}>No films match. Try a different search or filter.</p>
-				) : (
-					<WatchlistGrid
-						entries={visibleQueue}
-						filters={deferredFilters}
-						onStatusChange={onStatusChange}
-						statusByFilmId={statusByFilmId}
-						upvotes={upvotes}
-					/>
-				)}
-				{queue.length > visibleCount && (
+				{results}
+				{orderedQueue.length > visibleCount && (
 					<LoadMoreFooter
-						summary={`Showing ${visibleCount} of ${queue.length}`}
+						summary={`Showing ${visibleCount} of ${orderedQueue.length}`}
 						actionLabel="Show all"
 						onAction={() => setIsShowingAll(true)}
 					/>

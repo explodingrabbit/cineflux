@@ -102,3 +102,18 @@ export const deriveSearchedSortedQueue = (
 	if (sortMode === 'shuffled') return inDailyOrder(searchedQueue, shuffleSeed, filmKey);
 	return [...searchedQueue].sort(compareByQueueSort(sortMode));
 };
+
+export type UpvotedGroups = { upvoted: WatchlistEntry[]; rest: WatchlistEntry[] };
+
+// Splits an already searched and sorted queue into its upvoted films, most
+// upvotes first, and the rest. Ties, and the rest, keep the queue's own
+// order, so grouping works on top of every sort.
+export const groupByUpvotes = (
+	queue: WatchlistEntry[],
+	upvotes: Readonly<Record<number, { count: number }>>
+): UpvotedGroups => {
+	const countOf = (entry: WatchlistEntry) => upvotes[entry.filmId]?.count ?? 0;
+	const upvoted = queue.filter(entry => countOf(entry) > 0).sort((a, b) => countOf(b) - countOf(a));
+	const rest = queue.filter(entry => countOf(entry) === 0);
+	return { upvoted, rest };
+};

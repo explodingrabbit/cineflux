@@ -41,10 +41,14 @@ onSignOut(() => savedStore.set({}));
 
 export const __resetSavedUpvotesForTests = savedStore.reset;
 
-type UpvotesResponse = { films: UpvotesByFilm };
+// fetched is films as loaded, before any toggle since.
+type UpvotesData = { films: UpvotesByFilm; fetched: UpvotesByFilm };
 
 export type UpvotesState = {
 	upvotes: UpvotesByFilm;
+	// upvotes as last loaded, without this page's toggles since: it changes
+	// only on a load.
+	loadedUpvotes: UpvotesByFilm;
 	// Signed in, so toggleUpvote does something.
 	canUpvote: boolean;
 	toggleUpvote: (filmId: number) => Promise<void>;
@@ -54,10 +58,11 @@ export type UpvotesState = {
 
 const listUrl = (shareId: string | undefined) => (shareId ? `/api/shared/${shareId}/upvotes` : '/api/upvotes');
 
-const fetchUpvotes = async ([, shareId]: readonly [string, string | undefined], accessToken: string | undefined): Promise<UpvotesResponse> => {
+const fetchUpvotes = async ([, shareId]: readonly [string, string | undefined], accessToken: string | undefined): Promise<UpvotesData> => {
 	const res = await authFetch(listUrl(shareId), accessToken);
 	if (!res.ok) throw new Error(`Failed to load upvotes: ${res.status}`);
-	return res.json();
+	const { films }: { films: UpvotesByFilm } = await res.json();
+	return { films, fetched: films };
 };
 
 // Leaves every other film's object as it was, so only the changed film's
@@ -97,6 +102,7 @@ export function useUpvotes(shareId?: string): UpvotesState {
 	// Until this visit's load arrives, and while a renewed sign-in reloads
 	// them, the counts last seen stand in rather than none.
 	const films = data?.films ?? saved ?? NO_FILMS;
+	const loadedUpvotes = data?.fetched ?? saved ?? NO_FILMS;
 
 	useEffect(() => {
 		if (data) saveUpvotes(listKey, data.films);
@@ -108,8 +114,8 @@ export function useUpvotes(shareId?: string): UpvotesState {
 
 	const pending = useRef(new Set<number>());
 	// Read by toggleUpvote, so it keeps its identity while the numbers change.
-	const latest = useRef({ films, accessToken });
-	latest.current = { films, accessToken };
+	const latest = useRef({ films, loadedUpvotes, accessToken });
+	latest.current = { films, loadedUpvotes, accessToken };
 
 	const toggleUpvote = useCallback(async (filmId: number) => {
 		const { films: current, accessToken: token } = latest.current;
@@ -118,7 +124,10 @@ export function useUpvotes(shareId?: string): UpvotesState {
 
 		const before = current[filmId] ?? NO_UPVOTES;
 		const setFilm = (film: FilmUpvotes) => mutate(
-			previous => ({ films: withFilm(previous?.films ?? latest.current.films, filmId, film) }),
+			previous => ({
+				films: withFilm(previous?.films ?? latest.current.films, filmId, film),
+				fetched: previous?.fetched ?? latest.current.loadedUpvotes,
+			}),
 			{ revalidate: false }
 		);
 		setFilm({ count: before.count + (before.mine ? -1 : 1), mine: !before.mine });
@@ -140,7 +149,7 @@ export function useUpvotes(shareId?: string): UpvotesState {
 
 	const canUpvote = !!accessToken;
 	return useMemo(
-		() => ({ upvotes: films, canUpvote, toggleUpvote, failedFilmId }),
-		[films, canUpvote, toggleUpvote, failedFilmId]
+		() => ({ upvotes: films, loadedUpvotes, canUpvote, toggleUpvote, failedFilmId }),
+		[films, loadedUpvotes, canUpvote, toggleUpvote, failedFilmId]
 	);
 }

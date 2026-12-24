@@ -153,6 +153,7 @@ describe('useUpvotes', () => {
 			await toggled;
 		});
 		expect(result.current.upvotes[1]).toEqual({ count: 5, mine: true });
+		expect(result.current.loadedUpvotes[1]).toEqual({ count: 2, mine: false });
 	});
 
 	it('takes an upvote away with DELETE, dropping a film left with none', async () => {
@@ -252,6 +253,7 @@ describe('useUpvotes', () => {
 
 			const { result } = renderHook(() => useUpvotes(SHARE_ID), { wrapper });
 			await waitFor(() => expect(result.current.upvotes).toEqual({ 1: { count: 5, mine: true } }));
+			expect(result.current.loadedUpvotes).toEqual({ 1: { count: 5, mine: true } });
 
 			await act(async () => response.resolve(json({ films: { 1: { count: 2, mine: false } } })));
 			expect(result.current.upvotes).toEqual({ 1: { count: 2, mine: false } });
