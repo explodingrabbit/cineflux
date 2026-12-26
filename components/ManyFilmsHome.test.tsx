@@ -8,9 +8,9 @@ import ManyFilmsHome from './ManyFilmsHome';
 
 const cardRenders = vi.hoisted(() => new Map<string, number>());
 
-vi.mock('@/lib/cognito/client', () => {
-	const auth = { isAuthenticated: false, isLoading: false, user: null };
-	return { useAuth: () => auth, onSignOut: () => () => {} };
+vi.mock('@/lib/cognito/client', async () => {
+	const { fakeAuthClient } = await import('@/lib/cognito/client.fake');
+	return fakeAuthClient({ isAuthenticated: false, isLoading: false, user: null });
 });
 
 vi.mock('./FilmGridCard', () => ({

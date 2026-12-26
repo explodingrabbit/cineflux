@@ -9,9 +9,9 @@ import FewFilmsHome from './FewFilmsHome';
 import ManyFilmsHome from './ManyFilmsHome';
 import NewUserHome from './NewUserHome';
 
-vi.mock('@/lib/cognito/client', () => {
-	const auth = { isAuthenticated: false, isLoading: false, user: null };
-	return { useAuth: () => auth, onSignOut: () => () => {} };
+vi.mock('@/lib/cognito/client', async () => {
+	const { fakeAuthClient } = await import('@/lib/cognito/client.fake');
+	return fakeAuthClient({ isAuthenticated: false, isLoading: false, user: null });
 });
 
 vi.mock('./WatchlistSuggestions', () => ({ default: () => <section>Suggested row</section> }));

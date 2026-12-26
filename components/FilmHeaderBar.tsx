@@ -4,6 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import { BookmarksIcon, CompassIcon, MagnifyingGlassIcon, type Icon } from '@phosphor-icons/react';
+import AccountButton from './AccountButton';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import MobileActionBar, { type MobileActionBarItem } from './MobileActionBar';
@@ -205,32 +206,35 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
-					{actions.map(({ key, Icon, filled, label, ariaLabel, badgeCount, ...action }) => {
-						const icon = <Icon size={18} weight={filled ? 'fill' : 'bold'} />;
-						if (action.href !== undefined) {
+					<div className={styles.desktopActions}>
+						{actions.map(({ key, Icon, filled, label, ariaLabel, badgeCount, ...action }) => {
+							const icon = <Icon size={18} weight={filled ? 'fill' : 'bold'} />;
+							if (action.href !== undefined) {
+								return (
+									<HeaderActionButton
+										key={key}
+										icon={icon}
+										label={label}
+										ariaLabel={ariaLabel}
+										href={action.href}
+										isCurrent={action.isCurrent}
+									/>
+								);
+							}
 							return (
 								<HeaderActionButton
 									key={key}
 									icon={icon}
 									label={label}
 									ariaLabel={ariaLabel}
-									href={action.href}
-									isCurrent={action.isCurrent}
+									badgeCount={badgeCount}
+									isActive={action.isExpanded}
+									onClick={action.onClick}
 								/>
 							);
-						}
-						return (
-							<HeaderActionButton
-								key={key}
-								icon={icon}
-								label={label}
-								ariaLabel={ariaLabel}
-								badgeCount={badgeCount}
-								isActive={action.isExpanded}
-								onClick={action.onClick}
-							/>
-						);
-					})}
+						})}
+					</div>
+					<AccountButton />
 				</div>
 			</div>
 			<MobileActionBar items={actionBarItems} placement="viewport" />

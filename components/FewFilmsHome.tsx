@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react';
 import { useJustWatchedFilms } from '@/lib/hooks/useJustWatchedFilms';
-import { useUpvotes } from '@/lib/hooks/useUpvotes';
+import { useOwnUpvotesWithSignIn } from '@/lib/hooks/useUpvotesWithSignIn';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import { compareByQueueSort } from '@/lib/watchlist';
 import { countQueued, isQueued } from '@/lib/watchlist/queue';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import SharedHistorySection from './SharedHistorySection';
+import SignInPromptDialog from './SignInPromptDialog';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
 import WatchlistSuggestions from './WatchlistSuggestions';
@@ -22,7 +23,7 @@ export default function FewFilmsHome() {
 		() => watchlist.filter(entry => isQueued(entry, justWatchedIds)).sort(compareByQueueSort('added')),
 		[watchlist, justWatchedIds]
 	);
-	const upvotes = useUpvotes();
+	const { upvotes, prompt: upvotePrompt } = useOwnUpvotesWithSignIn();
 	const suggestedRow = useWatchlistSuggestions(watchlist, true, setWatchStatus, watchedThisVisitIds);
 
 	return (
@@ -31,6 +32,7 @@ export default function FewFilmsHome() {
 			{queue.length > 0 && <WatchlistGrid entries={queue} onStatusChange={changeEntryStatus} upvotes={upvotes} />}
 			<WatchlistSuggestions {...suggestedRow} />
 			<SharedHistorySection />
+			{upvotePrompt && <SignInPromptDialog {...upvotePrompt} />}
 		</>
 	);
 }

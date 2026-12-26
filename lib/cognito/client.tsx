@@ -1,8 +1,9 @@
 "use client";
 
-import { ComponentProps, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth } from "react-oidc-context";
-import { InMemoryWebStorage, SigninPopupArgs, WebStorageStateStore } from "oidc-client-ts";
+import { InMemoryWebStorage, UserManager, UserManagerSettings, WebStorageStateStore } from "oidc-client-ts";
+import { createStore } from "@/lib/createStore";
 
 const redirectPath = '/auth/callback';
 const logoutPath = '/auth/signed-out';
@@ -70,7 +71,7 @@ export function onSignOut(listener: () => void): () => void {
 
 const origin = typeof window !== "undefined" ? window.location.origin : "";
 
-const cognitoAuthConfig = {
+const userManagerSettings = {
     authority: "https://cognito-idp.ap-southeast-2.amazonaws.com/ap-southeast-2_91F42CEZo",
     client_id: "26i590dur4cjmq2ak3dbbtapf",
 
@@ -84,10 +85,51 @@ const cognitoAuthConfig = {
     userStore: new WebStorageStateStore({
         store: typeof window !== "undefined" ? window.localStorage : new InMemoryWebStorage(),
     }),
-    onSigninCallback: () => {
-        window.history.replaceState({}, document.title, window.location.pathname);
-    },
-} satisfies ComponentProps<typeof OidcAuthProvider>;
+} satisfies UserManagerSettings;
+
+const onSigninCallback = () => {
+    window.history.replaceState({}, document.title, window.location.pathname);
+};
+
+// Handed to the provider rather than left for it to build, so sign-in can
+// call signinPopup on it directly: the provider's own signinPopup swallows
+// the error and resolves null, which can't tell a closed popup from a
+// blocked one. The provider still sees the signed-in user through the
+// manager's events. Browser only: the server render gets the settings.
+let userManager: UserManager | undefined;
+const getUserManager = () => (userManager ??= new UserManager(userManagerSettings));
+
+export type SignInOutcome = 'signedIn' | 'cancelled' | 'failed';
+
+const signingInStore = createStore(false);
+
+export const useIsSigningIn = () => signingInStore.useValue();
+
+export const __resetSignInForTests = () => {
+    signingInStore.reset();
+    userManager = undefined;
+};
+
+// Must run straight from a click, with nothing awaited first, or browsers
+// block the popup. A call while a popup is already open opens nothing and
+// resolves 'ignored'.
+export function signIn(): Promise<SignInOutcome | 'ignored'> {
+    if (signingInStore.get()) return Promise.resolve('ignored');
+    signingInStore.set(true);
+    const extraQueryParams: Record<string, string> = { identity_provider: "Google" };
+    if (consumeForceAccountPicker()) extraQueryParams.prompt = "select_account";
+    return getUserManager()
+        .signinPopup({ extraQueryParams })
+        .then(
+            (): SignInOutcome => 'signedIn',
+            (error: unknown): SignInOutcome => {
+                if (error instanceof Error && error.message === "Popup closed by user") return 'cancelled';
+                console.info('[auth] sign-in failed:', error);
+                return 'failed';
+            }
+        )
+        .finally(() => signingInStore.set(false));
+}
 
 // Cognito access tokens are short-lived (about an hour), and
 // automaticSilentRenew (on by default) only renews one while the tab stays
@@ -148,16 +190,20 @@ const SilentSigninOnLoad = () => {
 };
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-    return (
-        <OidcAuthProvider {...cognitoAuthConfig}>
+    const content = (
+        <>
             <SilentSigninOnLoad />
             {children}
-        </OidcAuthProvider>
+        </>
     );
+    if (typeof window === "undefined") {
+        return <OidcAuthProvider {...userManagerSettings} onSigninCallback={onSigninCallback}>{content}</OidcAuthProvider>;
+    }
+    return <OidcAuthProvider userManager={getUserManager()} onSigninCallback={onSigninCallback}>{content}</OidcAuthProvider>;
 };
 
 const signOutRedirect = () => {
-    const clientId = cognitoAuthConfig.client_id;
+    const clientId = userManagerSettings.client_id;
     const logoutUri = window.location.origin + logoutPath;
     const cognitoDomain = "https://ap-southeast-291f42cezo.auth.ap-southeast-2.amazoncognito.com";
     window.location.href = `${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
@@ -192,15 +238,17 @@ export const useAuth = () => {
                 signOutListeners.forEach(listener => listener());
                 signOutRedirect();
             },
-            signinPopup: (args?: SigninPopupArgs) => {
-                if (!consumeForceAccountPicker()) return auth.signinPopup(args);
-                return auth.signinPopup({
-                    ...args,
-                    extraQueryParams: { ...args?.extraQueryParams, prompt: "select_account" },
-                });
-            },
         };
     }, [auth, isRestoring]);
 
     return result;
 };
+
+export type AccountStatus = 'restoring' | 'signedOut' | 'signedIn';
+
+export function useAccountStatus(): AccountStatus {
+    const auth = useAuth();
+    if (auth.isRestoring) return 'restoring';
+    if (auth.isAuthenticated) return 'signedIn';
+    return 'signedOut';
+}

@@ -1,0 +1,67 @@
+.wrapper {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+}
+
+.signIn,
+.circle,
+.placeholder {
+	position: relative;
+	height: 2.25rem;
+	border-radius: var(--radius-full);
+	color: var(--color-ink-100);
+	font-family: inherit;
+	line-height: 1;
+}
+
+.signIn,
+.circle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.signIn {
+	padding-inline: var(--space-4);
+	border: 1px solid var(--color-control-border-hover);
+	background: transparent;
+	font-size: var(--text-base);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.circle,
+.placeholder {
+	width: 2.25rem;
+}
+
+.circle {
+	border: 1px solid var(--color-ink-700);
+	background: var(--color-ink-800);
+	font-size: var(--text-md);
+	font-weight: 700;
+}
+
+.signIn:hover,
+.circle:hover {
+	border-color: var(--color-ink-500);
+	background: var(--color-control-bg-hover);
+}
+
+.placeholder {
+	display: block;
+	background: var(--color-ink-800);
+}
+
+/* Drawn at 36px, pressable at 44px. */
+@media (pointer: coarse) {
+	.signIn::before,
+	.circle::before {
+		content: '';
+		position: absolute;
+		inset: -5px -4px;
+	}
+}

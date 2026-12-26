@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useJustWatchedFilms } from '@/lib/hooks/useJustWatchedFilms';
-import { useUpvotes } from '@/lib/hooks/useUpvotes';
+import { useOwnUpvotesWithSignIn } from '@/lib/hooks/useUpvotesWithSignIn';
 import { useUserRegion } from '@/lib/hooks/useUserRegion';
 import { useWatchlistSuggestions } from '@/lib/hooks/useWatchlistSuggestions';
 import { useWatchlistFilterView } from '@/lib/hooks/useWatchlistFilterView';
@@ -11,6 +11,7 @@ import { countQueued } from '@/lib/watchlist/queue';
 import { useWatchlistProviderRefresh } from '@/lib/watchlist/providerRefresh';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import SharedHistorySection from './SharedHistorySection';
+import SignInPromptDialog from './SignInPromptDialog';
 import WatchlistFilterBar from './WatchlistFilterBar';
 import WatchlistFiltersDialog from './WatchlistFiltersDialog';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
@@ -39,7 +40,7 @@ export default function ManyFilmsHome() {
 		gridInputs,
 	} = useWatchlistFilterView(watchlist, justWatchedIds);
 
-	const upvotes = useUpvotes();
+	const { upvotes, prompt: upvotePrompt } = useOwnUpvotesWithSignIn();
 	const { region } = useUserRegion(hasOpenedFilters);
 	useWatchlistProviderRefresh(hasOpenedFilters, region);
 
@@ -87,6 +88,7 @@ export default function ManyFilmsHome() {
 			/>
 			<WatchlistSuggestions {...suggestedRow} />
 			<SharedHistorySection />
+			{upvotePrompt && <SignInPromptDialog {...upvotePrompt} />}
 			<WatchlistMobileFilterBar moodFilter={filters.mood} onOpenFilters={openFilters} />
 			<WatchlistFiltersDialog
 				isOpen={isFiltersOpen}

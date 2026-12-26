@@ -77,7 +77,6 @@ describe('useUpvotes', () => {
 		await act(async () => {});
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(result.current.upvotes).toEqual({});
-		expect(result.current.canUpvote).toBe(false);
 	});
 
 	it('fetches your own list once signed in', async () => {
@@ -86,22 +85,20 @@ describe('useUpvotes', () => {
 
 		await waitFor(() => expect(result.current.upvotes).toEqual({ 1: { count: 2, mine: false } }));
 		expect(calls()).toEqual([{ url: '/api/upvotes', method: 'GET', authorization: 'Bearer token-1' }]);
-		expect(result.current.canUpvote).toBe(true);
 	});
 
-	it('fetches a shared list\'s counts while signed out, with no toggle on offer', async () => {
+	it('fetches a shared list\'s counts while signed out, saving no upvote', async () => {
 		const { result } = renderHook(() => useUpvotes(SHARE_ID), { wrapper });
 
 		await waitFor(() => expect(result.current.upvotes).toEqual({ 1: { count: 2, mine: false } }));
 		expect(calls()).toEqual([{ url: `/api/shared/${SHARE_ID}/upvotes`, method: 'GET', authorization: null }]);
-		expect(result.current.canUpvote).toBe(false);
 
 		await act(() => result.current.toggleUpvote(1));
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
 	it('refetches when you sign in or out', async () => {
-		const { result, rerender } = renderHook(() => useUpvotes(SHARE_ID), { wrapper });
+		const { rerender } = renderHook(() => useUpvotes(SHARE_ID), { wrapper });
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
 		signIn();
@@ -113,7 +110,6 @@ describe('useUpvotes', () => {
 		rerender();
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
 		expect(calls()[2].authorization).toBeNull();
-		expect(result.current.canUpvote).toBe(false);
 	});
 
 	it('holds a shared list\'s load while a stored sign-in restores, then loads it signed in', async () => {
@@ -154,6 +150,59 @@ describe('useUpvotes', () => {
 		});
 		expect(result.current.upvotes[1]).toEqual({ count: 5, mine: true });
 		expect(result.current.loadedUpvotes[1]).toEqual({ count: 2, mine: false });
+	});
+
+	it('adds an upvote with PUT, even where the visitor had none showing, keeping one the account already had', async () => {
+		signIn();
+		fetchMock.mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) => {
+			if ((init?.method ?? 'GET') === 'GET') return json({ films: { 1: { count: 2, mine: true } } });
+			return json({ count: 2, mine: true });
+		});
+		const { result } = renderHook(() => useUpvotes(SHARE_ID), { wrapper });
+		await waitFor(() => expect(result.current.upvotes[1]).toEqual({ count: 2, mine: true }));
+
+		await act(() => result.current.addUpvote(1));
+
+		expect(calls().filter(call => call.method !== 'GET')).toEqual([
+			{ url: `/api/shared/${SHARE_ID}/upvotes/1`, method: 'PUT', authorization: 'Bearer token-1' },
+		]);
+		expect(result.current.upvotes[1]).toEqual({ count: 2, mine: true });
+	});
+
+	it('keeps an upvote added just after signing in when the sign-in\'s older load returns after it', async () => {
+		const staleLoad = deferred();
+		const put = deferred();
+		fetchMock.mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) => {
+			const method = init?.method ?? 'GET';
+			const authorization = new Headers(init?.headers).get('Authorization');
+			if (method === 'PUT') return put.promise;
+			if (!authorization) return json({ films: { 2: { count: 4, mine: false } } });
+			if (calls().filter(call => call.authorization).length === 1) return staleLoad.promise;
+			return json({ films: { 1: { count: 1, mine: true }, 2: { count: 5, mine: false } } });
+		});
+		const { result, rerender } = renderHook(() => useUpvotes(SHARE_ID), { wrapper });
+		await waitFor(() => expect(result.current.upvotes[2]).toEqual({ count: 4, mine: false }));
+
+		signIn();
+		rerender();
+		await waitFor(() => expect(calls().some(call => call.authorization === 'Bearer token-1')).toBe(true));
+
+		let added!: Promise<void>;
+		act(() => {
+			added = result.current.addUpvote(1);
+		});
+		await act(async () => {
+			staleLoad.resolve(json({ films: { 2: { count: 4, mine: false } } }));
+		});
+		expect(result.current.upvotes[1]).toEqual({ count: 1, mine: true });
+
+		await act(async () => {
+			put.resolve(json({ count: 1, mine: true }));
+			await added;
+		});
+		// Loaded again once saved, for the other films' numbers.
+		await waitFor(() => expect(result.current.upvotes[2]).toEqual({ count: 5, mine: false }));
+		expect(result.current.upvotes[1]).toEqual({ count: 1, mine: true });
 	});
 
 	it('takes an upvote away with DELETE, dropping a film left with none', async () => {

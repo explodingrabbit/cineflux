@@ -1,0 +1,14 @@
+.popover {
+	position: absolute;
+	top: calc(100% + var(--space-2));
+	right: 0;
+	z-index: 5;
+	width: 18rem;
+	max-width: calc(100vw - 2 * var(--space-3));
+	padding: var(--space-4);
+	background: var(--color-ink-800);
+	border-radius: var(--radius-md);
+	box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+	color: var(--color-ink-100);
+	text-align: left;
+}

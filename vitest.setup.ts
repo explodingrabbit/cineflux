@@ -12,13 +12,18 @@ vi.mock('server-only', () => ({}));
 //
 // jsdom implements <dialog> but not showModal()/close(). These mirror the
 // parts components rely on: the `open` attribute (which also makes the
-// dialog's contents visible to role queries) and the `close` event.
+// dialog's contents visible to role queries), the `close` event, and focus
+// going back to where it was when the dialog opened.
+const focusBeforeDialog = new WeakMap<HTMLDialogElement, Element | null>();
 HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+	focusBeforeDialog.set(this, document.activeElement);
 	this.setAttribute('open', '');
 };
 HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
 	if (!this.hasAttribute('open')) return;
 	this.removeAttribute('open');
+	const previous = focusBeforeDialog.get(this);
+	if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
 	this.dispatchEvent(new Event('close'));
 };
 
