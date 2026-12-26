@@ -41,6 +41,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 beforeEach(() => {
+	auth.isRestoring = false;
 	auth.isAuthenticated = false;
 	auth.user = null;
 	window.localStorage.clear();
@@ -112,6 +113,28 @@ describe('useOwnUpvotesWithSignIn', () => {
 		await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === '/api/watchlist/sync')).toBe(true));
 		await act(async () => {});
 		expect(writes()).toEqual([]);
+	});
+
+	it('holds a press while the sign-in restores, then toggles as normal', async () => {
+		// Shown from the last visit while the sign-in restores: already upvoted.
+		window.localStorage.setItem('cineflux:upvotes', JSON.stringify({ '': { 1: { count: 1, mine: true } } }));
+		auth.isRestoring = true;
+		const { result, rerender } = renderHook(() => useOwnUpvotesWithSignIn(), { wrapper });
+
+		act(() => {
+			result.current.upvotes.toggleUpvote(1);
+		});
+		expect(result.current.prompt).toBeNull();
+		await act(async () => {});
+		expect(writes()).toEqual([]);
+
+		auth.isRestoring = false;
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token' };
+		rerender();
+
+		await waitFor(() => expect(writes()).toEqual(['DELETE /api/upvotes/1']));
+		expect(result.current.prompt).toBeNull();
 	});
 
 	it('toggles straight away when signed in', async () => {

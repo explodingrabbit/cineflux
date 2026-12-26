@@ -30,7 +30,9 @@ vi.mock('@/lib/cognito/client', async () => {
 	};
 });
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+const navigation = vi.hoisted(() => ({ pathname: '/' }));
+
+vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }));
 
 const setStatus = (status: AccountStatus) => {
 	auth.status = status;
@@ -38,6 +40,7 @@ const setStatus = (status: AccountStatus) => {
 };
 
 beforeEach(() => {
+	navigation.pathname = '/';
 	auth.status = 'signedOut';
 	auth.user = null;
 	auth.signIn.mockReset();
@@ -153,6 +156,43 @@ describe('Sign-in popover', () => {
 	});
 });
 
+describe('Closing the popover', () => {
+	it('closes when the page changes', () => {
+		const { rerender } = render(<AccountButton />);
+		fireEvent.click(signInButton());
+
+		navigation.pathname = '/film/603';
+		rerender(<AccountButton />);
+
+		expect(popover('Sign in')).toBeNull();
+	});
+
+	it('closes, without switching to the account menu, when signing in elsewhere', () => {
+		render(<AccountButton />);
+		fireEvent.click(signInButton());
+
+		auth.user = { profile: { email: 'ben@example.com' } };
+		act(() => setStatus('signedIn'));
+
+		expect(popover('Sign in')).toBeNull();
+		expect(popover('Account')).toBeNull();
+		expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Account, ben@example.com' }));
+	});
+
+	it('closes the account menu when signed out elsewhere', () => {
+		auth.status = 'signedIn';
+		auth.user = { profile: { email: 'ben@example.com' } };
+		render(<AccountButton />);
+		fireEvent.click(screen.getByRole('button', { name: 'Account, ben@example.com' }));
+
+		auth.user = null;
+		act(() => setStatus('signedOut'));
+
+		expect(popover('Account')).toBeNull();
+		expect(popover('Sign in')).toBeNull();
+	});
+});
+
 describe('Account menu', () => {
 	const openMenu = () => {
 		auth.status = 'signedIn';
@@ -263,6 +303,21 @@ describe('Sign out', () => {
 
 		expect(syncRequests()).toHaveLength(2);
 		expect(auth.signOut).toHaveBeenCalledTimes(1);
+	});
+
+	it('asks before signing out when the sync succeeds but signing out fails', async () => {
+		fetchMock = vi.fn(async () => json({ entries: [] }));
+		vi.stubGlobal('fetch', fetchMock);
+		auth.signOut.mockRejectedValueOnce(new Error('storage unavailable'));
+		renderMenu();
+
+		await clickSignOut();
+
+		expect(auth.signOut).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole('dialog', { name: 'Sign out without syncing?' })).toBeTruthy();
+		// The menu's own button, before the confirm's in the page.
+		const [menuButton] = screen.getAllByRole('button', { name: 'Sign out' }) as HTMLButtonElement[];
+		expect(menuButton.disabled).toBe(false);
 	});
 
 	it('shows "Signing out…" on a disabled button while it syncs', async () => {
