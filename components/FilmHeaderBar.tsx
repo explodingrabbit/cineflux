@@ -4,6 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import { BookmarksIcon, CompassIcon, MagnifyingGlassIcon, type Icon } from '@phosphor-icons/react';
+import AccountButton from './AccountButton';
 import FilmHistoryStrip from './FilmHistoryStrip';
 import HeaderActionButton from './HeaderActionButton';
 import MobileActionBar, { type MobileActionBarItem } from './MobileActionBar';
@@ -231,6 +232,7 @@ export default function FilmHeaderBar() {
 							/>
 						);
 					})}
+					<AccountButton />
 				</div>
 			</div>
 			<MobileActionBar items={actionBarItems} placement="viewport" />
