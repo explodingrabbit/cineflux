@@ -33,6 +33,11 @@
 	color: var(--color-accent);
 }
 
+.failedIcon {
+	flex-shrink: 0;
+	color: var(--color-destructive-text);
+}
+
 .signOut {
 	display: flex;
 	flex-direction: column;

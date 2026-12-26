@@ -6,7 +6,7 @@ import { addToWatchlist, getWatchlist, getWatchlistRecords, replaceWatchlist, se
 import { backfillWatchlistEntryIfMissing, sweepMissingTones, __resetToneSweepForTests } from './enrichment';
 import { refreshNextStaleWatchlistProvider, __resetFailedProviderFetchesForTests } from './providerRefresh';
 import { putWatchlistEntryRemote } from './remoteWrites';
-import { syncWatchlistOnSignIn, __resetSyncedAccessTokenForTests } from './signInSync';
+import { syncWatchlistOnSignIn, useLastSyncResult, __resetSyncedAccessTokenForTests } from './signInSync';
 import { useSyncedWatchlist } from './sync';
 
 vi.mock('../api-fetch', () => ({ authFetch: vi.fn() }));
@@ -68,15 +68,18 @@ describe('sign-out registration', () => {
 	// re-importing dynamically inside the test sidesteps that, at the cost of
 	// this getting its own independent copy of the module's state (harmless
 	// here, since this test doesn't touch that state).
-	it('registers clearWatchlist to run on every sign-out', async () => {
+	it('registers clearing the watchlist to run on every sign-out', async () => {
 		vi.resetModules();
-		// resetModules gives a fresh copy of every module in the graph, so
-		// clearWatchlist has to come from that same fresh copy too, or it won't
-		// reference-match what the fresh sync module actually registered.
+		// resetModules gives a fresh copy of every module in the graph, so the
+		// watchlist has to come from that same fresh copy too, or it won't be
+		// the one the fresh sync module's listener clears.
 		const { onSignOut: freshOnSignOut } = await import('../cognito/client');
-		const { clearWatchlist: freshClearWatchlist } = await import('./index');
+		const fresh = await import('./index');
 		await import('./sync');
-		expect(vi.mocked(freshOnSignOut)).toHaveBeenCalledWith(freshClearWatchlist);
+		fresh.addToWatchlist(entry);
+
+		vi.mocked(freshOnSignOut).mock.calls.forEach(([listener]) => listener());
+		expect(fresh.getWatchlist()).toEqual([]);
 	});
 });
 
@@ -137,7 +140,7 @@ describe('syncWatchlistOnSignIn', () => {
 		addToWatchlist(entry);
 		mockedAuthFetch.mockRejectedValue(new Error('offline'));
 
-		await expect(syncWatchlistOnSignIn('token-123')).resolves.toBeUndefined();
+		await expect(syncWatchlistOnSignIn('token-123')).resolves.toBe(false);
 		expect(getWatchlist()).toEqual([entry]);
 	});
 });
@@ -598,6 +601,47 @@ describe('overlapping writes to the same filmId', () => {
 
 		resolveFirst(jsonResponse({ status: 'ok' }));
 		await Promise.all([first, second]);
+	});
+});
+
+describe('syncWatchlistOnSignIn results', () => {
+	it('resolves true on success and false on a non-ok response, keeping the last result', async () => {
+		const { result } = renderHook(() => useLastSyncResult());
+		expect(result.current).toBeUndefined();
+
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ entries: [] }));
+		await act(async () => {
+			await expect(syncWatchlistOnSignIn('token-123')).resolves.toBe(true);
+		});
+		expect(result.current).toBe('synced');
+
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ error: 'down' }, false));
+		await act(async () => {
+			await expect(syncWatchlistOnSignIn('token-456')).resolves.toBe(false);
+		});
+		expect(result.current).toBe('failed');
+	});
+
+	it('gives a repeat call for the same token the first call\'s result', async () => {
+		mockedAuthFetch.mockResolvedValue(jsonResponse({ entries: [] }));
+
+		const first = syncWatchlistOnSignIn('token-123');
+		const second = syncWatchlistOnSignIn('token-123');
+
+		await expect(second).resolves.toBe(true);
+		await expect(first).resolves.toBe(true);
+		await expect(syncWatchlistOnSignIn('token-123')).resolves.toBe(true);
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('syncs again when forced, even for a token already synced', async () => {
+		mockedAuthFetch.mockResolvedValueOnce(jsonResponse({ entries: [] }));
+		mockedAuthFetch.mockRejectedValueOnce(new Error('offline'));
+
+		await syncWatchlistOnSignIn('token-123');
+		await expect(syncWatchlistOnSignIn('token-123', { force: true })).resolves.toBe(false);
+
+		expect(mockedAuthFetch).toHaveBeenCalledTimes(2);
 	});
 });
 

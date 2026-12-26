@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { AccountStatus, SignInOutcome } from '@/lib/cognito/client';
+import { __resetWatchlistForTests, addToWatchlist, getWatchlist } from '@/lib/watchlist';
+import { __resetSyncedAccessTokenForTests, syncWatchlistOnSignIn } from '@/lib/watchlist/signInSync';
 import AccountButton from './AccountButton';
 
-type TestUser = { profile: { email?: string; given_name?: string } };
+type TestUser = { access_token?: string; profile: { email?: string; given_name?: string } };
 
 const auth = vi.hoisted(() => ({
 	status: 'signedOut' as AccountStatus,
@@ -40,11 +42,17 @@ beforeEach(() => {
 	auth.user = null;
 	auth.signIn.mockReset();
 	auth.signOut.mockReset();
+	window.localStorage.clear();
+	__resetWatchlistForTests();
+	__resetSyncedAccessTokenForTests();
 });
 
 afterEach(() => {
 	cleanup();
+	vi.unstubAllGlobals();
 });
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 const signInButton = () => screen.getByRole('button', { name: 'Sign in' });
 const googleButton = () => screen.getByRole('button', { name: 'Continue with Google' });
@@ -148,7 +156,7 @@ describe('Sign-in popover', () => {
 describe('Account menu', () => {
 	const openMenu = () => {
 		auth.status = 'signedIn';
-		auth.user = { profile: { email: 'ben@example.com' } };
+		auth.user = { access_token: 'token', profile: { email: 'ben@example.com' } };
 		render(<AccountButton />);
 		const circle = screen.getByRole('button', { name: 'Account, ben@example.com' });
 		fireEvent.click(circle);
@@ -161,7 +169,7 @@ describe('Account menu', () => {
 		const menu = popover('Account')!;
 		expect(menu.textContent).toContain('Signed in as');
 		expect(menu.textContent).toContain('ben@example.com');
-		expect(menu.textContent).toContain('0 films synced');
+		expect(menu.textContent).toContain('Syncing…');
 		expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
 		expect(screen.queryByRole('menu')).toBeNull();
 	});
@@ -192,5 +200,124 @@ describe('Account menu', () => {
 		fireEvent.pointerDown(screen.getByText('Signed in as'));
 
 		expect(popover('Account')).not.toBeNull();
+	});
+});
+
+describe('Account menu sync status', () => {
+	const renderMenu = () => {
+		auth.status = 'signedIn';
+		auth.user = { access_token: 'token', profile: { email: 'ben@example.com' } };
+		render(<AccountButton />);
+		fireEvent.click(screen.getByRole('button', { name: 'Account, ben@example.com' }));
+		return popover('Account')!;
+	};
+
+	it('counts the films synced, as the Watchlist panel does', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => json({ entries: [
+			{ filmId: 1, title: 'Stalker', year: 1979, posterPath: null, addedAt: '2026-01-01T00:00:00.000Z' },
+			{ filmId: 2, title: 'Heat', year: 1995, posterPath: null, addedAt: '2026-01-01T00:00:00.000Z' },
+		] })));
+		const menu = renderMenu();
+
+		await act(async () => {
+			await syncWatchlistOnSignIn('token');
+		});
+
+		expect(menu.textContent).toContain('2 films synced');
+	});
+
+	it('says when the sync failed', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'down' }, 500)));
+		const menu = renderMenu();
+
+		await act(async () => {
+			await syncWatchlistOnSignIn('token');
+		});
+
+		expect(menu.textContent).toContain('Couldn’t sync your watchlist.');
+	});
+});
+
+describe('Sign out', () => {
+	let fetchMock: ReturnType<typeof vi.fn>;
+	const syncRequests = () => fetchMock.mock.calls.filter(([url]) => url === '/api/watchlist/sync');
+
+	const renderMenu = () => {
+		auth.status = 'signedIn';
+		auth.user = { access_token: 'token', profile: { email: 'ben@example.com' } };
+		render(<AccountButton />);
+		fireEvent.click(screen.getByRole('button', { name: 'Account, ben@example.com' }));
+	};
+
+	const clickSignOut = async () => {
+		await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })));
+	};
+
+	it('syncs again first, even for a token already synced, then signs out', async () => {
+		fetchMock = vi.fn(async () => json({ entries: [] }));
+		vi.stubGlobal('fetch', fetchMock);
+		await syncWatchlistOnSignIn('token');
+		renderMenu();
+
+		await clickSignOut();
+
+		expect(syncRequests()).toHaveLength(2);
+		expect(auth.signOut).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows "Signing out…" on a disabled button while it syncs', async () => {
+		fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+		vi.stubGlobal('fetch', fetchMock);
+		renderMenu();
+
+		await clickSignOut();
+
+		const button = screen.getByRole('button', { name: 'Signing out…' }) as HTMLButtonElement;
+		expect(button.disabled).toBe(true);
+		expect(auth.signOut).not.toHaveBeenCalled();
+	});
+
+	it('asks before signing out when the sync fails, and Cancel keeps the local watchlist', async () => {
+		fetchMock = vi.fn(async () => {
+			throw new Error('offline');
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		addToWatchlist({ filmId: 1, title: 'Stalker', year: 1979, posterPath: null, addedAt: '2026-01-01T00:00:00.000Z' });
+		renderMenu();
+
+		await clickSignOut();
+
+		const confirm = screen.getByRole('dialog', { name: 'Sign out without syncing?' });
+		expect(confirm.textContent).toContain('Your latest changes couldn’t be saved to your account.');
+		expect(auth.signOut).not.toHaveBeenCalled();
+
+		await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' })));
+
+		expect(screen.queryByRole('dialog', { name: 'Sign out without syncing?' })).toBeNull();
+		expect(auth.signOut).not.toHaveBeenCalled();
+		expect(getWatchlist().map(entry => entry.title)).toEqual(['Stalker']);
+	});
+
+	it('leaves Escape in the confirm to the confirm, keeping the menu open', async () => {
+		fetchMock = vi.fn(async () => json({ error: 'down' }, 500));
+		vi.stubGlobal('fetch', fetchMock);
+		renderMenu();
+		await clickSignOut();
+
+		fireEvent.keyDown(screen.getByRole('dialog', { name: 'Sign out without syncing?' }), { key: 'Escape' });
+
+		expect(popover('Account')).not.toBeNull();
+	});
+
+	it('signs out from the confirm', async () => {
+		fetchMock = vi.fn(async () => json({ error: 'down' }, 500));
+		vi.stubGlobal('fetch', fetchMock);
+		renderMenu();
+		await clickSignOut();
+
+		const confirm = screen.getByRole('dialog', { name: 'Sign out without syncing?' });
+		await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Sign out' })));
+
+		expect(auth.signOut).toHaveBeenCalledTimes(1);
 	});
 });
