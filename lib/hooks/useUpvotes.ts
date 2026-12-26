@@ -49,9 +49,10 @@ export type UpvotesState = {
 	// upvotes as last loaded, without this page's toggles since: it changes
 	// only on a load.
 	loadedUpvotes: UpvotesByFilm;
-	// Signed in, so toggleUpvote does something.
-	canUpvote: boolean;
+	// Each does nothing while signed out.
 	toggleUpvote: (filmId: number) => Promise<void>;
+	// Upvotes the film whether or not the account already has.
+	addUpvote: (filmId: number) => Promise<void>;
 	// The film whose toggle just failed to save, for a moment.
 	failedFilmId: number | null;
 };
@@ -81,9 +82,10 @@ const withFilm = (films: UpvotesByFilm, filmId: number, film: FilmUpvotes): Upvo
  * own list is only fetched once you're signed in; a shared list's counts are
  * fetched for everyone. A change of account refetches, so `mine` follows it.
  *
- * toggleUpvote changes the film's numbers at once, then takes the server's;
- * on failure it puts them back and sets failedFilmId for a moment. A toggle
- * on a film whose last toggle is still being saved is ignored.
+ * toggleUpvote and addUpvote change the film's numbers at once, then take
+ * the server's; on failure they put them back and set failedFilmId for a
+ * moment. A change to a film whose last change is still being saved is
+ * ignored.
  */
 export function useUpvotes(shareId?: string): UpvotesState {
 	const auth = useAuth();
@@ -113,16 +115,19 @@ export function useUpvotes(shareId?: string): UpvotesState {
 	useEffect(() => () => clearTimeout(failedTimer.current), []);
 
 	const pending = useRef(new Set<number>());
-	// Read by toggleUpvote, so it keeps its identity while the numbers change.
+	// Read by saveUpvote, so it keeps its identity while the numbers change.
 	const latest = useRef({ films, loadedUpvotes, accessToken });
 	latest.current = { films, loadedUpvotes, accessToken };
 
-	const toggleUpvote = useCallback(async (filmId: number) => {
+	const saveUpvote = useCallback(async (filmId: number, mine: (before: FilmUpvotes) => boolean) => {
 		const { films: current, accessToken: token } = latest.current;
 		if (!token || pending.current.has(filmId)) return;
 		pending.current.add(filmId);
 
 		const before = current[filmId] ?? NO_UPVOTES;
+		const isMine = mine(before);
+		// A load already under way when this mutates is dropped, so it can't
+		// put back the film's numbers from before.
 		const setFilm = (film: FilmUpvotes) => mutate(
 			previous => ({
 				films: withFilm(previous?.films ?? latest.current.films, filmId, film),
@@ -130,13 +135,16 @@ export function useUpvotes(shareId?: string): UpvotesState {
 			}),
 			{ revalidate: false }
 		);
-		setFilm({ count: before.count + (before.mine ? -1 : 1), mine: !before.mine });
+		let optimisticCount = before.count;
+		if (isMine && !before.mine) optimisticCount += 1;
+		if (!isMine && before.mine) optimisticCount -= 1;
+		setFilm({ count: optimisticCount, mine: isMine });
 
 		try {
-			const res = await authFetch(`${listUrl(shareId)}/${filmId}`, token, { method: before.mine ? 'DELETE' : 'PUT' });
+			const res = await authFetch(`${listUrl(shareId)}/${filmId}`, token, { method: isMine ? 'PUT' : 'DELETE' });
 			if (!res.ok) throw new Error(`Failed to save upvote: ${res.status}`);
-			const { count, mine }: FilmUpvotes = await res.json();
-			await setFilm({ count, mine });
+			const { count, mine: savedMine }: FilmUpvotes = await res.json();
+			await setFilm({ count, mine: savedMine });
 		} catch {
 			await setFilm(before);
 			setFailedFilmId(filmId);
@@ -147,9 +155,17 @@ export function useUpvotes(shareId?: string): UpvotesState {
 		}
 	}, [mutate, shareId]);
 
-	const canUpvote = !!accessToken;
+	const toggleUpvote = useCallback((filmId: number) => saveUpvote(filmId, before => !before.mine), [saveUpvote]);
+
+	// Used just after signing in, when the list's load for the new account
+	// was dropped by the save: loaded again afterwards for the other films.
+	const addUpvote = useCallback(async (filmId: number) => {
+		await saveUpvote(filmId, () => true);
+		await mutate();
+	}, [saveUpvote, mutate]);
+
 	return useMemo(
-		() => ({ upvotes: films, loadedUpvotes, canUpvote, toggleUpvote, failedFilmId }),
-		[films, loadedUpvotes, canUpvote, toggleUpvote, failedFilmId]
+		() => ({ upvotes: films, loadedUpvotes, toggleUpvote, addUpvote, failedFilmId }),
+		[films, loadedUpvotes, toggleUpvote, addUpvote, failedFilmId]
 	);
 }

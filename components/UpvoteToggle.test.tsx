@@ -54,21 +54,6 @@ describe('UpvoteToggle', () => {
 		expect(event.defaultPrevented).toBe(true);
 	});
 
-	it('is a static indicator, not a button, without onToggle', () => {
-		render(<UpvoteToggle title="Stalker" count={3} mine={false} />);
-
-		expect(screen.queryByRole('button')).toBeNull();
-		const indicator = screen.getByRole('img', { name: 'Stalker, 3 upvotes' });
-		expect(indicator.textContent).toBe('3');
-		expect(corner(indicator)?.className).toContain('pinned');
-	});
-
-	it('shows nothing without onToggle or upvotes', () => {
-		const { container } = render(<UpvoteToggle title="Stalker" count={0} mine={false} />);
-
-		expect(container.innerHTML).toBe('');
-	});
-
 	it('describes the button with an error, in place of its title, while there is one', () => {
 		const { rerender } = render(<UpvoteToggle title="Stalker" count={0} mine={false} onToggle={() => {}} />);
 		expect(toggle().getAttribute('aria-describedby')).toBeNull();

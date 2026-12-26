@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { __resetShareLinkForTests } from '@/lib/watchlist/shareLink';
+import { __resetSyncedAccessTokenForTests } from '@/lib/watchlist/signInSync';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
 
 type TestUser = { access_token: string; profile: { given_name?: string } };
@@ -8,10 +9,16 @@ type TestUser = { access_token: string; profile: { given_name?: string } };
 const auth = vi.hoisted(() => ({
 	isAuthenticated: true,
 	isLoading: false,
+	isRestoring: false,
 	user: null as TestUser | null,
 }));
 
-vi.mock('@/lib/cognito/client', () => ({ useAuth: () => auth, onSignOut: () => () => {} }));
+const signIn = vi.hoisted(() => vi.fn<() => Promise<'signedIn' | 'cancelled' | 'failed' | 'ignored'>>(() => Promise.resolve('cancelled')));
+
+vi.mock('@/lib/cognito/client', async () => {
+	const { fakeAuthClient } = await import('@/lib/cognito/client.fake');
+	return fakeAuthClient(auth, signIn);
+});
 
 const SHARE_ID = '7RKE2sawAICsEsyZKHWW6r';
 const NEW_SHARE_ID = '1wHZ5Ruo3kBcDgy9EjMuLM';
@@ -33,7 +40,8 @@ let server: Server;
 
 const stubFetch = (overrides: Partial<Server> = {}) => {
 	server = { link: null, createStatus: 200, renameStatus: 200, deleteStatus: 204, ...overrides };
-	fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+	fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+		if (url === '/api/watchlist/sync') return json({ entries: [] });
 		const body = init?.body ? JSON.parse(String(init.body)) : undefined;
 		switch (init?.method) {
 			case 'POST':
@@ -84,8 +92,11 @@ const typeName = (value: string) => {
 
 beforeEach(() => {
 	auth.isAuthenticated = true;
+	auth.isRestoring = false;
 	auth.user = { access_token: 'token', profile: { given_name: 'Sam' } };
+	signIn.mockReset();
 	__resetShareLinkForTests();
+	__resetSyncedAccessTokenForTests();
 	writeText = vi.fn(() => Promise.resolve());
 	Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 	stubFetch();
@@ -98,15 +109,6 @@ afterEach(() => {
 });
 
 describe('Share button', () => {
-	it('isn\'t rendered when signed out', () => {
-		auth.isAuthenticated = false;
-		auth.user = null;
-		render(<WatchlistHomeHeading unwatchedCount={3} canShare />);
-
-		expect(screen.queryByRole('button', { name: /Share/ })).toBeNull();
-		expect(fetchMock).not.toHaveBeenCalled();
-	});
-
 	it('isn\'t rendered with nothing unwatched', () => {
 		render(<WatchlistHomeHeading unwatchedCount={0} canShare />);
 
@@ -372,5 +374,75 @@ describe('Stop sharing', () => {
 		expect(dialog('Share your watchlist')).toBeTruthy();
 		await click(within(confirm).getByRole('button', { name: 'Cancel' }));
 		expect((screen.getByRole('textbox', { name: 'Link' }) as HTMLInputElement).value).toBe(SHARE_URL);
+	});
+});
+
+describe('Share button signed out', () => {
+	const signOut = () => {
+		auth.isAuthenticated = false;
+		auth.user = null;
+	};
+	// A new element each time, so a rerender reaches the button.
+	const heading = () => <WatchlistHomeHeading unwatchedCount={3} canShare />;
+	const prompt = () => queryDialog('Sign in to share your watchlist');
+
+	// Signs in from the open prompt, then renders the signed-in account.
+	const signInFromPrompt = async (rerender: (ui: React.ReactElement) => void) => {
+		signIn.mockResolvedValue('signedIn');
+		await click(within(prompt()!).getByRole('button', { name: 'Continue with Google' }));
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token', profile: { given_name: 'Sam' } };
+		await act(async () => rerender(heading()));
+	};
+
+	it('shows the same button, asking to sign in when pressed, without any request', async () => {
+		signOut();
+		render(heading());
+
+		await click(shareButton());
+
+		expect(prompt()?.textContent).toContain('Sharing uses your account, so the link stays up to date as your list changes.');
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('after signing in, syncs and looks up the link, then names a first share without creating it', async () => {
+		signOut();
+		const { rerender } = render(heading());
+		await click(shareButton());
+
+		await signInFromPrompt(rerender);
+
+		await waitFor(() => expect(dialog('Share your watchlist')).toBeTruthy());
+		expect(prompt()).toBeNull();
+		expect(requests()).toContain('POST /api/watchlist/sync');
+		expect(requests()).toContain('GET /api/watchlist/share');
+		expect(requests()).not.toContain('POST /api/watchlist/share');
+	});
+
+	it('after signing in, opens the options when the account already shares a link', async () => {
+		signOut();
+		stubFetch({ link: { shareId: SHARE_ID, name: 'Sam’s watchlist' } });
+		const { rerender } = render(heading());
+		await click(shareButton());
+
+		await signInFromPrompt(rerender);
+
+		await waitFor(() => expect(queryDialog('Share your watchlist')).not.toBeNull());
+		expect(screen.getByRole('textbox', { name: 'Link' })).toBeTruthy();
+		expect(requests()).not.toContain('POST /api/watchlist/share');
+	});
+
+	it('holds a press while the sign-in restores, then acts normally', async () => {
+		auth.isRestoring = true;
+		const { rerender } = render(heading());
+
+		await click(shareButton());
+		expect(prompt()).toBeNull();
+
+		auth.isRestoring = false;
+		await act(async () => rerender(heading()));
+
+		await waitFor(() => expect(dialog('Share your watchlist')).toBeTruthy());
+		expect(nameField().value).toBe('Sam’s watchlist');
 	});
 });

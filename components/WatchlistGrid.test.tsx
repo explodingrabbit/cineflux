@@ -21,8 +21,8 @@ const entry = (filmId: number, title: string): WatchlistEntry => ({
 const upvoteState = (extra: Partial<UpvotesState> = {}): UpvotesState => ({
 	upvotes: { 1: { count: 3, mine: true } },
 	loadedUpvotes: {},
-	canUpvote: true,
 	toggleUpvote: vi.fn(async () => {}),
+	addUpvote: vi.fn(async () => {}),
 	failedFilmId: null,
 	...extra,
 });
@@ -53,18 +53,17 @@ describe('WatchlistGrid upvotes', () => {
 		expect(onStatusChange).not.toHaveBeenCalled();
 	});
 
-	it('shows counts as static indicators when the viewer can\'t upvote', () => {
+	it('gives every card a toggle, showing its count, whoever is viewing', () => {
 		render(
 			<WatchlistGrid
 				entries={[entry(1, 'Stalker'), entry(2, 'Heat')]}
 				onStatusChange={() => {}}
-				upvotes={upvoteState({ canUpvote: false, upvotes: { 1: { count: 3, mine: false } } })}
+				upvotes={upvoteState({ upvotes: { 1: { count: 3, mine: false } } })}
 			/>
 		);
 
-		expect(screen.queryByRole('button', { name: /^Upvote/ })).toBeNull();
-		expect(screen.getByRole('img', { name: 'Stalker, 3 upvotes' })).toBeTruthy();
-		expect(screen.queryByRole('img', { name: /^Heat, / })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Upvote Stalker, 3 upvotes', pressed: false })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Upvote Heat', pressed: false })).toBeTruthy();
 	});
 
 	it('describes a film\'s toggle with the error when its save failed', () => {

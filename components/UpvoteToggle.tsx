@@ -12,9 +12,7 @@ type UpvoteToggleProps = {
 	count: number;
 	// The viewer has upvoted it.
 	mine: boolean;
-	// Left out, it's a static indicator instead of a button, and shows nothing
-	// at all without upvotes.
-	onToggle?: () => void;
+	onToggle: () => void;
 	// Shown briefly beside it, e.g. after a failed save.
 	error?: string;
 };
@@ -28,8 +26,6 @@ const upvotesLabel = (count: number) => `${count} upvote${count === 1 ? '' : 's'
 // is among them. The count shows from 2: a lone upvote is just the filled
 // arrow.
 export default function UpvoteToggle({ title, count, mine, onToggle, error }: UpvoteToggleProps) {
-	if (!onToggle && count === 0) return null;
-
 	let tone = styles.idle;
 	if (mine) tone = styles.mine;
 	else if (count > 0) tone = styles.others;
@@ -41,16 +37,6 @@ export default function UpvoteToggle({ title, count, mine, onToggle, error }: Up
 		</>
 	);
 	const placement = `${styles.corner} ${count > 0 ? styles.pinned : ''}`;
-
-	if (!onToggle) {
-		return (
-			<span className={placement}>
-				<span className={`${styles.chip} ${tone}`} role="img" aria-label={`${title}, ${upvotesLabel(count)}`}>
-					{content}
-				</span>
-			</span>
-		);
-	}
 
 	const handleClick = (e: MouseEvent) => {
 		// Laid over a card that's a link.

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ShareNetworkIcon } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/cognito/client';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
+import { useSignInGate } from '@/lib/hooks/useSignInGate';
 import {
 	createShareLink,
 	getShareLink,
@@ -15,12 +16,13 @@ import {
 	useShareLink,
 } from '@/lib/watchlist/shareLink';
 import { SHARE_NAME_MAX_LENGTH } from '@/lib/watchlist/shareName';
-import { useIsSyncing } from '@/lib/watchlist/signInSync';
+import { syncWatchlistOnSignIn, useIsSyncing } from '@/lib/watchlist/signInSync';
 import Button from './Button';
 import ConfirmDialog from './ConfirmDialog';
 import LiveAnnouncement from './LiveAnnouncement';
 import ShareNameDialog, { type ShareSubmitLabel } from './ShareNameDialog';
 import ShareOptionsDialog from './ShareOptionsDialog';
+import SignInPromptDialog from './SignInPromptDialog';
 import Spinner from './Spinner';
 import Tooltip from './Tooltip';
 import styles from './ShareWatchlistButton.module.css';
@@ -40,13 +42,15 @@ const defaultNameFor = (givenName: unknown): string => {
 
 // Shares a link to the signed-in user's whole watchlist, whatever is filtered.
 // The first share names the list; after that the button opens the link, the
-// name and a way to stop sharing. Rendered only when signed in.
+// name and a way to stop sharing. Signed out, it asks the visitor to sign in
+// first.
 export default function ShareWatchlistButton() {
 	const auth = useAuth();
 	const accessToken = auth.isAuthenticated ? auth.user?.access_token : undefined;
 	const givenName = auth.user?.profile?.given_name;
 	const isSyncing = useIsSyncing();
 	const shareLink = useShareLink();
+	const { requireSignIn, prompt } = useSignInGate();
 
 	const [isCopiedShown, setIsCopiedShown] = useState(false);
 	const [openDialog, setOpenDialog] = useState<OpenDialog>('none');
@@ -69,8 +73,6 @@ export default function ShareWatchlistButton() {
 
 	useEffect(() => () => clearTimeout(copiedTimer.current), []);
 
-	if (!accessToken) return null;
-
 	const showCopied = () => {
 		setIsCopiedShown(true);
 		setAnnouncement('Link copied');
@@ -88,13 +90,16 @@ export default function ShareWatchlistButton() {
 		buttonRef.current?.focus({ preventScroll: true });
 	};
 
-	const open = async () => {
+	// afterSignIn: just signed in, so the account's list may not hold this
+	// browser's films yet, and its link isn't known.
+	const open = async (token: string, { afterSignIn = false } = {}) => {
 		captureScrollPosition();
 		setAnnouncement('');
-		let known = shareLink;
-		if (known === undefined) {
+		let known = getShareLink();
+		if (afterSignIn || known === undefined) {
 			setIsLookingUp(true);
-			await lookUpShareLink(accessToken);
+			if (afterSignIn) await syncWatchlistOnSignIn(token);
+			await lookUpShareLink(token);
 			setIsLookingUp(false);
 			known = getShareLink();
 		}
@@ -107,6 +112,7 @@ export default function ShareWatchlistButton() {
 	};
 
 	const shareNew = async (name: string) => {
+		if (!accessToken) return;
 		setCreateError(null);
 		// Browsers only allow sharing and copying shortly after a tap, so one
 		// that had to wait for the link to be created may be refused.
@@ -137,6 +143,7 @@ export default function ShareWatchlistButton() {
 	};
 
 	const confirmStop = async () => {
+		if (!accessToken) return;
 		await stopSharing(accessToken);
 		closeDialogs();
 		setAnnouncement('Stopped sharing');
@@ -149,7 +156,18 @@ export default function ShareWatchlistButton() {
 		<span className={styles.wrapper}>
 			<Tooltip text="Link copied" align="end" isShown={isCopiedShown}>
 				{() => (
-					<Button ref={buttonRef} icon={icon} onClick={open} disabled={isSyncing || isLookingUp} aria-busy={isLookingUp}>
+					<Button
+						ref={buttonRef}
+						icon={icon}
+						onClick={() => requireSignIn({
+							title: 'Sign in to share your watchlist',
+							message: 'Sharing uses your account, so the link stays up to date as your list changes.',
+							action: token => open(token),
+							afterSignIn: token => open(token, { afterSignIn: true }),
+						})}
+						disabled={isSyncing || isLookingUp}
+						aria-busy={isLookingUp}
+					>
 						Share
 					</Button>
 				)}
@@ -165,7 +183,7 @@ export default function ShareWatchlistButton() {
 					onClose={() => setOpenDialog('none')}
 				/>
 			)}
-			{shareLink && (openDialog === 'options' || openDialog === 'stop') && (
+			{accessToken && shareLink && (openDialog === 'options' || openDialog === 'stop') && (
 				<ShareOptionsDialog
 					shareUrl={sharePageUrl(shareLink.shareId)}
 					savedName={shareLink.name ?? ''}
@@ -186,6 +204,7 @@ export default function ShareWatchlistButton() {
 					onClose={() => setOpenDialog('options')}
 				/>
 			)}
+			{prompt && <SignInPromptDialog {...prompt} />}
 		</span>
 	);
 }

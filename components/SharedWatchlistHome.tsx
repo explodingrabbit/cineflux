@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import Link from 'next/link';
 import { MAX_POSTERS, recordVisit, removeEntry } from '@/lib/hooks/useSharedHistory';
 import { SharedWatchlistNotFoundError, useOwnWatchlistLink, useSharedWatchlist } from '@/lib/hooks/useSharedWatchlist';
-import { useUpvotes } from '@/lib/hooks/useUpvotes';
+import { useUpvotesWithSignIn } from '@/lib/hooks/useUpvotesWithSignIn';
 import { watchStatusOf, type WatchlistEntry, type WatchlistProvider, type WatchStatus } from '@/lib/watchlist';
 import { FEW_UNWATCHED_MAX } from '@/lib/watchlist/queue';
 import { useOwnShareId } from '@/lib/watchlist/shareLink';
@@ -14,6 +14,7 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import Button from './Button';
 import LoadingIndicator from './LoadingIndicator';
 import SharedWatchlistFiltered from './SharedWatchlistFiltered';
+import SignInPromptDialog from './SignInPromptDialog';
 import WatchlistGrid from './WatchlistGrid';
 import WatchlistHomeHeading from './WatchlistHomeHeading';
 import styles from './SharedWatchlistHome.module.css';
@@ -35,7 +36,9 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 	const fewEntries = useSharedEntries(films, tones, NO_PROVIDERS);
 	const ownShareId = useOwnShareId();
 	// Counted on the sharer's list only, never the visitor's own.
-	const upvotes = useUpvotes(shareId);
+	const { upvotes, prompt: upvotePrompt } = useUpvotesWithSignIn(shareId, {
+		message: `Your upvote will count on ${data?.name || 'this watchlist'}.`,
+	});
 	const isNotFound = error instanceof SharedWatchlistNotFoundError;
 
 	// SWR keeps the same data when a refresh brings nothing new, so this runs
@@ -110,5 +113,10 @@ export default function SharedWatchlistHome({ shareId }: { shareId: string }) {
 		);
 	}
 
-	return content;
+	return (
+		<>
+			{content}
+			{upvotePrompt && <SignInPromptDialog {...upvotePrompt} />}
+		</>
+	);
 }

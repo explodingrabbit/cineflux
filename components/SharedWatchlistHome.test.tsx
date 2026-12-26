@@ -17,7 +17,12 @@ const auth = vi.hoisted(() => ({
 	user: null as { access_token: string } | null,
 }));
 
-vi.mock('@/lib/cognito/client', () => ({ useAuth: () => auth, onSignOut: () => () => {} }));
+const signIn = vi.hoisted(() => vi.fn<() => Promise<'signedIn' | 'cancelled' | 'failed' | 'ignored'>>(() => Promise.resolve('cancelled')));
+
+vi.mock('@/lib/cognito/client', async () => {
+	const { fakeAuthClient } = await import('@/lib/cognito/client.fake');
+	return fakeAuthClient(auth, signIn);
+});
 
 const SHARE_ID = '7RKE2sawAICsEsyZKHWW6r';
 const WATCHLIST_KEY = 'cineflux:watchlist';
@@ -455,14 +460,14 @@ describe('SharedWatchlistHome upvotes', () => {
 		return undefined;
 	};
 
-	it('shows a signed-out visitor the counts, without toggles, grouped by upvotes', async () => {
+	it('shows a signed-out visitor the counts on toggles, grouped by upvotes', async () => {
 		stubFetch(films(8), withUpvotes({ 4: { count: 3, mine: false }, 6: { count: 1, mine: false } }));
 		renderPage();
 
 		const upvoted = await screen.findByRole('region', { name: /Upvoted/ });
 		expect(within(upvoted).getAllByRole('link').map(link => link.getAttribute('aria-label'))).toEqual(['Film 4', 'Film 6']);
-		expect(screen.getByRole('img', { name: 'Film 4, 3 upvotes' })).toBeTruthy();
-		expect(screen.queryByRole('button', { name: /^Upvote Film/ })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Upvote Film 4, 3 upvotes', pressed: false })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Upvote Film 1', pressed: false })).toBeTruthy();
 		expect(screen.getByRole('button', { name: 'Upvoted first' }).getAttribute('aria-pressed')).toBe('true');
 	});
 
@@ -481,5 +486,75 @@ describe('SharedWatchlistHome upvotes', () => {
 		const [, init] = fetchMock.mock.calls.find(([url]) => String(url) === `${upvotesUrl}/2`)!;
 		expect((init as RequestInit).method).toBe('PUT');
 		expect(storedWatchlist()).toEqual([]);
+	});
+
+	const page = () => (
+		<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+			<SharedWatchlistHome shareId={SHARE_ID} />
+		</SWRConfig>
+	);
+	const upvoteRequests = () => fetchMock.mock.calls
+		.filter(([url]) => String(url).startsWith(`${upvotesUrl}/`))
+		.map(([url, init]) => `${(init as RequestInit | undefined)?.method} ${url}`);
+
+	// The account's own upvotes, as the server has them once signed in.
+	// Only PUTs are made here, so any request for a film upvotes it.
+	const accountUpvotes = (mineOnAccount: Record<number, { count: number; mine: boolean }>): Responder => {
+		const onAccount = { ...mineOnAccount };
+		return url => {
+			if (url === upvotesUrl) return json({ films: auth.isAuthenticated ? onAccount : {} });
+			if (!url.startsWith(`${upvotesUrl}/`)) return undefined;
+			const filmId = Number(url.slice(upvotesUrl.length + 1));
+			onAccount[filmId] = { count: 1, mine: true };
+			return json(onAccount[filmId]);
+		};
+	};
+
+	const signInFromPrompt = async (rerender: (ui: React.ReactElement) => void) => {
+		signIn.mockResolvedValueOnce('signedIn');
+		await act(async () => {
+			fireEvent.click(within(screen.getByRole('dialog', { name: 'Sign in to upvote' })).getByRole('button', { name: 'Continue with Google' }));
+		});
+		auth.isAuthenticated = true;
+		auth.user = { access_token: 'token-1' };
+		await act(async () => rerender(page()));
+	};
+
+	it('asks a signed-out visitor to sign in, naming the list, and upvotes once they have', async () => {
+		stubFetch(json({ name: 'Sam’s watchlist', films: films(3) }), accountUpvotes({}));
+		const { rerender } = render(page());
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Upvote Film 2' }));
+
+		const prompt = screen.getByRole('dialog', { name: 'Sign in to upvote' });
+		expect(prompt.textContent).toContain('Your upvote will count on Sam’s watchlist.');
+		expect(upvoteRequests()).toEqual([]);
+		expect(screen.getByRole('button', { name: 'Upvote Film 2', pressed: false })).toBeTruthy();
+
+		await signInFromPrompt(rerender);
+
+		await screen.findByRole('button', { name: 'Upvote Film 2, 1 upvote', pressed: true });
+		expect(upvoteRequests()).toEqual([`PUT ${upvotesUrl}/2`]);
+		expect(screen.queryByRole('dialog', { name: 'Sign in to upvote' })).toBeNull();
+	});
+
+	it('says "this watchlist" when the list has no name', async () => {
+		stubFetch(films(3), accountUpvotes({}));
+		render(page());
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Upvote Film 2' }));
+
+		expect(screen.getByRole('dialog', { name: 'Sign in to upvote' }).textContent).toContain('Your upvote will count on this watchlist.');
+	});
+
+	it('keeps an upvote the account already had, rather than taking it away', async () => {
+		stubFetch(films(3), accountUpvotes({ 2: { count: 1, mine: true } }));
+		const { rerender } = render(page());
+		fireEvent.click(await screen.findByRole('button', { name: 'Upvote Film 2' }));
+
+		await signInFromPrompt(rerender);
+
+		await waitFor(() => expect(upvoteRequests()).toEqual([`PUT ${upvotesUrl}/2`]));
+		await screen.findByRole('button', { name: 'Upvote Film 2, 1 upvote', pressed: true });
 	});
 });

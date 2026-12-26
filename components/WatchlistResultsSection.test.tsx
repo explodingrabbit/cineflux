@@ -19,7 +19,7 @@ const FILMS = Array.from({ length: 14 }, (_, i) => entry(i + 1));
 const state = (upvotes: UpvotesByFilm, loadedUpvotes: UpvotesByFilm = upvotes): UpvotesState => ({
 	upvotes,
 	loadedUpvotes,
-	canUpvote: true,
+	addUpvote: vi.fn(async () => {}),
 	toggleUpvote: vi.fn(async () => {}),
 	failedFilmId: null,
 });

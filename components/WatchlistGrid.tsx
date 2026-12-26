@@ -29,8 +29,8 @@ type WatchlistGridProps = {
 	// up here instead (absent: not on their watchlist), and its control is
 	// the bookmark rather than the eye.
 	statusByFilmId?: ReadonlyMap<number, WatchStatus>;
-	// Given, each card shows its film's upvotes, and a signed-in viewer can
-	// toggle their own.
+	// Given, each card shows its film's upvotes and a toggle for the viewer's
+	// own.
 	upvotes?: UpvotesState;
 };
 
@@ -49,7 +49,7 @@ export default memo(function WatchlistGrid({
 }: WatchlistGridProps) {
 	const { highlighted, onHighlightChange } = useHoverPanelFilm();
 	const upvotesByFilm = upvotes?.upvotes;
-	const onToggleUpvote = upvotes?.canUpvote ? upvotes.toggleUpvote : undefined;
+	const onToggleUpvote = upvotes?.toggleUpvote;
 	const failedUpvoteFilmId = upvotes?.failedFilmId;
 
 	const items = useMemo(
@@ -140,7 +140,7 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				title={entry.title}
 				count={upvotes.count}
 				mine={upvotes.mine}
-				onToggle={onToggleUpvote ? handleToggleUpvote : undefined}
+				onToggle={handleToggleUpvote}
 				error={hasUpvoteFailed ? UPVOTE_FAILED : undefined}
 			/>
 		);
