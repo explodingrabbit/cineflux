@@ -29,9 +29,14 @@
 	z-index: 2;
 }
 
-/* The bottom action bar holds these on a phone. */
+/* Laid out as the account button's siblings. */
+.desktopActions {
+	display: contents;
+}
+
+/* The bottom action bar holds these on a phone, leaving the account button. */
 @media (max-width: 768px) {
-	.actions {
+	.desktopActions {
 		display: none;
 	}
 }

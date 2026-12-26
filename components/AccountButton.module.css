@@ -65,11 +65,3 @@
 		inset: -5px -4px;
 	}
 }
-
-/* Hidden on a phone until the header has room for it beside the bottom
-   action bar. */
-@media (max-width: 768px) {
-	.wrapper {
-		display: none;
-	}
-}

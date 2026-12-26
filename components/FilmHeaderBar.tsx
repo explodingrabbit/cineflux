@@ -206,32 +206,34 @@ export default function FilmHeaderBar() {
 			<div className={styles.topRow} ref={topRowRef}>
 				<FilmHistoryStrip history={history} currentId={film?.id} />
 				<div className={styles.actions} ref={actionsRef}>
-					{actions.map(({ key, Icon, filled, label, ariaLabel, badgeCount, ...action }) => {
-						const icon = <Icon size={18} weight={filled ? 'fill' : 'bold'} />;
-						if (action.href !== undefined) {
+					<div className={styles.desktopActions}>
+						{actions.map(({ key, Icon, filled, label, ariaLabel, badgeCount, ...action }) => {
+							const icon = <Icon size={18} weight={filled ? 'fill' : 'bold'} />;
+							if (action.href !== undefined) {
+								return (
+									<HeaderActionButton
+										key={key}
+										icon={icon}
+										label={label}
+										ariaLabel={ariaLabel}
+										href={action.href}
+										isCurrent={action.isCurrent}
+									/>
+								);
+							}
 							return (
 								<HeaderActionButton
 									key={key}
 									icon={icon}
 									label={label}
 									ariaLabel={ariaLabel}
-									href={action.href}
-									isCurrent={action.isCurrent}
+									badgeCount={badgeCount}
+									isActive={action.isExpanded}
+									onClick={action.onClick}
 								/>
 							);
-						}
-						return (
-							<HeaderActionButton
-								key={key}
-								icon={icon}
-								label={label}
-								ariaLabel={ariaLabel}
-								badgeCount={badgeCount}
-								isActive={action.isExpanded}
-								onClick={action.onClick}
-							/>
-						);
-					})}
+						})}
+					</div>
 					<AccountButton />
 				</div>
 			</div>
