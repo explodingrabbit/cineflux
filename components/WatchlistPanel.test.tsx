@@ -6,8 +6,8 @@ import { useSyncedWatchlist } from '@/lib/watchlist/sync';
 import WatchlistPanel from './WatchlistPanel';
 
 vi.mock('@/lib/cognito/client', () => {
-	const auth = { isAuthenticated: false, isLoading: false, user: null, signinPopup: () => {} };
-	return { useAuth: () => auth };
+	const auth = { isAuthenticated: false, isLoading: false, user: null };
+	return { useAuth: () => auth, useIsSigningIn: () => false, signIn: () => Promise.resolve('cancelled') };
 });
 vi.mock('@/lib/watchlist/sync', () => ({ useSyncedWatchlist: vi.fn() }));
 

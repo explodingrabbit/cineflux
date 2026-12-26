@@ -1,16 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { CheckCircle, CompassIcon, EyeIcon, GoogleLogo, X } from '@phosphor-icons/react';
+import { CheckCircle, CompassIcon, EyeIcon, X } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useScrollEdges } from '@/lib/hooks/useScrollEdges';
 import { closeHeaderSheet, useHeaderSheet, useHeaderSheetLink } from '@/lib/hooks/useHeaderSheet';
-import Button from './Button';
 import FilterChipTabs from './FilterChipTabs';
 import DialogPanel, { type DialogMobileChrome } from './DialogPanel';
 import FilmRow from './FilmRow';
+import GoogleSignInButton from './GoogleSignInButton';
 import Spinner from './Spinner';
 import TextButton from './TextButton';
 import WatchlistSearchSortBar from './WatchlistSearchSortBar';
@@ -107,12 +107,6 @@ export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: Dialog
 
 	const handleMarkUnwatched = (entry: WatchlistEntry) =>
 		withFocusRestore(entry, () => setWatchStatus(entry.filmId, statusAfterEye(watchStatusOf(entry)), () => entry));
-
-	const handleSignIn = () => {
-		// The resulting auth state change is picked up by useSyncedWatchlist's
-		// own effect, which handles the sync — same as a restored session.
-		auth.signinPopup({ extraQueryParams: { identity_provider: "Google" }});
-	};
 
 	const watchedCount = watchlist.filter(entry => isInView(entry, 'watched')).length;
 	const viewCount = view === 'watched' ? watchedCount : watchlist.length - watchedCount;
@@ -334,14 +328,7 @@ export default function WatchlistPanel({ mobileChrome }: { mobileChrome?: Dialog
 					<p className={styles.footerText}>
 						This list lives in this browser. Sign in to reach it from anywhere.
 					</p>
-					<Button
-						size="sm"
-						commit
-						icon={<GoogleLogo size={14} weight="bold" aria-hidden="true" />}
-						onClick={handleSignIn}
-					>
-						Continue with Google
-					</Button>
+					<GoogleSignInButton size="sm" />
 				</div>
 			)}
 		</DialogPanel>
