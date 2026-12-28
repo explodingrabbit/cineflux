@@ -1,0 +1,183 @@
+.details {
+	min-width: 0;
+}
+
+/* Stacked, the poster and body add no boxes of their own, so a caller can
+   lay the poster's pieces and the body out as children of the root, e.g. to
+   make them sticky within it. */
+.content,
+.poster {
+	display: contents;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+}
+
+/* Spaced by margins rather than a gap: the title and director read as one
+   line of identity, set apart from the synopsis and the facts below it. */
+.info {
+	display: flex;
+	flex-direction: column;
+}
+
+.title {
+	font-size: var(--text-xl);
+	font-weight: 700;
+	margin: 0;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+}
+
+.titleYear {
+	margin-left: var(--space-1-5);
+	font-size: var(--text-md);
+	font-weight: 400;
+	color: var(--color-ink-500);
+}
+
+.director {
+	font-size: var(--text-base);
+	color: var(--color-ink-300);
+	margin: var(--space-1) 0 0;
+}
+
+.about {
+	margin-top: var(--space-3);
+}
+
+.meta {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	margin-top: var(--space-6);
+}
+
+.rating {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	font-size: var(--text-md);
+}
+
+.runtime {
+	padding-right: var(--space-2);
+	border-right: 1px solid var(--color-ink-700);
+	color: var(--color-ink-300);
+}
+
+.ratingValue {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	color: var(--color-ink-100);
+}
+
+.ratingCount {
+	font-size: var(--text-base);
+	color: var(--color-ink-500);
+}
+
+.tags {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.tagRow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.watchActions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	/* Tops up the body's gap so the buttons sit as far from the facts above
+	   as the facts do from the synopsis. */
+	margin-top: var(--space-1);
+}
+
+@media (max-width: 768px) {
+	/* The synopsis runs full width under the poster rather than in the
+	   narrow column beside it, so the info's children are placed into this
+	   grid directly. The empty 1fr row keeps the info at the poster's top
+	   when the poster is the taller of the two. */
+	.content {
+		display: grid;
+		grid-template-columns: 96px minmax(0, 1fr);
+		grid-template-rows: auto auto auto 1fr auto;
+		grid-template-areas:
+			"poster title"
+			"poster director"
+			"poster meta"
+			"poster ."
+			"about about";
+		column-gap: var(--space-4);
+	}
+
+	.poster {
+		display: block;
+		grid-area: poster;
+		align-self: start;
+	}
+
+	.body,
+	.info {
+		display: contents;
+	}
+
+	/* The watch buttons and links, auto-placed in full-width rows after the
+	   poster row's areas. */
+	.body > :not(.info) {
+		grid-column: 1 / -1;
+		margin-top: var(--space-3);
+	}
+
+	.title {
+		grid-area: title;
+	}
+
+	.director {
+		grid-area: director;
+		margin-top: var(--space-1-5);
+	}
+
+	.meta {
+		grid-area: meta;
+		gap: var(--space-2);
+		margin-top: var(--space-1-5);
+	}
+
+	.about {
+		grid-area: about;
+		margin-top: var(--space-3);
+	}
+
+	.watchActions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+}
+
+@media (max-width: 480px) {
+	.content {
+		grid-template-columns: 80px minmax(0, 1fr);
+		column-gap: var(--space-3);
+	}
+
+	.title {
+		font-size: var(--text-lg);
+	}
+
+	.titleYear {
+		font-size: var(--text-base);
+	}
+}
