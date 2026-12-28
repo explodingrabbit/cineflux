@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon, ShareNetworkIcon } from '@phosphor-icons/react';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useIsMobile } from '@/lib/hooks/useMediaQuery';
-import { canShareNatively, shareOrCopy, type ShareOutcome } from '@/lib/watchlist/shareLink';
+import { canShareNatively, shareOrCopy, type ShareOutcome } from '@/lib/share';
 import { cleanShareName, SHARE_NAME_MAX_LENGTH } from '@/lib/watchlist/shareName';
 import Button from './Button';
 import DialogActions from './DialogActions';
