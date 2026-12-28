@@ -1,7 +1,7 @@
 'use client';
 
 import useSWR from 'swr';
-import { fetchFilmDetails } from '@/lib/film-detail-fetchers';
+import { preloadFilmDetails } from './useFilmDetails';
 import { useDebouncedValue } from './useDebouncedValue';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -21,9 +21,10 @@ const HOVER_INTENT_MS = 150;
 const metaKey = (filmId: string) => ['film-panel-meta', filmId] as const;
 
 // Null rather than an empty meta when there's nothing to show, so the panel
-// leaves the details out entirely.
+// leaves the details out entirely. A film rested on is likely to be clicked,
+// so this starts on what its preview shows too.
 const fetchFilmPanelMeta = async ([, filmId]: readonly [string, string]): Promise<FilmPanelMeta | null> => {
-	const film = await fetchFilmDetails(filmId);
+	const { film } = await preloadFilmDetails(filmId, { tone: false });
 	const meta: FilmPanelMeta = {
 		genres: film.genres.map(genre => genre.name),
 		overview: film.overview.trim() || null,

@@ -1,12 +1,12 @@
 'use client';
 
-import useSWR from 'swr';
+import useSWR, { preload } from 'swr';
 import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import type { FilmDetails } from '@/app/api/film/[id]/route';
 import { flattenWatchProviders, type WatchlistEntry } from '@/lib/watchlist';
 import type { FilmTone } from '@/lib/tone';
-import { useUserRegion } from './useUserRegion';
+import { readCachedRegion, useUserRegion } from './useUserRegion';
 
 /**
  * A film's details, credits, watch providers and tone: everything its details
@@ -59,6 +59,35 @@ export function useFilmDetails(filmId: string | null) {
 		watchProviders,
 		tone: toneData?.tone ?? null,
 	};
+}
+
+const preloaded = new Set<string>();
+const preloadedDetails = new Map<string, Promise<FilmData>>();
+
+const preloadOnce = (key: string, start: () => Promise<unknown>) => {
+	if (preloaded.has(key)) return;
+	preloaded.add(key);
+	start().catch(() => preloaded.delete(key));
+};
+
+/**
+ * Starts fetching what `useFilmDetails` will ask for, so a film's details are
+ * there, or nearly, by the time they're shown, and returns the film's
+ * details. Each piece is fetched once per page load, unless it fails: SWR's
+ * own cache serves it after. `tone`: also score the film's tone, which can
+ * cost a model call, so is left to a likely open rather than a hover.
+ */
+export function preloadFilmDetails(filmId: string, { tone = true } = {}): Promise<FilmData> {
+	let details = preloadedDetails.get(filmId);
+	if (!details) {
+		details = preload(['film-details', filmId], fetchFilmData);
+		preloadedDetails.set(filmId, details);
+		details.catch(() => preloadedDetails.delete(filmId));
+	}
+	const region = readCachedRegion();
+	if (region) preloadOnce(`providers:${filmId}:${region}`, () => preload(['watch-providers', filmId, region], fetchWatchProviders));
+	if (tone) preloadOnce(`tone:${filmId}`, () => preload(['film-tone', filmId], fetchFilmTone));
+	return details;
 }
 
 export const releaseYear = (releaseDate: string | null | undefined): number | null =>

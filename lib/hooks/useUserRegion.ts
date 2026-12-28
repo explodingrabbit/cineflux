@@ -11,7 +11,8 @@ type CachedRegion = {
 	timestamp: number;
 };
 
-const readCachedRegion = (): string | null => {
+// The region already resolved on this device, if it's still fresh.
+export const readCachedRegion = (): string | null => {
 	try {
 		const raw = window.localStorage.getItem(STORAGE_KEY);
 		if (!raw) return null;

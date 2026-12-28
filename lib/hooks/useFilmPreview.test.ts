@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { MouseEvent } from 'react';
-import { previewOnPlainClick, useFilmPreview } from './useFilmPreview';
+import { preloadFilmDetails } from './useFilmDetails';
+import { previewLinkProps, useFilmPreview } from './useFilmPreview';
+
+vi.mock('./useFilmDetails', () => ({ preloadFilmDetails: vi.fn(() => Promise.resolve()) }));
 
 type ClickInit = Partial<{ button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }>;
 
@@ -23,12 +26,12 @@ const click = (init: ClickInit = {}) => {
 	return event as unknown as MouseEvent<HTMLAnchorElement> & { preventDefault: ReturnType<typeof vi.fn> };
 };
 
-describe('previewOnPlainClick', () => {
+describe('previewLinkProps', () => {
 	it('opens the preview from the link in place of following it on a plain click', () => {
 		const open = vi.fn();
 		const event = click();
 
-		previewOnPlainClick(open)(event);
+		previewLinkProps(7, open).onClick(event);
 
 		expect(open).toHaveBeenCalledExactlyOnceWith(link);
 		expect(event.preventDefault).toHaveBeenCalledOnce();
@@ -44,10 +47,21 @@ describe('previewOnPlainClick', () => {
 		const open = vi.fn();
 		const event = click(init);
 
-		previewOnPlainClick(open)(event);
+		previewLinkProps(7, open).onClick(event);
 
 		expect(open).not.toHaveBeenCalled();
 		expect(event.preventDefault).not.toHaveBeenCalled();
+	});
+});
+
+describe('previewLinkProps press', () => {
+	it('starts loading the film\'s details on a primary press', () => {
+		const { onPointerDown } = previewLinkProps(7, vi.fn());
+
+		onPointerDown({ button: 0 } as Parameters<typeof onPointerDown>[0]);
+		onPointerDown({ button: 2 } as Parameters<typeof onPointerDown>[0]);
+
+		expect(preloadFilmDetails).toHaveBeenCalledExactlyOnceWith('7');
 	});
 });
 

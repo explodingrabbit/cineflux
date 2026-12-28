@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { preloadFilmDetails } from './useFilmDetails';
 
 export type OpenFilmPreview = {
 	filmId: number;
@@ -64,13 +65,19 @@ export function useFilmPreview(holdOffHoverPanel?: (anchorName: string) => void)
 }
 
 /**
- * A card link's click handler that opens the preview in place of following
+ * A card link's handlers, which open the film's preview in place of following
  * the link. Ctrl, Cmd, Shift and Alt clicks are left to the link, as is any
- * other button, so the card can still be opened in a new tab or window.
+ * other button, so the card can still be opened in a new tab or window. The
+ * preview's details start loading on the press, ahead of the click.
  */
-export const previewOnPlainClick = (open: (link: HTMLAnchorElement) => void) => (event: MouseEvent<HTMLAnchorElement>) => {
-	if (event.defaultPrevented || event.button !== 0) return;
-	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-	event.preventDefault();
-	open(event.currentTarget);
-};
+export const previewLinkProps = (filmId: number, open: (link: HTMLAnchorElement) => void) => ({
+	onPointerDown: (event: PointerEvent<HTMLAnchorElement>) => {
+		if (event.button === 0) preloadFilmDetails(String(filmId)).catch(() => {});
+	},
+	onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+		if (event.defaultPrevented || event.button !== 0) return;
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		open(event.currentTarget);
+	},
+});

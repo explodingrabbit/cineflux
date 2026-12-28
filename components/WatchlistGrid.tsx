@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, type ReactNode } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { useAnchorName, useHoverPanelFilm, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
-import { previewOnPlainClick, useFilmPreview, type OpenFilmPreviewHandler } from '@/lib/hooks/useFilmPreview';
+import { previewLinkProps, useFilmPreview, type OpenFilmPreviewHandler } from '@/lib/hooks/useFilmPreview';
 import { NO_UPVOTES, type FilmUpvotes, type UpvotesState } from '@/lib/hooks/useUpvotes';
 import {
 	NO_FILTERS,
@@ -167,8 +167,8 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 	);
 	const anchorName = useAnchorName();
 	const hoverPanelTrigger = useHoverPanelTrigger(entry.filmId, undefined, onHighlightChange, anchorName);
-	const handleClick = useMemo(
-		() => previewOnPlainClick(link => onOpenPreview(entry.filmId, anchorName, link)),
+	const linkProps = useMemo(
+		() => previewLinkProps(entry.filmId, link => onOpenPreview(entry.filmId, anchorName, link)),
 		[entry.filmId, anchorName, onOpenPreview]
 	);
 	const handleToggleUpvote = useCallback(() => onToggleUpvote?.(entry.filmId), [entry.filmId, onToggleUpvote]);
@@ -200,7 +200,7 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				status={status}
 				statusVariant={statusVariant}
 				onStatusChange={handleStatusChange}
-				onClick={handleClick}
+				linkProps={linkProps}
 				isHighlighted={isPreviewed}
 				topLeftControl={upvoteToggle}
 			/>

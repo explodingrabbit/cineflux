@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
-import { useFilmDetails } from './useFilmDetails';
+import { preloadFilmDetails, useFilmDetails } from './useFilmDetails';
 
-vi.mock('./useUserRegion', () => ({ useUserRegion: () => ({ region: 'AU', loading: false }) }));
+vi.mock('./useUserRegion', () => ({ useUserRegion: () => ({ region: 'AU', loading: false }), readCachedRegion: () => 'AU' }));
 
 const RESPONSES: Record<string, unknown> = {
 	'/api/film/593': { id: 593, title: 'Solaris' },
@@ -55,5 +55,48 @@ describe('useFilmDetails', () => {
 		renderHook(() => useFilmDetails(null), { wrapper });
 
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
+
+// SWR remembers preloads app-wide, so each test preloads a film of its own.
+describe('preloadFilmDetails', () => {
+	const fetchedUrls = () => fetchMock.mock.calls.map(([url]) => String(url)).sort();
+
+	it('starts on the details, the region\'s providers and the tone, each once', async () => {
+		RESPONSES['/api/film/700'] = { id: 700, title: 'Mirror' };
+		RESPONSES['/api/film/700/credits'] = { crew: [] };
+
+		const first = preloadFilmDetails('700');
+		const second = preloadFilmDetails('700');
+
+		expect(second).toBe(first);
+		expect((await first).film.title).toBe('Mirror');
+		expect(fetchedUrls()).toEqual([
+			'/api/film/700',
+			'/api/film/700/credits',
+			'/api/film/700/tone',
+			'/api/film/700/watch-providers?region=AU',
+		]);
+	});
+
+	it('leaves the tone out when asked to', async () => {
+		RESPONSES['/api/film/701'] = { id: 701, title: 'Stalker' };
+		RESPONSES['/api/film/701/credits'] = { crew: [] };
+
+		await preloadFilmDetails('701', { tone: false });
+
+		expect(fetchedUrls()).not.toContain('/api/film/701/tone');
+	});
+
+	it('hands what it loaded to the details hook, without fetching again', async () => {
+		RESPONSES['/api/film/702'] = { id: 702, title: 'Nostalghia' };
+		RESPONSES['/api/film/702/credits'] = { crew: [] };
+		await preloadFilmDetails('702');
+		fetchMock.mockClear();
+
+		const { result } = renderHook(() => useFilmDetails('702'), { wrapper });
+
+		await waitFor(() => expect(result.current.film?.title).toBe('Nostalghia'));
+		expect(fetchedUrls().filter(url => url === '/api/film/702')).toEqual([]);
 	});
 });

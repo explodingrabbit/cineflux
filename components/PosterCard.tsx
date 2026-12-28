@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
 import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
@@ -18,7 +18,7 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 	posterSizes?: string;
 	priority?: boolean;
 	// For the card's link.
-	onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+	linkProps?: Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick' | 'onPointerDown'>;
 	// Undefined = not on the watchlist. Shown through WatchStatusControls
 	// over the poster's corner, rendered only when onStatusChange is given.
 	status?: WatchStatus;
@@ -46,7 +46,7 @@ export default function PosterCard({
 	posterClassName,
 	posterSizes,
 	priority,
-	onClick,
+	linkProps,
 	status,
 	statusVariant = 'full',
 	onStatusChange,
@@ -70,7 +70,7 @@ export default function PosterCard({
 				priority={priority}
 			/>
 			{children}
-			<Link href={href} className={styles.link} aria-label={title} onClick={onClick} />
+			<Link {...linkProps} href={href} className={styles.link} aria-label={title} />
 			{topLeftControl}
 			{onStatusChange && (
 				<WatchStatusControls status={status} variant={statusVariant} title={title} onChange={onStatusChange} />

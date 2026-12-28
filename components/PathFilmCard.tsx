@@ -2,7 +2,7 @@ import type { SuggestionFilm } from '@/lib/suggestions/types';
 import { buildFilmPath } from '@/lib/film-routes';
 import type { WatchStatus } from '@/lib/watchlist';
 import { useAnchorName, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
-import { previewOnPlainClick, type OpenFilmPreviewHandler } from '@/lib/hooks/useFilmPreview';
+import { previewLinkProps, type OpenFilmPreviewHandler } from '@/lib/hooks/useFilmPreview';
 import FilmCaption from './FilmCaption';
 import PosterCard from './PosterCard';
 import styles from './PathFilmCard.module.css';
@@ -38,7 +38,7 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange, 
 			posterClassName={styles.pathFilmPoster}
 			status={status}
 			onStatusChange={onStatusChange}
-			onClick={previewOnPlainClick(link => onOpenPreview(film.id, anchorName, link))}
+			linkProps={previewLinkProps(film.id, link => onOpenPreview(film.id, anchorName, link))}
 			isHighlighted={isPreviewed}
 			className={styles.pathFilmCard}
 			{...hoverPanelTrigger}

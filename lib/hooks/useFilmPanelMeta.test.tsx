@@ -6,6 +6,16 @@ import { useFilmPanelMeta } from './useFilmPanelMeta';
 
 const fetchMock = vi.fn();
 
+// The details preload is shared app-wide and remembered across tests, so
+// it's swapped for a plain fetch of the film here.
+vi.mock('./useFilmDetails', () => ({
+	preloadFilmDetails: async (filmId: string) => {
+		const response = await fetch(`/api/film/${filmId}`);
+		if (!response.ok) throw new Error('Failed to fetch film details');
+		return { film: await response.json() };
+	},
+}));
+
 // A fresh SWR cache per test, so one test's fetched film never leaks into
 // the next.
 const wrapper = ({ children }: { children: ReactNode }) => (
