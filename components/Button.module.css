@@ -116,3 +116,7 @@
 		border: 0;
 	}
 }
+
+.link {
+	text-decoration: none;
+}

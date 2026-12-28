@@ -62,8 +62,31 @@
 	margin: var(--space-1) 0 0;
 }
 
+/* The reason and the synopsis share one area of the layout beside the
+   poster: as areas of their own, an empty one would take whatever is
+   auto-placed next, such as the watch buttons. */
+.lower {
+	display: flex;
+	flex-direction: column;
+}
+
+.beforeSynopsis,
 .about {
 	margin-top: var(--space-3);
+}
+
+.placeholder {
+	visibility: hidden;
+}
+
+/* Two lines of synopsis, as many as show before it's expanded. */
+.synopsisPlaceholder {
+	height: calc(2 * 1.5 * var(--text-base));
+}
+
+/* The compact links row's height. */
+.linksPlaceholder {
+	height: 44px;
 }
 
 .meta {
@@ -183,9 +206,12 @@
 		margin-top: var(--space-1-5);
 	}
 
-	.about {
+	.lower {
 		grid-area: about;
-		margin-top: var(--space-3);
+	}
+
+	.body > .end {
+		margin-top: var(--space-4);
 	}
 
 	.watchActions {
