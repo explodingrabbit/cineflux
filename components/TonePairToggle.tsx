@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import Button from './Button';
 import CountPill from './CountPill';
+import JoinedButtons from './JoinedButtons';
 import Tooltip from './Tooltip';
 import styles from './TonePairToggle.module.css';
 
@@ -43,7 +44,6 @@ export default function TonePairToggle({
 		const isActive = value === side;
 		// A picked side stays pressable at 0, so it can still be unpicked.
 		const isEmpty = count === 0 && !isActive;
-		const sideClassName = `${styles.side} ${isActive ? styles.raised : ''}`;
 		const button = (describedBy?: string) => (
 			<Button
 				stacked
@@ -61,20 +61,18 @@ export default function TonePairToggle({
 		);
 
 		return isEmpty ? (
-			<Tooltip key={side} text={emptyReason} align={side === 1 ? 'end' : 'start'} className={sideClassName}>
+			<Tooltip key={side} text={emptyReason} align={side === 1 ? 'end' : 'start'}>
 				{button}
 			</Tooltip>
 		) : (
-			<span key={side} className={sideClassName}>
-				{button()}
-			</span>
+			<span key={side}>{button()}</span>
 		);
 	};
 
 	return (
-		<div className={styles.group} role="group" aria-label={legend}>
+		<JoinedButtons label={legend}>
 			{renderSide(-1, negativeLabel, negativeIcon, negativeCount)}
 			{renderSide(1, positiveLabel, positiveIcon, positiveCount)}
-		</div>
+		</JoinedButtons>
 	);
 }
