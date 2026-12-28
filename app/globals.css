@@ -190,8 +190,9 @@ a {
   }
 }
 
-/* Shared opening and closing motion for a <dialog> or popover, composed in
-   like the backdrop. Closed, it's faded out and moved by the
+/* Shared opening and closing motion for a <dialog> or popover, or any
+   other element marked data-open while it's open, composed in like the
+   backdrop. Closed, it's faded out and moved by the
    --popup-closed-* properties, which a component sets for its own shape:
    a sheet slides off its edge, a card shrinks a little. `display` and
    `overlay` are held until the closing transition ends, so it stays drawn,
@@ -211,7 +212,7 @@ a {
     overlay var(--duration-exit) allow-discrete;
 }
 
-.popupTransition:is([open], :popover-open) {
+.popupTransition:is([open], :popover-open, [data-open]) {
   opacity: 1;
   translate: none;
   scale: none;
@@ -221,7 +222,7 @@ a {
 }
 
 @starting-style {
-  .popupTransition:is([open], :popover-open) {
+  .popupTransition:is([open], :popover-open, [data-open]) {
     opacity: var(--popup-closed-opacity, 0);
     translate: var(--popup-closed-translate, none);
     scale: var(--popup-closed-scale, none);

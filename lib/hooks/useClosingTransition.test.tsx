@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { useRef } from 'react';
 import { useClosingTransition } from './useClosingTransition';
 
@@ -45,6 +45,16 @@ describe('useClosingTransition', () => {
 
 		await transition.finish();
 		expect(onClosed).toHaveBeenCalledOnce();
+	});
+
+	it('marks the element open, and inert only as it closes', () => {
+		const { result, rerender } = renderHook(({ isClosing }) => useClosingTransition({ current: null }, isClosing), {
+			initialProps: { isClosing: false },
+		});
+		expect(result.current).toEqual({ 'data-open': '', inert: false });
+
+		rerender({ isClosing: true });
+		expect(result.current).toEqual({ 'data-open': undefined, inert: true });
 	});
 
 	it('calls nothing while it isn\'t closing', async () => {

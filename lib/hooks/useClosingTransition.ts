@@ -7,6 +7,10 @@ import { afterAnimations } from '../animations';
  * For an element its caller keeps mounted, while it closes, only until its
  * closing transition has finished: calls `onClosed` then, not if it stops
  * closing first, or unmounts.
+ *
+ * Returns the attributes that mark it open for the shared popup transition,
+ * and make it inert as it closes, for an element that's neither a <dialog>
+ * nor a popover.
  */
 export function useClosingTransition(elementRef: RefObject<Element | null>, isClosing: boolean, onClosed?: () => void) {
 	const onClosedRef = useRef(onClosed);
@@ -25,4 +29,6 @@ export function useClosingTransition(elementRef: RefObject<Element | null>, isCl
 			isCurrent = false;
 		};
 	}, [elementRef, isClosing]);
+
+	return { 'data-open': isClosing ? undefined : '', inert: isClosing };
 }
