@@ -17,6 +17,14 @@
 	background: var(--color-ink-800);
 }
 
+.filled {
+	background: var(--color-ink-850);
+}
+
+.filled:hover {
+	background: var(--color-ink-800);
+}
+
 .bordered {
 	width: 2.25rem;
 	height: 2.25rem;

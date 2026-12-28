@@ -15,9 +15,9 @@ const FAILED_MS = 4000;
 type ShareFilmButtonProps = {
 	filmId: number;
 	title: string;
-	// plain: borderless, beside a dialog's close button. bordered: a control
-	// in its own right.
-	variant: 'plain' | 'bordered';
+	// plain: borderless, beside a dialog's close button. filled: the same on
+	// a solid round fill. bordered: a control in its own right.
+	variant: 'plain' | 'filled' | 'bordered';
 	// For the button itself, e.g. a larger hit area.
 	className?: string;
 };
