@@ -1,9 +1,9 @@
 'use client';
 
-import { InfoIcon } from '@phosphor-icons/react';
 import { useFilmPanelMeta } from '@/lib/hooks/useFilmPanelMeta';
 import type { HoverPanelFilm } from '@/lib/hooks/useFilmHoverPanel';
 //import Spinner from './Spinner';
+import FilmReason from './FilmReason';
 import HoverPanelFrame from './HoverPanelFrame';
 import Tag from './Tag';
 import styles from './FilmHoverPanel.module.css';
@@ -26,15 +26,7 @@ export const FilmHoverPanel = ({ highlighted }: FilmHoverPanelProps) => {
 			visible={isShown}
 			className={`${styles.panel} ${isDeferred ? styles.panelDeferred : ''}`}
 		>
-			{reason && (
-				<div className={styles.reason}>
-					<p className={styles.panelLabel}>
-						<InfoIcon size={16} weight="bold" aria-hidden="true" />
-						Why this film
-					</p>
-					<p className={styles.panelReason}>{reason}</p>
-				</div>
-			)}
+			{reason && <FilmReason reason={reason} />}
 			{isLoading && reason && (
 				<div className={`${styles.facts} ${styles.factsLoading}`} data-meta="loading">
 					<div className={styles.factsSizer}>

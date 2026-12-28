@@ -15,17 +15,6 @@
 	transition-duration: 0.4s;
 }
 
-/* The section's accent washes the reason, so the panel matches the tab it is
-   in. Sections with no accent get a neutral wash. */
-.reason {
-	padding: var(--space-2) var(--space-3);
-	background: color-mix(in oklch, var(--section-accent, var(--color-ink-500)) 16%, var(--color-ink-800));
-}
-
-.reason .panelLabel {
-	color: color-mix(in oklch, var(--section-accent, var(--color-ink-500)) 65%, white);
-}
-
 .facts,
 .factsSizer {
 	display: flex;
@@ -92,17 +81,4 @@
 	-webkit-line-clamp: var(--overview-lines);
 	line-clamp: var(--overview-lines);
 	overflow: hidden;
-}
-
-.panelLabel {
-	composes: eyebrowLabel from global;
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
-	margin: 0 0 var(--space-1);
-}
-
-.panelReason {
-	margin: 0;
-	color: var(--color-ink-100);
 }
