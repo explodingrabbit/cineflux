@@ -17,16 +17,10 @@
 	background: var(--color-ink-800);
 }
 
-.bordered {
-	width: 2.25rem;
-	height: 2.25rem;
-	border: 1px solid var(--color-ink-700);
-	border-radius: var(--radius-sm);
-	background: var(--color-control-bg);
-	transition: background 0.15s ease, border-color 0.15s ease;
+.filled {
+	background: var(--color-ink-850);
 }
 
-.bordered:hover {
-	border-color: var(--color-control-border-hover);
-	background: var(--color-control-bg-hover);
+.filled:hover {
+	background: var(--color-ink-800);
 }

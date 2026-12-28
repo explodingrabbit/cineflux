@@ -15,16 +15,13 @@ const FAILED_MS = 4000;
 type ShareFilmButtonProps = {
 	filmId: number;
 	title: string;
-	// plain: borderless, beside a dialog's close button. bordered: a control
-	// in its own right.
-	variant: 'plain' | 'bordered';
 	// For the button itself, e.g. a larger hit area.
 	className?: string;
 };
 
 // Shares a link to a film's page, which works for anyone, signed in or not:
 // the device's share menu on phones and tablets, and a copy elsewhere.
-export default function ShareFilmButton({ filmId, title, variant, className }: ShareFilmButtonProps) {
+export default function ShareFilmButton({ filmId, title, className }: ShareFilmButtonProps) {
 	const [message, setMessage] = useState<string | null>(null);
 	const [announcement, setAnnouncement] = useState('');
 	const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -56,7 +53,7 @@ export default function ShareFilmButton({ filmId, title, variant, className }: S
 					<IconButton
 						label={`Share ${title}`}
 						icon={<ShareNetworkIcon size={18} weight="bold" aria-hidden="true" />}
-						variant={variant}
+						variant="filled"
 						className={className}
 						aria-describedby={message ? describedBy : undefined}
 						onClick={share}

@@ -41,14 +41,8 @@
 	gap: var(--space-1);
 }
 
-/* Solid, so text scrolling under them doesn't show through. */
-.controls .control {
+.control {
 	position: relative;
-	background: var(--color-ink-850);
-}
-
-.controls .control:hover {
-	background: var(--color-ink-800);
 }
 
 /* Each hit area grows towards 44px, but only halfway into the gap between

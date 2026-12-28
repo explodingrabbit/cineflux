@@ -107,11 +107,13 @@ export default function FilmPreview({ film, status, onStatusChange, upvote, onCl
 					}
 				/>
 			</div>
+			{/* Filled, so text scrolling under them doesn't show through. */}
 			<div className={styles.controls}>
-				<ShareFilmButton filmId={film.id} title={film.title} variant="plain" className={styles.control} />
+				<ShareFilmButton filmId={film.id} title={film.title} className={styles.control} />
 				<IconButton
 					label="Close"
 					icon={<XIcon size={18} weight="bold" aria-hidden="true" />}
+					variant="filled"
 					className={styles.control}
 					onClick={onClose}
 				/>
