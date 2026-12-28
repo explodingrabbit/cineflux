@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode, Ref } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { BookmarkSimpleIcon, EyeIcon, StarIcon } from '@phosphor-icons/react';
 import type { FilmDetails as TmdbFilmDetails, WatchProviders } from '@/lib/tmdb/film';
 import {
@@ -36,6 +36,7 @@ type FilmDetailsProps = {
 	onStatusChange: (next: WatchStatus | undefined) => void;
 	poster: ReactNode;
 	titleAs?: 'h1' | 'h2';
+	linksVariant?: ComponentProps<typeof FilmLinks>['variant'];
 	// At the title's end, e.g. a Share button. A long title wraps short of it.
 	titleAside?: ReactNode;
 	// Full width, between the facts and the synopsis.
@@ -65,6 +66,7 @@ export default function FilmDetails({
 	onStatusChange,
 	poster,
 	titleAs: Title = 'h1',
+	linksVariant,
 	titleAside,
 	beforeSynopsis,
 	beforeWatchActions,
@@ -134,6 +136,7 @@ export default function FilmDetails({
 				imdbId={details.imdb_id}
 				wikidataId={details.wikidata_id}
 				tmdbId={details.id}
+				variant={linksVariant}
 			/>
 		);
 	} else if (detailsFailed) {

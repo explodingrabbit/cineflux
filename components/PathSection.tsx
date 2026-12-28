@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { PathFilmCard, type PathCardFilm } from './PathFilmCard';
 import { FilmHoverPanel } from './FilmHoverPanel';
-import FilmPreviewSheet from './FilmPreviewSheet';
+import FilmPreviewLayer from './FilmPreviewLayer';
 import HorizontalScrollRow from './HorizontalScrollRow';
 import LoadingIndicator from './LoadingIndicator';
 import SectionHeader from './SectionHeader';
@@ -50,8 +50,8 @@ const PathSection = <Film extends PathCardFilm>({
 	onStatusChange,
 }: PathSectionProps<Film>) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
-	const { highlighted, onHighlightChange } = useHoverPanelFilm();
-	const { preview, open: openPreview, close: closePreview } = useFilmPreview();
+	const { highlighted, onHighlightChange, holdOff } = useHoverPanelFilm();
+	const { preview, open: openPreview, close: closePreview } = useFilmPreview(holdOff);
 
 	if (!isLoading && films.length === 0) return null;
 
@@ -61,10 +61,11 @@ const PathSection = <Film extends PathCardFilm>({
 	};
 
 	const previewFilm = preview ? films.find(film => film.id === preview.filmId) : undefined;
-	let previewSheet = null;
+	let previewLayer = null;
 	if (preview && previewFilm) {
-		previewSheet = (
-			<FilmPreviewSheet
+		previewLayer = (
+			<FilmPreviewLayer
+				preview={preview}
 				film={{
 					id: previewFilm.id,
 					title: previewFilm.title,
@@ -74,7 +75,6 @@ const PathSection = <Film extends PathCardFilm>({
 				}}
 				status={watchStatus(previewFilm.id)}
 				onStatusChange={(next, fullEntry) => changeStatus(previewFilm, next, fullEntry)}
-				scrollY={preview.scrollY}
 				onClose={closePreview}
 			/>
 		);
@@ -106,12 +106,13 @@ const PathSection = <Film extends PathCardFilm>({
 							onStatusChange={next => changeStatus(film, next)}
 							onHighlightChange={onHighlightChange}
 							onOpenPreview={openPreview}
+							isPreviewed={preview?.mode === 'panel' && preview.filmId === film.id}
 						/>
 					))}
 				</HorizontalScrollRow>
 			)}
-			<FilmHoverPanel highlighted={highlighted} />
-			{previewSheet}
+			<FilmHoverPanel highlighted={preview ? null : highlighted} />
+			{previewLayer}
 		</div>
 	);
 };

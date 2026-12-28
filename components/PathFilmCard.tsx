@@ -20,11 +20,13 @@ type PathFilmCardProps = {
 	onStatusChange: (next: WatchStatus | undefined) => void;
 	onHighlightChange: HoverPanelChangeHandler;
 	onOpenPreview: OpenFilmPreviewHandler;
+	// Its preview is open beside it.
+	isPreviewed: boolean;
 }
 
 // A PosterCard with the film's title and year under the poster. A click
 // previews the film.
-export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange, onOpenPreview }: PathFilmCardProps) => {
+export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange, onOpenPreview, isPreviewed }: PathFilmCardProps) => {
 	const anchorName = useAnchorName();
 	const hoverPanelTrigger = useHoverPanelTrigger(film.id, film.reason, onHighlightChange, anchorName);
 
@@ -36,7 +38,8 @@ export const PathFilmCard = ({ film, status, onStatusChange, onHighlightChange, 
 			posterClassName={styles.pathFilmPoster}
 			status={status}
 			onStatusChange={onStatusChange}
-			onClick={previewOnPlainClick(() => onOpenPreview(film.id, anchorName))}
+			onClick={previewOnPlainClick(link => onOpenPreview(film.id, anchorName, link))}
+			isHighlighted={isPreviewed}
 			className={styles.pathFilmCard}
 			{...hoverPanelTrigger}
 		>

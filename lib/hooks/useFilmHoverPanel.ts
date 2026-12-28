@@ -6,17 +6,32 @@ export type HoverPanelChangeHandler = (film: HoverPanelFilm | null) => void;
 
 const HIDE_DELAY_MS = 100;
 
+type TimeoutRef = { current: ReturnType<typeof setTimeout> | null };
+
+const clearPendingTimeout = (timeoutRef: TimeoutRef) => {
+	if (timeoutRef.current) {
+		clearTimeout(timeoutRef.current);
+		timeoutRef.current = null;
+	}
+};
+
 // The film whose hover panel is showing, for a set of cards sharing one panel.
-// `onHighlightChange` keeps its identity, so memoised cards can take it.
-export function useHoverPanelFilm(): { highlighted: HoverPanelFilm | null; onHighlightChange: HoverPanelChangeHandler } {
+// `onHighlightChange` and `holdOff` keep their identity, so memoised cards can
+// take them. `holdOff` hides the panel and keeps a card from reopening it
+// until the card is next left or blurred, e.g. when focus is handed back to it.
+export function useHoverPanelFilm(): {
+	highlighted: HoverPanelFilm | null;
+	onHighlightChange: HoverPanelChangeHandler;
+	holdOff: (anchorName: string) => void;
+} {
 	const [highlighted, setHighlighted] = useState<HoverPanelFilm | null>(null);
 	const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const heldOffRef = useRef<string | null>(null);
 
 	const onHighlightChange = useCallback<HoverPanelChangeHandler>(next => {
-		if (hideTimeoutRef.current) {
-			clearTimeout(hideTimeoutRef.current);
-			hideTimeoutRef.current = null;
-		}
+		if (next && next.anchorName === heldOffRef.current) return;
+		if (!next) heldOffRef.current = null;
+		clearPendingTimeout(hideTimeoutRef);
 		if (next) {
 			setHighlighted(next);
 		} else {
@@ -24,11 +39,15 @@ export function useHoverPanelFilm(): { highlighted: HoverPanelFilm | null; onHig
 		}
 	}, []);
 
-	useEffect(() => () => {
-		if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+	const holdOff = useCallback((anchorName: string) => {
+		heldOffRef.current = anchorName;
+		clearPendingTimeout(hideTimeoutRef);
+		setHighlighted(null);
 	}, []);
 
-	return { highlighted, onHighlightChange };
+	useEffect(() => () => clearPendingTimeout(hideTimeoutRef), []);
+
+	return { highlighted, onHighlightChange, holdOff };
 }
 
 // A CSS anchor name unique to the calling card.

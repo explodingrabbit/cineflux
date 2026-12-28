@@ -1,5 +1,6 @@
 'use client';
 
+import type { ComponentProps } from 'react';
 import { CaretRightIcon, XIcon } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { buildWatchlistEntry, releaseYear, useFilmDetails } from '@/lib/hooks/useFilmDetails';
@@ -41,6 +42,7 @@ type FilmPreviewProps = {
 	onClose: () => void;
 	// For "More like this", which leaves for the film's page.
 	moreLikeThis?: { replace?: boolean; onClick?: () => void };
+	linksVariant?: ComponentProps<typeof FilmDetails>['linksVariant'];
 };
 
 // A quick look at a film, without its suggestions: what its page's sidebar
@@ -48,7 +50,7 @@ type FilmPreviewProps = {
 // an upvote where there's a list to upvote on, and a way on to its page.
 // Share and Close stay put at the top while the rest scrolls, so the
 // surrounding sheet or panel limits its height and lets this scroll.
-export default function FilmPreview({ film, status, onStatusChange, upvote, onClose, moreLikeThis }: FilmPreviewProps) {
+export default function FilmPreview({ film, status, onStatusChange, upvote, onClose, moreLikeThis, linksVariant }: FilmPreviewProps) {
 	const { film: details, directors, error, region, watchProviders, tone } = useFilmDetails(String(film.id));
 	const year = film.year ?? releaseYear(details?.release_date);
 
@@ -77,6 +79,7 @@ export default function FilmPreview({ film, status, onStatusChange, upvote, onCl
 					status={status}
 					onStatusChange={changeStatus}
 					titleAs="h2"
+					linksVariant={linksVariant}
 					titleAside={<span className={styles.controlsRoom} />}
 					poster={
 						<FilmPoster

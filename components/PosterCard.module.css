@@ -24,7 +24,8 @@
 /* Keyboard focus only — a
    clicked control keeps focus after the pointer leaves, which would
    otherwise leave the card highlighted. */
-.card:has(:focus-visible) {
+.card:has(:focus-visible),
+.card.highlighted {
 	background: var(--color-ink-800);
 	border-color: var(--color-ink-700);
 }

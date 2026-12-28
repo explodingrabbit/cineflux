@@ -1,0 +1,33 @@
+/* Beside the card, on whichever side has room, like the hover panel, so a
+   click seems to grow one into the other. The insets keep it clear of the
+   sticky header and the screen's edges, sliding it up or down from the
+   card's middle as needed. */
+.panel {
+	position: fixed;
+	position-anchor: var(--preview-anchor);
+	position-area: span-all right;
+	position-try-fallbacks: flip-inline;
+	align-self: anchor-center;
+	inset: calc(var(--film-header-height, 0px) + var(--space-2)) var(--space-2) var(--space-2) 0;
+	/* Uniform margin, so a flip keeps the same gap from the card. */
+	margin: var(--space-2);
+	width: 390px;
+	max-height: calc(100dvh - var(--film-header-height, 0px) - 2 * var(--space-4));
+	padding: 0;
+	overflow: hidden;
+	background: var(--color-ink-850);
+	color: var(--color-ink-100);
+	border: 1px solid var(--color-ink-700);
+	border-radius: var(--radius-md);
+	box-shadow: 0 8px 24px rgba(1, 1, 1, 0.5);
+	--film-preview-padding: var(--space-4);
+}
+
+.panel:popover-open {
+	display: flex;
+	flex-direction: column;
+}
+
+.panel:focus {
+	outline: none;
+}

@@ -24,6 +24,7 @@ type FilmGridCardProps = Pick<HTMLAttributes<HTMLDivElement>, 'style' | 'onMouse
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
 	topLeftControl?: ReactNode;
+	isHighlighted?: boolean;
 };
 
 // Matches the film grid's breakpoints (6/4/2 columns, with its 20px column
@@ -45,6 +46,7 @@ export default function FilmGridCard({
 	statusVariant,
 	onStatusChange,
 	topLeftControl,
+	isHighlighted,
 	...cardProps
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
@@ -62,6 +64,7 @@ export default function FilmGridCard({
 			statusVariant={statusVariant}
 			onStatusChange={onStatusChange}
 			topLeftControl={topLeftControl}
+			isHighlighted={isHighlighted}
 			className={styles.card}
 		>
 			<span className={styles.title}>{title}</span>

@@ -1,8 +1,9 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { ArrowSquareOut, CaretRightIcon } from '@phosphor-icons/react';
+import Tooltip from './Tooltip';
 import styles from './FilmLinks.module.css';
 import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
 import { useHistoryLayer } from '@/lib/hooks/useHistoryLayer';
@@ -14,7 +15,13 @@ type FilmLinksProps = {
 	imdbId: string | null;
 	wikidataId: string | null;
 	tmdbId: number;
+	// `responsive`: grouped tiles in a wide space, and a row opening a sheet
+	// of them in a narrow one. `icons`: one row of small icon links, for a
+	// mouse.
+	variant?: 'responsive' | 'icons';
 };
+
+const NEW_TAB = ' (opens in a new tab)';
 
 const PROVIDER_LOGO_BASE = 'https://image.tmdb.org/t/p/w92';
 
@@ -46,7 +53,7 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 	);
 };
 
-export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: FilmLinksProps) {
+export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId, variant = 'responsive' }: FilmLinksProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
 	const compactRef = useRef<HTMLDivElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -107,6 +114,21 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 	// more.
 	const rowProviders = allProviders.length > 3 ? allProviders.slice(0, 2) : allProviders;
 	const moreProviderCount = allProviders.length - rowProviders.length;
+
+	if (variant === 'icons') {
+		const offers = allProviders.map(provider => ({
+			provider,
+			group: providerGroups.find(group => group.list.includes(provider))?.label ?? '',
+		}));
+		return (
+			<IconLinks
+				offers={offers.length > 4 ? offers.slice(0, 3) : offers}
+				moreCount={offers.length > 4 ? offers.length - 3 : 0}
+				watchLink={watchLink}
+				externalLinks={externalLinks}
+			/>
+		);
+	}
 
 	return (
 		<div className={styles.container}>
@@ -220,6 +242,63 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 		</div>
 	);
 }
+
+type IconLinksProps = {
+	offers: { provider: WatchProvider; group: string }[];
+	// Providers left out, reached through the watch page.
+	moreCount: number;
+	watchLink?: string;
+	externalLinks: { key: string; label: string; logo: string; href: string }[];
+};
+
+const IconLinks = ({ offers, moreCount, watchLink, externalLinks }: IconLinksProps) => {
+	const iconLink = (key: string, href: string, tooltip: string, label: string, content: ReactNode) => (
+		<Tooltip key={key} text={tooltip}>
+			{() => (
+				<a href={href} target="_blank" rel="noopener noreferrer" className={`${styles.iconTile} ${styles.iconLink}`} aria-label={label + NEW_TAB}>
+					{content}
+				</a>
+			)}
+		</Tooltip>
+	);
+
+	const providerIcons = offers.map(({ provider, group }) => {
+		const logo = provider.logo_path ? `${PROVIDER_LOGO_BASE}${provider.logo_path}` : null;
+		const content = logo
+			? <Image src={logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
+			: <span className={styles.iconTileFallback}>{provider.provider_name.slice(0, 2)}</span>;
+		if (!watchLink) {
+			return <span key={provider.provider_id} className={styles.iconTile} title={`${provider.provider_name} · ${group}`}>{content}</span>;
+		}
+		return iconLink(String(provider.provider_id), watchLink, `${provider.provider_name} · ${group}`, `${provider.provider_name}, ${group}`, content);
+	});
+
+	let more = null;
+	if (moreCount > 0 && watchLink) {
+		more = iconLink(
+			'more',
+			watchLink,
+			'More ways to watch',
+			`${moreCount} more ways to watch`,
+			<span className={styles.iconTileCount} aria-hidden="true">+{moreCount}</span>
+		);
+	}
+
+	return (
+		<div className={styles.iconLinks}>
+			{providerIcons}
+			{more}
+			{offers.length > 0 && <span className={styles.iconDivider} />}
+			{externalLinks.map(link => iconLink(
+				link.key,
+				link.href,
+				link.label,
+				link.label,
+				<Image src={link.logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
+			))}
+		</div>
+	);
+};
 
 const SheetProviderRow = ({ provider, watchLink }: { provider: WatchProvider; watchLink?: string }) => {
 	const logo = provider.logo_path ? `${PROVIDER_LOGO_BASE}${provider.logo_path}` : null;

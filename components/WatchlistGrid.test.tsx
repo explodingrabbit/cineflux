@@ -79,3 +79,59 @@ describe('WatchlistGrid upvotes', () => {
 		expect(screen.getByRole('button', { name: 'Upvote Stalker, 3 upvotes' }).getAttribute('aria-describedby')).toBeNull();
 	});
 });
+
+describe('WatchlistGrid previews', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	const renderGrid = (extra: Partial<Parameters<typeof WatchlistGrid>[0]> = {}) => {
+		// The details' requests, which these tests don't wait for.
+		vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+		return render(<WatchlistGrid entries={[entry(1, 'Stalker'), entry(2, 'Heat')]} onStatusChange={() => {}} {...extra} />);
+	};
+
+	const previewTitle = () => document.querySelector('dialog[open] h2')?.textContent ?? null;
+
+	it('previews the film on a plain click, in place of following the link', () => {
+		renderGrid();
+
+		const followed = fireEvent.click(screen.getByRole('link', { name: 'Heat' }));
+
+		expect(followed).toBe(false);
+		expect(previewTitle()).toContain('Heat');
+	});
+
+	it.each([
+		['Ctrl', { ctrlKey: true }],
+		['Cmd', { metaKey: true }],
+		['Shift', { shiftKey: true }],
+	])('leaves a %s click to the link', (_, modifiers) => {
+		renderGrid();
+
+		const followed = fireEvent.click(screen.getByRole('link', { name: 'Heat' }), modifiers);
+
+		expect(followed).toBe(true);
+		expect(previewTitle()).toBeNull();
+	});
+
+	it('offers the card\'s upvote in its preview, and none without upvotes', () => {
+		renderGrid({ upvotes: upvoteState() });
+		fireEvent.click(screen.getByRole('link', { name: 'Stalker' }));
+		expect(document.querySelector('dialog[open]')?.querySelector('[aria-label="Upvoted, 3 upvotes"]')).not.toBeNull();
+
+		cleanup();
+		renderGrid();
+		fireEvent.click(screen.getByRole('link', { name: 'Stalker' }));
+		expect(document.querySelector('dialog[open]')?.textContent).not.toMatch(/Upvote/);
+	});
+
+	it('closes the preview when its film leaves the grid', () => {
+		const { rerender } = renderGrid();
+		fireEvent.click(screen.getByRole('link', { name: 'Heat' }));
+
+		rerender(<WatchlistGrid entries={[entry(1, 'Stalker')]} onStatusChange={() => {}} />);
+
+		expect(previewTitle()).toBeNull();
+	});
+});

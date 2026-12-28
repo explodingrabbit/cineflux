@@ -27,6 +27,8 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 	// Laid over the poster's top-left corner, on top of the link, like the
 	// WatchStatusControls on the top-right.
 	topLeftControl?: ReactNode;
+	// Shown as when hovered, e.g. while something opened from it is open.
+	isHighlighted?: boolean;
 	// Whatever goes under the poster — title, year, tags, and so on.
 	children?: ReactNode;
 };
@@ -49,12 +51,13 @@ export default function PosterCard({
 	statusVariant = 'full',
 	onStatusChange,
 	topLeftControl,
+	isHighlighted,
 	children,
 	className,
 	...cardProps
 }: PosterCardProps) {
 	return (
-		<div {...cardProps} className={`${styles.card} ${className ?? ''}`}>
+		<div {...cardProps} className={`${styles.card} ${isHighlighted ? styles.highlighted : ''} ${className ?? ''}`}>
 			<FilmPoster
 				posterPath={posterPath}
 				alt={title}
