@@ -23,7 +23,7 @@ type ConfirmDialogProps = {
 
 // Asks before an action that can't be undone. Open while it's mounted.
 export default function ConfirmDialog({ title, message, confirmLabel, destructive, onConfirm, errorMessage, onClose }: ConfirmDialogProps) {
-	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose);
+	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose, { unmountsOnClose: true });
 	const [isBusy, setIsBusy] = useState(false);
 	const [hasFailed, setHasFailed] = useState(false);
 

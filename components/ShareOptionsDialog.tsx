@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon, ShareNetworkIcon } from '@phosphor-icons/react';
+import { afterAnimations } from '@/lib/animations';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
 import { useIsMobile } from '@/lib/hooks/useMediaQuery';
 import { canShareNatively, shareOrCopy, type ShareOutcome } from '@/lib/share';
@@ -52,11 +53,16 @@ export default function ShareOptionsDialog({ shareUrl, savedName, onSaveName, sh
 
 	// The name is saved as the dialog closes, however it closes. A close with
 	// an unsaved change reopens it at once and closes it again only once the
-	// save has worked.
+	// save has worked. Otherwise it's dropped once its closing transition has
+	// finished.
 	const handleClose = () => {
 		const dialog = dialogRef.current;
-		if (!isNameChanged || !dialog) {
+		if (!dialog) {
 			onClose();
+			return;
+		}
+		if (!isNameChanged) {
+			afterAnimations(dialog).then(onClose);
 			return;
 		}
 		dialog.showModal();

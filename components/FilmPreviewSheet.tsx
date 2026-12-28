@@ -18,7 +18,7 @@ type FilmPreviewSheetProps = Omit<ComponentProps<typeof FilmPreview>, 'onClose' 
 // phone and a centred card above that. Open while it's mounted, with a
 // history entry of its own so Back closes it.
 export default function FilmPreviewSheet({ scrollY, onClose, ...previewProps }: FilmPreviewSheetProps) {
-	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose);
+	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose, { unmountsOnClose: true });
 	const close = () => dialogRef.current?.close();
 	const layer = useHistoryLayer(true, close, true);
 	useScrollLock(true, scrollY);
