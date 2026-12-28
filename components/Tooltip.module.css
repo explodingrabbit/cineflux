@@ -38,7 +38,17 @@
 
 .anchor:not(.controlled):hover .bubble,
 .anchor:not(.controlled):focus-within .bubble,
+.alsoOnHover:has(:focus-visible) .bubble,
 .shown .bubble {
 	visibility: visible;
 	opacity: 1;
+}
+
+/* Hover only where it's real: a tap leaves :hover on the anchor until the
+   next tap elsewhere. */
+@media (hover: hover) and (pointer: fine) {
+	.alsoOnHover:hover .bubble {
+		visibility: visible;
+		opacity: 1;
+	}
 }

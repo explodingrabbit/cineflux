@@ -7,6 +7,7 @@ import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
 import FilmDetails from '@/components/FilmDetails';
 import FilmPoster from '@/components/FilmPoster';
+import ShareFilmButton from '@/components/ShareFilmButton';
 import CondensingPosterHeader from '@/components/CondensingPosterHeader';
 import WatchStatusControls from '@/components/WatchStatusControls';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
@@ -40,28 +41,35 @@ function trackSidebarBody(body: HTMLDivElement | null) {
 
 	let titleTuck = 0;
 	let frame = 0;
+	// The heading and whatever sits at its end, such as Share.
+	const titleRow = () => body.querySelector('h1')?.parentElement;
 
 	// The title fades out as it slides under the pinned poster bar, which
 	// shows the title itself by then. It reaches 0 where the body pins, since
-	// part of the title is still below the bar there.
+	// part of the title is still below the bar there, and a button that has
+	// faded out mustn't take clicks there.
 	const fadeTitle = () => {
 		frame = 0;
-		const title = body.querySelector('h1');
+		const title = titleRow();
 		if (!title) return;
 		if (getComputedStyle(bar).position !== 'sticky') {
 			title.style.removeProperty('opacity');
+			title.style.removeProperty('pointer-events');
 			return;
 		}
 		const fadeDistance = Math.max(1, titleTuck - remToken('--space-3'));
 		const under = bar.getBoundingClientRect().bottom - title.getBoundingClientRect().top;
-		title.style.opacity = `${1 - Math.min(1, Math.max(0, under / fadeDistance))}`;
+		const opacity = 1 - Math.min(1, Math.max(0, under / fadeDistance));
+		title.style.opacity = `${opacity}`;
+		if (opacity === 0) title.style.pointerEvents = 'none';
+		else title.style.removeProperty('pointer-events');
 	};
 	const scheduleFade = () => {
 		if (!frame) frame = requestAnimationFrame(fadeTitle);
 	};
 
 	const measure = () => {
-		const afterTitle = body.querySelector('h1')?.nextElementSibling;
+		const afterTitle = titleRow()?.nextElementSibling;
 		titleTuck = 0;
 		if (afterTitle) {
 			titleTuck = afterTitle.getBoundingClientRect().top - body.getBoundingClientRect().top;
@@ -177,6 +185,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							watchProviders={watchProviders}
 							status={status}
 							onStatusChange={changeStatus}
+							titleAside={<ShareFilmButton filmId={film.id} title={film.title} variant="bordered" />}
 							poster={
 								<CondensingPosterHeader
 									title={film.title}

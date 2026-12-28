@@ -30,6 +30,8 @@ type FilmDetailsProps = {
 	status: WatchStatus | undefined;
 	onStatusChange: (next: WatchStatus | undefined) => void;
 	poster: ReactNode;
+	// At the title's end, e.g. a Share button. A long title wraps short of it.
+	titleAside?: ReactNode;
 	className?: string;
 	// The poster and everything beside and under it.
 	contentClassName?: string;
@@ -50,6 +52,7 @@ export default function FilmDetails({
 	status,
 	onStatusChange,
 	poster,
+	titleAside,
 	className,
 	contentClassName,
 	bodyClassName,
@@ -67,10 +70,13 @@ export default function FilmDetails({
 
 				<div ref={bodyRef} className={`${styles.body} ${bodyClassName ?? ''}`}>
 					<div className={styles.info}>
-						<h1 className={styles.title}>
-							{title}
-							{year && <span className={styles.titleYear}>{year}</span>}
-						</h1>
+						<div className={styles.titleRow}>
+							<h1 className={styles.title}>
+								{title}
+								{year && <span className={styles.titleYear}>{year}</span>}
+							</h1>
+							{titleAside && <div className={styles.titleAside}>{titleAside}</div>}
+						</div>
 
 						{directors.length > 0 && (
 							<p className={styles.director}>Directed by {directors.join(', ')}</p>

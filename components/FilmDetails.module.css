@@ -23,8 +23,17 @@
 	flex-direction: column;
 }
 
+.titleRow {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-2);
+	--title-size: var(--text-xl);
+}
+
 .title {
-	font-size: var(--text-xl);
+	flex: 1;
+	min-width: 0;
+	font-size: var(--title-size);
 	font-weight: 700;
 	margin: 0;
 	line-height: 1.2;
@@ -36,6 +45,15 @@
 	font-size: var(--text-md);
 	font-weight: 400;
 	color: var(--color-ink-500);
+}
+
+/* One title line tall, so whatever it holds is centred on the first line and
+   overhangs it rather than pushing what's under the title down. */
+.titleAside {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+	height: calc(var(--title-size) * 1.2);
 }
 
 .director {
@@ -145,9 +163,9 @@
 		margin-top: var(--space-3);
 	}
 
-	.title {
+	.titleRow {
 		grid-area: title;
-		font-size: var(--text-lg);
+		--title-size: var(--text-lg);
 	}
 
 	.titleYear {
@@ -183,8 +201,8 @@
 		column-gap: var(--space-4);
 	}
 
-	.title {
-		font-size: var(--text-xl);
+	.titleRow {
+		--title-size: var(--text-xl);
 	}
 
 	.titleYear {

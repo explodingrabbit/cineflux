@@ -85,12 +85,11 @@ export default function CondensingPosterHeader({ renderPoster, title, meta, clas
 			const scrolled = Math.max(0, pinTop - spacer.getBoundingClientRect().top);
 			const progress = Math.min(1, scrolled / shrinkDistance);
 			const fade = Math.min(1, Math.max(0, (scrolled - shrinkDistance) / FADE_DISTANCE));
-			const height = Math.max(CONDENSED_HEIGHT, fullHeight - scrolled);
-
-			// The container's gap after the spacer is the space under the
-			// full-size poster, so the bar's bottom inset starts from it.
+			// At rest the bar stops at the poster, so content may reach up into the gap below it.
+			const uncoveredGap = gap * (1 - progress);
+			const height = Math.max(CONDENSED_HEIGHT, fullHeight - scrolled - uncoveredGap);
 			const topInset = restInset - (restInset - CONDENSED_INSET) * progress;
-			const bottomInset = gap - (gap - CONDENSED_INSET) * progress;
+			const bottomInset = CONDENSED_INSET * progress;
 
 			bar.style.setProperty('--condense-height', `${height}px`);
 			bar.style.setProperty('--condense-pull', `${height + gap}px`);
