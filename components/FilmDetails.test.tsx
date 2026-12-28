@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import type { FilmDetails as TmdbFilmDetails } from '@/lib/tmdb/film';
 import FilmDetails from './FilmDetails';
 
@@ -55,7 +55,7 @@ describe('FilmDetails', () => {
 			titleAs: 'h2',
 			titleAside: <button type="button">Share</button>,
 			beforeSynopsis: <p>Why this film</p>,
-			beforeWatchActions: <button type="button">Upvote</button>,
+			extraAction: <button type="button">Upvote</button>,
 			end: <button type="button">More like this</button>,
 		});
 
@@ -63,11 +63,31 @@ describe('FilmDetails', () => {
 		for (const text of ['Share', 'Why this film', 'Upvote', 'More like this']) expect(screen.getByText(text)).toBeTruthy();
 	});
 
+	it.each([
+		[undefined, 'Add to watchlist', 'false', 'Mark watched', 'false'],
+		['toWatch', 'On watchlist', 'true', 'Mark watched', 'false'],
+		['watched', 'Add to watchlist', 'false', 'Watched', 'true'],
+	] as const)('with status %s, labels and presses its buttons to match', (status, queuedLabel, queuedPressed, watchedLabel, watchedPressed) => {
+		renderDetails({ status });
+		const buttons = within(screen.getByRole('group', { name: 'Your watchlist and watched status' })).getAllByRole('button');
+
+		expect(buttons.map(button => button.textContent)).toEqual([queuedLabel, watchedLabel]);
+		expect(screen.getByRole('button', { name: queuedLabel }).getAttribute('aria-pressed')).toBe(queuedPressed);
+		expect(screen.getByRole('button', { name: watchedLabel }).getAttribute('aria-pressed')).toBe(watchedPressed);
+	});
+
+	it('puts the extra action at the end of the bar', () => {
+		renderDetails({ extraAction: <button type="button">Upvote</button> });
+		const buttons = within(screen.getByRole('group', { name: 'Your watchlist and watched status' })).getAllByRole('button');
+
+		expect(buttons.map(button => button.textContent)).toEqual(['Add to watchlist', 'Mark watched', 'Upvote']);
+	});
+
 	it('leaves nothing in its optional places when not given them', () => {
 		renderDetails();
 
 		const buttons = screen.getAllByRole('button', { hidden: true }).map(button => button.textContent);
-		expect(buttons).toEqual(['Add to watchlist', 'Mark as watched', 'Links', 'Close']);
+		expect(buttons).toEqual(['Add to watchlist', 'Mark watched', 'Links', 'Close']);
 		expect(screen.getByRole('heading').parentElement?.children).toHaveLength(1);
 	});
 });

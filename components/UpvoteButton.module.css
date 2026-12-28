@@ -1,7 +1,12 @@
-.wrapper {
-	position: relative;
+/* Flex rows that fill, so the button takes the whole width and height its
+   wrappers are given as one of a row of joined buttons. */
+.wrapper,
+.anchor {
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
 }
 
-.anchor {
-	display: block;
+.wrapper {
+	position: relative;
 }

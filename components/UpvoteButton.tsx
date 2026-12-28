@@ -18,10 +18,10 @@ type UpvoteButtonProps = {
 
 const upvotesLabel = (count: number) => `${count} upvote${count === 1 ? '' : 's'}`;
 
-// A full-width upvote toggle that says what it is, unlike the poster's
-// corner chip: "Upvote", or "Upvoted" once the viewer has, with the count
-// from 2 as the chip shows it. Orange when the viewer's own upvote is among
-// them.
+// An upvote toggle for a row of joined buttons that says what it is, unlike
+// the poster's corner chip: "Upvote", or "Upvoted" once the viewer has, with
+// the count from 2 as the chip shows it. Orange when the viewer's own upvote
+// is among them.
 export default function UpvoteButton({ count, mine, onToggle, error }: UpvoteButtonProps) {
 	const word = mine ? 'Upvoted' : 'Upvote';
 	const visibleLabel = count >= 2 ? `${word} · ${count}` : word;
@@ -29,13 +29,12 @@ export default function UpvoteButton({ count, mine, onToggle, error }: UpvoteBut
 
 	return (
 		<div className={styles.wrapper}>
-			<Tooltip text={error ?? ''} isShown={!!error} className={styles.anchor}>
+			<Tooltip text={error ?? ''} align="end" isShown={!!error} className={styles.anchor}>
 				{describedBy => (
 					<Button
-						icon={<ArrowFatUpIcon size={16} weight={count > 0 ? 'fill' : 'regular'} aria-hidden="true" />}
+						stacked
+						icon={<ArrowFatUpIcon size={24} weight={count > 0 ? 'fill' : 'regular'} aria-hidden="true" />}
 						isActive={mine}
-						fullWidth
-						compact
 						aria-label={label}
 						aria-describedby={error ? describedBy : undefined}
 						onClick={onToggle}

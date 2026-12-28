@@ -93,7 +93,7 @@ export default function FilmPreview({ film, status, onStatusChange, upvote, onCl
 						/>
 					}
 					beforeSynopsis={film.reason ? <FilmReason reason={film.reason} className={styles.reason} /> : undefined}
-					beforeWatchActions={upvoteButton}
+					extraAction={upvoteButton}
 					end={
 						<ButtonLink
 							href={buildFilmPath(film.id, film.title)}

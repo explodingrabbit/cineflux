@@ -1,0 +1,68 @@
+/* Grid columns rather than flex: a zero flex basis shares out the space
+   left after each item's own padding, so a button wrapped in another element
+   would come out narrower than one that isn't. */
+.group {
+	--joined-radius: var(--radius-full);
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+}
+
+.cornersSm {
+	--joined-radius: var(--radius-sm);
+}
+
+.sm button {
+	gap: var(--space-1-5);
+	padding: var(--space-2) var(--space-1);
+	font-size: var(--text-xs);
+	text-align: center;
+}
+
+.group > * {
+	position: relative;
+	display: flex;
+	min-width: 0;
+}
+
+.group button {
+	flex: 1 1 0;
+	min-width: 0;
+	border-radius: 0;
+	justify-content: center;
+}
+
+/* Round the outer corners of the end buttons directly, rather than clipping
+   square corners with overflow: hidden — clipping cuts the border off in an
+   arc instead of letting it follow the curve, and would cut off the focus
+   ring. */
+.group > :first-child,
+.group > :first-child button {
+	border-start-start-radius: var(--joined-radius);
+	border-end-start-radius: var(--joined-radius);
+}
+
+.group > :last-child,
+.group > :last-child button {
+	border-start-end-radius: var(--joined-radius);
+	border-end-end-radius: var(--joined-radius);
+}
+
+/* Every button keeps a full border and overlaps its neighbour by 1px at the
+   shared edge, rather than one of them dropping its border there: dropping
+   it left an "on" button's accent outline stopping dead instead of wrapping
+   round. Raising "on" buttons above their neighbours lets their own border
+   paint over the shared edge, and two "on" side by side share one line. */
+.group > :not(:first-child) {
+	margin-inline-start: -1px;
+}
+
+.group > :is([aria-pressed='true'], :has([aria-pressed='true'])) {
+	z-index: 1;
+}
+
+/* Above "on" neighbours too, which would otherwise paint over the edge of
+   its focus ring. */
+.group > :is(:focus-visible, :has(:focus-visible)) {
+	z-index: 2;
+}

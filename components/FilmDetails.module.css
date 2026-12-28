@@ -137,9 +137,6 @@
 }
 
 .watchActions {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
 	/* Tops up the body's gap so the buttons sit as far from the facts above
 	   as the facts do from the synopsis. */
 	margin-top: var(--space-1);
@@ -212,12 +209,6 @@
 
 	.body > .end {
 		margin-top: var(--space-4);
-	}
-
-	.watchActions {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-2);
 	}
 }
 

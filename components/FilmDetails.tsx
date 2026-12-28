@@ -15,6 +15,7 @@ import { MOOD_AXIS_ICONS } from '@/lib/tone/icons';
 import Button from './Button';
 import FilmLinks from './FilmLinks';
 import InlineError from './InlineError';
+import JoinedButtons from './JoinedButtons';
 import MoodTag from './MoodTag';
 import Synopsis from './Synopsis';
 import Tag from './Tag';
@@ -41,7 +42,8 @@ type FilmDetailsProps = {
 	titleAside?: ReactNode;
 	// Full width, between the facts and the synopsis.
 	beforeSynopsis?: ReactNode;
-	beforeWatchActions?: ReactNode;
+	// One more button at the end of the watchlist and watched buttons.
+	extraAction?: ReactNode;
 	// After the links.
 	end?: ReactNode;
 	className?: string;
@@ -69,7 +71,7 @@ export default function FilmDetails({
 	linksVariant,
 	titleAside,
 	beforeSynopsis,
-	beforeWatchActions,
+	extraAction,
 	end,
 	className,
 	contentClassName,
@@ -185,28 +187,26 @@ export default function FilmDetails({
 						{meta}
 					</div>
 
-					{beforeWatchActions}
-
 					<div className={styles.watchActions}>
-						<Button
-							icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
-							isActive={isQueued}
-							fullWidth
-							compact
-							onClick={() => onStatusChange(statusAfterBookmark(status))}
-						>
-							{isQueued ? 'On your watchlist' : 'Add to watchlist'}
-						</Button>
-
-						<Button
-							icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
-							isActive={isWatched}
-							fullWidth
-							compact
-							onClick={() => onStatusChange(statusAfterEye(status))}
-						>
-							{isWatched ? 'Watched' : 'Mark as watched'}
-						</Button>
+						<JoinedButtons label="Your watchlist and watched status" corners="sm" size="sm">
+							<Button
+								stacked
+								icon={<BookmarkSimpleIcon size={24} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
+								isActive={isQueued}
+								onClick={() => onStatusChange(statusAfterBookmark(status))}
+							>
+								{isQueued ? 'On watchlist' : 'Add to watchlist'}
+							</Button>
+							<Button
+								stacked
+								icon={<EyeIcon size={24} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
+								isActive={isWatched}
+								onClick={() => onStatusChange(statusAfterEye(status))}
+							>
+								{isWatched ? 'Watched' : 'Mark watched'}
+							</Button>
+							{extraAction}
+						</JoinedButtons>
 					</div>
 
 					{links}
