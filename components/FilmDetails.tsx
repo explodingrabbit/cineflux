@@ -99,7 +99,7 @@ export default function FilmDetails({
 									{details.genres.length > 0 && (
 										<div className={styles.tagRow}>
 											{details.genres.map(genre => (
-												<Tag key={genre.id} compactOnMobile>{genre.name}</Tag>
+												<Tag key={genre.id} compact>{genre.name}</Tag>
 											))}
 										</div>
 									)}
@@ -107,7 +107,7 @@ export default function FilmDetails({
 									{tone && (
 										<div className={styles.tagRow}>
 											{describeFilmTone(tone).map(tag => (
-												<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" size="md" compactOnMobile />
+												<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" size="md" compact />
 											))}
 										</div>
 									)}
@@ -121,7 +121,7 @@ export default function FilmDetails({
 							icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
 							isActive={isQueued}
 							fullWidth
-							compactOnMobile
+							compact
 							onClick={() => onStatusChange(statusAfterBookmark(status))}
 						>
 							{isQueued ? 'On your watchlist' : 'Add to watchlist'}
@@ -131,7 +131,7 @@ export default function FilmDetails({
 							icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
 							isActive={isWatched}
 							fullWidth
-							compactOnMobile
+							compact
 							onClick={() => onStatusChange(statusAfterEye(status))}
 						>
 							{isWatched ? 'Watched' : 'Mark as watched'}

@@ -47,22 +47,23 @@ const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvi
 
 export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: FilmLinksProps) {
 	const sheetRef = useRef<HTMLDialogElement>(null);
+	const compactRef = useRef<HTMLDivElement>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
 	const closeOnBackdropClick = useLightDismissDialog(sheetRef);
 
-	// Resizing past the desktop breakpoint sets .mobile's
-	// ancestor to display:none, which forces the dialog out of the top layer
-	// without firing its `close` event — `.open` stays true and our onClose
-	// handler never runs, so the scroll lock never releases. Close it
-	// ourselves the moment we cross into desktop territory.
+	// Hiding the compact row, when a resize gives the links their wider
+	// layout, takes the sheet inside it out of the top layer without firing
+	// its `close` event, so onClose never runs and the scroll lock never
+	// releases. Close it ourselves as soon as the row is hidden.
 	useEffect(() => {
-		const desktopBreakpoint = window.matchMedia('(min-width: 769px)');
-		const handleChange = (e: MediaQueryListEvent) => {
-			if (e.matches && sheetRef.current?.open) sheetRef.current.close();
-		};
-		desktopBreakpoint.addEventListener('change', handleChange);
-		return () => desktopBreakpoint.removeEventListener('change', handleChange);
+		const row = compactRef.current;
+		if (!row) return;
+		const observer = new ResizeObserver(() => {
+			if (row.offsetParent === null && sheetRef.current?.open) sheetRef.current.close();
+		});
+		observer.observe(row);
+		return () => observer.disconnect();
 	}, []);
 
 	// TMDB returns five possible categories; flatrate/rent/buy are the
@@ -70,7 +71,7 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 	// (free with ads, e.g. Tubi/Pluto) are just as real. Grouped into three — the
 	// underlying distinction (ads vs fully free; rent vs buy) doesn't change
 	// where you'd click, and this same grouping/order/labeling is shared by
-	// the desktop tile grid and the mobile sheet below.
+	// the tile grid and the sheet below.
 	const flatrate = sortByPriority(providers?.flatrate);
 	const free = sortByPriority(providers?.free);
 	const ads = sortByPriority(providers?.ads);
@@ -97,13 +98,13 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 
 	// The same provider can appear in more than one group (e.g. offered both
 	// free and for rent) — fine for the desktop/sheet groups, which are
-	// shown separately, but the compact mobile icon row shows one icon per
+	// shown separately, but the compact icon row shows one icon per
 	// provider regardless of group.
 	const allProviders = dedupeByProvider(providerGroups.flatMap(group => group.list));
 
 	return (
 		<div className={styles.container}>
-			{/* Desktop: logo-grid layout, grouped by Free/Stream/Rent-or-Buy */}
+			{/* Logo-grid layout, grouped by Free/Stream/Rent-or-Buy */}
 			<div className={styles.desktop}>
 				{hasProviders && (
 					<div className={styles.groups}>
@@ -136,8 +137,8 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 				</div>
 			</div>
 
-			{/* Mobile: single icon row that opens a bottom sheet with the full list */}
-			<div className={styles.mobile}>
+			{/* Compact: single icon row that opens a bottom sheet with the full list */}
+			<div ref={compactRef} className={styles.mobile}>
 				<button
 					type="button"
 					className={styles.iconRow}

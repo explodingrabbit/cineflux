@@ -1,5 +1,5 @@
 .details {
-	min-width: 0;
+	container: film-details / inline-size;
 }
 
 /* Stacked, the poster and body add no boxes of their own, so a caller can
@@ -104,14 +104,19 @@
 	margin-top: var(--space-1);
 }
 
-@media (max-width: 768px) {
+/* The wider container gets the phone layout, which looks backwards: the
+   stacked layout is for the desktop sidebar's narrow column, and anywhere
+   wider has room to put the facts beside the poster. */
+@container film-details (min-width: 260px) {
 	/* The synopsis runs full width under the poster rather than in the
 	   narrow column beside it, so the info's children are placed into this
 	   grid directly. The empty 1fr row keeps the info at the poster's top
-	   when the poster is the taller of the two. */
+	   when the poster is the taller of the two. The pieces inside that have
+	   a compact form take it inside a container named compact. */
 	.content {
+		container: compact / inline-size;
 		display: grid;
-		grid-template-columns: 96px minmax(0, 1fr);
+		grid-template-columns: 80px minmax(0, 1fr);
 		grid-template-rows: auto auto auto 1fr auto;
 		grid-template-areas:
 			"poster title"
@@ -119,7 +124,7 @@
 			"poster meta"
 			"poster ."
 			"about about";
-		column-gap: var(--space-4);
+		column-gap: var(--space-3);
 	}
 
 	.poster {
@@ -142,6 +147,11 @@
 
 	.title {
 		grid-area: title;
+		font-size: var(--text-lg);
+	}
+
+	.titleYear {
+		font-size: var(--text-base);
 	}
 
 	.director {
@@ -167,17 +177,17 @@
 	}
 }
 
-@media (max-width: 480px) {
+@container film-details (min-width: 449px) {
 	.content {
-		grid-template-columns: 80px minmax(0, 1fr);
-		column-gap: var(--space-3);
+		grid-template-columns: 96px minmax(0, 1fr);
+		column-gap: var(--space-4);
 	}
 
 	.title {
-		font-size: var(--text-lg);
+		font-size: var(--text-xl);
 	}
 
 	.titleYear {
-		font-size: var(--text-base);
+		font-size: var(--text-md);
 	}
 }

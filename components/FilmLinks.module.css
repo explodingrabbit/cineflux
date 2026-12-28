@@ -26,7 +26,7 @@
 	color: var(--color-ink-100);
 }
 
-/* Desktop: logo-grid layout */
+/* Logo-grid layout */
 
 .desktop {
 	display: flex;
@@ -112,7 +112,7 @@
 	color: var(--color-ink-100);
 }
 
-/* Mobile: icon row + flyout sheet */
+/* Compact: icon row + flyout sheet */
 
 .mobile {
 	display: none;
@@ -281,7 +281,8 @@
 	cursor: pointer;
 }
 
-@media (max-width: 768px) {
+/* Inside a compact container, whatever its size. */
+@container compact (min-width: 0) {
 	.desktop {
 		display: none;
 	}
