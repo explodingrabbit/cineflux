@@ -129,6 +129,51 @@ describe('useFilmPreview', () => {
 		expect(result.current.preview).toBeNull();
 	});
 
+	it('keeps a closed panel as closing until it reports it has closed', () => {
+		const { result } = renderHook(() => useFilmPreview());
+
+		act(() => result.current.open(7, '--a', link));
+		act(() => result.current.close());
+		expect(result.current.preview).toBeNull();
+		expect(result.current.shown).toMatchObject({ filmId: 7, anchorName: '--a' });
+		expect(result.current.isClosing).toBe(true);
+
+		act(() => result.current.closed());
+		expect(result.current.shown).toBeNull();
+		expect(result.current.isClosing).toBe(false);
+	});
+
+	it('keeps a panel closed from its own card as closing too', () => {
+		const { result } = renderHook(() => useFilmPreview());
+
+		act(() => result.current.open(7, '--a', link));
+		act(() => result.current.open(7, '--a', link));
+
+		expect(result.current.shown?.filmId).toBe(7);
+		expect(result.current.isClosing).toBe(true);
+	});
+
+	it('drops a closing panel when another preview opens', () => {
+		const { result } = renderHook(() => useFilmPreview());
+
+		act(() => result.current.open(7, '--a', link));
+		act(() => result.current.close());
+		act(() => result.current.open(8, '--b', link));
+
+		expect(result.current.shown?.filmId).toBe(8);
+		expect(result.current.isClosing).toBe(false);
+	});
+
+	it('doesn\'t keep a sheet as closing, which has closed by the time it reports it', () => {
+		matching.push('(max-width: 768px)');
+		const { result } = renderHook(() => useFilmPreview());
+
+		act(() => result.current.open(7, '--a', link));
+		act(() => result.current.close());
+
+		expect(result.current.shown).toBeNull();
+	});
+
 	it('leaves focus alone on a close that doesn\'t return it', () => {
 		const holdOff = vi.fn();
 		const { result } = renderHook(() => useFilmPreview(holdOff));

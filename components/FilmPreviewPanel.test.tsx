@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import FilmPreviewPanel from './FilmPreviewPanel';
 
 vi.mock('./FilmPreview', () => ({
@@ -135,5 +135,65 @@ describe('FilmPreviewPanel', () => {
 		fireEvent.keyDown(notNow, { key: 'Escape' });
 
 		expect(onClose).not.toHaveBeenCalled();
+	});
+});
+
+describe('FilmPreviewPanel closing', () => {
+	const panelProps = {
+		anchorName: '--a',
+		film: { id: 7, title: 'Solaris', year: 1972, posterPath: null },
+		status: undefined,
+		onStatusChange: () => {},
+	};
+
+	const renderClosing = () => {
+		const onClose = vi.fn();
+		const onClosed = vi.fn();
+		const view = render(<FilmPreviewPanel {...panelProps} link={link} onClose={onClose} onClosed={onClosed} />);
+		const panel = document.querySelector<HTMLElement>('[role="dialog"]')!;
+		let finish!: () => void;
+		const finished = new Promise<void>(resolve => {
+			finish = resolve;
+		});
+		panel.getAnimations = () => [{ finished } as unknown as Animation];
+		const setClosing = (isClosing: boolean) =>
+			view.rerender(<FilmPreviewPanel {...panelProps} link={link} onClose={onClose} onClosed={onClosed} isClosing={isClosing} />);
+		return { panel, onClose, onClosed, finish, setClosing };
+	};
+
+	it('hides, and reports it has closed once its closing transition has finished', async () => {
+		const { panel, onClosed, finish, setClosing } = renderClosing();
+		vi.mocked(panel.hidePopover).mockClear();
+
+		setClosing(true);
+		expect(panel.hidePopover).toHaveBeenCalledOnce();
+		await act(async () => {});
+		expect(onClosed).not.toHaveBeenCalled();
+
+		await act(async () => finish());
+		expect(onClosed).toHaveBeenCalledOnce();
+	});
+
+	it('ignores the page while it closes', () => {
+		const { onClose, setClosing } = renderClosing();
+
+		setClosing(true);
+		scrollPage(600);
+		fireEvent.pointerDown(outside);
+		fireEvent.keyDown(document, { key: 'Escape' });
+
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('opens again, without reporting it has closed, when reopened as it closes', async () => {
+		const { panel, onClosed, finish, setClosing } = renderClosing();
+
+		setClosing(true);
+		vi.mocked(panel.showPopover).mockClear();
+		setClosing(false);
+		await act(async () => finish());
+
+		expect(panel.showPopover).toHaveBeenCalledOnce();
+		expect(onClosed).not.toHaveBeenCalled();
 	});
 });

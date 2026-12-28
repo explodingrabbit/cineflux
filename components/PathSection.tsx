@@ -51,7 +51,7 @@ const PathSection = <Film extends PathCardFilm>({
 }: PathSectionProps<Film>) => {
 	const { watchStatus, setWatchStatus } = useSyncedWatchlist();
 	const { highlighted, onHighlightChange, holdOff } = useHoverPanelFilm();
-	const { preview, open: openPreview, close: closePreview } = useFilmPreview(holdOff);
+	const { preview, shown: shownPreview, isClosing: isPreviewClosing, open: openPreview, close: closePreview, closed: previewClosed } = useFilmPreview(holdOff);
 
 	if (!isLoading && films.length === 0) return null;
 
@@ -60,12 +60,12 @@ const PathSection = <Film extends PathCardFilm>({
 		else setWatchStatus(film.id, next, () => fullEntry ?? watchlistEntryFromSuggestion(film));
 	};
 
-	const previewFilm = preview ? films.find(film => film.id === preview.filmId) : undefined;
+	const previewFilm = shownPreview ? films.find(film => film.id === shownPreview.filmId) : undefined;
 	let previewLayer = null;
-	if (preview && previewFilm) {
+	if (shownPreview && previewFilm) {
 		previewLayer = (
 			<FilmPreviewLayer
-				preview={preview}
+				preview={shownPreview}
 				film={{
 					id: previewFilm.id,
 					title: previewFilm.title,
@@ -76,6 +76,8 @@ const PathSection = <Film extends PathCardFilm>({
 				status={watchStatus(previewFilm.id)}
 				onStatusChange={(next, fullEntry) => changeStatus(previewFilm, next, fullEntry)}
 				onClose={closePreview}
+				isClosing={isPreviewClosing}
+				onClosed={previewClosed}
 			/>
 		);
 	}
