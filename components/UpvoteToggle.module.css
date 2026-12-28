@@ -18,11 +18,18 @@
 	transition: opacity 0.15s ease;
 }
 
-*:hover > .corner > *,
 *:has(:focus-visible) > .corner > *,
 .corner.pinned > * {
 	opacity: 1;
 	pointer-events: auto;
+}
+
+/* Only where hover is real, as for the watch-status buttons. */
+@media (hover: hover) and (pointer: fine) {
+	*:hover > .corner > * {
+		opacity: 1;
+		pointer-events: auto;
+	}
 }
 
 /* The watch-status chip's shape, widening to fit a count. */

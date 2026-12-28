@@ -132,12 +132,20 @@
 	font-family: inherit;
 	cursor: pointer;
 	text-align: left;
-	overflow-x: auto;
-	scrollbar-width: none;
 }
 
-.iconRow::-webkit-scrollbar {
-	display: none;
+/* Clipped rather than scrolled, so the arrow after it always shows. */
+.iconStrip {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1-5);
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.iconRowCaret {
+	flex-shrink: 0;
 }
 
 .iconTile {
@@ -153,6 +161,12 @@
 	overflow: hidden;
 	font-size: 9px;
 	color: var(--color-ink-500);
+}
+
+.iconTileCount {
+	font-size: var(--text-2xs);
+	font-weight: 700;
+	color: var(--color-ink-300);
 }
 
 .iconTileLogo {
@@ -176,11 +190,6 @@
 	letter-spacing: 0.09em;
 	text-transform: uppercase;
 	color: var(--color-ink-500);
-}
-
-.iconRowSpacer {
-	flex: 1;
-	min-width: 0.5rem;
 }
 
 .sheet {

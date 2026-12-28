@@ -90,6 +90,11 @@
 	overflow-y: auto;
 }
 
+.panel.compact.contentScrolls {
+	padding: 0;
+	overflow: hidden;
+}
+
 @media (max-width: 768px) {
 	.panel.compact {
 		top: auto;

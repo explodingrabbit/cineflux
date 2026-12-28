@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, type ReactNode } from 'react';
 import { buildFilmPath } from '@/lib/film-routes';
-import { useHoverPanelFilm, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
+import { useAnchorName, useHoverPanelFilm, useHoverPanelTrigger, type HoverPanelChangeHandler } from '@/lib/hooks/useFilmHoverPanel';
+import { previewOnPlainClick, useFilmPreview, type OpenFilmPreviewHandler } from '@/lib/hooks/useFilmPreview';
 import { NO_UPVOTES, type FilmUpvotes, type UpvotesState } from '@/lib/hooks/useUpvotes';
 import {
 	NO_FILTERS,
@@ -14,6 +15,7 @@ import {
 import FilmGrid, { FILM_GRID_PRIORITY_COUNT } from './FilmGrid';
 import FilmGridCard from './FilmGridCard';
 import { FilmHoverPanel } from './FilmHoverPanel';
+import FilmPreviewSheet from './FilmPreviewSheet';
 import { matchedRowTags } from './FilmRow';
 import UpvoteToggle from './UpvoteToggle';
 import type { WatchStatusControlsVariant } from './WatchStatusControls';
@@ -36,10 +38,14 @@ type WatchlistGridProps = {
 
 const UPVOTE_FAILED = 'Couldn’t save your upvote';
 
+const statusFor = (entry: WatchlistEntry, statusByFilmId: ReadonlyMap<number, WatchStatus> | undefined) =>
+	statusByFilmId ? statusByFilmId.get(entry.filmId) : watchStatusOf(entry);
+
 // Memoised as well as its items: re-running the map alone, for items that
 // then all bail out, is a noticeable cost on a large list. For the same
 // reason the items are memoised apart from the hover panel's film, which
-// changes with every card hovered.
+// changes with every card hovered, and the previewed film. Clicking a card
+// previews its film, with the card's own status and upvote handlers.
 export default memo(function WatchlistGrid({
 	entries,
 	filters = NO_FILTERS,
@@ -48,46 +54,68 @@ export default memo(function WatchlistGrid({
 	upvotes,
 }: WatchlistGridProps) {
 	const { highlighted, onHighlightChange } = useHoverPanelFilm();
+	const { preview, open: openPreview, close: closePreview } = useFilmPreview();
 	const upvotesByFilm = upvotes?.upvotes;
 	const onToggleUpvote = upvotes?.toggleUpvote;
 	const failedUpvoteFilmId = upvotes?.failedFilmId;
 
 	const items = useMemo(
 		() => entries.map((entry, index) => {
-			let status: WatchStatus | undefined;
-			let statusVariant: WatchStatusControlsVariant;
-			if (statusByFilmId) {
-				status = statusByFilmId.get(entry.filmId);
-				statusVariant = 'full';
-			} else {
-				status = watchStatusOf(entry);
-				statusVariant = 'watched';
-			}
+			const statusVariant: WatchStatusControlsVariant = statusByFilmId ? 'full' : 'watched';
 			return (
 				<WatchlistGridItem
 					key={entry.filmId}
 					entry={entry}
-					status={status}
+					status={statusFor(entry, statusByFilmId)}
 					statusVariant={statusVariant}
 					moodFilter={filters.mood}
 					genreFilter={filters.genre}
 					priority={index < FILM_GRID_PRIORITY_COUNT}
 					onStatusChange={onStatusChange}
 					onHighlightChange={onHighlightChange}
+					onOpenPreview={openPreview}
 					showsUpvotes={!!upvotesByFilm}
 					upvotes={upvotesByFilm?.[entry.filmId] ?? NO_UPVOTES}
 					onToggleUpvote={onToggleUpvote}
-					hasUpvoteFailed={failedUpvoteFilmId === entry.filmId}
+					hasUpvoteFailed={failedUpvoteFilmId === entry.filmId && preview?.filmId !== entry.filmId}
 				/>
 			);
 		}),
-		[entries, statusByFilmId, filters.mood, filters.genre, onStatusChange, onHighlightChange, upvotesByFilm, onToggleUpvote, failedUpvoteFilmId]
+		[entries, statusByFilmId, filters.mood, filters.genre, onStatusChange, onHighlightChange, openPreview, upvotesByFilm, onToggleUpvote, failedUpvoteFilmId, preview?.filmId]
 	);
+
+	// Closes along with its card, e.g. when a filter or a status change takes
+	// the film out of the grid.
+	const previewEntry = preview ? entries.find(entry => entry.filmId === preview.filmId) : undefined;
+	let previewSheet: ReactNode = null;
+	if (preview && previewEntry) {
+		let upvote;
+		if (upvotesByFilm && onToggleUpvote) {
+			const filmUpvotes = upvotesByFilm[previewEntry.filmId] ?? NO_UPVOTES;
+			upvote = {
+				count: filmUpvotes.count,
+				mine: filmUpvotes.mine,
+				onToggle: () => onToggleUpvote(previewEntry.filmId),
+				error: failedUpvoteFilmId === previewEntry.filmId ? UPVOTE_FAILED : undefined,
+			};
+		}
+		previewSheet = (
+			<FilmPreviewSheet
+				film={{ id: previewEntry.filmId, title: previewEntry.title, year: previewEntry.year, posterPath: previewEntry.posterPath }}
+				status={statusFor(previewEntry, statusByFilmId)}
+				onStatusChange={next => onStatusChange(previewEntry, next)}
+				upvote={upvote}
+				scrollY={preview.scrollY}
+				onClose={closePreview}
+			/>
+		);
+	}
 
 	return (
 		<>
 			<FilmGrid>{items}</FilmGrid>
 			<FilmHoverPanel highlighted={highlighted} />
+			{previewSheet}
 		</>
 	);
 });
@@ -101,6 +129,7 @@ type WatchlistGridItemProps = {
 	priority: boolean;
 	onStatusChange: (entry: WatchlistEntry, next: WatchStatus | undefined) => void;
 	onHighlightChange: HoverPanelChangeHandler;
+	onOpenPreview: OpenFilmPreviewHandler;
 	showsUpvotes: boolean;
 	upvotes: FilmUpvotes;
 	onToggleUpvote?: (filmId: number) => void;
@@ -109,8 +138,8 @@ type WatchlistGridItemProps = {
 
 // Memoised so a change to one entry, or a re-render of the page around the
 // grid, doesn't re-render every card. That relies on entries and each film's
-// upvotes keeping their identity until they change, and on onStatusChange and
-// onToggleUpvote keeping theirs.
+// upvotes keeping their identity until they change, and on onStatusChange,
+// onOpenPreview and onToggleUpvote keeping theirs.
 const WatchlistGridItem = memo(function WatchlistGridItem({
 	entry,
 	status,
@@ -120,6 +149,7 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 	priority,
 	onStatusChange,
 	onHighlightChange,
+	onOpenPreview,
 	showsUpvotes,
 	upvotes,
 	onToggleUpvote,
@@ -130,7 +160,12 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 		(next: WatchStatus | undefined) => onStatusChange(entry, next),
 		[entry, onStatusChange]
 	);
-	const hoverPanelTrigger = useHoverPanelTrigger(entry.filmId, undefined, onHighlightChange);
+	const anchorName = useAnchorName();
+	const hoverPanelTrigger = useHoverPanelTrigger(entry.filmId, undefined, onHighlightChange, anchorName);
+	const handleClick = useMemo(
+		() => previewOnPlainClick(() => onOpenPreview(entry.filmId, anchorName)),
+		[entry.filmId, anchorName, onOpenPreview]
+	);
 	const handleToggleUpvote = useCallback(() => onToggleUpvote?.(entry.filmId), [entry.filmId, onToggleUpvote]);
 
 	let upvoteToggle: ReactNode;
@@ -160,6 +195,7 @@ const WatchlistGridItem = memo(function WatchlistGridItem({
 				status={status}
 				statusVariant={statusVariant}
 				onStatusChange={handleStatusChange}
+				onClick={handleClick}
 				topLeftControl={upvoteToggle}
 			/>
 		</li>

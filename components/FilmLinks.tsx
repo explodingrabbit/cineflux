@@ -2,9 +2,10 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ArrowSquareOut, CaretRight } from '@phosphor-icons/react';
+import { ArrowSquareOut, CaretRightIcon } from '@phosphor-icons/react';
 import styles from './FilmLinks.module.css';
 import type { WatchProviders, WatchProvider } from '@/lib/tmdb/film';
+import { useHistoryLayer } from '@/lib/hooks/useHistoryLayer';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useLightDismissDialog } from '@/lib/hooks/useLightDismissDialog';
 
@@ -51,6 +52,7 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const captureScrollPosition = useScrollLock(isSheetOpen);
 	const closeOnBackdropClick = useLightDismissDialog(sheetRef);
+	useHistoryLayer(isSheetOpen, () => sheetRef.current?.close(), true);
 
 	// Hiding the compact row, when a resize gives the links their wider
 	// layout, takes the sheet inside it out of the top layer without firing
@@ -101,6 +103,10 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 	// shown separately, but the compact icon row shows one icon per
 	// provider regardless of group.
 	const allProviders = dedupeByProvider(providerGroups.flatMap(group => group.list));
+	// Room for three tiles before the links: two and a count when there are
+	// more.
+	const rowProviders = allProviders.length > 3 ? allProviders.slice(0, 2) : allProviders;
+	const moreProviderCount = allProviders.length - rowProviders.length;
 
 	return (
 		<div className={styles.container}>
@@ -148,25 +154,29 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId }: Fil
 						setIsSheetOpen(true);
 					}}
 				>
-					<span className={styles.iconRowLabel}>Links</span>
-					{allProviders.map(p => {
-						const logo = p.logo_path ? `${PROVIDER_LOGO_BASE}${p.logo_path}` : null;
-						return (
-							<span key={p.provider_id} className={styles.iconTile} title={p.provider_name}>
-								{logo
-									? <Image src={logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
-									: <span className={styles.iconTileFallback}>{p.provider_name.slice(0, 2)}</span>}
+					<span className={styles.iconStrip}>
+						<span className={styles.iconRowLabel}>Links</span>
+						{rowProviders.map(p => {
+							const logo = p.logo_path ? `${PROVIDER_LOGO_BASE}${p.logo_path}` : null;
+							return (
+								<span key={p.provider_id} className={styles.iconTile} title={p.provider_name}>
+									{logo
+										? <Image src={logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
+										: <span className={styles.iconTileFallback}>{p.provider_name.slice(0, 2)}</span>}
+								</span>
+							);
+						})}
+						{moreProviderCount > 0 && (
+							<span className={`${styles.iconTile} ${styles.iconTileCount}`} aria-hidden="true">+{moreProviderCount}</span>
+						)}
+						{hasProviders && <span className={styles.iconDivider} />}
+						{externalLinks.map(link => (
+							<span key={link.key} className={styles.iconTile}>
+								<Image src={link.logo} alt={link.label} width={32} height={32} className={styles.iconTileLogo} />
 							</span>
-						);
-					})}
-					{hasProviders && <span className={styles.iconDivider} />}
-					{externalLinks.map(link => (
-						<span key={link.key} className={styles.iconTile}>
-							<Image src={link.logo} alt={link.label} width={32} height={32} className={styles.iconTileLogo} />
-						</span>
-					))}
-					<span className={styles.iconRowSpacer} />
-					<CaretRight size={18} weight="bold" color="var(--color-ink-500)" aria-hidden="true" />
+						))}
+					</span>
+					<CaretRightIcon size={18} weight="bold" color="var(--color-ink-500)" aria-hidden="true" className={styles.iconRowCaret} />
 				</button>
 
 				<dialog

@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
@@ -15,7 +15,7 @@ type FilmGridCardProps = Pick<HTMLAttributes<HTMLDivElement>, 'style' | 'onMouse
 	year?: number | null;
 	runtime?: number;
 	tags?: FilmRowTag[];
-	onClick?: () => void;
+	onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 	// For a card in the grid's first visible row. Skips lazy-loading and
 	// preloads the poster instead, since it's already
 	// on screen at first paint rather than scrolled to.

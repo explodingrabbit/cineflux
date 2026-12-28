@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useControlledDialog } from '@/lib/hooks/useControlledDialog';
+import { hasOpenHistoryLayer, useHistoryLayer } from '@/lib/hooks/useHistoryLayer';
 import Button from './Button';
 import DialogPanel from './DialogPanel';
 import GoogleSignInButton from './GoogleSignInButton';
@@ -21,6 +22,10 @@ export type SignInPromptProps = {
 export default function SignInPromptDialog({ title, message, onSignedIn, onClose }: SignInPromptProps) {
 	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose);
 	const [hasFailed, setHasFailed] = useState(false);
+	// Over a layer with a history entry, such as a film preview, Back closes
+	// this first rather than the layer under it.
+	const [isOverLayer] = useState(hasOpenHistoryLayer);
+	useHistoryLayer(true, () => dialogRef.current?.close(), isOverLayer);
 
 	return (
 		<DialogPanel dialogRef={dialogRef} onBackdropClick={handleBackdropClick} title={title} size="compact">

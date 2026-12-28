@@ -31,15 +31,21 @@ export function useHoverPanelFilm(): { highlighted: HoverPanelFilm | null; onHig
 	return { highlighted, onHighlightChange };
 }
 
+// A CSS anchor name unique to the calling card.
+export const useAnchorName = (): string => `--hp-${useId().replace(/:/g, '')}`;
+
 // Props that make a card the hover panel's anchor and open the panel while the
 // card is hovered or has focus. They go on the card itself, since focus events
 // bubble in React, so the panel shows for every control inside it alike.
+// `anchorName` is for a card that anchors something else too.
 export function useHoverPanelTrigger(
 	filmId: number,
 	reason: string | undefined,
-	onHighlightChange: HoverPanelChangeHandler
+	onHighlightChange: HoverPanelChangeHandler,
+	anchorName?: string
 ): Pick<HTMLAttributes<HTMLElement>, 'style' | 'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'> {
-	const anchorName = `--hp-${useId().replace(/:/g, '')}`;
+	const ownAnchorName = useAnchorName();
+	if (!anchorName) anchorName = ownAnchorName;
 	const highlight = () => onHighlightChange({ anchorName, reason, filmId });
 	const unhighlight = () => onHighlightChange(null);
 
