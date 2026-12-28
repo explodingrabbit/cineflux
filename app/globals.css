@@ -68,6 +68,20 @@
 
   /* Room the fixed bottom action bar takes up; 0 where it isn't shown. */
   --mobile-action-bar-height: 0px;
+
+  /* Popups and sheets opening and closing: in quickly and settling, out
+     sooner and accelerating away. */
+  --duration-enter: 220ms;
+  --duration-exit: 160ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-enter: 0s;
+    --duration-exit: 0s;
+  }
 }
 
 @media (max-width: 768px) {
@@ -157,6 +171,61 @@ a {
   background: rgba(1, 1, 1, 0.72);
   overflow: hidden;
   overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity var(--duration-exit) var(--ease-exit),
+    display var(--duration-exit) allow-discrete,
+    overlay var(--duration-exit) allow-discrete;
+}
+
+.dialogBackdrop[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+}
+
+@starting-style {
+  .dialogBackdrop[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Shared opening and closing motion for a <dialog> or popover, composed in
+   like the backdrop. Closed, it's faded out and moved by the
+   --popup-closed-* properties, which a component sets for its own shape:
+   a sheet slides off its edge, a card shrinks a little. `display` and
+   `overlay` are held until the closing transition ends, so it stays drawn,
+   and in the top layer, while it plays. */
+.popupTransition {
+  opacity: var(--popup-closed-opacity, 0);
+  translate: var(--popup-closed-translate, none);
+  scale: var(--popup-closed-scale, none);
+  /* A closing popup is no longer modal, so it mustn't take presses meant
+     for the page coming back into view. */
+  pointer-events: none;
+  transition:
+    opacity var(--duration-exit) var(--ease-exit),
+    translate var(--duration-exit) var(--ease-exit),
+    scale var(--duration-exit) var(--ease-exit),
+    display var(--duration-exit) allow-discrete,
+    overlay var(--duration-exit) allow-discrete;
+}
+
+.popupTransition:is([open], :popover-open) {
+  opacity: 1;
+  translate: none;
+  scale: none;
+  pointer-events: auto;
+  transition-duration: var(--duration-enter);
+  transition-timing-function: var(--ease-enter);
+}
+
+@starting-style {
+  .popupTransition:is([open], :popover-open) {
+    opacity: var(--popup-closed-opacity, 0);
+    translate: var(--popup-closed-translate, none);
+    scale: var(--popup-closed-scale, none);
+  }
 }
 
 /* Shared "eyebrow" treatment for small section headings (result group

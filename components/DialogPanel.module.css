@@ -1,5 +1,7 @@
 .panel {
-	composes: dialogBackdrop from global;
+	composes: dialogBackdrop popupTransition from global;
+	/* Drops down a little from under the header. */
+	--popup-closed-translate: 0 calc(-1 * var(--space-2));
 	position: fixed;
 	top: var(--film-header-height, 0);
 	left: 0;
@@ -72,6 +74,7 @@
 		   support, which just ignore the second declaration. */
 		height: 100vh;
 		height: 100dvh;
+		--popup-closed-translate: 0 var(--space-4);
 	}
 }
 
@@ -88,6 +91,8 @@
 	margin: auto;
 	padding: var(--space-5);
 	overflow-y: auto;
+	--popup-closed-translate: none;
+	--popup-closed-scale: 0.96;
 }
 
 .panel.compact.contentScrolls {
@@ -106,6 +111,10 @@
 		margin: 0;
 		border-radius: var(--radius-md) var(--radius-md) 0 0;
 		padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+		/* Slides up from below the screen, opaque throughout. */
+		--popup-closed-opacity: 1;
+		--popup-closed-translate: 0 100%;
+		--popup-closed-scale: none;
 	}
 
 	/* The header is where the sheet is swiped down from. */

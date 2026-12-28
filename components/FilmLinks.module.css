@@ -193,7 +193,10 @@
 }
 
 .sheet {
-	composes: dialogBackdrop from global;
+	composes: dialogBackdrop popupTransition from global;
+	/* Slides up from below the screen, opaque throughout. */
+	--popup-closed-opacity: 1;
+	--popup-closed-translate: 0 100%;
 	position: fixed;
 	left: 0;
 	right: 0;
