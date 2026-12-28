@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ShareNetworkIcon } from '@phosphor-icons/react';
 import { buildFilmPath } from '@/lib/film-routes';
 import { shareOrCopy } from '@/lib/share';
+import IconButton from './IconButton';
 import LiveAnnouncement from './LiveAnnouncement';
 import Tooltip from './Tooltip';
 import styles from './ShareFilmButton.module.css';
@@ -17,11 +18,13 @@ type ShareFilmButtonProps = {
 	// plain: borderless, beside a dialog's close button. bordered: a control
 	// in its own right.
 	variant: 'plain' | 'bordered';
+	// For the button itself, e.g. a larger hit area.
+	className?: string;
 };
 
 // Shares a link to a film's page, which works for anyone, signed in or not:
 // the device's share menu on phones and tablets, and a copy elsewhere.
-export default function ShareFilmButton({ filmId, title, variant }: ShareFilmButtonProps) {
+export default function ShareFilmButton({ filmId, title, variant, className }: ShareFilmButtonProps) {
 	const [message, setMessage] = useState<string | null>(null);
 	const [announcement, setAnnouncement] = useState('');
 	const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -46,22 +49,18 @@ export default function ShareFilmButton({ filmId, title, variant }: ShareFilmBut
 		else if (outcome === 'failed') showMessage('Couldn’t copy the link', FAILED_MS);
 	};
 
-	let className = styles.button;
-	if (variant === 'bordered') className += ` ${styles.bordered}`;
-
 	return (
 		<span className={styles.wrapper}>
 			<Tooltip text={message ?? 'Share'} align="end" isShown={message !== null} showOnHover>
 				{describedBy => (
-					<button
-						type="button"
+					<IconButton
+						label={`Share ${title}`}
+						icon={<ShareNetworkIcon size={18} weight="bold" aria-hidden="true" />}
+						variant={variant}
 						className={className}
-						aria-label={`Share ${title}`}
 						aria-describedby={message ? describedBy : undefined}
 						onClick={share}
-					>
-						<ShareNetworkIcon size={18} weight="bold" aria-hidden="true" />
-					</button>
+					/>
 				)}
 			</Tooltip>
 			<LiveAnnouncement message={announcement} />

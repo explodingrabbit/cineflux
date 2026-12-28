@@ -2,6 +2,7 @@
 
 import { useId, useRef, type MouseEvent, type ReactNode, type Ref, type RefObject, type TouchEvent } from 'react';
 import { XIcon } from '@phosphor-icons/react';
+import IconButton from './IconButton';
 import MobileBackRow from './MobileBackRow';
 import styles from './DialogPanel.module.css';
 
@@ -82,14 +83,12 @@ export default function DialogPanel({
 						{title}
 					</h2>
 					{trailing}
-					<button
-						type="button"
+					<IconButton
+						label="Close"
+						icon={<XIcon size={18} weight="bold" aria-hidden="true" />}
 						className={styles.closeButton}
-						aria-label="Close"
 						onClick={close}
-					>
-						<XIcon size={18} weight="bold" aria-hidden="true" />
-					</button>
+					/>
 				</div>
 				{children}
 			</div>
