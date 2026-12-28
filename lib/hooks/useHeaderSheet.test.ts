@@ -143,9 +143,10 @@ describe('useHeaderSheet history on a phone', () => {
 
 	it('steps back off a sheet\'s entry after a reload, rather than reopening the sheet', () => {
 		window.history.replaceState({ cinefluxSheet: 'search' }, '');
+		const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
 		const { result } = renderSheet();
 
-		expect(back).toHaveBeenCalledOnce();
+		expect(go).toHaveBeenCalledExactlyOnceWith(-1);
 		expect(result.current.open).toBeNull();
 	});
 

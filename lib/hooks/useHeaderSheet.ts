@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { createStore } from '@/lib/createStore';
+import { __resetReloadCheckForTests, historyEntryValue, markHistoryEntry, stepBackFromReloadedEntry } from '@/lib/history-entry';
 
 export type HeaderSheet = 'search' | 'watchlist';
 
@@ -29,20 +30,14 @@ const sheetStore = createStore<HeaderSheetState>({ ...CLOSED, scrollY: 0 });
 // to match it.
 const SHEET_KEY = 'cinefluxSheet';
 
-const sheetInEntry = (entryState: unknown): HeaderSheet | null => {
-	const sheet = (entryState as Record<string, unknown> | null)?.[SHEET_KEY];
-	if (sheet === 'search' || sheet === 'watchlist') return sheet;
+const asSheet = (value: unknown): HeaderSheet | null => {
+	if (value === 'search' || value === 'watchlist') return value;
 	return null;
 };
 
-// Next.js's own wrapper copies its router state into the entry, which it
-// needs to handle Back and Forward onto it.
-const markEntry = (sheet: HeaderSheet, method: 'pushState' | 'replaceState') => {
-	window.history[method]({ [SHEET_KEY]: sheet }, '');
-};
+const sheetInEntry = (entryState: unknown): HeaderSheet | null => asSheet(historyEntryValue(entryState, SHEET_KEY));
 
-// The reload check below runs once per page load, not again for a remount.
-let hasCheckedLoadedEntry = false;
+const markEntry = (sheet: HeaderSheet, method: 'pushState' | 'replaceState') => markHistoryEntry(SHEET_KEY, sheet, method);
 
 // Only on a phone, where a sheet covers the whole screen and reads as a
 // page of its own.
@@ -109,13 +104,8 @@ export function useHeaderSheetLink() {
  */
 export function useHeaderSheetHistory() {
 	useEffect(() => {
-		// A reload keeps a sheet's entry current but not the sheet, which, like
-		// a ?search= link, isn't reopened by a reload. Stepping back to the
-		// page's own entry keeps Back to one step.
-		if (!hasCheckedLoadedEntry) {
-			hasCheckedLoadedEntry = true;
-			if (sheetInEntry(window.history.state)) window.history.back();
-		}
+		// Like a ?search= link, a sheet isn't reopened by a reload.
+		stepBackFromReloadedEntry(SHEET_KEY, value => (asSheet(value) ? 1 : 0));
 
 		const onPopState = (event: PopStateEvent) => {
 			const sheet = sheetInEntry(event.state);
@@ -140,7 +130,7 @@ export function useHeaderSheetHistory() {
 
 export const __resetHeaderSheetForTests = () => {
 	sheetStore.reset();
-	hasCheckedLoadedEntry = false;
+	__resetReloadCheckForTests(SHEET_KEY);
 };
 
 export function useHeaderSheet() {
