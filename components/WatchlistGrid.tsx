@@ -54,7 +54,7 @@ export default memo(function WatchlistGrid({
 	upvotes,
 }: WatchlistGridProps) {
 	const { highlighted, onHighlightChange, holdOff } = useHoverPanelFilm();
-	const { preview, open: openPreview, close: closePreview } = useFilmPreview(holdOff);
+	const { preview, shown: shownPreview, isClosing: isPreviewClosing, open: openPreview, close: closePreview, closed: previewClosed } = useFilmPreview(holdOff);
 	const panelFilmId = preview?.mode === 'panel' ? preview.filmId : null;
 	const upvotesByFilm = upvotes?.upvotes;
 	const onToggleUpvote = upvotes?.toggleUpvote;
@@ -88,9 +88,9 @@ export default memo(function WatchlistGrid({
 
 	// Closes along with its card, e.g. when a filter or a status change takes
 	// the film out of the grid.
-	const previewEntry = preview ? entries.find(entry => entry.filmId === preview.filmId) : undefined;
+	const previewEntry = shownPreview ? entries.find(entry => entry.filmId === shownPreview.filmId) : undefined;
 	let previewLayer: ReactNode = null;
-	if (preview && previewEntry) {
+	if (shownPreview && previewEntry) {
 		let upvote;
 		if (upvotesByFilm && onToggleUpvote) {
 			const filmUpvotes = upvotesByFilm[previewEntry.filmId] ?? NO_UPVOTES;
@@ -103,12 +103,14 @@ export default memo(function WatchlistGrid({
 		}
 		previewLayer = (
 			<FilmPreviewLayer
-				preview={preview}
+				preview={shownPreview}
 				film={{ id: previewEntry.filmId, title: previewEntry.title, year: previewEntry.year, posterPath: previewEntry.posterPath }}
 				status={statusFor(previewEntry, statusByFilmId)}
 				onStatusChange={next => onStatusChange(previewEntry, next)}
 				upvote={upvote}
 				onClose={closePreview}
+				isClosing={isPreviewClosing}
+				onClosed={previewClosed}
 			/>
 		);
 	}

@@ -20,7 +20,7 @@ export type SignInPromptProps = {
 // Asks the visitor to sign in before an action that needs an account. Open
 // while it's mounted.
 export default function SignInPromptDialog({ title, message, onSignedIn, onClose }: SignInPromptProps) {
-	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose);
+	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose, { unmountsOnClose: true });
 	const [hasFailed, setHasFailed] = useState(false);
 	// Over a layer with a history entry, such as a film preview, Back closes
 	// this first rather than the layer under it.

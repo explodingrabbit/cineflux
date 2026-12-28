@@ -33,9 +33,14 @@ const previewMode = (): OpenFilmPreview['mode'] => {
  *
  * `holdOffHoverPanel` keeps a card's hover panel shut when the panel hands
  * focus back to it, since the hover panel opens on focus.
+ *
+ * `shown` is the preview to draw: the open one, or else a panel that's been
+ * closed, `isClosing`, until it reports through `closed` that its closing
+ * transition has finished. Opening a preview drops a closing one at once.
  */
 export function useFilmPreview(holdOffHoverPanel?: (anchorName: string) => void) {
 	const [preview, setPreview] = useState<OpenFilmPreview | null>(null);
+	const [closing, setClosing] = useState<OpenFilmPreview | null>(null);
 	const previewRef = useRef(preview);
 	previewRef.current = preview;
 	const holdOffRef = useRef(holdOffHoverPanel);
@@ -44,9 +49,11 @@ export function useFilmPreview(holdOffHoverPanel?: (anchorName: string) => void)
 	const open = useCallback<OpenFilmPreviewHandler>((filmId, anchorName, link) => {
 		const current = previewRef.current;
 		if (current?.mode === 'panel' && current.anchorName === anchorName) {
+			setClosing(current);
 			setPreview(null);
 			return;
 		}
+		setClosing(null);
 		setPreview({ filmId, mode: previewMode(), anchorName, link, scrollY: window.scrollY });
 	}, []);
 
@@ -58,10 +65,13 @@ export function useFilmPreview(holdOffHoverPanel?: (anchorName: string) => void)
 			holdOffRef.current?.(current.anchorName);
 			current.link.focus({ preventScroll: true });
 		}
+		if (current?.mode === 'panel') setClosing(current);
 		setPreview(null);
 	}, []);
 
-	return { preview, open, close };
+	const closed = useCallback(() => setClosing(null), []);
+
+	return { preview, shown: preview ?? closing, isClosing: !preview && closing !== null, open, close, closed };
 }
 
 /**

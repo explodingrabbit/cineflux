@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { afterAnimations } from '../animations';
 import { useLightDismissDialog } from './useLightDismissDialog';
 
 /**
@@ -14,8 +15,12 @@ import { useLightDismissDialog } from './useLightDismissDialog';
  * (search, watchlist, ...) so they stay identical in dismissal and keyboard
  * behavior. Safe to call even when the <dialog> isn't currently rendered
  * (e.g. a panel's inline variant) — the effects just no-op.
+ *
+ * `unmountsOnClose`: the caller drops the dialog once it's closed, so
+ * `onClose` waits for its closing transition to finish, which unmounting
+ * would cut short.
  */
-export function useControlledDialog(isOpen: boolean, onClose: () => void) {
+export function useControlledDialog(isOpen: boolean, onClose: () => void, { unmountsOnClose = false } = {}) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const handleBackdropClick = useLightDismissDialog(dialogRef);
 
@@ -36,10 +41,18 @@ export function useControlledDialog(isOpen: boolean, onClose: () => void) {
 	useEffect(() => {
 		const dialog = dialogRef.current;
 		if (!dialog) return;
-		const handleClose = () => onClose();
+		const handleClose = () => {
+			if (!unmountsOnClose) {
+				onClose();
+				return;
+			}
+			afterAnimations(dialog).then(() => {
+				if (dialog.isConnected && !dialog.open) onClose();
+			});
+		};
 		dialog.addEventListener('close', handleClose);
 		return () => dialog.removeEventListener('close', handleClose);
-	}, [onClose]);
+	}, [onClose, unmountsOnClose]);
 
 	return { dialogRef, handleBackdropClick };
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAccountStatus, useAuth } from '@/lib/cognito/client';
+import { useDisclosure } from '@/lib/hooks/useDisclosure';
 import AccountMenu from './AccountMenu';
 import HeaderPopover from './HeaderPopover';
 import SignInPanel from './SignInPanel';
@@ -19,21 +20,21 @@ export default function AccountButton() {
 	const status = useAccountStatus();
 	const auth = useAuth();
 	const pathname = usePathname();
-	const [isOpen, setIsOpen] = useState(false);
+	const { isOpen, isShown, close: startClosing, closeAtOnce, closed, toggle } = useDisclosure();
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const focusOnSignIn = useRef(false);
 	const popoverId = useId();
 
 	const close = useCallback((returnFocus: boolean) => {
-		setIsOpen(false);
+		startClosing();
 		if (returnFocus) buttonRef.current?.focus();
-	}, []);
+	}, [startClosing]);
 
-	// Signing in or out from anywhere closes it too, rather than swapping its
-	// content under the pointer.
+	// Signing in or out from anywhere closes it too, at once, rather than
+	// swapping its content under the pointer.
 	useEffect(() => {
-		setIsOpen(false);
-	}, [pathname, status]);
+		closeAtOnce();
+	}, [pathname, status, closeAtOnce]);
 
 	// The popup resolves before the signed-in state has rendered, so the
 	// account circle to focus only exists from here.
@@ -51,8 +52,6 @@ export default function AccountButton() {
 		);
 	}
 
-	const toggle = () => setIsOpen(open => !open);
-
 	if (status === 'signedOut') {
 		return (
 			<div className={styles.wrapper}>
@@ -66,12 +65,12 @@ export default function AccountButton() {
 				>
 					Sign in
 				</button>
-				{isOpen && (
-					<HeaderPopover id={popoverId} label="Sign in" anchorRef={buttonRef} onClose={close}>
+				{isShown && (
+					<HeaderPopover id={popoverId} label="Sign in" anchorRef={buttonRef} onClose={close} isClosing={!isOpen} onClosed={closed}>
 						<SignInPanel
 							onSignedIn={() => {
 								focusOnSignIn.current = true;
-								setIsOpen(false);
+								closeAtOnce();
 							}}
 						/>
 					</HeaderPopover>
@@ -96,8 +95,8 @@ export default function AccountButton() {
 			>
 				<span aria-hidden="true">{initial}</span>
 			</button>
-			{isOpen && (
-				<HeaderPopover id={popoverId} label="Account" anchorRef={buttonRef} onClose={close}>
+			{isShown && (
+				<HeaderPopover id={popoverId} label="Account" anchorRef={buttonRef} onClose={close} isClosing={!isOpen} onClosed={closed}>
 					<AccountMenu email={email} />
 				</HeaderPopover>
 			)}

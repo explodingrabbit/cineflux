@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
+import { useClosingTransition } from '@/lib/hooks/useClosingTransition';
 import FilmPreview from './FilmPreview';
 import styles from './FilmPreviewPanel.module.css';
 
@@ -12,6 +13,10 @@ type FilmPreviewPanelProps = Omit<ComponentProps<typeof FilmPreview>, 'onClose' 
 	// returnFocus: focus was inside the panel, so should go back to the card
 	// rather than be lost.
 	onClose: (returnFocus: boolean) => void;
+	// Closed, and playing its closing transition, after which it calls
+	// onClosed. It ignores the page meanwhile.
+	isClosing?: boolean;
+	onClosed?: () => void;
 };
 
 type PanelStyle = CSSProperties & { '--preview-anchor': string };
@@ -28,25 +33,36 @@ const scrollsItself = (element: Element) => {
 // The film preview beside its card, for a mouse, where the hover panel shows.
 // In the top layer, so a scrolling row can't clip it, but not modal: the page
 // stays usable, and a press outside it or Escape closes it. Open while it's
-// mounted. Opening moves focus into it.
-export default function FilmPreviewPanel({ anchorName, link, onClose, ...previewProps }: FilmPreviewPanelProps) {
+// mounted and not closing. Opening moves focus into it.
+export default function FilmPreviewPanel({ anchorName, link, onClose, isClosing = false, onClosed, ...previewProps }: FilmPreviewPanelProps) {
 	const panelRef = useRef<HTMLDivElement>(null);
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
+	useClosingTransition(panelRef, isClosing, onClosed);
 
 	useLayoutEffect(() => {
 		const panel = panelRef.current;
 		if (!panel) return;
-		panel.showPopover();
-		panel.focus({ preventScroll: true });
 		return () => {
 			if (panel.isConnected) panel.hidePopover();
 		};
 	}, []);
 
-	useEffect(() => {
+	// Reopening the card while it closes turns it around.
+	useLayoutEffect(() => {
 		const panel = panelRef.current;
 		if (!panel) return;
+		if (!isClosing) {
+			panel.showPopover();
+			panel.focus({ preventScroll: true });
+			return;
+		}
+		panel.hidePopover();
+	}, [isClosing]);
+
+	useEffect(() => {
+		const panel = panelRef.current;
+		if (!panel || isClosing) return;
 		// The card is the link's parent: the link is laid over it.
 		const card = link.parentElement;
 		const isInside = (target: EventTarget | null) =>
@@ -91,7 +107,7 @@ export default function FilmPreviewPanel({ anchorName, link, onClose, ...preview
 			document.removeEventListener('pointerdown', handlePointerDown);
 			document.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [link]);
+	}, [link, isClosing]);
 
 	return (
 		<div

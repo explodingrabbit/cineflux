@@ -30,7 +30,7 @@ type ShareNameDialogProps = {
 
 // Names the watchlist before its first share. Open while it's mounted.
 export default function ShareNameDialog({ defaultName, submitLabel, isBusy, error, onSubmit, onClose }: ShareNameDialogProps) {
-	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose);
+	const { dialogRef, handleBackdropClick } = useControlledDialog(true, onClose, { unmountsOnClose: true });
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [name, setName] = useState(defaultName);
 

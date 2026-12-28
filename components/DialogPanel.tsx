@@ -138,9 +138,19 @@ const isInScrolledContent = (target: EventTarget, sheet: HTMLElement) => {
 function useSwipeDownToClose(dialogRef: RefObject<HTMLDialogElement | null>, fromTop: boolean) {
 	const startY = useRef<number | null>(null);
 
+	// The sheet follows the finger without its opening and closing
+	// transition. Letting go hands it back, so it slides from where it was
+	// let go: back into place, or off the screen as it closes.
 	const setOffset = (px: number) => {
 		const dialog = dialogRef.current;
-		if (dialog) dialog.style.translate = px > 0 ? `0 ${px}px` : '';
+		if (!dialog) return;
+		if (px > 0) {
+			dialog.style.transition = 'none';
+			dialog.style.translate = `0 ${px}px`;
+		} else {
+			dialog.style.transition = '';
+			dialog.style.translate = '';
+		}
 	};
 
 	return {

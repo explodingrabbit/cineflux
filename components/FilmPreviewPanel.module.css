@@ -3,6 +3,8 @@
    sticky header and the screen's edges, sliding it up or down from the
    card's middle as needed. */
 .panel {
+	composes: popupTransition from global;
+	--popup-closed-scale: 0.96;
 	position: fixed;
 	position-anchor: var(--preview-anchor);
 	position-area: span-all right;

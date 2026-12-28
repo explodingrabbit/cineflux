@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useClosingTransition } from '@/lib/hooks/useClosingTransition';
 import styles from './HeaderPopover.module.css';
 
 type HeaderPopoverProps = {
@@ -11,15 +12,22 @@ type HeaderPopoverProps = {
 	// returnFocus: focus was inside the popover, so should go back to the
 	// anchor rather than be lost.
 	onClose: (returnFocus: boolean) => void;
+	// Closed, and playing its closing transition, after which it calls
+	// onClosed. It ignores the page meanwhile, and is inert.
+	isClosing?: boolean;
+	onClosed?: () => void;
 	children: ReactNode;
 };
 
 // A small non-modal panel under a header button, right-aligned to it. Open
-// while it's mounted; Escape and a press outside it close it.
-export default function HeaderPopover({ id, label, anchorRef, onClose, children }: HeaderPopoverProps) {
+// while it's mounted and not closing; Escape and a press outside it close
+// it.
+export default function HeaderPopover({ id, label, anchorRef, onClose, isClosing = false, onClosed, children }: HeaderPopoverProps) {
 	const popoverRef = useRef<HTMLDivElement>(null);
+	const closingProps = useClosingTransition(popoverRef, isClosing, onClosed);
 
 	useEffect(() => {
+		if (isClosing) return;
 		const isInside = (target: EventTarget | null) =>
 			target instanceof Node && (popoverRef.current?.contains(target) || anchorRef.current?.contains(target));
 		const hasFocusInside = () => popoverRef.current?.contains(document.activeElement) ?? false;
@@ -39,10 +47,17 @@ export default function HeaderPopover({ id, label, anchorRef, onClose, children 
 			document.removeEventListener('pointerdown', handlePointerDown);
 			document.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [anchorRef, onClose]);
+	}, [anchorRef, onClose, isClosing]);
 
 	return (
-		<div id={id} ref={popoverRef} className={styles.popover} role="dialog" aria-label={label}>
+		<div
+			id={id}
+			ref={popoverRef}
+			className={styles.popover}
+			role="dialog"
+			aria-label={label}
+			{...closingProps}
+		>
 			{children}
 		</div>
 	);

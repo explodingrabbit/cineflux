@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { AccountStatus, SignInOutcome } from '@/lib/cognito/client';
 import { __resetWatchlistForTests, addToWatchlist, getWatchlist } from '@/lib/watchlist';
 import { __resetSyncedAccessTokenForTests, syncWatchlistOnSignIn } from '@/lib/watchlist/signInSync';
@@ -214,24 +214,37 @@ describe('Account menu', () => {
 		expect(screen.queryByRole('menu')).toBeNull();
 	});
 
-	it('closes on Escape, returning focus to the circle', () => {
+	it('closes on Escape, returning focus to the circle', async () => {
 		const circle = openMenu();
 		screen.getByRole('button', { name: 'Sign out' }).focus();
 
 		fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
-		expect(popover('Account')).toBeNull();
 		expect(document.activeElement).toBe(circle);
+		await waitFor(() => expect(popover('Account')).toBeNull());
 	});
 
-	it('closes on a press outside, returning focus to the circle if it was inside', () => {
+	it('closes on a press outside, returning focus to the circle if it was inside', async () => {
 		const circle = openMenu();
 		screen.getByRole('button', { name: 'Sign out' }).focus();
 
 		fireEvent.pointerDown(document.body);
 
-		expect(popover('Account')).toBeNull();
 		expect(document.activeElement).toBe(circle);
+		await waitFor(() => expect(popover('Account')).toBeNull());
+	});
+
+	it('stays, inert, as it fades out, and turns around when opened again meanwhile', async () => {
+		const circle = openMenu();
+
+		fireEvent.click(circle);
+		expect(popover('Account')?.hasAttribute('inert')).toBe(true);
+		expect(circle.getAttribute('aria-expanded')).toBe('false');
+
+		fireEvent.click(circle);
+		expect(popover('Account')?.hasAttribute('inert')).toBe(false);
+		await act(async () => {});
+		expect(popover('Account')).not.toBeNull();
 	});
 
 	it('stays open for a press inside it', () => {

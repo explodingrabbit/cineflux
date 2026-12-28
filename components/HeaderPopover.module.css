@@ -1,4 +1,7 @@
 .popover {
+	composes: popupTransition from global;
+	/* Drops down a little from under its button. */
+	--popup-closed-translate: 0 calc(-1 * var(--space-2));
 	position: absolute;
 	top: calc(100% + var(--space-2));
 	right: 0;

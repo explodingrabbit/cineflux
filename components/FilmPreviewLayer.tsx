@@ -9,10 +9,14 @@ type FilmPreviewLayerProps = Omit<ComponentProps<typeof FilmPreviewSheet>, 'scro
 	preview: OpenFilmPreview;
 	// returnFocus: as for the panel.
 	onClose: (returnFocus?: boolean) => void;
+	// As for the panel. The sheet plays its own closing transition before
+	// calling onClose.
+	isClosing?: boolean;
+	onClosed?: () => void;
 };
 
 // An open preview, as the panel beside its card or as the sheet.
-export default function FilmPreviewLayer({ preview, onClose, ...previewProps }: FilmPreviewLayerProps) {
+export default function FilmPreviewLayer({ preview, onClose, isClosing, onClosed, ...previewProps }: FilmPreviewLayerProps) {
 	if (preview.mode === 'panel') {
 		return (
 			<FilmPreviewPanel
@@ -20,6 +24,8 @@ export default function FilmPreviewLayer({ preview, onClose, ...previewProps }: 
 				anchorName={preview.anchorName}
 				link={preview.link}
 				onClose={onClose}
+				isClosing={isClosing}
+				onClosed={onClosed}
 				{...previewProps}
 			/>
 		);
