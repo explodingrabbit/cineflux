@@ -8,9 +8,8 @@ type IconButtonProps = {
 	label: string;
 	icon: ReactNode;
 	// plain: borderless, e.g. a dialog's close button. filled: borderless on
-	// a solid round fill, e.g. over content that scrolls under it. bordered: a
-	// control in its own right, beside text it acts on.
-	variant?: 'plain' | 'filled' | 'bordered';
+	// a solid round fill, e.g. over content that scrolls under it.
+	variant?: 'plain' | 'filled';
 	className?: string;
 	ref?: Ref<HTMLButtonElement>;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children' | 'aria-label'>;
@@ -19,7 +18,7 @@ export default function IconButton({ label, icon, variant = 'plain', className, 
 	return (
 		<button
 			type={type}
-			className={`${styles.button} ${variant === 'filled' ? styles.filled : ''} ${variant === 'bordered' ? styles.bordered : ''} ${className ?? ''}`}
+			className={`${styles.button} ${variant === 'filled' ? styles.filled : ''} ${className ?? ''}`}
 			aria-label={label}
 			{...rest}
 		>

@@ -185,7 +185,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 							watchProviders={watchProviders}
 							status={status}
 							onStatusChange={changeStatus}
-							titleAside={<ShareFilmButton filmId={film.id} title={film.title} variant="bordered" />}
+							titleAside={<ShareFilmButton filmId={film.id} title={film.title} />}
 							poster={
 								<CondensingPosterHeader
 									title={film.title}

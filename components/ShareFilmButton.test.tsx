@@ -14,7 +14,7 @@ afterEach(() => {
 const announcement = () => document.querySelector('[aria-live]')?.textContent;
 
 const share = async () => {
-	render(<ShareFilmButton filmId={593} title="Solaris" variant="plain" />);
+	render(<ShareFilmButton filmId={593} title="Solaris" />);
 	await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Share Solaris' })));
 };
 
