@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
 import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
 import FilmPoster from './FilmPoster';
@@ -17,7 +17,8 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 	posterClassName?: string;
 	posterSizes?: string;
 	priority?: boolean;
-	onClick?: () => void;
+	// For the card's link.
+	linkProps?: Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick' | 'onPointerDown'>;
 	// Undefined = not on the watchlist. Shown through WatchStatusControls
 	// over the poster's corner, rendered only when onStatusChange is given.
 	status?: WatchStatus;
@@ -26,6 +27,8 @@ type PosterCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'onClick'>
 	// Laid over the poster's top-left corner, on top of the link, like the
 	// WatchStatusControls on the top-right.
 	topLeftControl?: ReactNode;
+	// Shown as when hovered, e.g. while something opened from it is open.
+	isHighlighted?: boolean;
 	// Whatever goes under the poster — title, year, tags, and so on.
 	children?: ReactNode;
 };
@@ -43,17 +46,18 @@ export default function PosterCard({
 	posterClassName,
 	posterSizes,
 	priority,
-	onClick,
+	linkProps,
 	status,
 	statusVariant = 'full',
 	onStatusChange,
 	topLeftControl,
+	isHighlighted,
 	children,
 	className,
 	...cardProps
 }: PosterCardProps) {
 	return (
-		<div {...cardProps} className={`${styles.card} ${className ?? ''}`}>
+		<div {...cardProps} className={`${styles.card} ${isHighlighted ? styles.highlighted : ''} ${className ?? ''}`}>
 			<FilmPoster
 				posterPath={posterPath}
 				alt={title}
@@ -66,7 +70,7 @@ export default function PosterCard({
 				priority={priority}
 			/>
 			{children}
-			<Link href={href} className={styles.link} aria-label={title} onClick={onClick} />
+			<Link {...linkProps} href={href} className={styles.link} aria-label={title} />
 			{topLeftControl}
 			{onStatusChange && (
 				<WatchStatusControls status={status} variant={statusVariant} title={title} onChange={onStatusChange} />

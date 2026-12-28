@@ -19,9 +19,10 @@ type ButtonProps = {
 	// Icon above the label instead of beside it — for buttons identified as
 	// much by their icon as their text (e.g. tone poles).
 	stacked?: boolean;
-	// Smaller text and padding on phone widths, with the label wrapping rather
-	// than overflowing — for buttons that share a row there.
-	compactOnMobile?: boolean;
+	// Smaller text and padding inside a container named compact, with the
+	// label wrapping rather than overflowing — for buttons that share a row
+	// there.
+	compact?: boolean;
 	// Just the icon on phone widths. The label stays the button's accessible
 	// name there, so it needs no aria-label of its own.
 	iconOnlyOnMobile?: boolean;
@@ -37,7 +38,7 @@ export default function Button({
 	fullWidth,
 	size = 'md',
 	stacked,
-	compactOnMobile,
+	compact,
 	iconOnlyOnMobile,
 	type = 'button',
 	...rest
@@ -45,7 +46,7 @@ export default function Button({
 	return (
 		<button
 			type={type}
-			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${destructive ? styles.destructive : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compactOnMobile ? styles.compactOnMobile : ''}`}
+			className={`${styles.button} ${size === 'sm' ? styles.sm : ''} ${isActive ? styles.active : ''} ${commit ? styles.commit : ''} ${destructive ? styles.destructive : ''} ${fullWidth ? styles.fullWidth : ''} ${stacked ? styles.stacked : ''} ${compact ? styles.compact : ''}`}
 			aria-pressed={isActive !== undefined ? isActive : undefined}
 			{...rest}
 		>

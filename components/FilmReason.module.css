@@ -1,0 +1,21 @@
+/* --section-accent, set by the section the film is in, washes the reason so
+   it matches that section's tab. Sections with no accent get a neutral
+   wash. */
+.reason {
+	padding: var(--space-2) var(--space-3);
+	background: color-mix(in oklch, var(--section-accent, var(--color-ink-500)) 16%, var(--color-ink-800));
+}
+
+.label {
+	composes: eyebrowLabel from global;
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	margin: 0 0 var(--space-1);
+	color: color-mix(in oklch, var(--section-accent, var(--color-ink-500)) 65%, white);
+}
+
+.text {
+	margin: 0;
+	color: var(--color-ink-100);
+}

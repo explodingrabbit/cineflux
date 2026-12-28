@@ -5,12 +5,12 @@ import { ShareNetworkIcon } from '@phosphor-icons/react';
 import { useAuth } from '@/lib/cognito/client';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import { useSignInGate } from '@/lib/hooks/useSignInGate';
+import { shareOrCopy } from '@/lib/share';
 import {
 	createShareLink,
 	getShareLink,
 	lookUpShareLink,
 	renameShareLink,
-	shareOrCopy,
 	sharePageUrl,
 	stopSharing,
 	useShareLink,

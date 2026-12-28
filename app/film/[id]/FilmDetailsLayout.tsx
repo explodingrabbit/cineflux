@@ -2,37 +2,20 @@
 
 import type { ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import useSWR from 'swr';
-import { BookmarkSimpleIcon, EyeIcon, StarIcon } from '@phosphor-icons/react';
 import styles from './layout.module.css';
 import SegmentedTabs from '@/components/SegmentedTabs';
 import LoadingIndicator from '@/components/LoadingIndicator';
-import FilmLinks from '@/components/FilmLinks';
-import Button from '@/components/Button';
+import FilmDetails from '@/components/FilmDetails';
 import FilmPoster from '@/components/FilmPoster';
+import ShareFilmButton from '@/components/ShareFilmButton';
 import CondensingPosterHeader from '@/components/CondensingPosterHeader';
 import WatchStatusControls from '@/components/WatchStatusControls';
-import Tag from '@/components/Tag';
-import MoodTag from '@/components/MoodTag';
-import Synopsis from '@/components/Synopsis';
-import { fetchFilmData, fetchWatchProviders, fetchFilmTone, type FilmData } from '@/lib/film-detail-fetchers';
 import { buildFilmPath, parseFilmId } from '@/lib/film-routes';
+import { buildWatchlistEntry, releaseYear, useFilmDetails } from '@/lib/hooks/useFilmDetails';
 import { usePopstateAwareScrollReset } from '@/lib/hooks/usePopstateAwareScrollReset';
-import { useUserRegion } from '@/lib/hooks/useUserRegion';
-import type { WatchProviders } from '@/app/api/film/[id]/watch-providers/route';
 import { useSyncedWatchlist } from '@/lib/watchlist/sync';
-import {
-	flattenWatchProviders,
-	formatRuntime,
-	isWatchedStatus,
-	statusAfterBookmark,
-	statusAfterEye,
-	type WatchlistEntry,
-	type WatchStatus,
-} from '@/lib/watchlist';
+import { isWatchedStatus, type WatchStatus } from '@/lib/watchlist';
 import { MODE_COLORS } from '@/lib/suggestions/mode-colors';
-import { describeFilmTone, type FilmTone } from '@/lib/tone';
-import { MOOD_AXIS_ICONS } from '@/lib/tone/icons';
 
 type SuggestionsTab = 'thematic' | 'lineage' | 'people';
 
@@ -42,63 +25,14 @@ const TAB_ROUTE_SEGMENT: Record<SuggestionsTab, 'theme' | 'lineage' | 'people'> 
 	people: 'people',
 };
 
-// The details load gates the whole page. Tone and watch providers fill in as
-// they arrive.
-function useFilmDetails(filmId: string) {
-	const { data: filmData, error: filmFetchError, isLoading } = useSWR<FilmData>(
-		filmId ? ['film-details', filmId] : null,
-		fetchFilmData,
-		{
-			revalidateOnFocus: false,
-			revalidateOnReconnect: false,
-		}
-	);
-
-	let error: string | null = null;
-	if (filmFetchError) {
-		error = filmFetchError instanceof Error ? filmFetchError.message : 'An error occurred';
-	}
-
-	const { region, loading: regionLoading } = useUserRegion();
-	const { data: watchProviders } = useSWR<WatchProviders | null>(
-		filmId && !regionLoading ? ['watch-providers', filmId, region] : null,
-		fetchWatchProviders,
-		{
-			revalidateOnFocus: false,
-			revalidateOnReconnect: false,
-		}
-	);
-
-	// Tone is the slowest, OpenAI-backed piece, so it's fetched separately and
-	// genres, poster and rating paint without waiting on it.
-	const { data: toneData } = useSWR<{ tone: FilmTone }>(
-		filmId ? ['film-tone', filmId] : null,
-		fetchFilmTone,
-		{
-			revalidateOnFocus: false,
-			revalidateOnReconnect: false,
-			dedupingInterval: 60000,
-		}
-	);
-
-	return {
-		film: filmData?.film ?? null,
-		directors: filmData?.credits.crew.filter(member => member.job === 'Director') ?? [],
-		isLoading,
-		error,
-		region,
-		watchProviders,
-		tone: toneData?.tone ?? null,
-	};
-}
-
 // The sidebar body's sticky offset depends on its height and on how far its
 // title runs before the content under it, both of which change with the
 // film, the synopsis toggle and the window size. Whether the whole sidebar
 // fits in the viewport also depends on the global header's height.
 function trackSidebarBody(body: HTMLDivElement | null) {
-	const spacer = body?.previousElementSibling as HTMLElement | null | undefined;
-	const bar = spacer?.previousElementSibling;
+	const poster = body?.previousElementSibling;
+	const bar = poster?.firstElementChild;
+	const spacer = poster?.lastElementChild as HTMLElement | null | undefined;
 	const inner = body?.closest<HTMLElement>(`.${styles.detailColumnInner}`);
 	if (!body || !spacer || !bar || !inner) return;
 	const root = document.documentElement;
@@ -107,28 +41,35 @@ function trackSidebarBody(body: HTMLDivElement | null) {
 
 	let titleTuck = 0;
 	let frame = 0;
+	// The heading and whatever sits at its end, such as Share.
+	const titleRow = () => body.querySelector('h1')?.parentElement;
 
 	// The title fades out as it slides under the pinned poster bar, which
 	// shows the title itself by then. It reaches 0 where the body pins, since
-	// part of the title is still below the bar there.
+	// part of the title is still below the bar there, and a button that has
+	// faded out mustn't take clicks there.
 	const fadeTitle = () => {
 		frame = 0;
-		const title = body.querySelector('h1');
+		const title = titleRow();
 		if (!title) return;
 		if (getComputedStyle(bar).position !== 'sticky') {
 			title.style.removeProperty('opacity');
+			title.style.removeProperty('pointer-events');
 			return;
 		}
 		const fadeDistance = Math.max(1, titleTuck - remToken('--space-3'));
 		const under = bar.getBoundingClientRect().bottom - title.getBoundingClientRect().top;
-		title.style.opacity = `${1 - Math.min(1, Math.max(0, under / fadeDistance))}`;
+		const opacity = 1 - Math.min(1, Math.max(0, under / fadeDistance));
+		title.style.opacity = `${opacity}`;
+		if (opacity === 0) title.style.pointerEvents = 'none';
+		else title.style.removeProperty('pointer-events');
 	};
 	const scheduleFade = () => {
 		if (!frame) frame = requestAnimationFrame(fadeTitle);
 	};
 
 	const measure = () => {
-		const afterTitle = body.querySelector('h1')?.nextElementSibling;
+		const afterTitle = titleRow()?.nextElementSibling;
 		titleTuck = 0;
 		if (afterTitle) {
 			titleTuck = afterTitle.getBoundingClientRect().top - body.getBoundingClientRect().top;
@@ -219,47 +160,34 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 		);
 	}
 
-	const currentFilmId = film.id;
-	const year = film.release_date ? new Date(film.release_date).getFullYear() : null;
-	const tagline = film.tagline.trim() || null;
-	const synopsis = film.overview.trim() || null;
-	const status = watchStatus(currentFilmId);
-	const isQueued = status === 'toWatch';
-	const isWatched = isWatchedStatus(status);
-
-	const buildEntry = (): WatchlistEntry => ({
-		filmId: currentFilmId,
-		title: film.title,
-		year,
-		posterPath: film.poster_path,
-		addedAt: new Date().toISOString(),
-		genres: film.genres.map(genre => genre.name),
-		runtime: film.runtime,
-		...(tone ? { tone } : {}),
-		// Already fetched for this page's own FilmLinks display — reuse it
-		// rather than making a second TMDB call. If it hasn't resolved yet
-		// (region still loading, or the fetch is still in flight), this is
-		// just left off and the watchlist's own background refresh picks it
-		// up shortly after, same fail-open convention as tone above.
-		...(watchProviders !== undefined ? {
-			providers: flattenWatchProviders(watchProviders),
-			providersRegion: region,
-			providersFetchedAt: new Date().toISOString(),
-		} : {}),
-	});
+	const year = releaseYear(film.release_date);
+	const status = watchStatus(film.id);
 
 	// The poster's own WatchStatusControls and the buttons below share this.
-	const changeStatus = (next: WatchStatus | undefined) => setWatchStatus(currentFilmId, next, buildEntry);
+	const changeStatus = (next: WatchStatus | undefined) =>
+		setWatchStatus(film.id, next, () => buildWatchlistEntry(film, tone, watchProviders, region));
 
 	return (
 		<div className={styles.page}>
 			<div className={styles.content}>
 				<div className={styles.detailLayout}>
 					<div className={styles.detailColumn}>
-						<div className={styles.detailColumnInner}>
-							<div className={styles.posterRow}>
+						<FilmDetails
+							className={styles.detailColumnInner}
+							contentClassName={styles.posterRow}
+							bodyClassName={styles.sidebarBody}
+							bodyRef={trackSidebarBody}
+							title={film.title}
+							year={year}
+							details={film}
+							directors={directors.map(director => director.name)}
+							tone={tone}
+							watchProviders={watchProviders}
+							status={status}
+							onStatusChange={changeStatus}
+							titleAside={<ShareFilmButton filmId={film.id} title={film.title} variant="bordered" />}
+							poster={
 								<CondensingPosterHeader
-									className={styles.posterHeader}
 									title={film.title}
 									meta={year}
 									renderPoster={({ thumbnail }) => (
@@ -269,7 +197,7 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 											width={300}
 											height={450}
 											posterSize={500}
-											dimmed={isWatched}
+											dimmed={isWatchedStatus(status)}
 											className={styles.posterContainer}
 											overlay={
 												<WatchStatusControls
@@ -283,97 +211,8 @@ export default function FilmDetailsLayout({ children }: { children: ReactNode })
 										/>
 									)}
 								/>
-
-								<div ref={trackSidebarBody} className={styles.sidebarBody}>
-									<div className={styles.filmInfo}>
-										<h1 className={styles.title}>
-											{film.title}
-											{year && (
-												<span className={styles.titleYear}>{year}</span>
-											)}
-										</h1>
-
-										{directors.length > 0 && (
-											<p className={styles.director}>
-												Directed by {directors.map(d => d.name).join(', ')}
-											</p>
-										)}
-
-										{(tagline || synopsis) && (
-											<div className={styles.about}>
-												<Synopsis key={film.id} lead={tagline} text={synopsis} />
-											</div>
-										)}
-
-										<div className={styles.metaInfo}>
-											<div className={styles.rating}>
-												{film.runtime > 0 && (
-													<span className={styles.runtime}>
-														{formatRuntime(film.runtime)}
-													</span>
-												)}
-												<span className={styles.ratingValue}>
-													<StarIcon weight="fill" aria-hidden="true" />
-													{film.vote_average.toFixed(1)}
-												</span>
-												<span className={styles.ratingCount}>
-													({film.vote_count.toLocaleString()})
-												</span>
-											</div>
-
-											{(film.genres.length > 0 || tone) && (
-												<div className={styles.tags}>
-													{film.genres.length > 0 && (
-														<div className={styles.genres}>
-															{film.genres.map(genre => (
-																<Tag key={genre.id} compactOnMobile>{genre.name}</Tag>
-															))}
-														</div>
-													)}
-
-													{tone && (
-														<div className={styles.tone}>
-															{describeFilmTone(tone).map(tag => (
-																<MoodTag key={tag.label} label={tag.label} icon={MOOD_AXIS_ICONS[tag.axis][tag.pole]} strength={tag.strength} variant="muted" size="md" compactOnMobile />
-															))}
-														</div>
-													)}
-												</div>
-											)}
-										</div>
-									</div>
-
-									<div className={styles.watchActions}>
-										<Button
-											icon={<BookmarkSimpleIcon size={16} weight={isQueued ? 'fill' : 'regular'} aria-hidden="true" />}
-											isActive={isQueued}
-											fullWidth
-											compactOnMobile
-											onClick={() => changeStatus(statusAfterBookmark(status))}
-										>
-											{isQueued ? 'On your watchlist' : 'Add to watchlist'}
-										</Button>
-
-										<Button
-											icon={<EyeIcon size={16} weight={isWatched ? 'fill' : 'regular'} aria-hidden="true" />}
-											isActive={isWatched}
-											fullWidth
-											compactOnMobile
-											onClick={() => changeStatus(statusAfterEye(status))}
-										>
-											{isWatched ? 'Watched' : 'Mark as watched'}
-										</Button>
-									</div>
-
-									<FilmLinks
-										providers={watchProviders ?? null}
-										imdbId={film.imdb_id}
-										wikidataId={film.wikidata_id}
-										tmdbId={film.id}
-									/>
-								</div>
-							</div>
-						</div>
+							}
+						/>
 					</div>
 
 					<div className={styles.pathsColumn}>

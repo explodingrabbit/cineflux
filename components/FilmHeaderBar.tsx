@@ -14,6 +14,7 @@ import WatchlistPanel from './WatchlistPanel';
 import { useFilmHistory } from '@/lib/hooks/useFilmHistory';
 import { useWatchlist } from '@/lib/watchlist';
 import { countQueued } from '@/lib/watchlist/queue';
+import { useHistoryLayers } from '@/lib/hooks/useHistoryLayer';
 import { useScrollLock } from '@/lib/hooks/useScrollLock';
 import {
 	closeHeaderSheet,
@@ -102,6 +103,7 @@ export default function FilmHeaderBar() {
 	const actionsRef = useRef<HTMLDivElement>(null);
 	useScrollLock(sheet.open !== null, sheet.scrollY);
 	useHeaderSheetHistory();
+	useHistoryLayers();
 	const sheetLink = useHeaderSheetLink();
 
 	const actions: HeaderAction[] = [];

@@ -194,7 +194,7 @@ export function useWatchlistSuggestions(
 		if (suggestions.length > 0) writeSavedSuggestionRow({ day, seeds, suggestions });
 	}, [perSeed, day, seeds, suggestions]);
 
-	const onStatusChange = useCallback((film: ResolvedPathFilm, next: WatchStatus | undefined) => {
+	const onStatusChange = useCallback((film: ResolvedPathFilm, next: WatchStatus | undefined, fullEntry?: WatchlistEntry) => {
 		setAddedFromSuggestions(prev => {
 			if ((next !== undefined) === prev.has(film.id)) return prev;
 			const updated = new Set(prev);
@@ -202,7 +202,7 @@ export function useWatchlistSuggestions(
 			else updated.add(film.id);
 			return updated;
 		});
-		setWatchStatus(film.id, next, () => watchlistEntryFromSuggestion(film));
+		setWatchStatus(film.id, next, () => fullEntry ?? watchlistEntryFromSuggestion(film));
 	}, [setWatchStatus]);
 
 	return { seeds, suggestions, isLoading, onStatusChange };

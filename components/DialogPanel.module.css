@@ -52,24 +52,6 @@
 	white-space: nowrap;
 }
 
-.closeButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 2rem;
-	height: 2rem;
-	flex-shrink: 0;
-	border: none;
-	border-radius: var(--radius-full);
-	background: transparent;
-	color: var(--color-ink-100);
-	cursor: pointer;
-}
-
-.closeButton:hover {
-	background: var(--color-ink-800);
-}
-
 /* 768px is the app's one shared breakpoint. Below it, the panel loses the
    floating-card treatment and fills the entire viewport edge-to-edge,
    flush with the top — not just below the header bar, since
@@ -106,6 +88,11 @@
 	margin: auto;
 	padding: var(--space-5);
 	overflow-y: auto;
+}
+
+.panel.compact.contentScrolls {
+	padding: 0;
+	overflow: hidden;
 }
 
 @media (max-width: 768px) {

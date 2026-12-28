@@ -4,7 +4,8 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import styles from './Synopsis.module.css';
 
 type SynopsisProps = {
-	// A short line above the text. On phone widths it only shows once expanded.
+	// A short line above the text. Inside a container named compact, it only
+	// shows once expanded.
 	lead?: string | null;
 	text?: string | null;
 };
@@ -19,8 +20,8 @@ export default function Synopsis({ lead, text }: SynopsisProps) {
 	const textId = useId();
 
 	// Measured only while collapsed: expanded, the text is never cut off. The
-	// clamp's line count and font size change across the phone breakpoint, so
-	// a resize can clamp or unclamp it.
+	// clamp's line count changes inside a container named compact, so a
+	// resize can clamp or unclamp it.
 	useLayoutEffect(() => {
 		const el = textRef.current;
 		if (!el || expanded) return;

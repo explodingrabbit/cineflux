@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, HTMLAttributes, ReactNode } from 'react';
 import { formatRuntime, type WatchStatus } from '@/lib/watchlist';
 import FilmRowTags from './FilmRowTags';
 import type { FilmRowTag } from './FilmRow';
@@ -15,7 +15,7 @@ type FilmGridCardProps = Pick<HTMLAttributes<HTMLDivElement>, 'style' | 'onMouse
 	year?: number | null;
 	runtime?: number;
 	tags?: FilmRowTag[];
-	onClick?: () => void;
+	linkProps?: ComponentProps<typeof PosterCard>['linkProps'];
 	// For a card in the grid's first visible row. Skips lazy-loading and
 	// preloads the poster instead, since it's already
 	// on screen at first paint rather than scrolled to.
@@ -24,6 +24,7 @@ type FilmGridCardProps = Pick<HTMLAttributes<HTMLDivElement>, 'style' | 'onMouse
 	statusVariant?: WatchStatusControlsVariant;
 	onStatusChange?: (next: WatchStatus | undefined) => void;
 	topLeftControl?: ReactNode;
+	isHighlighted?: boolean;
 };
 
 // Matches the film grid's breakpoints (6/4/2 columns, with its 20px column
@@ -39,12 +40,13 @@ export default function FilmGridCard({
 	year,
 	runtime,
 	tags,
-	onClick,
+	linkProps,
 	priority,
 	status,
 	statusVariant,
 	onStatusChange,
 	topLeftControl,
+	isHighlighted,
 	...cardProps
 }: FilmGridCardProps) {
 	const meta = [year, typeof runtime === 'number' ? formatRuntime(runtime) : null].filter(Boolean).join(' · ');
@@ -57,11 +59,12 @@ export default function FilmGridCard({
 			posterPath={posterPath}
 			posterSizes={POSTER_SIZES}
 			priority={priority}
-			onClick={onClick}
+			linkProps={linkProps}
 			status={status}
 			statusVariant={statusVariant}
 			onStatusChange={onStatusChange}
 			topLeftControl={topLeftControl}
+			isHighlighted={isHighlighted}
 			className={styles.card}
 		>
 			<span className={styles.title}>{title}</span>

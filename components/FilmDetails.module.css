@@ -1,0 +1,237 @@
+.details {
+	container: film-details / inline-size;
+}
+
+/* Stacked, the poster and body add no boxes of their own, so a caller can
+   lay the poster's pieces and the body out as children of the root, e.g. to
+   make them sticky within it. */
+.content,
+.poster {
+	display: contents;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+}
+
+/* Spaced by margins rather than a gap: the title and director read as one
+   line of identity, set apart from the synopsis and the facts below it. */
+.info {
+	display: flex;
+	flex-direction: column;
+}
+
+.titleRow {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-2);
+	--title-size: var(--text-xl);
+}
+
+.title {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--title-size);
+	font-weight: 700;
+	margin: 0;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+}
+
+.titleYear {
+	margin-left: var(--space-1-5);
+	font-size: var(--text-md);
+	font-weight: 400;
+	color: var(--color-ink-500);
+}
+
+/* One title line tall, so whatever it holds is centred on the first line and
+   overhangs it rather than pushing what's under the title down. */
+.titleAside {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+	height: calc(var(--title-size) * 1.2);
+}
+
+.director {
+	font-size: var(--text-base);
+	color: var(--color-ink-300);
+	margin: var(--space-1) 0 0;
+}
+
+/* The reason and the synopsis share one area of the layout beside the
+   poster: as areas of their own, an empty one would take whatever is
+   auto-placed next, such as the watch buttons. */
+.lower {
+	display: flex;
+	flex-direction: column;
+}
+
+.beforeSynopsis,
+.about {
+	margin-top: var(--space-3);
+}
+
+.placeholder {
+	visibility: hidden;
+}
+
+/* Two lines of synopsis, as many as show before it's expanded. */
+.synopsisPlaceholder {
+	height: calc(2 * 1.5 * var(--text-base));
+}
+
+/* The compact links row's height. */
+.linksPlaceholder {
+	height: 44px;
+}
+
+.meta {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	margin-top: var(--space-6);
+}
+
+.rating {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	font-size: var(--text-md);
+}
+
+.runtime {
+	padding-right: var(--space-2);
+	border-right: 1px solid var(--color-ink-700);
+	color: var(--color-ink-300);
+}
+
+.ratingValue {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	color: var(--color-ink-100);
+}
+
+.ratingCount {
+	font-size: var(--text-base);
+	color: var(--color-ink-500);
+}
+
+.tags {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.tagRow {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.watchActions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	/* Tops up the body's gap so the buttons sit as far from the facts above
+	   as the facts do from the synopsis. */
+	margin-top: var(--space-1);
+}
+
+/* The wider container gets the phone layout, which looks backwards: the
+   stacked layout is for the desktop sidebar's narrow column, and anywhere
+   wider has room to put the facts beside the poster. */
+@container film-details (min-width: 260px) {
+	/* The synopsis runs full width under the poster rather than in the
+	   narrow column beside it, so the info's children are placed into this
+	   grid directly. The empty 1fr row keeps the info at the poster's top
+	   when the poster is the taller of the two. The pieces inside that have
+	   a compact form take it inside a container named compact. */
+	.content {
+		container: compact / inline-size;
+		display: grid;
+		grid-template-columns: 80px minmax(0, 1fr);
+		grid-template-rows: auto auto auto 1fr auto;
+		grid-template-areas:
+			"poster title"
+			"poster director"
+			"poster meta"
+			"poster ."
+			"about about";
+		column-gap: var(--space-3);
+	}
+
+	.poster {
+		display: block;
+		grid-area: poster;
+		align-self: start;
+	}
+
+	.body,
+	.info {
+		display: contents;
+	}
+
+	/* The watch buttons and links, auto-placed in full-width rows after the
+	   poster row's areas. */
+	.body > :not(.info) {
+		grid-column: 1 / -1;
+		margin-top: var(--space-3);
+	}
+
+	.titleRow {
+		grid-area: title;
+		--title-size: var(--text-lg);
+	}
+
+	.titleYear {
+		font-size: var(--text-base);
+	}
+
+	.director {
+		grid-area: director;
+		margin-top: var(--space-1-5);
+	}
+
+	.meta {
+		grid-area: meta;
+		gap: var(--space-2);
+		margin-top: var(--space-1-5);
+	}
+
+	.lower {
+		grid-area: about;
+	}
+
+	.body > .end {
+		margin-top: var(--space-4);
+	}
+
+	.watchActions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+}
+
+@container film-details (min-width: 449px) {
+	.content {
+		grid-template-columns: 96px minmax(0, 1fr);
+		column-gap: var(--space-4);
+	}
+
+	.titleRow {
+		--title-size: var(--text-xl);
+	}
+
+	.titleYear {
+		font-size: var(--text-md);
+	}
+}

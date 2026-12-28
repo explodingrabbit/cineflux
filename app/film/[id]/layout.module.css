@@ -102,14 +102,6 @@
 	scroll-margin-top: calc(var(--film-header-height, 0px) + 93px + var(--space-3));
 }
 
-/* Wraps the poster and everything under it, which becomes a grid on phone
-   widths. On desktop it adds no box of its own: the pinned poster bar and
-   .sidebarBody are sticky within their parent's box, which has to be the
-   full-height .detailColumnInner. */
-.posterRow {
-	display: contents;
-}
-
 /* Scrolls with the page until its bottom reaches the bottom of the
    viewport, then sticks there, so its last links stay in reach however long
    the suggestions run. A body short enough to fit under the 93px pinned
@@ -121,9 +113,6 @@
 		calc(var(--film-header-height, 0px) + 93px + var(--space-3) - var(--sidebar-body-title-tuck, 0px)),
 		calc(100vh - var(--sidebar-body-height, 0px) - var(--space-6))
 	);
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-5);
 }
 
 /* A sidebar that fits the viewport whole stays put instead, poster at full
@@ -143,102 +132,8 @@
 	}
 }
 
-.watchActions {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
-	/* Tops up the body's gap so the buttons sit as far from the facts above
-	   as the facts do from the synopsis. */
-	margin-top: var(--space-1);
-}
-
 .posterContainer {
 	width: 100%;
-}
-
-/* Spaced by margins rather than a gap: the title and director read as one
-   line of identity, set apart from the synopsis and the facts below it. */
-.filmInfo {
-	display: flex;
-	flex-direction: column;
-}
-
-.title {
-	font-size: var(--text-xl);
-	font-weight: 700;
-	margin: 0;
-	line-height: 1.2;
-	letter-spacing: -0.015em;
-}
-
-.titleYear {
-	margin-left: var(--space-1-5);
-	font-size: var(--text-md);
-	font-weight: 400;
-	color: var(--color-ink-500);
-}
-
-.director {
-	font-size: var(--text-base);
-	color: var(--color-ink-300);
-	margin: var(--space-1) 0 0;
-}
-
-.about {
-	margin-top: var(--space-3);
-}
-
-.metaInfo {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-3);
-	margin-top: var(--space-6);
-}
-
-.rating {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: var(--space-2);
-	font-size: var(--text-md);
-}
-
-.runtime {
-	padding-right: var(--space-2);
-	border-right: 1px solid var(--color-ink-700);
-	color: var(--color-ink-300);
-}
-
-.ratingValue {
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
-	font-weight: 800;
-	letter-spacing: -0.01em;
-	color: var(--color-ink-100);
-}
-
-.ratingCount {
-	font-size: var(--text-base);
-	color: var(--color-ink-500);
-}
-
-.tags {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
-}
-
-.genres {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
-}
-
-.tone {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
 }
 
 .loading,
@@ -303,87 +198,8 @@
 		border-bottom: 1px solid var(--color-ink-700);
 	}
 
-	/* The synopsis runs full width under the poster rather than in the
-	   narrow column beside it, so the film info's children are placed into
-	   this grid directly. The empty 1fr row keeps the info at the poster's
-	   top when the poster is the taller of the two. */
-	.posterRow {
-		display: grid;
-		grid-template-columns: 96px minmax(0, 1fr);
-		grid-template-rows: auto auto auto 1fr auto;
-		grid-template-areas:
-			"poster title"
-			"poster director"
-			"poster meta"
-			"poster ."
-			"about about";
-		column-gap: var(--space-4);
-	}
-
-	.sidebarBody,
-	.filmInfo {
-		display: contents;
-	}
-
-	/* The watch buttons and links, auto-placed in full-width rows after the
-	   poster row's areas. */
-	.sidebarBody > :not(.filmInfo) {
-		grid-column: 1 / -1;
-		margin-top: var(--space-3);
-	}
-
-	.title {
-		grid-area: title;
-	}
-
-	.director {
-		grid-area: director;
-		margin-top: var(--space-1-5);
-	}
-
-	.metaInfo {
-		grid-area: meta;
-		gap: var(--space-2);
-		margin-top: var(--space-1-5);
-	}
-
-	.about {
-		grid-area: about;
-		margin-top: var(--space-3);
-	}
-
-	.watchActions {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-2);
-	}
-
 	.detailColumnInner :is(a, button) {
 		scroll-margin-top: 0;
-	}
-
-	.posterHeader {
-		grid-area: poster;
-		align-self: start;
-	}
-
-	.title {
-		font-size: var(--text-xl);
-	}
-}
-
-@media (max-width: 480px) {
-	.posterRow {
-		grid-template-columns: 80px minmax(0, 1fr);
-		column-gap: var(--space-3);
-	}
-
-	.title {
-		font-size: var(--text-lg);
-	}
-
-	.titleYear {
-		font-size: var(--text-base);
 	}
 }
 

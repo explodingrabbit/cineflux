@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { suggestionReason, type WatchlistSuggestion } from '@/lib/suggestions/watchlist-suggestions';
-import type { WatchStatus } from '@/lib/watchlist';
+import type { WatchlistEntry, WatchStatus } from '@/lib/watchlist';
 import type { ResolvedPathFilm } from './PathFilmCard';
 import PathSection from './PathSection';
 import styles from './WatchlistSuggestions.module.css';
@@ -8,7 +8,7 @@ import styles from './WatchlistSuggestions.module.css';
 type WatchlistSuggestionsProps = {
 	suggestions: WatchlistSuggestion[];
 	isLoading: boolean;
-	onStatusChange: (film: ResolvedPathFilm, next: WatchStatus | undefined) => void;
+	onStatusChange: (film: ResolvedPathFilm, next: WatchStatus | undefined, fullEntry?: WatchlistEntry) => void;
 };
 
 // The landing page's Suggested row, below the watchlist grid.

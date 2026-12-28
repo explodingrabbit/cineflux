@@ -1,0 +1,68 @@
+/* Fills whatever holds it and scrolls inside, so Share and Close, outside
+   the scrolling part, stay put. --film-preview-padding is the holder's. */
+.preview {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--film-preview-padding, var(--space-4));
+}
+
+/* Room at the title's end for Share and Close, which sit over it. */
+.controlsRoom {
+	display: block;
+	width: 4rem;
+}
+
+.poster {
+	width: 100%;
+	border-radius: var(--radius-sm);
+}
+
+.reason {
+	border-radius: var(--radius-sm);
+	font-size: var(--text-sm);
+	line-height: 1.4;
+}
+
+.controls {
+	position: absolute;
+	top: var(--space-3);
+	right: var(--space-3);
+	display: flex;
+	gap: var(--space-1);
+}
+
+/* Solid, so text scrolling under them doesn't show through. */
+.controls .control {
+	position: relative;
+	background: var(--color-ink-850);
+}
+
+.controls .control:hover {
+	background: var(--color-ink-800);
+}
+
+/* Each hit area grows towards 44px, but only halfway into the gap between
+   the two, so neither covers the other. */
+.control::after {
+	content: '';
+	position: absolute;
+	inset: -0.375rem -0.125rem;
+}
+
+.controls > :first-child .control::after {
+	left: -0.375rem;
+}
+
+.controls > .control:last-child::after {
+	right: -0.375rem;
+}

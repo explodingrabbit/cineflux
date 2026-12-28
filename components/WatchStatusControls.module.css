@@ -33,15 +33,26 @@
    focus only — :focus-visible, not :focus-within — since a clicked button
    keeps focus after the pointer leaves, which would otherwise leave them
    expanded instead of collapsing back to the badge. */
-*:hover > .controls .buttons,
 *:has(:focus-visible) > .controls .buttons {
 	opacity: 1;
 	pointer-events: auto;
 }
 
-*:hover > .controls .badge,
 *:has(:focus-visible) > .controls .badge {
 	opacity: 0;
+}
+
+/* Only where hover is real: a tap leaves :hover on the card until the next
+   tap elsewhere, which would leave live buttons under it. */
+@media (hover: hover) and (pointer: fine) {
+	*:hover > .controls .buttons {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	*:hover > .controls .badge {
+		opacity: 0;
+	}
 }
 
 /* Out-ranks the reveal above. visibility, unlike opacity, also takes the

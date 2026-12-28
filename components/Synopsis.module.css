@@ -79,7 +79,8 @@
 	color: var(--color-ink-500);
 }
 
-@media (max-width: 768px) {
+/* Inside a compact container, whatever its size. */
+@container compact (min-width: 0) {
 	.lead {
 		display: none;
 	}

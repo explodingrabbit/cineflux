@@ -1,0 +1,9 @@
+.sheet {
+	--film-preview-padding: var(--space-5);
+}
+
+@media (max-width: 768px) {
+	.sheet {
+		--film-preview-padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+	}
+}
