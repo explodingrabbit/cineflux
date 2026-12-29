@@ -31,26 +31,44 @@ const sortByPriority = (list?: WatchProvider[]) =>
 const dedupeByProvider = (list: WatchProvider[]) =>
 	list.filter((p, index) => list.findIndex(other => other.provider_id === p.provider_id) === index);
 
+type IconLinkProps = {
+	href: string;
+	tooltip: string;
+	label: string;
+	children: ReactNode;
+};
+
+const IconLink = ({ href, tooltip, label, children }: IconLinkProps) => (
+	<Tooltip text={tooltip}>
+		{() => (
+			<a href={href} target="_blank" rel="noopener noreferrer" className={`${styles.iconTile} ${styles.iconLink}`} aria-label={label + NEW_TAB}>
+				{children}
+			</a>
+		)}
+	</Tooltip>
+);
+
+type ProviderTileProps = {
+	provider: WatchProvider;
+	watchLink?: string;
+	tooltip: string;
+	label: string;
+};
+
 // TMDB's JustWatch data terms require linking through their own "watch
 // offers" page rather than deep-linking users straight to a provider's
 // site, since there's no per-provider URL in the response anyway.
-const ProviderTile = ({ provider, watchLink, className }: { provider: WatchProvider; watchLink?: string; className: string }) => {
+const ProviderTile = ({ provider, watchLink, tooltip, label }: ProviderTileProps) => {
 	const logo = provider.logo_path ? `${PROVIDER_LOGO_BASE}${provider.logo_path}` : null;
-	const content = logo ? (
-		<Image src={logo} alt={provider.provider_name} width={44} height={44} className={styles.tileLogo} />
-	) : (
-		<span className={styles.tileLogoFallback}>{provider.provider_name.slice(0, 2)}</span>
-	);
+	const content = logo
+		? <Image src={logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
+		: <span className={styles.iconTileFallback}>{provider.provider_name.slice(0, 2)}</span>;
 
 	if (!watchLink) {
-		return <div className={className} title={provider.provider_name}>{content}</div>;
+		return <span className={styles.iconTile} title={tooltip}>{content}</span>;
 	}
 
-	return (
-		<a href={watchLink} target="_blank" rel="noopener noreferrer" className={className} title={provider.provider_name}>
-			{content}
-		</a>
-	);
+	return <IconLink href={watchLink} tooltip={tooltip} label={label}>{content}</IconLink>;
 };
 
 export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId, variant = 'responsive' }: FilmLinksProps) {
@@ -141,7 +159,13 @@ export default function FilmLinks({ providers, imdbId, wikidataId, tmdbId, varia
 								<span className={styles.groupLabel}>{group.label}</span>
 								<div className={styles.tileRow}>
 									{group.list.map(p => (
-										<ProviderTile key={`${group.key}-${p.provider_id}`} provider={p} watchLink={watchLink} className={styles.tile} />
+										<ProviderTile
+											key={`${group.key}-${p.provider_id}`}
+											provider={p}
+											watchLink={watchLink}
+											tooltip={p.provider_name}
+											label={`${p.provider_name}, ${group.label}`}
+										/>
 									))}
 								</div>
 							</div>
@@ -252,49 +276,32 @@ type IconLinksProps = {
 };
 
 const IconLinks = ({ offers, moreCount, watchLink, externalLinks }: IconLinksProps) => {
-	const iconLink = (key: string, href: string, tooltip: string, label: string, content: ReactNode) => (
-		<Tooltip key={key} text={tooltip}>
-			{() => (
-				<a href={href} target="_blank" rel="noopener noreferrer" className={`${styles.iconTile} ${styles.iconLink}`} aria-label={label + NEW_TAB}>
-					{content}
-				</a>
-			)}
-		</Tooltip>
-	);
-
-	const providerIcons = offers.map(({ provider, group }) => {
-		const logo = provider.logo_path ? `${PROVIDER_LOGO_BASE}${provider.logo_path}` : null;
-		const content = logo
-			? <Image src={logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
-			: <span className={styles.iconTileFallback}>{provider.provider_name.slice(0, 2)}</span>;
-		if (!watchLink) {
-			return <span key={provider.provider_id} className={styles.iconTile} title={`${provider.provider_name} · ${group}`}>{content}</span>;
-		}
-		return iconLink(String(provider.provider_id), watchLink, `${provider.provider_name} · ${group}`, `${provider.provider_name}, ${group}`, content);
-	});
-
 	let more = null;
 	if (moreCount > 0 && watchLink) {
-		more = iconLink(
-			'more',
-			watchLink,
-			'More ways to watch',
-			`${moreCount} more ways to watch`,
-			<span className={styles.iconTileCount} aria-hidden="true">+{moreCount}</span>
+		more = (
+			<IconLink href={watchLink} tooltip="More ways to watch" label={`${moreCount} more ways to watch`}>
+				<span className={styles.iconTileCount} aria-hidden="true">+{moreCount}</span>
+			</IconLink>
 		);
 	}
 
 	return (
 		<div className={styles.iconLinks}>
-			{providerIcons}
+			{offers.map(({ provider, group }) => (
+				<ProviderTile
+					key={provider.provider_id}
+					provider={provider}
+					watchLink={watchLink}
+					tooltip={`${provider.provider_name} · ${group}`}
+					label={`${provider.provider_name}, ${group}`}
+				/>
+			))}
 			{more}
 			{offers.length > 0 && <span className={styles.iconDivider} />}
-			{externalLinks.map(link => iconLink(
-				link.key,
-				link.href,
-				link.label,
-				link.label,
-				<Image src={link.logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
+			{externalLinks.map(link => (
+				<IconLink key={link.key} href={link.href} tooltip={link.label} label={link.label}>
+					<Image src={link.logo} alt="" width={32} height={32} className={styles.iconTileLogo} />
+				</IconLink>
 			))}
 		</div>
 	);
